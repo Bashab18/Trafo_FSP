@@ -1,0 +1,98 @@
+/**
+ * views/audit.js — Audit trail viewer
+ */
+
+const ViewAudit = (() => {
+
+  function render() {
+    setBreadcrumb([{ label: 'Audit Trail' }]);
+    if (!Auth.canDo('viewAudit')) {
+      renderMain(`<div class="alert alert-danger">You do not have permission to view the audit trail.</div>`);
+      return;
+    }
+
+    const entities = [...new Set(AuditTrail.all().map(a => a.entityType))].sort();
+
+    renderMain(`
+      <div class="page-header">
+        <div>
+          <div class="page-title">Audit Trail</div>
+          <div class="page-sub">Immutable, append-only activity log</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="ViewAudit.exportCSV()">⬇ Export CSV</button>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <input type="search" id="audit-search" placeholder="Search entity type…" oninput="ViewAudit.applyFilter()">
+        <select id="audit-entity" onchange="ViewAudit.applyFilter()">
+          <option value="">All Entities</option>
+          ${entities.map(e => `<option>${e}</option>`).join('')}
+        </select>
+        <select id="audit-action" onchange="ViewAudit.applyFilter()">
+          <option value="">All Actions</option>
+          ${['CREATE','UPDATE','DELETE'].map(a => `<option>${a}</option>`).join('')}
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Entity ID</th><th>Details</th>
+          </tr></thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    `);
+    applyFilter();
+  }
+
+  function applyFilter() {
+    const q  = (document.getElementById('audit-search')?.value || '').toLowerCase();
+    const et = document.getElementById('audit-entity')?.value || '';
+    const ac = document.getElementById('audit-action')?.value || '';
+    let list = AuditTrail.all();
+    if (q)  list = list.filter(a => a.entityType.toLowerCase().includes(q));
+    if (et) list = list.filter(a => a.entityType === et);
+    if (ac) list = list.filter(a => a.action === ac);
+    renderTable(list);
+  }
+
+  function renderTable(list) {
+    const tbody = document.getElementById('audit-tbody');
+    if (!tbody) return;
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>No audit records</p></div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(a => {
+      const actor = Users.find(a.actorId);
+      let detail = '';
+      if (a.action === 'UPDATE' && a.newState) {
+        const changed = Object.keys(a.newState || {}).filter(k => a.previousState && a.previousState[k] !== a.newState[k]);
+        detail = changed.slice(0,3).map(k => `<span style="font-size:.72rem;background:var(--blue-50);color:var(--blue-700);padding:.1rem .35rem;border-radius:4px">${k}</span>`).join(' ');
+      }
+      return `<tr>
+        <td class="text-sm text-gray-500" style="white-space:nowrap">${fmtDateTime(a.occurredAt)}</td>
+        <td class="text-sm">${actor ? actor.fullName : a.actorId.slice(0,8)+'…'}</td>
+        <td>${badge(a.action)}</td>
+        <td class="text-sm font-medium">${a.entityType}</td>
+        <td class="text-xs text-gray-400" style="font-family:monospace">${a.entityId.slice(0,12)}…</td>
+        <td>${detail}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function exportCSV() {
+    const list = AuditTrail.all();
+    const headers = ['occurredAt','action','entityType','entityId','actorId'];
+    const rows = list.map(a => headers.map(h => `"${(a[h]||'').toString().replace(/"/g,'""')}"`).join(','));
+    const csv  = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type:'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = 'audit-trail.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  return { render, applyFilter, exportCSV };
+})();

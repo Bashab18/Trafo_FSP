@@ -1,0 +1,496 @@
+/**
+ * views/erectiondevicechecks.js — Erection Device IR Checks & Atmospheric Monitoring
+ *
+ * Covers CG Procedure Rev 3 — Part D & Part E:
+ *   • Daily atmospheric & dew point monitoring during main tank erection
+ *   • Device IR values (500 V DC) before mounting: BR, PRD, MOG, OSR, SPR, OFI, pumps, fans, NRV
+ *   • Cable IR values before termination
+ *   • Instrument & device contact operation checks
+ *   • Pressure test record (5 PSI, with cooler bank)
+ *   • Main tank erection exposure log (daily exposure in hours, dry air applied)
+ *
+ * Table: erectionDeviceChecks
+ */
+
+const ViewErectionDeviceChecks = (() => {
+
+  /* ── Device list for IR checks ─────────────────────────────────────── */
+  const DEVICE_LIST = [
+    { id: 'br',       label: 'Buchholz Relay (BR)',          hasContactOp: true,  hasMountDir: true  },
+    { id: 'prd1',     label: 'PRD-1 (Pressure Relief Device)',hasContactOp: true,  hasMountDir: false },
+    { id: 'prd2',     label: 'PRD-2',                         hasContactOp: true,  hasMountDir: false },
+    { id: 'prd3',     label: 'PRD-3',                         hasContactOp: true,  hasMountDir: false },
+    { id: 'mog_main', label: 'MOG — Main',                    hasContactOp: true,  hasMountDir: false },
+    { id: 'mog_oltc', label: 'MOG — OLTC',                    hasContactOp: true,  hasMountDir: false },
+    { id: 'osr1',     label: 'OSR-1',                         hasContactOp: false, hasMountDir: false },
+    { id: 'osr2',     label: 'OSR-2',                         hasContactOp: false, hasMountDir: false },
+    { id: 'osr3',     label: 'OSR-3',                         hasContactOp: false, hasMountDir: false },
+    { id: 'spr',      label: 'SPR (Sudden Pressure Relay)',   hasContactOp: true,  hasMountDir: false },
+    { id: 'ofi1',     label: 'OFI-1 (Oil Flow Indicator)',    hasContactOp: false, hasMountDir: true  },
+    { id: 'ofi2',     label: 'OFI-2',                         hasContactOp: false, hasMountDir: true  },
+    { id: 'ofi3',     label: 'OFI-3',                         hasContactOp: false, hasMountDir: true  },
+    { id: 'ofi4',     label: 'OFI-4',                         hasContactOp: false, hasMountDir: true  },
+    { id: 'pump1',    label: 'Oil Pump-1',                     hasContactOp: false, hasMountDir: true  },
+    { id: 'pump2',    label: 'Oil Pump-2',                     hasContactOp: false, hasMountDir: true  },
+    { id: 'pump3',    label: 'Oil Pump-3',                     hasContactOp: false, hasMountDir: true  },
+    { id: 'pump4',    label: 'Oil Pump-4',                     hasContactOp: false, hasMountDir: true  },
+    { id: 'nrv_ff',   label: 'NRV — Fire Fighting System',    hasContactOp: false, hasMountDir: false },
+    { id: 'fans_all', label: 'Fans (all — record S/N wise)',   hasContactOp: false, hasMountDir: true  },
+  ];
+
+  /* ── Status helpers ─────────────────────────────────────────────────── */
+  const PASS_FAIL = ['PASS', 'FAIL', 'NA', 'PENDING'];
+  const OK_NOK    = ['OK', 'NOT_OK', 'NA', 'PENDING'];
+
+  /* ── Domain helpers ─────────────────────────────────────────────────── */
+  const EDC = {
+    all()       { return DB.all('erectionDeviceChecks').sort((a,b) => (b.checkDate||b.createdAt||'').localeCompare(a.checkDate||a.createdAt||'')); },
+    find(id)    { return DB.find('erectionDeviceChecks', id); },
+    forTx(tid)  { return EDC.all().filter(c => c.transformerId === tid); },
+    create(d)   { return DB.insert('erectionDeviceChecks', d); },
+    update(id,d){ return DB.update('erectionDeviceChecks', id, d); },
+    remove(id)  { return DB.delete('erectionDeviceChecks', id); },
+  };
+
+  function _fmtDate(s) {
+    if (!s) return '—';
+    return new Date(s).toLocaleDateString('en-ZA', { day:'2-digit', month:'short', year:'numeric' });
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  RENDER
+   * ════════════════════════════════════════════════════════════════════ */
+  function render(transformerId) {
+    const all = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    if (!transformerId) return _renderOverview(all);
+    const tx = DB.find('transformers', transformerId);
+    if (!tx) return _renderOverview(all);
+    return _renderTransformer(tx);
+  }
+
+  function _renderOverview(all) {
+    setBreadcrumb([{ label: 'Erection Device Checks' }]);
+    const allChecks = EDC.all();
+
+    const cards = all.map(tx => {
+      const checks = allChecks.filter(c => c.transformerId === tx.id);
+      const latest = checks[0];
+      const devChecks = latest?.deviceChecks || {};
+      const done = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'PASS').length;
+      const pct  = DEVICE_LIST.length ? Math.round(done / DEVICE_LIST.length * 100) : 0;
+      return `
+        <div class="card card-hover" onclick="Router.navigate('/erectiondevicechecks/${tx.id}')" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+            <div>
+              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.name||''} · ${tx.voltageRating||''}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-size:1rem;font-weight:700;color:${pct===100?'#10b981':'#6366f1'}">${done}/${DEVICE_LIST.length}</div>
+              <div style="font-size:.75rem;color:var(--gray-400)">devices checked</div>
+            </div>
+          </div>
+          <div style="margin-top:.5rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${pct===100?'#10b981':'#6366f1'}"></div>
+          </div>
+          ${latest ? `<div style="font-size:.78rem;color:var(--gray-400);margin-top:.4rem">${checks.length} record${checks.length!==1?'s':''} · Last: ${_fmtDate(latest.checkDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-400);margin-top:.4rem">No records yet</div>'}
+        </div>`;
+    }).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Erection Device Checks</h1>
+          <p class="page-subtitle">CG Procedure Part D &amp; E — Device IR values, atmospheric monitoring &amp; pressure tests</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+        ${cards || '<div class="alert alert-info">No transformers found.</div>'}
+      </div>`;
+  }
+
+  function _renderTransformer(tx) {
+    setBreadcrumb([
+      { label: 'Erection Device Checks', href: '/erectiondevicechecks' },
+      { label: tx.serialNumber || tx.id },
+    ]);
+    const checks = EDC.forTx(tx.id);
+
+    const rows = checks.map(c => {
+      const devChecks = c.deviceChecks || {};
+      const passed = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'PASS').length;
+      const failed = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'FAIL').length;
+      return `
+        <tr>
+          <td>${_fmtDate(c.checkDate)}</td>
+          <td>${c.checkType === 'DEVICE_IR' ? 'Device IR Checks' : c.checkType === 'ATMOSPHERIC' ? 'Atmospheric Monitoring' : c.checkType === 'PRESSURE_TEST' ? 'Pressure Test' : 'Full Check'}</td>
+          <td>
+            ${passed ? `<span class="badge badge-success">${passed} Pass</span>` : ''}
+            ${failed ? `<span class="badge badge-danger">${failed} Fail</span>` : ''}
+          </td>
+          <td>${c.ambientTempC != null ? c.ambientTempC + '°C' : '—'} · ${c.dewPointC != null ? c.dewPointC + '°C dp' : ''} · ${c.rh != null ? c.rh + '%RH' : ''}</td>
+          <td>${c.checkedBy || '—'}</td>
+          <td>
+            <button class="btn btn-sm btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')">Edit</button>
+            <button class="btn btn-sm btn-danger" onclick="ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
+          </td>
+        </tr>`;
+    }).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${tx.serialNumber||'Transformer'} — Erection Device Checks</h1>
+          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''}</p>
+        </div>
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-secondary" onclick="Router.navigate('/erectiondevicechecks')">← All</button>
+          <button class="btn btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}')">+ New Check</button>
+        </div>
+      </div>
+      <div class="card" style="overflow:auto">
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Type</th><th>IR Results</th><th>Conditions</th><th>Checked By</th><th></th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-400)">No checks yet</td></tr>'}</tbody>
+        </table>
+      </div>`;
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  FORM
+   * ════════════════════════════════════════════════════════════════════ */
+  function openForm(transformerId, existingId) {
+    const existing = existingId ? EDC.find(existingId) : null;
+    const devChecks = existing?.deviceChecks || {};
+    const atmos = existing?.atmosphericLog || [];
+    const expLog = existing?.exposureLog || [];
+
+    const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+
+    /* ── Atmospheric log rows (up to 5 daily entries) ─── */
+    const atmosRows = (atmos.length ? atmos : Array(5).fill({})).map((r,i) => `
+      <tr>
+        <td><input type="date" id="edc-atm-date-${i}" value="${r.date||''}" style="width:120px" /></td>
+        <td><input type="number" id="edc-atm-dewpt-${i}" value="${r.dewPointC!=null?r.dewPointC:''}" step="0.1" style="width:70px" /></td>
+        <td><input type="number" id="edc-atm-amb-${i}" value="${r.ambientTempC!=null?r.ambientTempC:''}" step="0.1" style="width:70px" /></td>
+        <td><input type="number" id="edc-atm-rh-${i}" value="${r.rh!=null?r.rh:''}" step="0.1" style="width:60px" /></td>
+        <td><input type="number" id="edc-atm-exp-${i}" value="${r.exposureHrs!=null?r.exposureHrs:''}" step="0.5" style="width:60px" /></td>
+        <td>
+          <select id="edc-atm-dryair-${i}" style="font-size:.78rem;padding:.2rem .35rem;width:80px">
+            <option value="">—</option>
+            <option value="YES" ${r.dryAirApplied==='YES'?'selected':''}>Applied</option>
+            <option value="NO" ${r.dryAirApplied==='NO'?'selected':''}>Not applied</option>
+          </select>
+        </td>
+        <td>
+          <select id="edc-atm-wx-${i}" style="font-size:.78rem;padding:.2rem .35rem;width:90px">
+            <option value="">—</option>
+            ${['SUNNY','PARTLY_CLOUDY','CLOUDY','LIGHT_RAIN','HEAVY_RAIN','STORMY'].map(w=>`<option value="${w}" ${r.weather===w?'selected':''}>${w.replace('_',' ')}</option>`).join('')}
+          </select>
+        </td>
+      </tr>`).join('');
+
+    /* ── Exposure log rows (up to 3 days) ─── */
+    const expRows = (expLog.length ? expLog : Array(3).fill({})).map((r,i) => `
+      <tr>
+        <td style="font-weight:500">Day-${i+1}</td>
+        <td><input type="date" id="edc-exp-date-${i}" value="${r.date||''}" style="width:120px" /></td>
+        <td><input type="text" id="edc-exp-desc-${i}" value="${r.description||''}" style="width:200px" placeholder="Work description" /></td>
+        <td><input type="number" id="edc-exp-hrs-${i}" value="${r.exposureHrs!=null?r.exposureHrs:''}" step="0.5" style="width:60px" /></td>
+      </tr>`).join('');
+
+    /* ── Device IR checks ─── */
+    const deviceRows = DEVICE_LIST.map(dev => {
+      const d = devChecks[dev.id] || {};
+      return `
+        <tr id="edc-row-${dev.id}">
+          <td style="font-size:.8125rem;font-weight:500">${dev.label}</td>
+          <td><input type="text" id="edc-contactid-${dev.id}" value="${d.contactId||''}" placeholder="e.g. 1,2" style="width:80px" /></td>
+          <td>
+            <input type="number" id="edc-ir-${dev.id}" value="${d.irValue!=null?d.irValue:''}" step="0.1" placeholder="MΩ" style="width:80px" />
+            <span style="font-size:.75rem;color:var(--gray-400)"> @500V</span>
+          </td>
+          ${dev.hasContactOp ? `<td>
+            <select id="edc-contop-${dev.id}" style="font-size:.78rem;padding:.2rem;width:90px">
+              <option value="">—</option>
+              ${OK_NOK.map(v=>`<option value="${v}" ${d.contactOpStatus===v?'selected':''}>${v}</option>`).join('')}
+            </select>
+          </td>` : '<td style="color:var(--gray-300)">—</td>'}
+          ${dev.hasMountDir ? `<td>
+            <select id="edc-dir-${dev.id}" style="font-size:.78rem;padding:.2rem;width:90px">
+              <option value="">—</option>
+              <option value="CORRECT" ${d.directionStatus==='CORRECT'?'selected':''}>Correct</option>
+              <option value="REVERSED" ${d.directionStatus==='REVERSED'?'selected':''}>Reversed</option>
+              <option value="NA" ${d.directionStatus==='NA'?'selected':''}>N/A</option>
+            </select>
+          </td>` : '<td style="color:var(--gray-300)">—</td>'}
+          <td>
+            <select id="edc-ir-result-${dev.id}" style="font-size:.78rem;padding:.2rem;width:80px"
+              onchange="ViewErectionDeviceChecks._onIRResult('${dev.id}',this.value)">
+              ${PASS_FAIL.map(v=>`<option value="${v}" ${d.irResult===v?'selected':''}>${v}</option>`).join('')}
+            </select>
+          </td>
+          <td><input type="text" id="edc-remarks-${dev.id}" value="${d.remarks||''}" placeholder="Remarks" style="width:120px" /></td>
+        </tr>`;
+    }).join('');
+
+    Modal.open(existingId ? 'Edit Erection Device Check' : 'New Erection Device Check', `
+      <div class="form-section-title">Check Header</div>
+      <div class="form-row">
+        <div class="form-group"><label>Transformer *</label><select id="edc-tx">${txOpts}</select></div>
+        <div class="form-group"><label>Check Date *</label><input type="date" id="edc-date" value="${existing?.checkDate||new Date().toISOString().slice(0,10)}" required /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Check Type</label>
+          <select id="edc-type">
+            <option value="FULL" ${existing?.checkType==='FULL'?'selected':''}>Full Check (Device IR + Atmospheric + Pressure)</option>
+            <option value="DEVICE_IR" ${existing?.checkType==='DEVICE_IR'?'selected':''}>Device IR Checks only</option>
+            <option value="ATMOSPHERIC" ${existing?.checkType==='ATMOSPHERIC'?'selected':''}>Atmospheric Monitoring only</option>
+            <option value="PRESSURE_TEST" ${existing?.checkType==='PRESSURE_TEST'?'selected':''}>Pressure Test only</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Checked By</label><input type="text" id="edc-by" value="${existing?.checkedBy||''}" placeholder="Name" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Ambient Temp (°C)</label><input type="number" id="edc-amb" value="${existing?.ambientTempC??''}" step="0.1" /></div>
+        <div class="form-group"><label>Dew Point (°C)</label><input type="number" id="edc-dp" value="${existing?.dewPointC??''}" step="0.1" /></div>
+        <div class="form-group"><label>% RH</label><input type="number" id="edc-rh" value="${existing?.rh??''}" step="0.1" max="100" /></div>
+      </div>
+      <p style="font-size:.8125rem;color:var(--orange-600,#f59e0b);background:#fffbeb;padding:.5rem .75rem;border-radius:6px;margin-bottom:1rem">
+        ⚠️ No erection work on main tank if RH &gt; 80%. All erection to be done under dry air flow.
+      </p>
+
+      <!-- IR Tester details -->
+      <div class="form-section-title">IR Tester Details (for Device Checks)</div>
+      <div class="form-row">
+        <div class="form-group"><label>IR Tester Make</label><input type="text" id="edc-irt-make" value="${existing?.irTesterMake||''}" placeholder="e.g. Megger, Fluke" /></div>
+        <div class="form-group"><label>Model / Serial No.</label><input type="text" id="edc-irt-serial" value="${existing?.irTesterSerial||''}" /></div>
+        <div class="form-group"><label>Calibration Expiry</label><input type="date" id="edc-irt-cal" value="${existing?.irTesterCalibDate||''}" /></div>
+      </div>
+
+      <!-- Device IR checks table -->
+      <div class="form-section-title" style="margin-top:1rem">Device IR Values @ 500 V DC (Before Mounting)</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Contact operation check to be done before mounting on the main tank. BR arrow must point towards conservator.
+        All IR measured @ 500 V DC.
+      </p>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="min-width:700px">
+          <thead>
+            <tr>
+              <th>Device</th>
+              <th>Contact ID</th>
+              <th>IR Value</th>
+              <th>Contact Operation</th>
+              <th>Direction Check</th>
+              <th>Result</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>${deviceRows}</tbody>
+        </table>
+      </div>
+
+      <!-- Cable IR checks -->
+      <div class="form-section-title" style="margin-top:1.5rem">Cable IR Values (Before Termination)</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Record IR values of cables before termination on MB and device end.
+        For CT control cables record before termination on CT terminals.
+      </p>
+      <div class="form-row">
+        <div class="form-group"><label>Cable IR (MΩ) — CT Control Cables</label><input type="number" id="edc-cable-ct" value="${existing?.cableCTIrMOhm??''}" step="0.1" /></div>
+        <div class="form-group"><label>Cable IR (MΩ) — Protection Device Cables</label><input type="number" id="edc-cable-prot" value="${existing?.cableProtIrMOhm??''}" step="0.1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Cable IR (MΩ) — Power Cables</label><input type="number" id="edc-cable-pwr" value="${existing?.cablePowerIrMOhm??''}" step="0.1" /></div>
+        <div class="form-group"><label>Cable IR after TB Termination (MΩ)</label><input type="number" id="edc-cable-tb" value="${existing?.cableTBIrMOhm??''}" step="0.1" /></div>
+      </div>
+
+      <!-- Daily atmospheric monitoring -->
+      <div class="form-section-title" style="margin-top:1.5rem">Daily Atmospheric Monitoring During Erection</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Record dew point, ambient temperature, % RH and daily exposure hours for the duration of main tank intervention.
+        N₂ / dry air pressure to be applied at end of each day's work.
+      </p>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="min-width:650px">
+          <thead>
+            <tr><th>Date</th><th>Dew Pt (°C)</th><th>Amb Temp (°C)</th><th>%RH</th><th>Exposure (hrs)</th><th>Dry Air End of Day</th><th>Weather</th></tr>
+          </thead>
+          <tbody>${atmosRows}</tbody>
+        </table>
+      </div>
+
+      <!-- Exposure log -->
+      <div class="form-section-title" style="margin-top:1.5rem">Main Tank Exposure Log</div>
+      <div class="form-row">
+        <div class="form-group"><label>Start Date of Erection</label><input type="date" id="edc-erect-start" value="${existing?.erectionStartDate||''}" /></div>
+        <div class="form-group"><label>End Date of Erection</label><input type="date" id="edc-erect-end" value="${existing?.erectionEndDate||''}" /></div>
+        <div class="form-group"><label>Total Exposure (hrs)</label><input type="number" id="edc-total-exp" value="${existing?.totalExposureHrs??''}" step="0.5" /></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="min-width:500px">
+          <thead><tr><th>Day</th><th>Date</th><th>Work Description</th><th>Exposure (hrs)</th></tr></thead>
+          <tbody>${expRows}</tbody>
+        </table>
+      </div>
+
+      <!-- Pressure test record -->
+      <div class="form-section-title" style="margin-top:1.5rem">Pressure Test Record (5 PSI)</div>
+      <div class="form-row">
+        <div class="form-group"><label>Pressure Test Start Date</label><input type="date" id="edc-pt-start" value="${existing?.pressureTestStartDate||''}" /></div>
+        <div class="form-group"><label>Pressure Test End Date</label><input type="date" id="edc-pt-end" value="${existing?.pressureTestEndDate||''}" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Dry Air Pressure Applied (PSI)</label><input type="number" id="edc-pt-psi" value="${existing?.pressureAppliedPsi??5}" step="0.1" /></div>
+        <div class="form-group"><label>Pressure Test Result</label>
+          <select id="edc-pt-result">
+            <option value="">Pending</option>
+            <option value="PASS" ${existing?.pressureTestResult==='PASS'?'selected':''}>PASS — No leakage</option>
+            <option value="FAIL" ${existing?.pressureTestResult==='FAIL'?'selected':''}>FAIL — Leakage found</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Pressure Test Verified By</label><input type="text" id="edc-pt-by" value="${existing?.pressureTestVerifiedBy||''}" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Leakage Location (if any)</label><textarea id="edc-pt-leak" rows="2" placeholder="Describe any leakage found…">${existing?.leakageLocation||''}</textarea></div>
+      </div>
+
+      <!-- General remarks -->
+      <div class="form-section-title">General Remarks</div>
+      <div class="form-row">
+        <div class="form-group"><label>Remarks / Observations</label><textarea id="edc-remarks" rows="3">${existing?.remarks||''}</textarea></div>
+      </div>
+
+      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" onclick="ViewErectionDeviceChecks._save(${existingId?`'${existingId}'`:'null'})">
+          ${existingId ? 'Update' : 'Save'} Device Check
+        </button>
+      </div>`, 'lg');
+
+    // Apply result colors
+    setTimeout(() => {
+      DEVICE_LIST.forEach(dev => {
+        const d = devChecks[dev.id] || {};
+        _onIRResult(dev.id, d.irResult || 'PENDING');
+      });
+    }, 50);
+  }
+
+  function _onIRResult(devId, val) {
+    const row = document.getElementById(`edc-row-${devId}`);
+    if (!row) return;
+    const bg = { PASS:'#f0fdf4', FAIL:'#fef2f2', NA:'#f8fafc', PENDING:'#fffbeb' };
+    row.style.background = bg[val] || '';
+  }
+
+  function _v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function _n(id) { const v = _v(id); return v === '' ? null : Number(v); }
+
+  function _collectDeviceChecks() {
+    const checks = {};
+    DEVICE_LIST.forEach(dev => {
+      checks[dev.id] = {
+        contactId:       _v(`edc-contactid-${dev.id}`) || null,
+        irValue:         _n(`edc-ir-${dev.id}`),
+        contactOpStatus: _v(`edc-contop-${dev.id}`) || null,
+        directionStatus: _v(`edc-dir-${dev.id}`) || null,
+        irResult:        _v(`edc-ir-result-${dev.id}`) || 'PENDING',
+        remarks:         _v(`edc-remarks-${dev.id}`) || null,
+      };
+    });
+    return checks;
+  }
+
+  function _collectAtmosphericLog() {
+    return Array.from({length:5}, (_,i) => ({
+      date:          _v(`edc-atm-date-${i}`) || null,
+      dewPointC:     _n(`edc-atm-dewpt-${i}`),
+      ambientTempC:  _n(`edc-atm-amb-${i}`),
+      rh:            _n(`edc-atm-rh-${i}`),
+      exposureHrs:   _n(`edc-atm-exp-${i}`),
+      dryAirApplied: _v(`edc-atm-dryair-${i}`) || null,
+      weather:       _v(`edc-atm-wx-${i}`) || null,
+    })).filter(r => r.date || r.dewPointC != null);
+  }
+
+  function _collectExposureLog() {
+    return Array.from({length:3}, (_,i) => ({
+      date:        _v(`edc-exp-date-${i}`) || null,
+      description: _v(`edc-exp-desc-${i}`) || null,
+      exposureHrs: _n(`edc-exp-hrs-${i}`),
+    })).filter(r => r.date || r.description);
+  }
+
+  function _save(editId) {
+    const tx   = _v('edc-tx');
+    const date = _v('edc-date');
+    if (!tx || !date) { toast('Transformer and date are required', 'error'); return; }
+
+    const data = {
+      transformerId:             tx,
+      checkDate:                 date,
+      checkType:                 _v('edc-type') || 'FULL',
+      checkedBy:                 _v('edc-by'),
+      ambientTempC:              _n('edc-amb'),
+      dewPointC:                 _n('edc-dp'),
+      rh:                        _n('edc-rh'),
+      irTesterMake:              _v('edc-irt-make'),
+      irTesterSerial:            _v('edc-irt-serial'),
+      irTesterCalibDate:         _v('edc-irt-cal') || null,
+      cableCTIrMOhm:             _n('edc-cable-ct'),
+      cableProtIrMOhm:           _n('edc-cable-prot'),
+      cablePowerIrMOhm:          _n('edc-cable-pwr'),
+      cableTBIrMOhm:             _n('edc-cable-tb'),
+      erectionStartDate:         _v('edc-erect-start') || null,
+      erectionEndDate:           _v('edc-erect-end') || null,
+      totalExposureHrs:          _n('edc-total-exp'),
+      pressureTestStartDate:     _v('edc-pt-start') || null,
+      pressureTestEndDate:       _v('edc-pt-end') || null,
+      pressureAppliedPsi:        _n('edc-pt-psi'),
+      pressureTestResult:        _v('edc-pt-result') || null,
+      pressureTestVerifiedBy:    _v('edc-pt-by'),
+      leakageLocation:           _v('edc-pt-leak'),
+      remarks:                   _v('edc-remarks'),
+      deviceChecks:              _collectDeviceChecks(),
+      atmosphericLog:            _collectAtmosphericLog(),
+      exposureLog:               _collectExposureLog(),
+    };
+
+    if (editId) {
+      EDC.update(editId, data);
+      toast('Device check updated', 'success');
+    } else {
+      EDC.create(data);
+      toast('Device check saved', 'success');
+    }
+    Modal.close();
+    render(tx);
+  }
+
+  function confirmDelete(id, tid) {
+    Modal.setBody(`<p>Delete this device check record?</p>
+      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" onclick="ViewErectionDeviceChecks._doDelete('${id}','${tid}')">Delete</button>
+      </div>`);
+  }
+
+  function _doDelete(id, tid) {
+    EDC.remove(id);
+    Modal.close();
+    toast('Record deleted', 'success');
+    render(tid);
+  }
+
+  return {
+    render,
+    openForm,
+    confirmDelete,
+    _save,
+    _doDelete,
+    _onIRResult,
+  };
+})();

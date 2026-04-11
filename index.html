@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Transformer FSP — Field Service Platform</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ── Login Screen ─────────────────────────────────────────────────────── -->
+<div id="login-screen" class="login-screen hidden">
+  <div class="login-card">
+    <div class="login-logo">
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+        <rect width="48" height="48" rx="12" fill="#2563eb"/>
+        <path d="M12 16h24M12 24h16M12 32h20" stroke="white" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="36" cy="30" r="7" fill="#1d4ed8" stroke="white" stroke-width="2"/>
+        <path d="M33 30l2 2 4-4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <h1>Transformer FSP</h1>
+        <p>Field Service Platform</p>
+      </div>
+    </div>
+    <form id="login-form">
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="login-email" placeholder="you@company.com" required />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" required />
+      </div>
+      <div class="form-group" style="flex-direction:row;align-items:center;gap:.5rem;margin-bottom:.75rem">
+        <input type="checkbox" id="login-remember" style="width:auto;margin:0;cursor:pointer;accent-color:var(--brand-600)" />
+        <label for="login-remember" style="font-size:.84375rem;font-weight:400;color:var(--gray-600);cursor:pointer;margin:0">Remember me for this device</label>
+      </div>
+      <div id="login-error" class="alert alert-danger hidden"></div>
+      <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+    </form>
+    <div class="login-demo">
+      <p>Demo accounts:</p>
+      <div class="demo-accounts">
+        <button class="demo-btn" data-email="admin@tfsp.com" data-pass="admin123">Admin</button>
+        <button class="demo-btn" data-email="hq@tfsp.com" data-pass="hq1234">HQ Manager</button>
+        <button class="demo-btn" data-email="eng@tfsp.com" data-pass="eng123">Engineer</button>
+        <button class="demo-btn" data-email="qa@tfsp.com" data-pass="qa1234">QA Inspector</button>
+        <button class="demo-btn" data-email="safety@tfsp.com" data-pass="safe123">Safety Officer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main App Shell ─────────────────────────────────────────────────────── -->
+<div id="app-shell" class="app-shell hidden">
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
+        <rect width="48" height="48" rx="12" fill="#4f46e5"/>
+        <rect width="48" height="48" rx="12" fill="url(#sg)"/>
+        <defs><linearGradient id="sg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse"><stop stop-color="#6366f1"/><stop offset="1" stop-color="#3730a3"/></linearGradient></defs>
+        <path d="M12 14h24M12 22h18M12 30h22" stroke="white" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="35" cy="30" r="7" fill="#312e81" stroke="white" stroke-width="1.8"/>
+        <path d="M32.5 30l2 2 3.5-3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Transformer FSP</span>
+    </div>
+    <nav id="sidebar-nav" class="sidebar-nav"></nav>
+    <div class="sidebar-footer">
+      <div id="user-chip" class="user-chip"></div>
+      <button id="logout-btn" class="btn-icon" title="Sign Out">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main area -->
+  <div class="main-area">
+    <header class="topbar">
+      <button id="sidebar-toggle" class="btn-icon sidebar-toggle" aria-label="Toggle sidebar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+      <div id="breadcrumb" class="breadcrumb"></div>
+      <div class="topbar-right">
+        <!-- Search shortcut -->
+        <button class="topbar-search-btn" onclick="GlobalSearch.openSearch()" title="Search everything (Ctrl+K)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <span>Search…</span>
+          <kbd>⌘K</kbd>
+        </button>
+        <!-- Sync indicator -->
+        <div id="sync-indicator" class="sync-indicator" title="All changes saved locally">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span>Saved</span>
+        </div>
+        <!-- Notification bell -->
+        <div class="topbar-notif-wrap" style="position:relative;">
+          <button class="btn-icon topbar-notif-btn" onclick="Router.navigate('/notifications')" title="Notifications">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+              <path d="M13.73 21a2 2 0 01-3.46 0"/>
+            </svg>
+            <span id="notif-badge" style="display:none"></span>
+          </button>
+        </div>
+        <!-- Dark mode toggle -->
+        <button id="dark-toggle" class="dark-toggle" title="Toggle dark mode" onclick="DarkMode.toggle()">
+          <svg id="dark-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+          <svg id="dark-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+        </button>
+        <!-- Topbar user avatar -->
+        <div id="topbar-avatar" class="topbar-avatar" title=""></div>
+      </div>
+    </header>
+    <main id="main-content" class="main-content"></main>
+  </div>
+</div>
+
+<!-- ── Modal ──────────────────────────────────────────────────────────────── -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div id="modal-box" class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title"></h3>
+      <button id="modal-close" class="btn-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div id="modal-body" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- ── Toast ──────────────────────────────────────────────────────────────── -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- ── Network Status Bar ───────────────────────────────────────────────── -->
+<div id="network-bar" class="network-bar" style="display:none"></div>
+
+<!-- ── PWA Install Banner ───────────────────────────────────────────────── -->
+<div id="pwa-install-bar" class="pwa-install-bar" style="display:none">
+  <span>Install Transformer FSP as an app for offline access.</span>
+  <button class="btn btn-primary btn-sm" onclick="App.installPWA()">Install</button>
+  <button class="btn btn-secondary btn-sm" onclick="document.getElementById('pwa-install-bar').style.display='none'">Dismiss</button>
+</div>
+
+<!-- ── Page Progress Bar ─────────────────────────────────────────────────── -->
+<div id="page-progress" class="page-progress"></div>
+
+<!-- ── Scripts ──────────────────────────────────────────────────────────── -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/db.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/router.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/views/dashboard.js"></script>
+<script src="js/views/projects.js"></script>
+<script src="js/views/transformers.js"></script>
+<script src="js/views/workorders.js"></script>
+<script src="js/views/commissioning.js"></script>
+<script src="js/views/testrecords.js"></script>
+<script src="js/views/users.js"></script>
+<script src="js/views/audit.js"></script>
+<script src="js/views/dga.js"></script>
+<script src="js/views/ptw.js"></script>
+<script src="js/views/signatures.js"></script>
+<script src="js/views/sensors.js"></script>
+<script src="js/views/sync.js"></script>
+<script src="js/views/settings.js"></script>
+<script src="js/views/notifications.js"></script>
+<script src="js/views/search.js"></script>
+<script src="js/views/templates.js"></script>
+<script src="js/views/envgates.js"></script>
+<script src="js/views/loto.js"></script>
+<script src="js/views/reports.js"></script>
+<script src="js/views/defects.js"></script>
+<script src="js/views/oillog.js"></script>
+<script src="js/views/calibration.js"></script>
+<script src="js/views/incidents.js"></script>
+<script src="js/views/contacts.js"></script>
+<script src="js/views/schedule.js"></script>
+<script src="js/views/riskassessment.js"></script>
+<script src="js/views/materials.js"></script>
+<script src="js/views/dailyreport.js"></script>
+<script src="js/views/punchlist.js"></script>
+<script src="js/views/documents.js"></script>
+<script src="js/views/training.js"></script>
+<script src="js/views/shifthandover.js"></script>
+<script src="js/views/costtracker.js"></script>
+<script src="js/views/milestones.js"></script>
+<script src="js/views/hotwork.js"></script>
+<script src="js/views/visitors.js"></script>
+<script src="js/views/toolboxtalk.js"></script>
+<script src="js/views/healthindex.js"></script>
+<script src="js/views/energymeter.js"></script>
+<script src="js/views/thermal.js"></script>
+<script src="js/views/tapchanger.js"></script>
+<script src="js/views/workcertificate.js"></script>
+<script src="js/views/photolog.js"></script>
+<script src="js/views/relaytest.js"></script>
+<script src="js/views/noisevib.js"></script>
+<script src="js/views/equipment.js"></script>
+<script src="js/views/procurement.js"></script>
+<script src="js/views/qrmanager.js"></script>
+<script src="js/views/alarmmanager.js"></script>
+<script src="js/views/failureanalysis.js"></script>
+<script src="js/views/insulationaging.js"></script>
+<script src="js/views/spareparts.js"></script>
+<script src="js/views/loadprofile.js"></script>
+<script src="js/views/weatherlog.js"></script>
+<script src="js/views/warranty.js"></script>
+<script src="js/views/cabletests.js"></script>
+<script src="js/views/oiltreatment.js"></script>
+<script src="js/views/erectionlog.js"></script>
+<script src="js/views/transportationlog.js"></script>
+<script src="js/views/receiptinspection.js"></script>
+<script src="js/views/vacuumprocessing.js"></script>
+<script src="js/views/tpchecks.js"></script>
+<script src="js/views/erectiondevicechecks.js"></script>
+<script src="js/views/precommtests.js"></script>
+<script src="js/views/commissioningchecklist.js"></script>
+<script src="js/views/postcommissioninglog.js"></script>
+<script src="js/views/handoverreport.js"></script>
+<script src="js/views/performancereport.js"></script>
+<script src="js/views/substation.js"></script>
+<!-- Standards-based testing modules (IEC / IEEE / IS) -->
+<script src="js/views/pdtest.js"></script>
+<script src="js/views/dielectrictest.js"></script>
+<script src="js/views/bushingtest.js"></script>
+<script src="js/views/shortcircuit.js"></script>
+<script src="js/views/loadingguide.js"></script>
+<script src="js/views/oilquality.js"></script>
+<script src="js/views/protectionsettings.js"></script>
+<script src="js/views/efficiencycalc.js"></script>
+<!-- Field Service Commissioning modules (Rev 1 spec) -->
+<script src="js/views/tankcheck.js"></script>
+<script src="js/views/foundationcheck.js"></script>
+<script src="js/views/chargingclearance.js"></script>
+<script src="js/views/postcharging.js"></script>
+<script src="js/views/tandinventory.js"></script>
+<script src="js/views/deviation.js"></script>
+<script src="js/views/attendance.js"></script>
+<script src="js/app.js"></script>
+<script>
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+</script>
+<script>
+  // Dark mode — apply before paint to avoid FOUC
+  const DarkMode = (() => {
+    const KEY = 'tfsp_dark_mode';
+    function isDark() { return localStorage.getItem(KEY) === 'true'; }
+    function apply(dark) {
+      document.documentElement.classList.toggle('dark', dark);
+      const moon = document.getElementById('dark-icon-moon');
+      const sun  = document.getElementById('dark-icon-sun');
+      if (moon) moon.style.display = dark ? 'none' : '';
+      if (sun)  sun.style.display  = dark ? '' : 'none';
+    }
+    function toggle() {
+      const n = !isDark();
+      localStorage.setItem(KEY, n);
+      const el = document.documentElement;
+      el.classList.add('theme-transitioning');
+      apply(n);
+      setTimeout(() => el.classList.remove('theme-transitioning'), 320);
+    }
+    // Apply immediately on load
+    apply(isDark());
+    return { toggle, isDark, apply };
+  })();
+</script>
+<script>
+  // Initialize global search (Ctrl+K)
+  document.addEventListener('DOMContentLoaded', () => {
+    GlobalSearch.init();
+    DarkMode.apply(DarkMode.isDark()); // re-sync icons after DOM ready
+  });
+</script>
+
+</body>
+</html>

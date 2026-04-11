@@ -1,0 +1,561 @@
+/**
+ * views/postcommissioninglog.js — Post-Commissioning Monitoring Log
+ *
+ * Covers CG Procedure Rev 3 — Post-Commissioning Checks:
+ *   • Date & time of commissioning record
+ *   • Noise monitoring (all-around check)
+ *   • DGA oil samples at intervals: immediately, 24hr, 3 days, 7 days, after 24hr loading
+ *   • OTI/WTI temperature readings at hourly intervals in no-load condition
+ *   • Pre-loading checks (minimum 24hr energized before loading)
+ *   • Loading log with OTI/WTI readings, ambient temp at time of loading
+ *   • Post-loading DGA at 24hr (from top, at peak load)
+ *   • Warranty validation date auto-generated
+ *
+ * Table: postCommLogs
+ */
+
+const ViewPostCommissioningLog = (() => {
+
+  const LOG_TYPES = [
+    { value: 'COMMISSIONING_EVENT', label: 'Commissioning Event',       icon: '⚡' },
+    { value: 'OTI_WTI_READING',    label: 'OTI/WTI Temperature Reading', icon: '🌡️' },
+    { value: 'DGA_SAMPLE',         label: 'DGA Oil Sample',             icon: '🧪' },
+    { value: 'NOISE_CHECK',        label: 'Noise/Vibration Check',      icon: '🔊' },
+    { value: 'LOADING_EVENT',      label: 'Loading Event',              icon: '⚙️' },
+    { value: 'WARRANTY_MILESTONE', label: 'Warranty Milestone',         icon: '📋' },
+    { value: 'ROUTINE_CHECK',      label: 'Routine Post-Comm Check',    icon: '✅' },
+  ];
+
+  const DGA_INTERVALS = [
+    { value: 'IMMEDIATELY',         label: 'Immediately after charging' },
+    { value: '24HR_ENERGIZED',      label: '24 hours after energization' },
+    { value: '3_DAYS_ENERGIZED',    label: '3 days after energization' },
+    { value: '7_DAYS_ENERGIZED',    label: '7 days after energization' },
+    { value: '24HR_LOADING',        label: '24 hours after loading' },
+    { value: 'PEAK_LOADING',        label: 'At peak loading (top oil sample)' },
+    { value: 'MONTHLY',             label: 'Monthly check' },
+    { value: 'QUARTERLY',           label: 'Quarterly check' },
+    { value: 'ANNUAL',              label: 'Annual check' },
+  ];
+
+  const STATUS_MAP = {
+    NORMAL: 'badge-success', ATTENTION: 'badge-warning', ABNORMAL: 'badge-danger', PENDING: 'badge-default',
+  };
+
+  /* ── Domain helpers ─────────────────────────────────────────────────── */
+  const PCL = {
+    all()       { return DB.all('postCommLogs').sort((a,b) => (b.logDateTime||b.createdAt||'').localeCompare(a.logDateTime||a.createdAt||'')); },
+    find(id)    { return DB.find('postCommLogs', id); },
+    forTx(tid)  { return PCL.all().filter(l => l.transformerId === tid); },
+    create(d)   { return DB.insert('postCommLogs', d); },
+    update(id,d){ return DB.update('postCommLogs', id, d); },
+    remove(id)  { return DB.delete('postCommLogs', id); },
+  };
+
+  function _txName(id) {
+    const t = DB.find('transformers', id);
+    return t ? (t.serialNumber || id) : id;
+  }
+
+  function _fmtDT(s) {
+    if (!s) return '—';
+    try { return new Date(s).toLocaleString('en-ZA', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+    catch { return s; }
+  }
+
+  function _typeLabel(v) {
+    const t = LOG_TYPES.find(x => x.value === v);
+    return t ? `${t.icon} ${t.label}` : v;
+  }
+
+  function _warrantyDate(commissDate, months) {
+    if (!commissDate || !months) return null;
+    const d = new Date(commissDate);
+    d.setMonth(d.getMonth() + Number(months));
+    return d.toISOString().slice(0, 10);
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  RENDER
+   * ════════════════════════════════════════════════════════════════════ */
+  function render(transformerId) {
+    const all = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    if (!transformerId) return _renderOverview(all);
+    const tx = DB.find('transformers', transformerId);
+    if (!tx) return _renderOverview(all);
+    return _renderTransformer(tx);
+  }
+
+  function _renderOverview(all) {
+    setBreadcrumb([{ label: 'Post-Commissioning Log' }]);
+    const allLogs = PCL.all();
+
+    const cards = all.map(tx => {
+      const logs = allLogs.filter(l => l.transformerId === tx.id);
+      const commEvent = logs.find(l => l.logType === 'COMMISSIONING_EVENT');
+      const latestDGA = logs.find(l => l.logType === 'DGA_SAMPLE');
+      const commissioned = commEvent?.logDateTime;
+
+      // Warranty calculation
+      const txObj = DB.find('transformers', tx.id);
+      const warrantyMonths = txObj?.warrantyMonths;
+      const warrantyEnd = _warrantyDate(commissioned, warrantyMonths);
+      const today = new Date().toISOString().slice(0, 10);
+      const inWarranty = warrantyEnd && today <= warrantyEnd;
+
+      return `
+        <div class="card card-hover" onclick="Router.navigate('/postcommissioninglog/${tx.id}')" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+            <div>
+              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.name||''} · ${tx.voltageRating||''}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-size:.78rem;color:var(--gray-400)">${logs.length} records</div>
+            </div>
+          </div>
+          <div style="margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.4rem">
+            ${commissioned ? `<span class="badge badge-success">Commissioned ${_fmtDT(commissioned).split(',')[0]}</span>` : '<span class="badge badge-default">Not commissioned</span>'}
+            ${warrantyEnd ? `<span class="badge ${inWarranty?'badge-warning':'badge-default'}">${inWarranty?'In Warranty':'Warranty Expired'}: ${warrantyEnd}</span>` : ''}
+            ${latestDGA ? `<span class="badge badge-info">DGA: ${_fmtDT(latestDGA.logDateTime).split(',')[0]}</span>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Post-Commissioning Log</h1>
+          <p class="page-subtitle">OTI/WTI readings · DGA samples · Loading events · Warranty tracking</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+        ${cards || '<div class="alert alert-info">No transformers found.</div>'}
+      </div>`;
+  }
+
+  function _renderTransformer(tx) {
+    setBreadcrumb([
+      { label: 'Post-Commissioning Log', href: '/postcommissioninglog' },
+      { label: tx.serialNumber || tx.id },
+    ]);
+    const logs = PCL.forTx(tx.id);
+
+    const commEvent = logs.find(l => l.logType === 'COMMISSIONING_EVENT');
+    const commissioned = commEvent?.logDateTime;
+    const warrantyMonths = tx.warrantyMonths;
+    const warrantyEnd = _warrantyDate(commissioned, warrantyMonths);
+    const today = new Date().toISOString().slice(0, 10);
+    const inWarranty = warrantyEnd && today <= warrantyEnd;
+    const daysToExpiry = warrantyEnd ? Math.ceil((new Date(warrantyEnd) - new Date(today)) / 86400000) : null;
+
+    // Type filter
+    const activeFilter = window._pcl_filter || 'ALL';
+    const filtered = activeFilter === 'ALL' ? logs : logs.filter(l => l.logType === activeFilter);
+
+    const typeFilterBtns = ['ALL', ...LOG_TYPES.map(t => t.value)].map(v => {
+      const label = v === 'ALL' ? 'All' : (LOG_TYPES.find(t => t.value===v)?.label || v);
+      const cnt = v === 'ALL' ? logs.length : logs.filter(l => l.logType === v).length;
+      return `<button class="btn btn-sm ${activeFilter===v?'btn-primary':'btn-secondary'}"
+        onclick="window._pcl_filter='${v}';ViewPostCommissioningLog.render('${tx.id}')">${label} (${cnt})</button>`;
+    }).join('');
+
+    const rows = filtered.map(l => `
+      <tr>
+        <td>${_fmtDT(l.logDateTime)}</td>
+        <td>${_typeLabel(l.logType)}</td>
+        <td>${l.recordedBy || '—'}</td>
+        <td>
+          ${l.oilTempC != null ? `Oil: ${l.oilTempC}°C` : ''}
+          ${l.windingTempC != null ? ` Wdg: ${l.windingTempC}°C` : ''}
+          ${l.ambientTempC != null ? ` Amb: ${l.ambientTempC}°C` : ''}
+          ${l.loadMW != null ? ` Load: ${l.loadMW} MW` : ''}
+          ${l.dgaBdv != null ? ` BDV: ${l.dgaBdv}kV` : ''}
+          ${l.dgaPpm != null ? ` PPM: ${l.dgaPpm}` : ''}
+          ${l.noiseStatus ? ` Noise: ${l.noiseStatus}` : ''}
+          ${(!l.oilTempC && !l.windingTempC && !l.loadMW && !l.dgaBdv) ? (l.notes||'—') : ''}
+        </td>
+        <td><span class="badge ${STATUS_MAP[l.status]||'badge-default'}">${l.status||'PENDING'}</span></td>
+        <td>
+          <button class="btn btn-sm btn-secondary" onclick="ViewPostCommissioningLog.openEdit('${l.id}')">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')">Del</button>
+        </td>
+      </tr>`).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${tx.serialNumber||'Transformer'} — Post-Commissioning Log</h1>
+          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn btn-secondary" onclick="Router.navigate('/postcommissioninglog')">← All</button>
+          <button class="btn btn-primary" onclick="ViewPostCommissioningLog.openAdd('${tx.id}')">+ Add Entry</button>
+        </div>
+      </div>
+
+      <!-- Status strip -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:1rem;font-weight:700;color:${commissioned?'#10b981':'#94a3b8'}">${commissioned?_fmtDT(commissioned).split(',')[0]:'—'}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">Commissioning Date</div>
+        </div>
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:1rem;font-weight:700;color:${warrantyEnd?(inWarranty?'#f59e0b':'#94a3b8'):'#94a3b8'}">${warrantyEnd||'—'}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">${inWarranty&&daysToExpiry?`Warranty (${daysToExpiry}d left)`:'Warranty Expiry'}</div>
+        </div>
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:1.4rem;font-weight:700;color:#6366f1">${logs.filter(l=>l.logType==='DGA_SAMPLE').length}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">DGA Samples</div>
+        </div>
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:1.4rem;font-weight:700;color:#6366f1">${logs.length}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">Total Entries</div>
+        </div>
+      </div>
+
+      <!-- Filter buttons -->
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem">${typeFilterBtns}</div>
+
+      <div class="card" style="overflow:auto">
+        <table class="data-table">
+          <thead><tr><th>Date/Time</th><th>Type</th><th>Recorded By</th><th>Data</th><th>Status</th><th></th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-400)">No entries yet — add your first entry</td></tr>'}</tbody>
+        </table>
+      </div>`;
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  FORM
+   * ════════════════════════════════════════════════════════════════════ */
+  function _formHtml(transformerId, rec) {
+    const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const typeOpts = LOG_TYPES.map(t => `<option value="${t.value}" ${rec?.logType===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('');
+    const dgaIntervalOpts = DGA_INTERVALS.map(d => `<option value="${d.value}" ${rec?.dgaInterval===d.value?'selected':''}>${d.label}</option>`).join('');
+    const statusOpts = ['NORMAL','ATTENTION','ABNORMAL','PENDING'].map(s => `<option value="${s}" ${rec?.status===s?'selected':''}>${s}</option>`).join('');
+
+    const now = new Date();
+    const nowDT = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    return `
+    <div class="form-section-title">Entry Details</div>
+    <div class="form-row">
+      <div class="form-group"><label>Transformer *</label><select id="pcl-tx">${txOpts}</select></div>
+      <div class="form-group">
+        <label>Log Type *</label>
+        <select id="pcl-type" onchange="ViewPostCommissioningLog._onTypeChange(this.value)">${typeOpts}</select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Date & Time *</label><input type="datetime-local" id="pcl-dt" value="${rec?.logDateTime?.slice(0,16)||nowDT}" required /></div>
+      <div class="form-group"><label>Recorded By</label><input type="text" id="pcl-by" value="${rec?.recordedBy||''}" placeholder="Name of person" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Status</label><select id="pcl-status">${statusOpts}</select></div>
+    </div>
+
+    <!-- Commissioning event section -->
+    <div id="pcl-sec-commissioning" style="display:none">
+      <div class="form-section-title">⚡ Commissioning Event</div>
+      <div class="form-row">
+        <div class="form-group"><label>Charging Voltage (kV)</label><input type="number" id="pcl-ce-voltage" value="${rec?.chargingVoltageKv||''}" step="0.1" /></div>
+        <div class="form-group"><label>Energization Mode</label>
+          <select id="pcl-ce-mode">
+            <option value="NO_LOAD" ${rec?.energizationMode==='NO_LOAD'?'selected':''}>No Load</option>
+            <option value="FULL_LOAD" ${rec?.energizationMode==='FULL_LOAD'?'selected':''}>Full Load</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Customer Witness</label><input type="text" id="pcl-ce-witness" value="${rec?.customerWitness||''}" /></div>
+        <div class="form-group"><label>OEM Representative</label><input type="text" id="pcl-ce-oem" value="${rec?.oemRepresentative||''}" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Noise Level</label>
+          <select id="pcl-noise">
+            <option value="">Select</option>
+            <option value="UNIFORM_NORMAL" ${rec?.noiseStatus==='UNIFORM_NORMAL'?'selected':''}>Uniform — Normal all around</option>
+            <option value="NON_UNIFORM" ${rec?.noiseStatus==='NON_UNIFORM'?'selected':''}>Non-uniform — Investigation required</option>
+            <option value="ABNORMAL" ${rec?.noiseStatus==='ABNORMAL'?'selected':''}>Abnormal — High/unusual noise</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Minimum Energized Duration before Loading (hrs)</label>
+          <input type="number" id="pcl-ce-min-hrs" value="${rec?.minEnergizedHrsBeforeLoading||24}" step="0.5" min="24" />
+        </div>
+      </div>
+    </div>
+
+    <!-- OTI/WTI reading section -->
+    <div id="pcl-sec-temp" style="display:none">
+      <div class="form-section-title">🌡️ Temperature Readings</div>
+      <div class="form-row">
+        <div class="form-group"><label>Oil Temp (OTI) °C</label><input type="number" id="pcl-oil-temp" value="${rec?.oilTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label>Winding Temp (WTI) °C</label><input type="number" id="pcl-wdg-temp" value="${rec?.windingTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label>Ambient Temp °C</label><input type="number" id="pcl-amb-temp" value="${rec?.ambientTempC||''}" step="0.1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Load at time of reading (MVA)</label><input type="number" id="pcl-load-mva" value="${rec?.loadMVA||''}" step="0.1" /></div>
+        <div class="form-group"><label>Load (MW)</label><input type="number" id="pcl-load-mw" value="${rec?.loadMW||''}" step="0.1" /></div>
+        <div class="form-group"><label>Reading Interval</label>
+          <select id="pcl-temp-interval">
+            <option value="HOURLY" ${rec?.readingInterval==='HOURLY'?'selected':''}>Hourly (no load)</option>
+            <option value="PRE_LOADING" ${rec?.readingInterval==='PRE_LOADING'?'selected':''}>Before loading</option>
+            <option value="AT_LOADING" ${rec?.readingInterval==='AT_LOADING'?'selected':''}>At loading</option>
+            <option value="OTHER" ${rec?.readingInterval==='OTHER'?'selected':''}>Other</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- DGA sample section -->
+    <div id="pcl-sec-dga" style="display:none">
+      <div class="form-section-title">🧪 DGA Oil Sample</div>
+      <div class="form-row">
+        <div class="form-group"><label>Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
+        <div class="form-group"><label>Sample Location</label>
+          <select id="pcl-dga-loc">
+            <option value="TOP" ${rec?.dgaSampleLocation==='TOP'?'selected':''}>Top (oil)</option>
+            <option value="BOTTOM" ${rec?.dgaSampleLocation==='BOTTOM'?'selected':''}>Bottom (drain)</option>
+            <option value="DRAIN_VALVE" ${rec?.dgaSampleLocation==='DRAIN_VALVE'?'selected':''}>Drain valve</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Oil BDV (kV)</label><input type="number" id="pcl-dga-bdv" value="${rec?.dgaBdv||''}" step="0.1" /></div>
+        <div class="form-group"><label>Moisture (PPM)</label><input type="number" id="pcl-dga-ppm" value="${rec?.dgaPpm||''}" step="0.1" /></div>
+        <div class="form-group"><label>Oil Temp at Sampling (°C)</label><input type="number" id="pcl-dga-oiltemp" value="${rec?.dgaOilTempC||''}" step="0.1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>H2 (ppm)</label><input type="number" id="pcl-dga-h2" value="${rec?.dgaH2||''}" step="0.1" /></div>
+        <div class="form-group"><label>CH4 (ppm)</label><input type="number" id="pcl-dga-ch4" value="${rec?.dgaCH4||''}" step="0.1" /></div>
+        <div class="form-group"><label>C2H6 (ppm)</label><input type="number" id="pcl-dga-c2h6" value="${rec?.dgaC2H6||''}" step="0.1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>C2H4 (ppm)</label><input type="number" id="pcl-dga-c2h4" value="${rec?.dgaC2H4||''}" step="0.1" /></div>
+        <div class="form-group"><label>C2H2 (ppm)</label><input type="number" id="pcl-dga-c2h2" value="${rec?.dgaC2H2||''}" step="0.1" /></div>
+        <div class="form-group"><label>CO (ppm)</label><input type="number" id="pcl-dga-co" value="${rec?.dgaCO||''}" step="0.1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>CO2 (ppm)</label><input type="number" id="pcl-dga-co2" value="${rec?.dgaCO2||''}" step="0.1" /></div>
+        <div class="form-group"><label>TDCG (ppm)</label><input type="number" id="pcl-dga-tdcg" value="${rec?.dgaTDCG||''}" step="0.1" placeholder="Total dissolved combustible gas" /></div>
+        <div class="form-group"><label>Lab Name</label><input type="text" id="pcl-dga-lab" value="${rec?.dgaLabName||''}" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Lab Report Number</label><input type="text" id="pcl-dga-report-no" value="${rec?.dgaLabReportNo||''}" /></div>
+        <div class="form-group"><label>OEM Review Status</label>
+          <select id="pcl-dga-review">
+            <option value="">Pending</option>
+            <option value="OK" ${rec?.dgaOemReview==='OK'?'selected':''}>Reviewed — OK</option>
+            <option value="ACTION_REQUIRED" ${rec?.dgaOemReview==='ACTION_REQUIRED'?'selected':''}>Action Required</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading event section -->
+    <div id="pcl-sec-loading" style="display:none">
+      <div class="form-section-title">⚙️ Loading Event</div>
+      <div class="form-row">
+        <div class="form-group"><label>Load Applied (MVA)</label><input type="number" id="pcl-ld-mva" value="${rec?.loadMVA||''}" step="0.1" /></div>
+        <div class="form-group"><label>Load (MW)</label><input type="number" id="pcl-ld-mw" value="${rec?.loadMW||''}" step="0.1" /></div>
+        <div class="form-group"><label>Power Factor</label><input type="number" id="pcl-ld-pf" value="${rec?.powerFactor||''}" step="0.001" min="0" max="1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>OTI at Loading (°C)</label><input type="number" id="pcl-ld-oti" value="${rec?.oilTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label>WTI at Loading (°C)</label><input type="number" id="pcl-ld-wti" value="${rec?.windingTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label>Ambient at Loading (°C)</label><input type="number" id="pcl-ld-amb" value="${rec?.ambientTempC||''}" step="0.1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Hours Energized before Loading</label><input type="number" id="pcl-ld-hrs" value="${rec?.hoursEnergizedBeforeLoading||''}" step="0.5" min="24" /></div>
+      </div>
+    </div>
+
+    <!-- Warranty milestone section -->
+    <div id="pcl-sec-warranty" style="display:none">
+      <div class="form-section-title">📋 Warranty Milestone</div>
+      <div class="form-row">
+        <div class="form-group"><label>Warranty Duration (months)</label><input type="number" id="pcl-wm-months" value="${rec?.warrantyMonths||''}" min="1" /></div>
+        <div class="form-group"><label>Warranty Start Date</label><input type="date" id="pcl-wm-start" value="${rec?.warrantyStartDate||''}" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Warranty Expiry Date (auto-computed)</label><input type="date" id="pcl-wm-expiry" value="${rec?.warrantyExpiryDate||''}" readonly style="background:var(--gray-50)" /></div>
+        <div class="form-group"><label>Next Inspection Due</label><input type="date" id="pcl-wm-next-insp" value="${rec?.nextInspectionDue||''}" /></div>
+      </div>
+    </div>
+
+    <!-- General notes -->
+    <div class="form-section-title">Notes & Observations</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Notes / Observations</label>
+        <textarea id="pcl-notes" rows="3" placeholder="Any observations, deviations, actions taken…">${rec?.notes||''}</textarea>
+      </div>
+    </div>`;
+  }
+
+  function _onTypeChange(v) {
+    const secs = ['commissioning','temp','dga','loading','warranty'];
+    secs.forEach(s => {
+      const el = document.getElementById(`pcl-sec-${s}`);
+      if (el) el.style.display = 'none';
+    });
+    const show = {
+      COMMISSIONING_EVENT: 'commissioning',
+      OTI_WTI_READING:     'temp',
+      DGA_SAMPLE:          'dga',
+      LOADING_EVENT:       'loading',
+      WARRANTY_MILESTONE:  'warranty',
+      NOISE_CHECK:         'commissioning',
+    }[v];
+    if (show) {
+      const el = document.getElementById(`pcl-sec-${show}`);
+      if (el) el.style.display = '';
+    }
+    // For loading event also show temp section
+    if (v === 'LOADING_EVENT') {
+      const el = document.getElementById('pcl-sec-temp');
+      if (el) el.style.display = '';
+    }
+
+    // warranty: wire up auto-compute
+    if (v === 'WARRANTY_MILESTONE') {
+      setTimeout(() => {
+        const mEl = document.getElementById('pcl-wm-months');
+        const sEl = document.getElementById('pcl-wm-start');
+        const eEl = document.getElementById('pcl-wm-expiry');
+        if (mEl && sEl && eEl) {
+          const compute = () => {
+            const d = _warrantyDate(sEl.value, mEl.value);
+            if (d) eEl.value = d;
+          };
+          mEl.addEventListener('change', compute);
+          sEl.addEventListener('change', compute);
+        }
+      }, 50);
+    }
+  }
+
+  function openAdd(transformerId) {
+    Modal.open('New Post-Commissioning Entry', _formHtml(transformerId, null), 'lg');
+    _onTypeChange('OTI_WTI_READING');
+    document.getElementById('pcl-type').value = 'OTI_WTI_READING';
+
+    const body = document.getElementById('modal-body');
+    const btn = document.createElement('div');
+    btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
+    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-primary" onclick="ViewPostCommissioningLog._save()">Save Entry</button>`;
+    body.appendChild(btn);
+  }
+
+  function openEdit(id) {
+    const rec = PCL.find(id);
+    if (!rec) return;
+    Modal.open('Edit Post-Commissioning Entry', _formHtml(rec.transformerId, rec), 'lg');
+    _onTypeChange(rec.logType);
+
+    const body = document.getElementById('modal-body');
+    const btn = document.createElement('div');
+    btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
+    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-danger" onclick="ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')">Delete</button>
+      <button class="btn btn-primary" onclick="ViewPostCommissioningLog._save('${id}')">Update</button>`;
+    body.appendChild(btn);
+  }
+
+  function confirmDelete(id, tid) {
+    Modal.setBody(`<p>Delete this log entry?</p>
+      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" onclick="ViewPostCommissioningLog._doDelete('${id}','${tid}')">Delete</button>
+      </div>`);
+  }
+
+  function _doDelete(id, tid) {
+    PCL.remove(id);
+    Modal.close();
+    toast('Entry deleted', 'success');
+    render(tid);
+  }
+
+  function _v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function _n(id) { const v = _v(id); return v === '' ? null : Number(v); }
+
+  function _save(editId) {
+    const tx   = _v('pcl-tx');
+    const type = _v('pcl-type');
+    const dt   = _v('pcl-dt');
+    if (!tx || !type || !dt) { toast('Transformer, type and date/time are required', 'error'); return; }
+
+    const data = {
+      transformerId:             tx,
+      logType:                   type,
+      logDateTime:               dt,
+      recordedBy:                _v('pcl-by'),
+      status:                    _v('pcl-status') || 'NORMAL',
+      // Commissioning event
+      chargingVoltageKv:         _n('pcl-ce-voltage'),
+      energizationMode:          _v('pcl-ce-mode') || null,
+      customerWitness:           _v('pcl-ce-witness'),
+      oemRepresentative:         _v('pcl-ce-oem'),
+      noiseStatus:               _v('pcl-noise') || null,
+      minEnergizedHrsBeforeLoading: _n('pcl-ce-min-hrs'),
+      // Temperature
+      oilTempC:                  _n('pcl-oil-temp') ?? _n('pcl-ld-oti'),
+      windingTempC:              _n('pcl-wdg-temp') ?? _n('pcl-ld-wti'),
+      ambientTempC:              _n('pcl-amb-temp') ?? _n('pcl-ld-amb'),
+      loadMVA:                   _n('pcl-load-mva') ?? _n('pcl-ld-mva'),
+      loadMW:                    _n('pcl-load-mw') ?? _n('pcl-ld-mw'),
+      readingInterval:           _v('pcl-temp-interval') || null,
+      // Loading
+      powerFactor:               _n('pcl-ld-pf'),
+      hoursEnergizedBeforeLoading: _n('pcl-ld-hrs'),
+      // DGA
+      dgaInterval:               _v('pcl-dga-interval') || null,
+      dgaSampleLocation:         _v('pcl-dga-loc') || null,
+      dgaBdv:                    _n('pcl-dga-bdv'),
+      dgaPpm:                    _n('pcl-dga-ppm'),
+      dgaOilTempC:               _n('pcl-dga-oiltemp'),
+      dgaH2:                     _n('pcl-dga-h2'),
+      dgaCH4:                    _n('pcl-dga-ch4'),
+      dgaC2H6:                   _n('pcl-dga-c2h6'),
+      dgaC2H4:                   _n('pcl-dga-c2h4'),
+      dgaC2H2:                   _n('pcl-dga-c2h2'),
+      dgaCO:                     _n('pcl-dga-co'),
+      dgaCO2:                    _n('pcl-dga-co2'),
+      dgaTDCG:                   _n('pcl-dga-tdcg'),
+      dgaLabName:                _v('pcl-dga-lab'),
+      dgaLabReportNo:            _v('pcl-dga-report-no'),
+      dgaOemReview:              _v('pcl-dga-review') || null,
+      // Warranty
+      warrantyMonths:            _n('pcl-wm-months'),
+      warrantyStartDate:         _v('pcl-wm-start') || null,
+      warrantyExpiryDate:        _v('pcl-wm-expiry') || null,
+      nextInspectionDue:         _v('pcl-wm-next-insp') || null,
+      // General
+      notes:                     _v('pcl-notes'),
+    };
+
+    if (editId) {
+      PCL.update(editId, data);
+      toast('Entry updated', 'success');
+    } else {
+      PCL.create(data);
+      toast('Entry saved', 'success');
+    }
+    Modal.close();
+    render(tx);
+  }
+
+  return {
+    render,
+    openAdd,
+    openEdit,
+    confirmDelete,
+    _doDelete,
+    _onTypeChange,
+    _save,
+    _warrantyDate,
+  };
+})();

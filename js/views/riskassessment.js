@@ -1,0 +1,611 @@
+/**
+ * views/riskassessment.js — Job Safety Analysis (JSA) / Risk Assessment
+ * Risk assessments are linked per work order and track hazards with a 5×5
+ * risk matrix. Supports full lifecycle: DRAFT → APPROVED → ACTIVE → SUPERSEDED.
+ */
+
+const ViewRiskAssessment = (() => {
+
+  const STATUSES = ['DRAFT', 'APPROVED', 'ACTIVE', 'SUPERSEDED'];
+  const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+
+  /* ── Risk matrix helpers ───────────────────────────────────────────── */
+  function riskScore(likelihood, severity) {
+    return Number(likelihood) * Number(severity);
+  }
+
+  function riskLevel(score) {
+    return score <= 4 ? 'LOW' : score <= 9 ? 'MEDIUM' : score <= 14 ? 'HIGH' : 'CRITICAL';
+  }
+
+  function riskColor(level) {
+    return level === 'LOW' ? '#22c55e'
+         : level === 'MEDIUM' ? '#f59e0b'
+         : level === 'HIGH' ? '#f97316'
+         : '#ef4444';
+  }
+
+  function riskBadgeStyle(level) {
+    const c = riskColor(level);
+    return `style="background:${c};color:#fff;padding:.15rem .5rem;border-radius:.25rem;font-size:.75rem;font-weight:600"`;
+  }
+
+  function computeOverallRisk(hazards) {
+    if (!hazards || hazards.length === 0) return 'LOW';
+    const worst = Math.max(...hazards.map(h => riskScore(h.residualLikelihood, h.residualSeverity)));
+    return riskLevel(worst);
+  }
+
+  function nowISO() { return new Date().toISOString(); }
+  function todayDate() { return new Date().toISOString().slice(0, 10); }
+
+  function nextRaCode() {
+    const all = DB.all('riskAssessments');
+    const num = all.length + 1;
+    return `RA-${String(num).padStart(3, '0')}`;
+  }
+
+  function uuid() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+
+  /* ── Domain helpers ────────────────────────────────────────────────── */
+  function allRAs()       { return DB.all('riskAssessments').sort((a,b) => b.createdAt.localeCompare(a.createdAt)); }
+  function raByWO(woId)   { return DB.filter('riskAssessments', r => r.workOrderId === woId); }
+
+  function statusBadge(status) {
+    const cls = status === 'APPROVED' ? 'badge-success'
+              : status === 'ACTIVE'   ? 'badge-info'
+              : status === 'SUPERSEDED' ? 'badge-outline'
+              : 'badge-warning';
+    return `<span class="badge ${cls}">${status}</span>`;
+  }
+
+  /* ── Render: work order picker or RA detail ─────────────────────────── */
+  function render(woId) {
+    if (woId) { renderForWorkOrder(woId); return; }
+
+    setBreadcrumb([{ label: 'Risk Assessments' }]);
+
+    const wos  = WorkOrders.all();
+    const allR = allRAs();
+
+    const rows = wos.length === 0
+      ? `<tr><td colspan="6"><div class="empty-state"><p>No work orders found.</p></div></td></tr>`
+      : wos.map(wo => {
+          const ras    = allR.filter(r => r.workOrderId === wo.id);
+          const active = ras.find(r => r.status === 'ACTIVE' || r.status === 'APPROVED');
+          const level  = active ? active.overallRiskLevel : null;
+          const proj   = Projects.find(wo.projectId);
+          return `<tr>
+            <td class="font-mono">${wo.workOrderCode}</td>
+            <td>${proj ? proj.title : '—'}</td>
+            <td>${wo.type ? wo.type.replace(/_/g,' ') : '—'}</td>
+            <td><span class="badge badge-outline">${wo.status}</span></td>
+            <td>${ras.length > 0
+              ? `<span ${level ? riskBadgeStyle(level) : ''}>${level || '—'}</span> <span class="badge badge-outline">${ras.length} RA${ras.length>1?'s':''}</span>`
+              : '<span style="color:var(--color-text-muted);font-size:.8rem">No RA</span>'
+            }</td>
+            <td>
+              <button class="btn btn-sm btn-primary" onclick="ViewRiskAssessment.render('${wo.id}')">View</button>
+            </td>
+          </tr>`;
+        }).join('');
+
+    renderMain(`
+      <div class="page-header">
+        <div>
+          <div class="page-title">Risk Assessments</div>
+          <div class="page-sub">Job Safety Analysis (JSA) records per work order</div>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <table class="data-table">
+          <thead><tr>
+            <th>Work Order</th><th>Project</th><th>Type</th><th>WO Status</th><th>Risk Level</th><th></th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `);
+  }
+
+  /* ── Render: RA list for a single work order ────────────────────────── */
+  function renderForWorkOrder(woId) {
+    const wo = WorkOrders.find(woId);
+    if (!wo) { toast('Work order not found', 'danger'); render(); return; }
+
+    const ras = raByWO(woId).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+
+    setBreadcrumb([
+      { label: 'Work Orders', href: '/workorders' },
+      { label: wo.workOrderCode, href: `/workorders/${woId}` },
+      { label: 'Risk Assessments' },
+    ]);
+
+    const canCreate = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
+
+    const raRows = ras.length === 0
+      ? ''
+      : ras.map(ra => `
+          <tr>
+            <td class="font-mono">${ra.raCode}</td>
+            <td>${ra.title}</td>
+            <td>${ra.conductedAt || '—'}</td>
+            <td><span ${riskBadgeStyle(ra.overallRiskLevel)}>${ra.overallRiskLevel}</span></td>
+            <td>${ra.hazards ? ra.hazards.length : 0}</td>
+            <td>${statusBadge(ra.status)}</td>
+            <td>
+              <button class="btn btn-sm btn-outline" onclick="ViewRiskAssessment.renderDetail('${ra.id}')">View</button>
+            </td>
+          </tr>`).join('');
+
+    renderMain(`
+      <div class="page-header">
+        <div>
+          <div class="page-title">Risk Assessments — ${wo.workOrderCode}</div>
+          <div class="page-sub">JSA / RA records for this work order</div>
+        </div>
+        <div style="display:flex;gap:.5rem">
+          ${canCreate ? `<button class="btn btn-primary" onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ New Risk Assessment</button>` : ''}
+          <button class="btn btn-outline" onclick="ViewRiskAssessment.render()">← All WOs</button>
+        </div>
+      </div>
+
+      ${ras.length === 0
+        ? `<div class="empty-state">
+             <p>No risk assessments for this work order.</p>
+             ${canCreate ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ Create Risk Assessment</button>` : ''}
+           </div>`
+        : `<div class="card" style="padding:0;overflow:hidden">
+             <table class="data-table">
+               <thead><tr>
+                 <th>RA Code</th><th>Title</th><th>Date</th><th>Overall Risk</th>
+                 <th>Hazards</th><th>Status</th><th></th>
+               </tr></thead>
+               <tbody>${raRows}</tbody>
+             </table>
+           </div>`
+      }
+    `);
+  }
+
+  /* ── Render: full RA detail ──────────────────────────────────────────── */
+  function renderDetail(raId) {
+    const ra = DB.find('riskAssessments', raId);
+    if (!ra) { toast('Risk assessment not found', 'danger'); render(); return; }
+
+    const wo = WorkOrders.find(ra.workOrderId);
+    const hazards = ra.hazards || [];
+    const canApprove = Auth.can(['ADMIN', 'HQ_MANAGER']);
+
+    const critCount = hazards.filter(h => riskLevel(riskScore(h.residualLikelihood, h.residualSeverity)) === 'CRITICAL').length;
+    const highCount  = hazards.filter(h => riskLevel(riskScore(h.residualLikelihood, h.residualSeverity)) === 'HIGH').length;
+
+    setBreadcrumb([
+      { label: 'Work Orders', href: '/workorders' },
+      { label: wo ? wo.workOrderCode : 'WO', href: `/workorders/${ra.workOrderId}` },
+      { label: 'Risk Assessments', href: `/riskassessment/${ra.workOrderId}` },
+      { label: ra.raCode },
+    ]);
+
+    const hazardRows = hazards.length === 0
+      ? `<tr><td colspan="9"><div class="empty-state" style="padding:1.5rem">No hazards recorded yet. Add the first hazard below.</div></td></tr>`
+      : hazards.map((h, i) => {
+          const initScore = riskScore(h.likelihood, h.severity);
+          const initLevel = riskLevel(initScore);
+          const resScore  = riskScore(h.residualLikelihood, h.residualSeverity);
+          const resLevel  = riskLevel(resScore);
+          return `<tr>
+            <td style="color:var(--color-text-muted);font-size:.8rem">${i+1}</td>
+            <td>${h.activity || '—'}</td>
+            <td>${h.hazard || '—'}</td>
+            <td style="font-size:.8rem">${h.consequences || '—'}</td>
+            <td><span ${riskBadgeStyle(initLevel)}>${initScore} ${initLevel}</span></td>
+            <td style="font-size:.8rem;max-width:180px">${h.controls || '—'}</td>
+            <td><span ${riskBadgeStyle(resLevel)}>${resScore} ${resLevel}</span></td>
+            <td style="font-size:.8rem">${h.responsible || '—'}</td>
+            <td>
+              ${ra.status === 'DRAFT'
+                ? `<button class="btn btn-sm btn-danger" onclick="ViewRiskAssessment.removeHazard('${raId}','${h.id}')">✕</button>`
+                : ''}
+            </td>
+          </tr>`;
+        }).join('');
+
+    const approvalBar = canApprove && ra.status === 'DRAFT' ? `
+      <div class="alert alert-warning" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <span><strong>Awaiting approval.</strong> Review hazards and controls before approving.</span>
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-primary" onclick="ViewRiskAssessment.approveRA('${raId}')">Approve RA</button>
+        </div>
+      </div>` : '';
+
+    const activateBar = ra.status === 'APPROVED' && Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER']) ? `
+      <div class="alert alert-info" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+        <span>This RA is approved. Activate it to begin work.</span>
+        <button class="btn btn-primary" onclick="ViewRiskAssessment.activateRA('${raId}')">Activate RA</button>
+      </div>` : '';
+
+    renderMain(`
+      <div class="page-header">
+        <div>
+          <div class="page-title">${ra.raCode} — ${ra.title}</div>
+          <div class="page-sub">${wo ? wo.workOrderCode : ''} · ${ra.conductedAt || ''}</div>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center">
+          ${statusBadge(ra.status)}
+          <button class="btn btn-outline" onclick="ViewRiskAssessment.renderForWorkOrder('${ra.workOrderId}')">← Back</button>
+          ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewRiskAssessment.deleteRA('${raId}')">Delete</button>` : ''}
+        </div>
+      </div>
+
+      ${approvalBar}
+      ${activateBar}
+
+      <div class="card" style="margin-bottom:1rem">
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem">
+          <div>
+            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Overall Risk</div>
+            <span ${riskBadgeStyle(ra.overallRiskLevel)} style="font-size:1rem;padding:.3rem .75rem">${ra.overallRiskLevel}</span>
+          </div>
+          <div>
+            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Total Hazards</div>
+            <div style="font-size:1.4rem;font-weight:700">${hazards.length}</div>
+          </div>
+          <div>
+            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Critical</div>
+            <div style="font-size:1.4rem;font-weight:700;color:#ef4444">${critCount}</div>
+          </div>
+          <div>
+            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">High</div>
+            <div style="font-size:1.4rem;font-weight:700;color:#f97316">${highCount}</div>
+          </div>
+          <div>
+            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Status</div>
+            <div style="font-weight:600">${ra.status}</div>
+          </div>
+        </div>
+        ${ra.scope ? `<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--color-border-light)">
+          <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.25rem">Scope</div>
+          <div style="font-size:.9rem">${ra.scope}</div>
+        </div>` : ''}
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
+        <div style="font-size:1rem;font-weight:600">Hazard Register</div>
+        ${ra.status === 'DRAFT'
+          ? `<button class="btn btn-primary btn-sm" onclick="ViewRiskAssessment.openAddHazardModal('${raId}')">+ Add Hazard</button>`
+          : ''}
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr>
+              <th>#</th>
+              <th>Activity</th>
+              <th>Hazard</th>
+              <th>Consequences</th>
+              <th>Initial Risk</th>
+              <th>Controls</th>
+              <th>Residual Risk</th>
+              <th>Responsible</th>
+              <th></th>
+            </tr></thead>
+            <tbody>${hazardRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      ${ra.approvedById ? `
+        <div style="margin-top:1rem;font-size:.8rem;color:var(--color-text-muted)">
+          Approved ${ra.approvedAt ? ra.approvedAt.slice(0,10) : ''}
+        </div>` : ''}
+    `);
+  }
+
+  /* ── Create RA modal ────────────────────────────────────────────────── */
+  function openCreateModal(woId) {
+    const wo = WorkOrders.find(woId);
+    if (!wo) { toast('Work order not found', 'danger'); return; }
+
+    Modal.open('New Risk Assessment', `
+      <div class="form-group">
+        <label class="form-label">Work Order</label>
+        <input class="form-control" value="${wo.workOrderCode}" readonly>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Title *</label>
+        <input id="ra-title" class="form-control" placeholder="e.g. Transformer Installation JSA" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Scope</label>
+        <textarea id="ra-scope" class="form-control" rows="3" placeholder="Describe the scope of this risk assessment…"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Conducted Date *</label>
+        <input id="ra-date" class="form-control" type="date" value="${todayDate()}" required>
+      </div>
+      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" onclick="ViewRiskAssessment.createRA('${woId}')">Create RA</button>
+      </div>
+    `, 'md');
+  }
+
+  function createRA(woId) {
+    const title = document.getElementById('ra-title')?.value?.trim();
+    const scope = document.getElementById('ra-scope')?.value?.trim();
+    const date  = document.getElementById('ra-date')?.value;
+
+    if (!title) { toast('Title is required', 'danger'); return; }
+    if (!date)  { toast('Conducted date is required', 'danger'); return; }
+
+    const u  = Auth.currentUser();
+    const now = nowISO();
+    const id  = DB.insert('riskAssessments', {
+      raCode:           nextRaCode(),
+      workOrderId:      woId,
+      title,
+      scope:            scope || null,
+      conductedById:    u.id,
+      conductedAt:      date,
+      reviewedById:     null,
+      reviewedAt:       null,
+      status:           'DRAFT',
+      hazards:          [],
+      overallRiskLevel: 'LOW',
+      approvedById:     null,
+      approvedAt:       null,
+      createdAt:        now,
+      updatedAt:        now,
+    });
+
+    DB.audit(u.id, 'RiskAssessment', id, 'CREATE', null, { title, woId });
+    Modal.close();
+    toast('Risk assessment created', 'success');
+    renderDetail(id);
+  }
+
+  /* ── Add hazard modal ────────────────────────────────────────────────── */
+  function openAddHazardModal(raId) {
+    const ra = DB.find('riskAssessments', raId);
+    if (!ra) { toast('RA not found', 'danger'); return; }
+
+    const likelihoodOptions = [1,2,3,4,5].map(n =>
+      `<option value="${n}">${n}</option>`).join('');
+
+    Modal.open('Add Hazard', `
+      <div class="form-group">
+        <label class="form-label">Activity *</label>
+        <input id="hz-activity" class="form-control" placeholder="e.g. HV cable termination">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Hazard *</label>
+        <input id="hz-hazard" class="form-control" placeholder="e.g. Electric shock from live conductor">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Consequences *</label>
+        <input id="hz-consequences" class="form-control" placeholder="e.g. Fatal injury, equipment damage">
+      </div>
+
+      <div style="background:var(--color-bg-alt);padding:1rem;border-radius:.5rem;margin-bottom:1rem">
+        <div style="font-weight:600;margin-bottom:.75rem;font-size:.9rem">Initial Risk (before controls)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Likelihood (1–5) *</label>
+            <select id="hz-likelihood" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+              ${likelihoodOptions}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Severity (1–5) *</label>
+            <select id="hz-severity" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+              ${likelihoodOptions}
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:.6rem;font-size:.85rem">
+          Initial risk score: <span id="risk-preview-init" style="font-weight:700">1 — <span style="color:#22c55e">LOW</span></span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Controls *</label>
+        <textarea id="hz-controls" class="form-control" rows="3" placeholder="Describe risk control measures…"></textarea>
+      </div>
+
+      <div style="background:var(--color-bg-alt);padding:1rem;border-radius:.5rem;margin-bottom:1rem">
+        <div style="font-weight:600;margin-bottom:.75rem;font-size:.9rem">Residual Risk (after controls)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Residual Likelihood (1–5) *</label>
+            <select id="hz-res-likelihood" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+              ${likelihoodOptions}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Residual Severity (1–5) *</label>
+            <select id="hz-res-severity" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+              ${likelihoodOptions}
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:.6rem;font-size:.85rem">
+          Residual risk score: <span id="risk-preview" style="font-weight:700">1 — <span style="color:#22c55e">LOW</span></span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Responsible</label>
+        <input id="hz-responsible" class="form-control" placeholder="e.g. Lead Engineer">
+      </div>
+
+      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" onclick="ViewRiskAssessment.addHazard('${raId}')">Add Hazard</button>
+      </div>
+    `, 'lg');
+  }
+
+  /* Called via oninput on the selects inside the add-hazard modal */
+  function _updatePreview() {
+    const l  = Number(document.getElementById('hz-likelihood')?.value || 1);
+    const s  = Number(document.getElementById('hz-severity')?.value || 1);
+    const rl = Number(document.getElementById('hz-res-likelihood')?.value || 1);
+    const rs = Number(document.getElementById('hz-res-severity')?.value || 1);
+
+    const initScore = l * s;
+    const initLvl   = riskLevel(initScore);
+    const resScore  = rl * rs;
+    const resLvl    = riskLevel(resScore);
+
+    const initEl = document.getElementById('risk-preview-init');
+    const resEl  = document.getElementById('risk-preview');
+    if (initEl) initEl.innerHTML = `${initScore} — <span style="color:${riskColor(initLvl)}">${initLvl}</span>`;
+    if (resEl)  resEl.innerHTML  = `${resScore} — <span style="color:${riskColor(resLvl)}">${resLvl}</span>`;
+  }
+
+  function addHazard(raId) {
+    const ra = DB.find('riskAssessments', raId);
+    if (!ra) { toast('RA not found', 'danger'); return; }
+
+    const activity    = document.getElementById('hz-activity')?.value?.trim();
+    const hazard      = document.getElementById('hz-hazard')?.value?.trim();
+    const consequences = document.getElementById('hz-consequences')?.value?.trim();
+    const likelihood  = Number(document.getElementById('hz-likelihood')?.value || 1);
+    const severity    = Number(document.getElementById('hz-severity')?.value || 1);
+    const controls    = document.getElementById('hz-controls')?.value?.trim();
+    const resLikelihood = Number(document.getElementById('hz-res-likelihood')?.value || 1);
+    const resSeverity   = Number(document.getElementById('hz-res-severity')?.value || 1);
+    const responsible = document.getElementById('hz-responsible')?.value?.trim();
+
+    if (!activity || !hazard || !consequences || !controls) {
+      toast('Fill in all required hazard fields', 'danger');
+      return;
+    }
+
+    const newHazard = {
+      id:                 uuid(),
+      activity,
+      hazard,
+      consequences,
+      likelihood,
+      severity,
+      initialRisk:        riskScore(likelihood, severity),
+      controls,
+      residualLikelihood: resLikelihood,
+      residualSeverity:   resSeverity,
+      residualRisk:       riskScore(resLikelihood, resSeverity),
+      responsible:        responsible || null,
+    };
+
+    const updatedHazards = [...(ra.hazards || []), newHazard];
+    const newOverall     = computeOverallRisk(updatedHazards);
+    const prev = { hazards: ra.hazards, overallRiskLevel: ra.overallRiskLevel };
+
+    DB.update('riskAssessments', raId, {
+      hazards:          updatedHazards,
+      overallRiskLevel: newOverall,
+      updatedAt:        nowISO(),
+    });
+
+    DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'ADD_HAZARD', prev, { hazard: newHazard.hazard, overallRiskLevel: newOverall });
+    Modal.close();
+    toast('Hazard added', 'success');
+    renderDetail(raId);
+  }
+
+  function removeHazard(raId, hazardId) {
+    const ra = DB.find('riskAssessments', raId);
+    if (!ra) return;
+
+    if (!confirm('Remove this hazard from the risk assessment?')) return;
+
+    const updatedHazards = (ra.hazards || []).filter(h => h.id !== hazardId);
+    const newOverall     = computeOverallRisk(updatedHazards);
+    const prev = { hazards: ra.hazards, overallRiskLevel: ra.overallRiskLevel };
+
+    DB.update('riskAssessments', raId, {
+      hazards:          updatedHazards,
+      overallRiskLevel: newOverall,
+      updatedAt:        nowISO(),
+    });
+
+    DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'REMOVE_HAZARD', prev, { overallRiskLevel: newOverall });
+    toast('Hazard removed', 'success');
+    renderDetail(raId);
+  }
+
+  /* ── Approve ─────────────────────────────────────────────────────────── */
+  function approveRA(raId) {
+    if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) { toast('Insufficient permissions', 'danger'); return; }
+    const ra = DB.find('riskAssessments', raId);
+    if (!ra) return;
+    if (ra.status !== 'DRAFT') { toast('Only DRAFT RAs can be approved', 'danger'); return; }
+
+    const u = Auth.currentUser();
+    const now = nowISO();
+    const prev = { status: ra.status };
+
+    DB.update('riskAssessments', raId, {
+      status:       'APPROVED',
+      approvedById: u.id,
+      approvedAt:   now,
+      updatedAt:    now,
+    });
+
+    DB.audit(u.id, 'RiskAssessment', raId, 'APPROVE', prev, { status: 'APPROVED' });
+    toast('Risk assessment approved', 'success');
+    renderDetail(raId);
+  }
+
+  /* ── Activate ────────────────────────────────────────────────────────── */
+  function activateRA(raId) {
+    const ra = DB.find('riskAssessments', raId);
+    if (!ra) return;
+    if (ra.status !== 'APPROVED') { toast('RA must be APPROVED before activating', 'danger'); return; }
+
+    const u   = Auth.currentUser();
+    const now = nowISO();
+    const prev = { status: ra.status };
+
+    DB.update('riskAssessments', raId, { status: 'ACTIVE', updatedAt: now });
+    DB.audit(u.id, 'RiskAssessment', raId, 'ACTIVATE', prev, { status: 'ACTIVE' });
+    toast('Risk assessment activated', 'success');
+    renderDetail(raId);
+  }
+
+  /* ── Delete ──────────────────────────────────────────────────────────── */
+  function deleteRA(raId) {
+    if (!Auth.can(['ADMIN'])) { toast('Insufficient permissions', 'danger'); return; }
+    const ra = DB.find('riskAssessments', raId);
+    if (!ra) return;
+    if (!confirm(`Delete risk assessment ${ra.raCode}? This cannot be undone.`)) return;
+
+    const woId = ra.workOrderId;
+    DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'DELETE', ra, null);
+    DB.delete('riskAssessments', raId);
+    toast(`Deleted ${ra.raCode}`, 'success');
+    renderForWorkOrder(woId);
+  }
+
+  return {
+    render,
+    renderForWorkOrder,
+    renderDetail,
+    openCreateModal,
+    createRA,
+    openAddHazardModal,
+    _updatePreview,
+    addHazard,
+    removeHazard,
+    approveRA,
+    activateRA,
+    deleteRA,
+  };
+})();

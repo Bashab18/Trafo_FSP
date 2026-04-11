@@ -1,0 +1,185 @@
+/**
+ * sync.js — Offline action queue viewer + manual sync trigger
+ * The action queue stores mutations made offline; sync pushes them to the server.
+ * In this HTML-only version, sync is simulated (marks PENDING → DONE).
+ */
+
+const ViewSync = (() => {
+
+  const STATUS_COLOR = { PENDING: 'badge-warning', DONE: 'badge-success', FAILED: 'badge-danger', PROCESSING: 'badge-info' };
+
+  /* ── Enqueue a mutation ──────────────────────────────────────────── */
+  function enqueue(entityType, operation, payload) {
+    return DB.insert('actionQueue', {
+      type:            entityType,
+      operation,
+      payload,
+      status:          'PENDING',
+      retryCount:      0,
+      clientTimestamp: new Date().toISOString(),
+      errorMessage:    null,
+    });
+  }
+
+  /* ── Simulate a sync pass ────────────────────────────────────────── */
+  async function syncNow(onProgress) {
+    const pending = DB.filter('actionQueue', a => a.status === 'PENDING');
+    if (pending.length === 0) return { processed: 0, failed: 0 };
+
+    let processed = 0, failed = 0;
+
+    for (const action of pending) {
+      DB.update('actionQueue', action.id, { status: 'PROCESSING' });
+      onProgress?.({ action, processed, total: pending.length });
+
+      // Simulate network latency + 90% success rate
+      await new Promise(r => setTimeout(r, 150 + Math.random() * 200));
+
+      if (Math.random() > 0.1) {
+        DB.update('actionQueue', action.id, { status: 'DONE' });
+        processed++;
+      } else {
+        DB.update('actionQueue', action.id, {
+          status: 'FAILED',
+          retryCount: (action.retryCount || 0) + 1,
+          errorMessage: 'Simulated network timeout',
+        });
+        failed++;
+      }
+    }
+
+    localStorage.setItem('tfsp_last_sync', new Date().toISOString());
+    return { processed, failed };
+  }
+
+  /* ── Retry failed actions ────────────────────────────────────────── */
+  function retryFailed() {
+    const failed = DB.filter('actionQueue', a => a.status === 'FAILED');
+    failed.forEach(a => DB.update('actionQueue', a.id, { status: 'PENDING', errorMessage: null }));
+    return failed.length;
+  }
+
+  /* ── Clear completed actions ─────────────────────────────────────── */
+  function clearDone() {
+    const done = DB.filter('actionQueue', a => a.status === 'DONE');
+    done.forEach(a => DB.delete('actionQueue', a.id));
+    return done.length;
+  }
+
+  /* ── Summary stats ───────────────────────────────────────────────── */
+  function stats() {
+    const all = DB.all('actionQueue');
+    return {
+      total:      all.length,
+      pending:    all.filter(a => a.status === 'PENDING').length,
+      done:       all.filter(a => a.status === 'DONE').length,
+      failed:     all.filter(a => a.status === 'FAILED').length,
+      processing: all.filter(a => a.status === 'PROCESSING').length,
+    };
+  }
+
+  /* ── Render ──────────────────────────────────────────────────────── */
+  function render() {
+    setBreadcrumb([{ label: 'Sync Queue' }]);
+    drawPage();
+  }
+
+  function drawPage() {
+    const s      = stats();
+    const lastSync = localStorage.getItem('tfsp_last_sync');
+    const queue  = DB.all('actionQueue').sort((a,b) => b.clientTimestamp.localeCompare(a.clientTimestamp));
+
+    const rows = queue.length === 0
+      ? `<tr><td colspan="5" class="text-center text-muted" style="padding:2rem">No queued actions</td></tr>`
+      : queue.map(a => `
+          <tr>
+            <td><span class="badge badge-outline">${a.type}</span></td>
+            <td>${a.operation}</td>
+            <td><span class="badge ${STATUS_COLOR[a.status] || 'badge-outline'}">${a.status}</span></td>
+            <td class="text-muted" style="font-size:.75rem">${a.retryCount > 0 ? `Retried ${a.retryCount}×` : '—'}</td>
+            <td class="text-muted" style="font-size:.75rem">${new Date(a.clientTimestamp).toLocaleString('en-IN', {dateStyle:'short',timeStyle:'short'})}</td>
+          </tr>
+          ${a.errorMessage ? `<tr><td colspan="5" style="padding:.25rem 1rem .5rem; font-size:.75rem; color:var(--color-danger)">${a.errorMessage}</td></tr>` : ''}
+        `).join('');
+
+    renderMain(`
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Offline Sync Queue</h2>
+          <p class="page-sub">${lastSync ? `Last sync: ${new Date(lastSync).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}` : 'Never synced'}</p>
+        </div>
+        <div style="display:flex; gap:.5rem">
+          ${s.failed > 0 ? `<button class="btn btn-outline" onclick="ViewSync.retryFailed()">🔄 Retry Failed (${s.failed})</button>` : ''}
+          ${s.done > 0   ? `<button class="btn btn-outline" onclick="ViewSync.clearDone()">🗑 Clear Done (${s.done})</button>` : ''}
+          <button class="btn btn-primary" id="sync-btn" onclick="ViewSync.triggerSync()" ${s.pending === 0 ? 'disabled' : ''}>
+            ↑ Sync Now ${s.pending > 0 ? `(${s.pending})` : ''}
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-row" style="margin-bottom:1rem">
+        <div class="stat-card"><div class="stat-value">${s.total}</div><div class="stat-label">Total</div></div>
+        <div class="stat-card"><div class="stat-value text-warning">${s.pending}</div><div class="stat-label">Pending</div></div>
+        <div class="stat-card"><div class="stat-value text-success">${s.done}</div><div class="stat-label">Synced</div></div>
+        <div class="stat-card"><div class="stat-value text-danger">${s.failed}</div><div class="stat-label">Failed</div></div>
+      </div>
+
+      <div class="card" style="padding:0; overflow:hidden">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Entity</th><th>Operation</th><th>Status</th><th>Retries</th><th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="sync-queue-body">${rows}</tbody>
+        </table>
+      </div>
+
+      <div id="sync-progress" class="hidden" style="margin-top:1rem">
+        <div class="progress-bar-wrap">
+          <div id="sync-progress-bar" class="progress-bar" style="width:0%"></div>
+        </div>
+        <div id="sync-progress-text" class="text-muted" style="font-size:.8125rem; margin-top:.25rem; text-align:center"></div>
+      </div>
+    `);
+  }
+
+  async function triggerSync() {
+    const btn = document.getElementById('sync-btn');
+    if (btn) btn.disabled = true;
+
+    const prog = document.getElementById('sync-progress');
+    const bar  = document.getElementById('sync-progress-bar');
+    const txt  = document.getElementById('sync-progress-text');
+    if (prog) prog.classList.remove('hidden');
+
+    const total = stats().pending;
+    let done = 0;
+
+    const result = await syncNow(({ action }) => {
+      done++;
+      const pct = Math.round((done / total) * 100);
+      if (bar) bar.style.width = `${pct}%`;
+      if (txt) txt.textContent = `Processing ${action.type} ${action.operation}… (${done}/${total})`;
+      // Refresh table row
+      drawPage();
+    });
+
+    toast(`Sync complete: ${result.processed} processed, ${result.failed} failed`, result.failed ? 'warning' : 'success');
+    drawPage();
+  }
+
+  function retryFailedAction() {
+    const n = retryFailed();
+    toast(`${n} action(s) re-queued`, 'info');
+    drawPage();
+  }
+
+  function clearDoneAction() {
+    const n = clearDone();
+    toast(`${n} completed action(s) cleared`, 'success');
+    drawPage();
+  }
+
+  return { render, triggerSync, retryFailed: retryFailedAction, clearDone: clearDoneAction, enqueue };
+})();

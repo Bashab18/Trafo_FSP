@@ -1,0 +1,784 @@
+/**
+ * views/transportationlog.js — Transformer Transportation & Transit Monitoring
+ *
+ * Covers the full transport workflow from dispatch to site:
+ *
+ * TRANSPORT TYPES:
+ *   ROAD        — Direct road transport (1300–1500 km, 30–45 days typical)
+ *   MULTIMODAL  — Road → Port → Ship/Barge → Rail/Road → Site
+ *   AIR         — Air freight (flight-based, e.g. India → Jamaica)
+ *
+ * WORKFLOW PHASES (sequential, each unlocks the next):
+ *   1. PRE_LOADING       — Factory checks before dispatch
+ *   2. IN_TRANSIT        — Periodic monitoring during road leg
+ *   3. LEG_TRANSITION    — Port loading/unloading, ship-to-road handoff (multimodal)
+ *   4. AT_DESTINATION    — On-site arrival checks before unloading
+ *   5. AFTER_UNLOADING   — Post-placement, shock recorder removal, final checks
+ *
+ * EQUIPMENT SPECS tracked:
+ *   Weight range: 35,000 – 275,000 kg
+ *   Special transport: Low-bed trailers, SPMT, cranes
+ *   CIGRE standards for transformer transport
+ *
+ * Table: transportationLogs
+ */
+
+const ViewTransportationLog = (() => {
+
+  const TRANSPORT_TYPES = [
+    { value: 'ROAD',           label: 'Road Transport (Direct)',           icon: '🚛', phases: ['PRE_LOADING','IN_TRANSIT','AT_DESTINATION','AFTER_UNLOADING'] },
+    { value: 'MULTIMODAL_SEA', label: 'Multimodal — Road + Sea',           icon: '🚢', phases: ['PRE_LOADING','LEG_ROAD_TO_PORT','LEG_SHIP_LOADING','LEG_AT_SEA','LEG_PORT_UNLOADING','LEG_ROAD_TO_SITE','AT_DESTINATION','AFTER_UNLOADING'] },
+    { value: 'MULTIMODAL_RAIL',label: 'Multimodal — Road + Rail + Sea',    icon: '🚂', phases: ['PRE_LOADING','LEG_ROAD_TO_RAIL','LEG_RAIL','LEG_ROAD_TO_PORT','LEG_SHIP_LOADING','LEG_AT_SEA','LEG_PORT_UNLOADING','LEG_ROAD_TO_SITE','AT_DESTINATION','AFTER_UNLOADING'] },
+    { value: 'AIR',            label: 'Air Freight',                        icon: '✈️', phases: ['PRE_LOADING','LEG_ROAD_TO_AIRPORT','LEG_AIR','LEG_AIRPORT_TO_SITE','AT_DESTINATION','AFTER_UNLOADING'] },
+  ];
+
+  const PHASE_META = {
+    PRE_LOADING:        { label: 'Pre-Loading (Factory)',         seq: 1,  mandatory: true,  sfra: false },
+    IN_TRANSIT:         { label: 'In Transit (Road)',             seq: 2,  mandatory: false, sfra: false },
+    LEG_ROAD_TO_PORT:   { label: 'Leg 1 — Road to Port',         seq: 2,  mandatory: true,  sfra: false },
+    LEG_SHIP_LOADING:   { label: 'Leg 2 — Ship Loading at Port',  seq: 3,  mandatory: true,  sfra: true  },
+    LEG_AT_SEA:         { label: 'Leg 3 — In Transit (Sea)',      seq: 4,  mandatory: false, sfra: false },
+    LEG_PORT_UNLOADING: { label: 'Leg 4 — Port Unloading',        seq: 5,  mandatory: true,  sfra: true  },
+    LEG_ROAD_TO_SITE:   { label: 'Leg 5 — Road to Final Site',    seq: 6,  mandatory: false, sfra: false },
+    LEG_ROAD_TO_RAIL:   { label: 'Leg 1 — Road to Rail Head',     seq: 2,  mandatory: true,  sfra: false },
+    LEG_RAIL:           { label: 'Leg 2 — Rail Transit',          seq: 3,  mandatory: false, sfra: false },
+    LEG_ROAD_TO_AIRPORT:{ label: 'Leg 1 — Road to Airport',       seq: 2,  mandatory: true,  sfra: false },
+    LEG_AIR:            { label: 'Leg 2 — Air Transit',           seq: 3,  mandatory: true,  sfra: true  },
+    LEG_AIRPORT_TO_SITE:{ label: 'Leg 3 — Airport to Site',       seq: 4,  mandatory: true,  sfra: true  },
+    AT_DESTINATION:     { label: 'Arrival at Site (Pre-Unload)',   seq: 7,  mandatory: true,  sfra: false },
+    AFTER_UNLOADING:    { label: 'After Unloading & Placement',    seq: 8,  mandatory: true,  sfra: false },
+  };
+
+  const STATUS_MAP = {
+    COMPLETED: 'badge-success', IN_PROGRESS: 'badge-warning', PENDING: 'badge-default',
+    HOLD: 'badge-danger', SKIPPED: 'badge-outline',
+  };
+
+  /* ── Domain helpers ─────────────────────────────────────────────────── */
+  const TL = {
+    all()         { return DB.all('transportationLogs').sort((a,b) => (b.eventDate||b.createdAt||'').localeCompare(a.eventDate||a.createdAt||'')); },
+    find(id)      { return DB.find('transportationLogs', id); },
+    forTx(tid)    { return TL.all().filter(l => l.transformerId === tid); },
+    create(d)     { return DB.insert('transportationLogs', d); },
+    update(id, d) { return DB.update('transportationLogs', id, d); },
+    remove(id)    { return DB.delete('transportationLogs', id); },
+  };
+
+  /* Get the active transport configuration for a transformer */
+  function _getTxConfig(tid) {
+    const logs = TL.forTx(tid);
+    const preLoad = logs.find(l => l.phase === 'PRE_LOADING');
+    return preLoad ? (preLoad.transportType || 'ROAD') : null;
+  }
+
+  function _phaseLabel(p) { return PHASE_META[p]?.label || p; }
+
+  function _fmtDate(s) {
+    if (!s) return '—';
+    return new Date(s).toLocaleDateString('en-ZA', { day:'2-digit', month:'short', year:'numeric' });
+  }
+  function _fmtDT(s) {
+    if (!s) return '—';
+    try { return new Date(s).toLocaleString('en-ZA', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+    catch { return s; }
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  RENDER
+   * ════════════════════════════════════════════════════════════════════ */
+  function render(transformerId) {
+    const all = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    if (!transformerId) return _renderOverview(all);
+    const tx = DB.find('transformers', transformerId);
+    if (!tx) return _renderOverview(all);
+    return _renderTransformer(tx);
+  }
+
+  function _renderOverview(all) {
+    setBreadcrumb([{ label: 'Transportation Log' }]);
+    const allLogs = TL.all();
+
+    const cards = all.map(tx => {
+      const logs = allLogs.filter(l => l.transformerId === tx.id);
+      const transportType = _getTxConfig(tx.id);
+      const typeMeta = TRANSPORT_TYPES.find(t => t.value === transportType);
+      const phases = typeMeta?.phases || [];
+      const completed = phases.filter(p => logs.some(l => l.phase === p && l.status === 'COMPLETED')).length;
+      const pct = phases.length ? Math.round(completed / phases.length * 100) : 0;
+      const atDest = logs.some(l => l.phase === 'AT_DESTINATION' && l.status === 'COMPLETED');
+      const barColor = atDest ? '#10b981' : pct > 0 ? '#f59e0b' : '#94a3b8';
+
+      return `
+        <div class="card card-hover" onclick="Router.navigate('/transportationlog/${tx.id}')" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+            <div>
+              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.name||''} · ${tx.voltageRating||''}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              ${typeMeta ? `<div style="font-size:1rem">${typeMeta.icon} <span style="font-size:.75rem;color:var(--gray-500)">${typeMeta.label.split(' — ')[0]}</span></div>` : '<div style="font-size:.78rem;color:var(--gray-400)">Not configured</div>'}
+              <div style="font-size:.78rem;color:var(--gray-400);margin-top:.15rem">${completed}/${phases.length} phases done</div>
+            </div>
+          </div>
+          <div style="margin-top:.6rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:${barColor}"></div>
+          </div>
+          <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
+            ${atDest ? '<span class="badge badge-success">Arrived at Site</span>' : ''}
+            ${tx.totalWeightKg ? `<span class="badge badge-default">${(tx.totalWeightKg/1000).toFixed(0)} t</span>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Transportation Log</h1>
+          <p class="page-subtitle">Dispatch → Transit → Site arrival — shock recorders, pressure, dew point monitoring</p>
+        </div>
+      </div>
+      <div class="alert" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af;margin-bottom:1rem;font-size:.8125rem">
+        ℹ️ Equipment weight: 35,000 – 275,000 kg. Transport duration: 30–45 days road, longer for multimodal.
+        Shock recorder data is critical — retained for OEM analysis. Internal dry air pressure monitored throughout.
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+        ${cards || '<div class="alert alert-info">No transformers found.</div>'}
+      </div>`;
+  }
+
+  function _renderTransformer(tx) {
+    setBreadcrumb([
+      { label: 'Transportation Log', href: '/transportationlog' },
+      { label: tx.serialNumber || tx.id },
+    ]);
+    const logs = TL.forTx(tx.id);
+    const transportType = _getTxConfig(tx.id);
+    const typeMeta = TRANSPORT_TYPES.find(t => t.value === transportType);
+    const phases = typeMeta?.phases || [];
+
+    /* ── Phase timeline ─── */
+    const timeline = phases.map(phase => {
+      const phMeta = PHASE_META[phase] || {};
+      const log = logs.find(l => l.phase === phase);
+      const status = log?.status || 'PENDING';
+      const sfraNote = phMeta.sfra ? ' · SFRA check may be required' : '';
+      return `
+        <div class="card" style="padding:.75rem 1rem;display:flex;gap:1rem;align-items:flex-start">
+          <div style="flex-shrink:0;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+            background:${status==='COMPLETED'?'#10b981':status==='IN_PROGRESS'?'#f59e0b':'var(--gray-200)'};
+            color:${status==='COMPLETED'||status==='IN_PROGRESS'?'#fff':'var(--gray-400)'};font-weight:700;font-size:.875rem">
+            ${phMeta.seq||'?'}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:600;color:var(--gray-800)">${phMeta.label||phase}</div>
+            ${log ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${_fmtDT(log.eventDate)} · ${log.performedBy||''}</div>` : ''}
+            ${phMeta.sfra ? '<div style="font-size:.75rem;color:#f59e0b;margin-top:.15rem">⚠ SFRA comparison required at this transition</div>' : ''}
+          </div>
+          <div style="flex-shrink:0;display:flex;gap:.5rem;align-items:center">
+            <span class="badge ${STATUS_MAP[status]||'badge-default'}">${status.replace('_',' ')}</span>
+            <button class="btn btn-sm btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')">
+              ${log ? 'Edit' : '+ Log'}
+            </button>
+          </div>
+        </div>`;
+    }).join('');
+
+    /* ── Summary cards ─── */
+    const preLoad = logs.find(l => l.phase === 'PRE_LOADING');
+    const atDest  = logs.find(l => l.phase === 'AT_DESTINATION');
+    const afterUnload = logs.find(l => l.phase === 'AFTER_UNLOADING');
+    const shockRemoved = afterUnload?.shockRecorderRemovedAt;
+
+    /* ── In-transit pressure readings table ─── */
+    const transitLogs = logs.filter(l => l.phase === 'IN_TRANSIT' || l.phase?.startsWith('LEG_AT'));
+    const transitRows = transitLogs.map(l => `
+      <tr>
+        <td>${_fmtDT(l.eventDate)}</td>
+        <td>${l.currentLocation || '—'}</td>
+        <td>${l.tankPressurePsi != null ? l.tankPressurePsi + ' PSI' : '—'}</td>
+        <td>${l.dewPointC != null ? l.dewPointC + '°C' : '—'}</td>
+        <td>${l.ambientTempC != null ? l.ambientTempC + '°C' : '—'}</td>
+        <td>${l.performedBy || '—'}</td>
+        <td>
+          <button class="btn btn-sm btn-secondary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${l.phase}','${l.id}')">Edit</button>
+        </td>
+      </tr>`).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${tx.serialNumber||'Transformer'} — Transportation Log</h1>
+          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.totalWeightKg ? (tx.totalWeightKg/1000).toFixed(1)+' t' : 'weight not set'}</p>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn btn-secondary" onclick="Router.navigate('/transportationlog')">← All</button>
+          ${!transportType ? `<button class="btn btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')">Configure Transport</button>` : ''}
+          ${transportType ? `<button class="btn btn-secondary" onclick="ViewTransportationLog.openTransitReading('${tx.id}')">+ Transit Reading</button>` : ''}
+        </div>
+      </div>
+
+      <!-- Status strip -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:.875rem;font-weight:700;color:var(--gray-800)">${typeMeta ? typeMeta.icon + ' ' + typeMeta.label.split(' — ')[0] : '—'}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">Transport Type</div>
+        </div>
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:1.2rem;font-weight:700;color:${preLoad?.status==='COMPLETED'?'#10b981':'#94a3b8'}">${preLoad?.status==='COMPLETED'?'Done':'Pending'}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">Pre-Loading Checks</div>
+        </div>
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:.875rem;font-weight:700;color:${atDest?.status==='COMPLETED'?'#10b981':'#94a3b8'}">${atDest?.status==='COMPLETED'?_fmtDate(atDest.eventDate):'Not arrived'}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">Site Arrival</div>
+        </div>
+        <div class="card" style="padding:.75rem;text-align:center">
+          <div style="font-size:.875rem;font-weight:700;color:${shockRemoved?'#10b981':'#94a3b8'}">${shockRemoved?_fmtDate(shockRemoved):'Pending'}</div>
+          <div style="font-size:.75rem;color:var(--gray-500)">Shock Recorder Removed</div>
+        </div>
+      </div>
+
+      <!-- Shock recorder alert -->
+      ${preLoad?.shockRecorderSerial ? `
+        <div class="alert" style="background:#fffbeb;border-color:#fde68a;color:#92400e;margin-bottom:1rem;font-size:.8125rem">
+          📊 Shock recorder <strong>${preLoad.shockRecorderSerial}</strong> (${preLoad.shockRecorderMake||'make unknown'}) —
+          Started: ${_fmtDT(preLoad.shockRecorderStartedAt) || '—'} |
+          ${shockRemoved ? `Removed: ${_fmtDT(shockRemoved)} — to be sent to OEM for analysis` : 'Still on unit — remove after placement on foundation and send to OEM'}
+        </div>` : ''}
+
+      <!-- Phase timeline -->
+      ${transportType ? `
+        <div style="margin-bottom:1.5rem">
+          <div class="form-section-title">Transport Phases</div>
+          <div style="display:grid;gap:.5rem;margin-top:.5rem">${timeline}</div>
+        </div>` : '<div class="alert alert-info">Log the pre-loading phase first to configure the transport type.</div>'}
+
+      <!-- In-transit readings -->
+      ${transitLogs.length ? `
+        <div class="card" style="overflow:auto;margin-top:1rem">
+          <div style="padding:.75rem 1rem;font-weight:600;color:var(--gray-700);border-bottom:1px solid var(--gray-200)">In-Transit Pressure &amp; Condition Readings</div>
+          <table class="data-table">
+            <thead><tr><th>Date/Time</th><th>Location</th><th>Tank Pressure</th><th>Dew Pt</th><th>Ambient</th><th>Recorded By</th><th></th></tr></thead>
+            <tbody>${transitRows}</tbody>
+          </table>
+        </div>` : ''}`;
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  PHASE FORM — adapts per phase
+   * ════════════════════════════════════════════════════════════════════ */
+  function openPhaseForm(transformerId, phase, existingId) {
+    const existing = existingId ? TL.find(existingId) : null;
+    const tx = DB.find('transformers', transformerId);
+    const transportType = existing?.transportType || _getTxConfig(transformerId) || 'ROAD';
+
+    Modal.open(
+      `${_phaseLabel(phase)} — ${tx?.serialNumber || transformerId}`,
+      _buildPhaseForm(transformerId, phase, transportType, existing),
+      'lg'
+    );
+
+    // Wire transport type change for pre-loading
+    if (phase === 'PRE_LOADING') {
+      setTimeout(() => {
+        const sel = document.getElementById('tl-transport-type');
+        if (sel) sel.addEventListener('change', e => {
+          const wrap = document.getElementById('tl-sfra-section');
+          if (wrap) wrap.style.display = ['MULTIMODAL_SEA','MULTIMODAL_RAIL','AIR'].includes(e.target.value) ? '' : 'none';
+        });
+      }, 50);
+    }
+  }
+
+  function openTransitReading(transformerId) {
+    const transportType = _getTxConfig(transformerId);
+    const phase = transportType === 'ROAD' ? 'IN_TRANSIT' : 'LEG_AT_SEA';
+    openPhaseForm(transformerId, phase, '');
+  }
+
+  function _buildPhaseForm(transformerId, phase, transportType, existing) {
+    const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const isMultimodal = ['MULTIMODAL_SEA','MULTIMODAL_RAIL'].includes(transportType);
+    const isAir = transportType === 'AIR';
+    const phMeta = PHASE_META[phase] || {};
+    const sfraPhase = phMeta.sfra;
+
+    const now = new Date();
+    const nowDT = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+
+    let html = `
+      <div class="form-section-title">Event Details</div>
+      <div class="form-row">
+        <div class="form-group"><label>Transformer *</label><select id="tl-tx">${txOpts}</select></div>
+        <div class="form-group"><label>Phase</label><input type="text" value="${_phaseLabel(phase)}" readonly style="background:var(--gray-50)" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Date &amp; Time *</label><input type="datetime-local" id="tl-dt" value="${existing?.eventDate?.slice(0,16)||nowDT}" required /></div>
+        <div class="form-group"><label>Performed By</label><input type="text" id="tl-by" value="${existing?.performedBy||''}" placeholder="Name / Designation" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Current Location / Checkpoint</label><input type="text" id="tl-location" value="${existing?.currentLocation||''}" placeholder="e.g. Nagpur, 320 km from factory" /></div>
+        <div class="form-group"><label>Status</label>
+          <select id="tl-status">
+            ${['IN_PROGRESS','COMPLETED','HOLD','PENDING','SKIPPED'].map(s => `<option value="${s}" ${(existing?.status||'IN_PROGRESS')===s?'selected':''}>${s.replace('_',' ')}</option>`).join('')}
+          </select>
+        </div>
+      </div>`;
+
+    /* ── PRE_LOADING specific ─── */
+    if (phase === 'PRE_LOADING') {
+      html += `
+        <div class="form-section-title">Transport Configuration</div>
+        <div class="form-row">
+          <div class="form-group"><label>Transport Type *</label>
+            <select id="tl-transport-type" required>
+              ${TRANSPORT_TYPES.map(t => `<option value="${t.value}" ${(existing?.transportType||transportType)===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label>Transport Distance (km)</label><input type="number" id="tl-distance" value="${existing?.distanceKm||''}" step="1" placeholder="e.g. 1400" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Estimated Travel Duration (days)</label><input type="number" id="tl-eta-days" value="${existing?.estimatedDays||''}" step="1" placeholder="e.g. 35" /></div>
+          <div class="form-group"><label>Vehicle / Vessel Type</label><input type="text" id="tl-vehicle" value="${existing?.vehicleType||''}" placeholder="e.g. Low-bed trailer, 18-axle SPMT" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Transformer Weight (kg)</label><input type="number" id="tl-weight" value="${existing?.weightKg||DB.find('transformers',transformerId)?.totalWeightKg||''}" step="1" /></div>
+          <div class="form-group"><label>Transport Contractor</label><input type="text" id="tl-contractor" value="${existing?.transportContractor||''}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Transport Permit Number</label><input type="text" id="tl-permit" value="${existing?.transportPermitNo||''}" /></div>
+          <div class="form-group"><label>Escort Required</label>
+            <select id="tl-escort">
+              <option value="NO" ${existing?.escortRequired==='NO'?'selected':''}>No</option>
+              <option value="POLICE" ${existing?.escortRequired==='POLICE'?'selected':''}>Police Escort</option>
+              <option value="PILOT_VEHICLE" ${existing?.escortRequired==='PILOT_VEHICLE'?'selected':''}>Pilot Vehicle</option>
+              <option value="BOTH" ${existing?.escortRequired==='BOTH'?'selected':''}>Police + Pilot</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-section-title">Shock Recorder Details</div>
+        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+          Shock recorder must be mounted, reset and started before loading. After placement at final destination,
+          switch off and return to OEM for analysis. Procedure: refer OEM instructions.
+        </p>
+        <div class="form-row">
+          <div class="form-group"><label>No. of Shock Recorders</label><input type="number" id="tl-sr-count" value="${existing?.shockRecorderCount||1}" min="1" max="4" /></div>
+          <div class="form-group"><label>Shock Recorder Make</label><input type="text" id="tl-sr-make" value="${existing?.shockRecorderMake||''}" placeholder="e.g. Shock Watch, SpotSee" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Shock Recorder Serial No.(s)</label><input type="text" id="tl-sr-serial" value="${existing?.shockRecorderSerial||''}" placeholder="e.g. SW-2024-001, SW-2024-002" /></div>
+          <div class="form-group"><label>Recorder Started At (Date &amp; Time)</label><input type="datetime-local" id="tl-sr-started" value="${existing?.shockRecorderStartedAt?.slice(0,16)||''}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Recorder Functionality Status</label>
+            <select id="tl-sr-status">
+              <option value="">Select</option>
+              <option value="OK_ON" ${existing?.shockRecorderStartStatus==='OK_ON'?'selected':''}>OK — Unit ON, recording</option>
+              <option value="FAULT" ${existing?.shockRecorderStartStatus==='FAULT'?'selected':''}>Fault — defective</option>
+            </select>
+          </div>
+          <div class="form-group"><label>G-Threshold Setting (g)</label><input type="number" id="tl-sr-threshold" value="${existing?.gThreshold||''}" step="0.1" placeholder="Per OEM spec" /></div>
+        </div>
+
+        <div id="tl-sfra-section" style="${isMultimodal||isAir?'':'display:none'}">
+          <div class="form-section-title">SFRA at Factory (Baseline — Multimodal/Air)</div>
+          <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+            For multimodal and air transport, SFRA should be conducted at the factory before dispatch as a baseline.
+            This is then compared at each major transit leg transition and at final destination.
+          </p>
+          <div class="form-row">
+            <div class="form-group"><label>SFRA Conducted at Factory</label>
+              <select id="tl-sfra-done">
+                <option value="">Select</option>
+                <option value="YES" ${existing?.sfraAtFactory==='YES'?'selected':''}>Yes — report available</option>
+                <option value="NO" ${existing?.sfraAtFactory==='NO'?'selected':''}>No — customer waiver</option>
+                <option value="REQUIRED" ${existing?.sfraAtFactory==='REQUIRED'?'selected':''}>Required — pending</option>
+              </select>
+            </div>
+            <div class="form-group"><label>SFRA Date at Factory</label><input type="date" id="tl-sfra-date" value="${existing?.sfraFactoryDate||''}" /></div>
+          </div>
+        </div>`;
+    }
+
+    /* ── Common: CFT-IR measurement (pre-loading and all transition points) ─── */
+    if (['PRE_LOADING','LEG_SHIP_LOADING','LEG_PORT_UNLOADING','LEG_ROAD_TO_RAIL','LEG_AIRPORT_TO_SITE','AT_DESTINATION'].includes(phase)) {
+      html += `
+        <div class="form-section-title">CFT-IR Values &amp; Insulation Check</div>
+        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+          CFT-IR values measured at ambient temperature (temperature-sensitive). Reference values are factory test results.
+          If IR values are unsatisfactory, the transformer must not be unloaded / proceed to next stage.
+        </p>
+        <div class="form-row">
+          <div class="form-group"><label>CFT-IR Voltage (kV)</label><input type="number" id="tl-cft-volt" value="${existing?.cftVoltageKv||1.5}" step="0.1" /></div>
+          <div class="form-group"><label>Ambient Temp at IR Test (°C)</label><input type="number" id="tl-cft-amb" value="${existing?.cftAmbientTempC??''}" step="0.1" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>CC-G IR (MΩ)</label><input type="number" id="tl-ir-ccg" value="${existing?.irCCG??''}" step="0.1" /></div>
+          <div class="form-group"><label>CL-G IR (MΩ)</label><input type="number" id="tl-ir-clg" value="${existing?.irCLG??''}" step="0.1" /></div>
+          <div class="form-group"><label>CC-CL IR (MΩ)</label><input type="number" id="tl-ir-cccl" value="${existing?.irCCCL??''}" step="0.1" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>IR Result vs Factory Reference</label>
+            <select id="tl-ir-result">
+              <option value="">Pending</option>
+              <option value="ACCEPTABLE" ${existing?.irComparisonResult==='ACCEPTABLE'?'selected':''}>Acceptable — within 5% of reference</option>
+              <option value="MARGINAL" ${existing?.irComparisonResult==='MARGINAL'?'selected':''}>Marginal — 5–10% deviation, monitor</option>
+              <option value="FAIL" ${existing?.irComparisonResult==='FAIL'?'selected':''}>Fail — &gt;10% or below minimum</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Action if Fail</label><input type="text" id="tl-ir-action" value="${existing?.irFailAction||''}" placeholder="e.g. Do not unload, contact OEM" /></div>
+        </div>`;
+    }
+
+    /* ── Dry Air Pressurization (pre-loading and pressure checks) ─── */
+    if (['PRE_LOADING','LEG_SHIP_LOADING','LEG_PORT_UNLOADING'].includes(phase)) {
+      html += `
+        <div class="form-section-title">Dry Air Pressurization &amp; Leakage Test</div>
+        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+          Pressurize with dry air. Check for 24 hours. Measure dew point at pressurization and again after 24 hours.
+          If there is a drop in pressure, locate and plug leakage and re-check for 24 hours before loading.
+        </p>
+        <div class="form-row">
+          <div class="form-group"><label>Dry Air Pressure Applied (PSI)</label><input type="number" id="tl-da-psi" value="${existing?.dryAirPressurePsi??''}" step="0.1" /></div>
+          <div class="form-group"><label>Pressure After 24 hrs (PSI)</label><input type="number" id="tl-da-psi-24h" value="${existing?.dryAirPressureAfter24hPsi??''}" step="0.1" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Dew Point at Pressurization (°C)</label><input type="number" id="tl-dp-initial" value="${existing?.dewPointInitialC??''}" step="0.1" /></div>
+          <div class="form-group"><label>Dew Point After 24 hrs (°C)</label><input type="number" id="tl-dp-24h" value="${existing?.dewPointAfter24hC??''}" step="0.1" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Leakage Detected</label>
+            <select id="tl-leakage">
+              <option value="NO" ${existing?.leakageDetected==='NO'?'selected':''}>No leakage</option>
+              <option value="YES_FIXED" ${existing?.leakageDetected==='YES_FIXED'?'selected':''}>Yes — located and fixed</option>
+              <option value="YES_PENDING" ${existing?.leakageDetected==='YES_PENDING'?'selected':''}>Yes — pending fix (HOLD)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Leakage Location (if any)</label><input type="text" id="tl-leak-loc" value="${existing?.leakageLocation||''}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Dew Point Meter Make</label><input type="text" id="tl-dp-make" value="${existing?.dewPointMeterMake||''}" placeholder="e.g. Vaisala HMT360" /></div>
+          <div class="form-group"><label>Dew Point Meter Calibration Expiry</label><input type="date" id="tl-dp-cal" value="${existing?.dewPointMeterCalibDate||''}" /></div>
+        </div>`;
+    }
+
+    /* ── In-transit periodic reading ─── */
+    if (phase === 'IN_TRANSIT' || phase === 'LEG_AT_SEA' || phase === 'LEG_RAIL') {
+      html += `
+        <div class="form-section-title">Transit Condition Reading</div>
+        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+          Pressure is temperature-sensitive — record ambient temperature alongside pressure.
+          Report transmitted to OEM. Any pressure drop must be investigated immediately.
+        </p>
+        <div class="form-row">
+          <div class="form-group"><label>Tank Internal Pressure (PSI)</label><input type="number" id="tl-tank-psi" value="${existing?.tankPressurePsi??''}" step="0.1" /></div>
+          <div class="form-group"><label>Ambient Temperature (°C)</label><input type="number" id="tl-amb-temp" value="${existing?.ambientTempC??''}" step="0.1" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Dew Point (°C)</label><input type="number" id="tl-dp-transit" value="${existing?.dewPointC??''}" step="0.1" /></div>
+          <div class="form-group"><label>Odometer Reading / Distance Covered (km)</label><input type="number" id="tl-odo" value="${existing?.distanceCoveredKm??''}" step="1" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Pressure Trend vs Previous</label>
+            <select id="tl-psi-trend">
+              <option value="">—</option>
+              <option value="STABLE" ${existing?.pressureTrend==='STABLE'?'selected':''}>Stable (within tolerance)</option>
+              <option value="SLIGHT_DROP" ${existing?.pressureTrend==='SLIGHT_DROP'?'selected':''}>Slight drop — monitoring</option>
+              <option value: value="SIGNIFICANT_DROP" ${existing?.pressureTrend==='SIGNIFICANT_DROP'?'selected':''}>Significant drop — action required</option>
+              <option value="INCREASING" ${existing?.pressureTrend==='INCREASING'?'selected':''}>Increasing (temperature rise)</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Vehicle/Vessel Condition</label>
+            <select id="tl-vehicle-cond">
+              <option value="">—</option>
+              <option value="OK" ${existing?.vehicleCondition==='OK'?'selected':''}>OK</option>
+              <option value="MINOR_ISSUE" ${existing?.vehicleCondition==='MINOR_ISSUE'?'selected':''}>Minor issue</option>
+              <option value="BREAKDOWN" ${existing?.vehicleCondition==='BREAKDOWN'?'selected':''}>Breakdown / delay</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Report Sent to OEM</label>
+            <select id="tl-oem-report">
+              <option value="YES" ${existing?.reportSentToOEM==='YES'?'selected':''}>Yes</option>
+              <option value="NO" ${existing?.reportSentToOEM==='NO'?'selected':''}>No</option>
+            </select>
+          </div>
+          <div class="form-group"><label>OEM Acknowledgement</label>
+            <select id="tl-oem-ack">
+              <option value="">Pending</option>
+              <option value="OK" ${existing?.oemAcknowledgement==='OK'?'selected':''}>OK — no concerns</option>
+              <option value="ACTION_REQUIRED" ${existing?.oemAcknowledgement==='ACTION_REQUIRED'?'selected':''}>Action required</option>
+            </select>
+          </div>
+        </div>`;
+    }
+
+    /* ── SFRA at leg transitions ─── */
+    if (sfraPhase) {
+      html += `
+        <div class="form-section-title">⚠️ SFRA Check at This Transition</div>
+        <p style="font-size:.8125rem;color:#92400e;background:#fffbeb;padding:.5rem .75rem;border-radius:6px;margin-bottom:.75rem">
+          Customer specification may require SFRA at each major leg transition. Results are compared with factory baseline
+          to validate no winding deformation occurred during that transport leg.
+        </p>
+        <div class="form-row">
+          <div class="form-group"><label>SFRA Required at This Leg</label>
+            <select id="tl-sfra-req">
+              <option value="NO" ${existing?.sfraRequiredAtLeg==='NO'?'selected':''}>No — not in customer spec</option>
+              <option value="YES" ${existing?.sfraRequiredAtLeg==='YES'?'selected':''}>Yes — customer requirement</option>
+              <option value="CIGRE" ${existing?.sfraRequiredAtLeg==='CIGRE'?'selected':''}>Yes — per CIGRE TF 15.01.09</option>
+            </select>
+          </div>
+          <div class="form-group"><label>SFRA Status at This Leg</label>
+            <select id="tl-sfra-status">
+              <option value="">Pending</option>
+              <option value="PASS" ${existing?.sfraLegStatus==='PASS'?'selected':''}>PASS — correlation acceptable</option>
+              <option value="FAIL" ${existing?.sfraLegStatus==='FAIL'?'selected':''}>FAIL — deviation found</option>
+              <option value="SKIPPED" ${existing?.sfraLegStatus==='SKIPPED'?'selected':''}>Skipped — customer waiver</option>
+            </select>
+          </div>
+        </div>`;
+    }
+
+    /* ── AT_DESTINATION specific ─── */
+    if (phase === 'AT_DESTINATION') {
+      html += `
+        <div class="form-section-title">Arrival at Site — Pre-Unloading Checks</div>
+        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+          Check shock recorder status before unloading. If shock levels exceeded, do not unload — contact OEM.
+          Check tank pressure and CFT-IR before deciding to unload.
+        </p>
+        <div class="form-row">
+          <div class="form-group"><label>Date of Receipt at Site</label><input type="date" id="tl-arr-date" value="${existing?.dateOfReceiptAtSite||''}" /></div>
+          <div class="form-group"><label>Date of 1st Inspection after Receipt</label><input type="date" id="tl-first-insp" value="${existing?.dateOfFirstInspection||''}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Tank Pressure on Arrival (PSI)</label><input type="number" id="tl-arr-psi" value="${existing?.tankPressureOnArrivalPsi??''}" step="0.1" /></div>
+          <div class="form-group"><label>Shock Recorder Status on Arrival</label>
+            <select id="tl-sr-arr-status">
+              <option value="">Select</option>
+              <option value="ON_NORMAL" ${existing?.shockRecorderArrivalStatus==='ON_NORMAL'?'selected':''}>ON — functioning normally</option>
+              <option value="ON_TRIGGERED" ${existing?.shockRecorderArrivalStatus==='ON_TRIGGERED'?'selected':''}>ON — triggered (shocks recorded)</option>
+              <option value="OFF" ${existing?.shockRecorderArrivalStatus==='OFF'?'selected':''}>OFF — not functioning</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Unloading Approved</label>
+            <select id="tl-unload-ok">
+              <option value="">Select</option>
+              <option value="YES" ${existing?.unloadingApproved==='YES'?'selected':''}>Yes — cleared to unload</option>
+              <option value="NO_HOLD" ${existing?.unloadingApproved==='NO_HOLD'?'selected':''}>No — HOLD, OEM review needed</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Customer Inspection Witness</label><input type="text" id="tl-cust-witness" value="${existing?.customerWitnessAtArrival||''}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Physical Damage Observed</label>
+            <textarea id="tl-damage" rows="2" placeholder="Any physical damage to main tank, fabricated accessories or packing boxes — must be reported within 7 days of receipt">${existing?.physicalDamageNotes||''}</textarea>
+          </div>
+        </div>`;
+    }
+
+    /* ── AFTER_UNLOADING specific ─── */
+    if (phase === 'AFTER_UNLOADING') {
+      html += `
+        <div class="form-section-title">After Placement on Foundation</div>
+        <div class="form-row">
+          <div class="form-group"><label>Date Placed on Foundation</label><input type="date" id="tl-placed-date" value="${existing?.datePlacedOnFoundation||''}" /></div>
+          <div class="form-group"><label>Foundation Type</label>
+            <select id="tl-found-type">
+              <option value="PERMANENT" ${existing?.foundationType==='PERMANENT'?'selected':''}>Permanent foundation</option>
+              <option value="TEMPORARY" ${existing?.foundationType==='TEMPORARY'?'selected':''}>Temporary platform (1.5m clearance)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-section-title">Shock Recorder Removal</div>
+        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+          Switch off shock recorder after placing on foundation plinth. Send to OEM for analysis.
+          Note: In India, unloading is manual and prone to shocks — the unloading itself may trigger the recorder.
+        </p>
+        <div class="form-row">
+          <div class="form-group"><label>Shock Recorder Switched Off At</label><input type="datetime-local" id="tl-sr-off-dt" value="${existing?.shockRecorderRemovedAt?.slice(0,16)||''}" /></div>
+          <div class="form-group"><label>Removed By</label><input type="text" id="tl-sr-removed-by" value="${existing?.shockRecorderRemovedBy||''}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Shock Recorder Dispatched to OEM</label>
+            <select id="tl-sr-dispatch">
+              <option value="PENDING" ${existing?.shockRecorderDispatchedToOEM==='PENDING'?'selected':''}>Pending</option>
+              <option value="YES" ${existing?.shockRecorderDispatchedToOEM==='YES'?'selected':''}>Yes — dispatched</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Dispatch Date</label><input type="date" id="tl-sr-dispatch-date" value="${existing?.shockRecorderDispatchDate||''}" /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>OEM Analysis Result (when received)</label>
+            <select id="tl-sr-oemresult">
+              <option value="">Awaiting OEM report</option>
+              <option value="NO_EXCESSIVE_SHOCKS" ${existing?.shockRecorderOEMResult==='NO_EXCESSIVE_SHOCKS'?'selected':''}>No excessive shocks recorded</option>
+              <option value="SHOCKS_RECORDED" ${existing?.shockRecorderOEMResult==='SHOCKS_RECORDED'?'selected':''}>Shocks exceeding limit recorded — OEM action required</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-section-title">Centering on Foundation</div>
+        <div class="form-row">
+          <div class="form-group"><label>Tank Centring on Foundation</label>
+            <select id="tl-centring">
+              <option value="">Select</option>
+              <option value="OK" ${existing?.tankCentring==='OK'?'selected':''}>OK — centred within tolerance</option>
+              <option value="ADJUSTED" ${existing?.tankCentring==='ADJUSTED'?'selected':''}>Adjusted — re-centred</option>
+              <option value="NOT_OK" ${existing?.tankCentring==='NOT_OK'?'selected':''}>Not OK — requires re-positioning</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Rail Levelness (mm)</label><input type="number" id="tl-levelness" value="${existing?.railLevelnessMm??''}" step="0.1" /></div>
+        </div>
+        <p style="font-size:.8125rem;color:#92400e;background:#fffbeb;padding:.5rem .75rem;border-radius:6px">
+          ⚠️ Any physical damage, missing/stolen items must be reported within 7 days of receipt at site.
+          After 7 days it is considered site damage. Photographs mandatory.
+        </p>`;
+    }
+
+    /* ── General notes (all phases) ─── */
+    html += `
+      <div class="form-section-title">Notes &amp; Observations</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="tl-notes" rows="3" placeholder="Any anomalies, delays, special observations…">${existing?.notes||''}</textarea>
+        </div>
+      </div>
+      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" onclick="ViewTransportationLog._save('${existing?.id||''}','${phase}')">
+          ${existing?.id ? 'Update' : 'Save'} Entry
+        </button>
+      </div>`;
+
+    return html;
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  COLLECT & SAVE
+   * ════════════════════════════════════════════════════════════════════ */
+  function _v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function _n(id) { const v = _v(id); return v === '' ? null : Number(v); }
+
+  function _save(editId, phase) {
+    const tx  = _v('tl-tx');
+    const dt  = _v('tl-dt');
+    if (!tx || !dt) { toast('Transformer and date/time are required', 'error'); return; }
+
+    const data = {
+      transformerId:               tx,
+      phase,
+      eventDate:                   dt,
+      status:                      _v('tl-status') || 'IN_PROGRESS',
+      performedBy:                 _v('tl-by'),
+      currentLocation:             _v('tl-location'),
+      notes:                       _v('tl-notes'),
+      // Pre-loading config
+      transportType:               _v('tl-transport-type') || _getTxConfig(tx) || 'ROAD',
+      distanceKm:                  _n('tl-distance'),
+      estimatedDays:               _n('tl-eta-days'),
+      vehicleType:                 _v('tl-vehicle'),
+      weightKg:                    _n('tl-weight'),
+      transportContractor:         _v('tl-contractor'),
+      transportPermitNo:           _v('tl-permit'),
+      escortRequired:              _v('tl-escort') || null,
+      // Shock recorder
+      shockRecorderCount:          _n('tl-sr-count'),
+      shockRecorderMake:           _v('tl-sr-make'),
+      shockRecorderSerial:         _v('tl-sr-serial'),
+      shockRecorderStartedAt:      _v('tl-sr-started') || null,
+      shockRecorderStartStatus:    _v('tl-sr-status') || null,
+      gThreshold:                  _n('tl-sr-threshold'),
+      // SFRA pre-loading
+      sfraAtFactory:               _v('tl-sfra-done') || null,
+      sfraFactoryDate:             _v('tl-sfra-date') || null,
+      // CFT-IR
+      cftVoltageKv:                _n('tl-cft-volt'),
+      cftAmbientTempC:             _n('tl-cft-amb'),
+      irCCG:                       _n('tl-ir-ccg'),
+      irCLG:                       _n('tl-ir-clg'),
+      irCCCL:                      _n('tl-ir-cccl'),
+      irComparisonResult:          _v('tl-ir-result') || null,
+      irFailAction:                _v('tl-ir-action'),
+      // Dry air
+      dryAirPressurePsi:           _n('tl-da-psi'),
+      dryAirPressureAfter24hPsi:   _n('tl-da-psi-24h'),
+      dewPointInitialC:            _n('tl-dp-initial'),
+      dewPointAfter24hC:           _n('tl-dp-24h'),
+      leakageDetected:             _v('tl-leakage') || null,
+      leakageLocation:             _v('tl-leak-loc'),
+      dewPointMeterMake:           _v('tl-dp-make'),
+      dewPointMeterCalibDate:      _v('tl-dp-cal') || null,
+      // Transit reading
+      tankPressurePsi:             _n('tl-tank-psi'),
+      ambientTempC:                _n('tl-amb-temp'),
+      dewPointC:                   _n('tl-dp-transit'),
+      distanceCoveredKm:           _n('tl-odo'),
+      pressureTrend:               _v('tl-psi-trend') || null,
+      vehicleCondition:            _v('tl-vehicle-cond') || null,
+      reportSentToOEM:             _v('tl-oem-report') || null,
+      oemAcknowledgement:          _v('tl-oem-ack') || null,
+      // SFRA at leg
+      sfraRequiredAtLeg:           _v('tl-sfra-req') || null,
+      sfraLegStatus:               _v('tl-sfra-status') || null,
+      // Arrival
+      dateOfReceiptAtSite:         _v('tl-arr-date') || null,
+      dateOfFirstInspection:       _v('tl-first-insp') || null,
+      tankPressureOnArrivalPsi:    _n('tl-arr-psi'),
+      shockRecorderArrivalStatus:  _v('tl-sr-arr-status') || null,
+      unloadingApproved:           _v('tl-unload-ok') || null,
+      customerWitnessAtArrival:    _v('tl-cust-witness'),
+      physicalDamageNotes:         _v('tl-damage'),
+      // After unloading
+      datePlacedOnFoundation:      _v('tl-placed-date') || null,
+      foundationType:              _v('tl-found-type') || null,
+      shockRecorderRemovedAt:      _v('tl-sr-off-dt') || null,
+      shockRecorderRemovedBy:      _v('tl-sr-removed-by'),
+      shockRecorderDispatchedToOEM:_v('tl-sr-dispatch') || null,
+      shockRecorderDispatchDate:   _v('tl-sr-dispatch-date') || null,
+      shockRecorderOEMResult:      _v('tl-sr-oemresult') || null,
+      tankCentring:                _v('tl-centring') || null,
+      railLevelnessMm:             _n('tl-levelness'),
+    };
+
+    if (editId) {
+      TL.update(editId, data);
+      toast('Entry updated', 'success');
+    } else {
+      TL.create(data);
+      toast('Entry saved', 'success');
+    }
+    Modal.close();
+    render(tx);
+  }
+
+  function confirmDelete(id, tid) {
+    Modal.setBody(`<p>Delete this transport log entry?</p>
+      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" onclick="ViewTransportationLog._doDelete('${id}','${tid}')">Delete</button>
+      </div>`);
+  }
+
+  function _doDelete(id, tid) {
+    TL.remove(id);
+    Modal.close();
+    toast('Entry deleted', 'success');
+    render(tid);
+  }
+
+  return {
+    render,
+    openPhaseForm,
+    openTransitReading,
+    confirmDelete,
+    _save,
+    _doDelete,
+  };
+})();

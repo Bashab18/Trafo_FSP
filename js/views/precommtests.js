@@ -1,0 +1,835 @@
+/**
+ * views/precommtests.js — Pre-Commissioning Test Report
+ *
+ * Covers CG Procedure Rev 3 — Part G:
+ *   • Tan delta & capacitance of windings (2 kV, 5 kV, 10 kV)
+ *   • Magnetizing current at all taps (1-phase & 3-phase)
+ *   • Tan delta & capacitance of bushings
+ *   • Turn ratio test (TTR)
+ *   • Magnetic balance test (first / middle / last tap)
+ *   • Short circuit impedance (first / middle / last tap)
+ *   • Vector group verification
+ *   • CT testing (continuity, IR, ratio, polarity, magnetizing, knee point)
+ *   • SFRA test & comparison with FAT
+ *   • IR & Polarization Index (PI) of windings at 5 kV
+ *   • Core-Frame IR at 2.5 kV
+ *   • Winding resistance
+ *   • Pre-erection bushing tests (Tan delta OIP/RIP/RIS, standing-time rules)
+ *
+ * Table: preCommTests
+ */
+
+const ViewPreCommTests = (() => {
+
+  const TEST_TYPES = [
+    { value: 'TAN_DELTA_WINDING',  label: 'Tan Delta — Winding',         group: 'Insulation Tests' },
+    { value: 'TAN_DELTA_BUSHING',  label: 'Tan Delta — Bushing',          group: 'Insulation Tests' },
+    { value: 'IR_PI_WINDING',      label: 'IR & PI — Winding (5 kV)',     group: 'Insulation Tests' },
+    { value: 'IR_CORE_FRAME',      label: 'IR — Core / Frame (2.5 kV)',   group: 'Insulation Tests' },
+    { value: 'WINDING_RESISTANCE', label: 'Winding Resistance',            group: 'Resistance & Ratio' },
+    { value: 'TURN_RATIO',         label: 'Turn Ratio Test (TTR)',         group: 'Resistance & Ratio' },
+    { value: 'MAGNETIZING_CURRENT',label: 'Magnetizing Current',           group: 'Excitation Tests' },
+    { value: 'MAGNETIC_BALANCE',   label: 'Magnetic Balance',              group: 'Excitation Tests' },
+    { value: 'SHORT_CIRCUIT_IMP',  label: 'Short Circuit Impedance',       group: 'Impedance' },
+    { value: 'VECTOR_GROUP',       label: 'Vector Group Verification',     group: 'Protection' },
+    { value: 'CT_TESTING',         label: 'CT Testing',                    group: 'Protection' },
+    { value: 'SFRA',               label: 'SFRA (Sweep Frequency Response)',group: 'Diagnostic' },
+    { value: 'BUSHING_PRE_ERECT',  label: 'Bushing Pre-Erection Test',     group: 'Pre-Erection' },
+  ];
+
+  const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
+
+  const STATUS_MAP = {
+    PASS: 'badge-success', FAIL: 'badge-danger', MARGINAL: 'badge-warning', PENDING: 'badge-default',
+  };
+
+  /* ── Domain helpers ─────────────────────────────────────────────────── */
+  const PCT = {
+    all()       { return DB.all('preCommTests').sort((a,b) => (b.testDate||'').localeCompare(a.testDate||'')); },
+    find(id)    { return DB.find('preCommTests', id); },
+    forTx(tid)  { return PCT.all().filter(t => t.transformerId === tid); },
+    create(d)   { return DB.insert('preCommTests', d); },
+    update(id,d){ return DB.update('preCommTests', id, d); },
+    remove(id)  { return DB.delete('preCommTests', id); },
+  };
+
+  function _txName(id) {
+    const t = DB.find('transformers', id);
+    return t ? `${t.serialNumber} — ${t.name||''}`.replace(/— $/, '') : id;
+  }
+
+  function _fmtDate(s) {
+    if (!s) return '—';
+    return new Date(s).toLocaleDateString('en-ZA', { day:'2-digit', month:'short', year:'numeric' });
+  }
+
+  function _typeLabel(v) {
+    const t = TEST_TYPES.find(x => x.value === v);
+    return t ? t.label : v;
+  }
+
+  function _resultBadge(r) {
+    const cls = STATUS_MAP[r] || 'badge-default';
+    return `<span class="badge ${cls}">${r||'—'}</span>`;
+  }
+
+  /* ── Test summary stats for a transformer ──────────────────────────── */
+  function _stats(tests) {
+    const total  = tests.length;
+    const passed = tests.filter(t => t.overallResult === 'PASS').length;
+    const failed = tests.filter(t => t.overallResult === 'FAIL').length;
+    const pending= tests.filter(t => !t.overallResult || t.overallResult === 'PENDING').length;
+    const pct    = total ? Math.round((passed / total) * 100) : 0;
+    return { total, passed, failed, pending, pct };
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  RENDER — overview or per-transformer
+   * ════════════════════════════════════════════════════════════════════ */
+  function render(transformerId) {
+    const all = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    if (!transformerId) return _renderOverview(all);
+    const tx = DB.find('transformers', transformerId);
+    if (!tx) return _renderOverview(all);
+    return _renderTransformer(tx, all);
+  }
+
+  /* ── Overview ───────────────────────────────────────────────────────── */
+  function _renderOverview(all) {
+    setBreadcrumb([{ label: 'Pre-Comm Tests' }]);
+    const tests = PCT.all();
+
+    const cards = all.map(tx => {
+      const txTests = tests.filter(t => t.transformerId === tx.id);
+      const s = _stats(txTests);
+      const barColor = s.failed ? '#ef4444' : s.pct === 100 ? '#10b981' : '#6366f1';
+      return `
+        <div class="card card-hover" onclick="Router.navigate('/precommtests/${tx.id}')" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+            <div>
+              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.name||''} · ${tx.voltageRating||''}</div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+              <div style="font-size:1.1rem;font-weight:700;color:${barColor}">${s.pct}%</div>
+              <div style="font-size:.75rem;color:var(--gray-400)">${s.passed}/${s.total} pass</div>
+            </div>
+          </div>
+          <div style="margin-top:.75rem;background:var(--gray-100);border-radius:4px;height:6px;overflow:hidden">
+            <div style="height:100%;width:${s.pct}%;background:${barColor};transition:width .4s"></div>
+          </div>
+          <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap">
+            ${s.passed  ? `<span class="badge badge-success">${s.passed} Pass</span>` : ''}
+            ${s.failed  ? `<span class="badge badge-danger">${s.failed} Fail</span>` : ''}
+            ${s.pending ? `<span class="badge badge-default">${s.pending} Pending</span>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Pre-Commissioning Tests</h1>
+          <p class="page-subtitle">CG Procedure Part G — Electrical test records before energization</p>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn btn-secondary" onclick="ViewPreCommTests.exportAll()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            Export
+          </button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+        ${cards || '<div class="alert alert-info">No transformers found. Add transformers first.</div>'}
+      </div>`;
+  }
+
+  /* ── Per-transformer ────────────────────────────────────────────────── */
+  function _renderTransformer(tx, all) {
+    setBreadcrumb([
+      { label: 'Pre-Comm Tests', href: '/precommtests' },
+      { label: tx.serialNumber || tx.id },
+    ]);
+    const tests = PCT.forTx(tx.id);
+    const s = _stats(tests);
+
+    // Group tests by type
+    const groups = {};
+    TEST_TYPES.forEach(tt => {
+      const list = tests.filter(t => t.testType === tt.value);
+      if (!groups[tt.group]) groups[tt.group] = [];
+      groups[tt.group].push({ ...tt, records: list });
+    });
+
+    const groupHtml = Object.entries(groups).map(([grp, items]) => `
+      <div style="margin-bottom:1.5rem">
+        <div class="form-section-title" style="margin-bottom:.75rem">${grp}</div>
+        <div style="display:grid;gap:.5rem">
+          ${items.map(item => {
+            const latest = item.records[0];
+            const cnt = item.records.length;
+            return `
+              <div class="card" style="padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem">
+                <div style="flex:1">
+                  <div style="font-weight:500;color:var(--gray-800)">${item.label}</div>
+                  ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${cnt} record${cnt>1?'s':''} · Last: ${_fmtDate(latest.testDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-400)">No records yet</div>'}
+                </div>
+                <div style="display:flex;gap:.5rem;align-items:center;flex-shrink:0">
+                  ${latest ? _resultBadge(latest.overallResult) : ''}
+                  <button class="btn btn-sm btn-primary" onclick="ViewPreCommTests.openAdd('${tx.id}','${item.value}')">+ Add</button>
+                  ${cnt ? `<button class="btn btn-sm btn-secondary" onclick="ViewPreCommTests.openHistory('${tx.id}','${item.value}')">History</button>` : ''}
+                </div>
+              </div>`;
+          }).join('')}
+        </div>
+      </div>`).join('');
+
+    document.getElementById('main-content').innerHTML = `
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">${tx.serialNumber||'Transformer'} — Pre-Commissioning Tests</h1>
+          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <button class="btn btn-secondary" onclick="Router.navigate('/precommtests')">← All Transformers</button>
+          <button class="btn btn-primary" onclick="ViewPreCommTests.openAdd('${tx.id}')">+ Add Test</button>
+        </div>
+      </div>
+
+      <!-- Stats strip -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
+        ${[
+          { label:'Total Tests', val: s.total, color:'#6366f1' },
+          { label:'Passed',      val: s.passed, color:'#10b981' },
+          { label:'Failed',      val: s.failed, color:'#ef4444' },
+          { label:'% Complete',  val: s.pct+'%', color: s.pct===100?'#10b981':'#f59e0b' },
+        ].map(k => `
+          <div class="card" style="text-align:center;padding:.75rem">
+            <div style="font-size:1.5rem;font-weight:700;color:${k.color}">${k.val}</div>
+            <div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${k.label}</div>
+          </div>`).join('')}
+      </div>
+
+      ${groupHtml}`;
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  FORM HTML per test type
+   * ════════════════════════════════════════════════════════════════════ */
+  function _formHtml(transformerId, testType) {
+    const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+
+    const typeOpts = TEST_TYPES.map(t => `<option value="${t.value}" ${t.value===testType?'selected':''}>${t.label}</option>`).join('');
+
+    return `
+    <div class="form-section-title">Test Identity</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Transformer *</label>
+        <select id="pct-tx" required>${txOpts}</select>
+      </div>
+      <div class="form-group">
+        <label>Test Type *</label>
+        <select id="pct-type" required onchange="ViewPreCommTests._onTypeChange(this.value)">${typeOpts}</select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Test Date *</label>
+        <input type="date" id="pct-date" value="${new Date().toISOString().slice(0,10)}" required />
+      </div>
+      <div class="form-group">
+        <label>Test Engineer</label>
+        <input type="text" id="pct-engineer" placeholder="Name of test engineer" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Witnessed By</label>
+        <input type="text" id="pct-witness" placeholder="Customer / OEM witness name" />
+      </div>
+      <div class="form-group">
+        <label>Overall Result *</label>
+        <select id="pct-result" required>
+          ${RESULT_OPTIONS.map(r => `<option value="${r}">${r}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-section-title">Test Instrument & Conditions</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Instrument Make</label>
+        <input type="text" id="pct-inst-make" placeholder="e.g. Omicron, Megger, TTR-100" />
+      </div>
+      <div class="form-group">
+        <label>Instrument Model / Serial</label>
+        <input type="text" id="pct-inst-serial" placeholder="Model + Serial No." />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Calibration Valid Until</label>
+        <input type="date" id="pct-cal-date" />
+      </div>
+      <div class="form-group">
+        <label>Ambient Temp (°C)</label>
+        <input type="number" id="pct-amb-temp" placeholder="e.g. 32" step="0.1" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Humidity (%RH)</label>
+        <input type="number" id="pct-humidity" placeholder="e.g. 55" min="0" max="100" />
+      </div>
+      <div class="form-group">
+        <label>Oil Temperature (°C)</label>
+        <input type="number" id="pct-oil-temp" placeholder="e.g. 45" step="0.1" />
+      </div>
+    </div>
+
+    <!-- ── Tan Delta Winding section ─────────────────────────────── -->
+    <div id="pct-sec-tandelta-winding" class="pct-section">
+      <div class="form-section-title">Tan Delta — Winding Measurements</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Test at 2 kV, 5 kV &amp; 10 kV. During testing, record magnetizing current values also.</p>
+      ${['HV-LV1','HV-LV2','HV-GND','LV1-GND','LV2-GND','HV-LV1-LV2'].map(pair => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${pair}</div>
+          <div class="form-row" style="margin-bottom:0">
+            ${['2kV','5kV','10kV'].map(v => `
+              <div class="form-group" style="min-width:0">
+                <label style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
+                <input type="text" id="pct-td-w-${pair.replace(/-/g,'_')}-${v}" placeholder="0.0001 / 12500" />
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+      <div class="form-row">
+        <div class="form-group">
+          <label>Magnetizing Current (A) — R Phase</label>
+          <input type="number" id="pct-mag-r" step="0.001" placeholder="0.123" />
+        </div>
+        <div class="form-group">
+          <label>Magnetizing Current (A) — Y Phase</label>
+          <input type="number" id="pct-mag-y" step="0.001" placeholder="0.120" />
+        </div>
+        <div class="form-group">
+          <label>Magnetizing Current (A) — B Phase</label>
+          <input type="number" id="pct-mag-b" step="0.001" placeholder="0.125" />
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Tan Delta Bushing section ─────────────────────────────── -->
+    <div id="pct-sec-tandelta-bushing" class="pct-section">
+      <div class="form-section-title">Tan Delta — Bushing Measurements</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Storage &gt;180 days: hold bushing vertical for 12 hrs before testing.
+        Angle from horizontal: 30–40° for OIP. Air part must be clean (no moisture/dust).
+      </p>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Bushing Type</label>
+          <select id="pct-bush-type">
+            <option value="OIP">OIP (Oil Impregnated Paper)</option>
+            <option value="RIP">RIP (Resin Impregnated Paper)</option>
+            <option value="RIS">RIS (Resin Impregnated Synthetic)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Days in Storage at Site</label>
+          <input type="number" id="pct-bush-storage-days" placeholder="e.g. 45" min="0" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Standing Time Given (hrs)</label>
+          <input type="number" id="pct-bush-stand-hrs" placeholder="Required if >180 days storage" step="0.5" />
+        </div>
+        <div class="form-group">
+          <label>Test Angle from Horizontal (°)</label>
+          <input type="number" id="pct-bush-angle" placeholder="30–40° for OIP" min="0" max="90" />
+        </div>
+      </div>
+      ${['HV-R','HV-Y','HV-B','LV-R','LV-Y','LV-B','Neutral'].map(b => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">Bushing ${b}</div>
+          <div class="form-row" style="margin-bottom:0">
+            ${['2kV','5kV','10kV'].map(v => `
+              <div class="form-group" style="min-width:0">
+                <label style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
+                <input type="text" id="pct-td-b-${b.replace(/-/g,'_')}-${v}" placeholder="0.0003 / 840" />
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <!-- ── IR / PI section ───────────────────────────────────────── -->
+    <div id="pct-sec-irpi" class="pct-section">
+      <div class="form-section-title">Insulation Resistance &amp; Polarization Index (5 kV)</div>
+      ${[
+        ['HV–LV+Ground','pct-ir-hv-lv'],
+        ['LV–HV+Ground','pct-ir-lv-hv'],
+        ['TV–HV+LV+Ground','pct-ir-tv'],
+      ].map(([lbl,id]) => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${lbl}</div>
+          <div class="form-row" style="margin-bottom:0">
+            <div class="form-group"><label>IR @ 1 min (MΩ)</label><input type="number" id="${id}-1min" step="0.1" placeholder="e.g. 20000" /></div>
+            <div class="form-group"><label>IR @ 10 min (MΩ)</label><input type="number" id="${id}-10min" step="0.1" placeholder="e.g. 180000" /></div>
+            <div class="form-group"><label>PI (10min / 1min)</label><input type="number" id="${id}-pi" step="0.01" placeholder="≥ 2.0 is good" /></div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <!-- ── Core-Frame IR section ─────────────────────────────────── -->
+    <div id="pct-sec-core-ir" class="pct-section">
+      <div class="form-section-title">Core / Frame Insulation Resistance (2.5 kV)</div>
+      <div class="form-row">
+        <div class="form-group"><label>Core–Frame IR (MΩ)</label><input type="number" id="pct-core-ir" step="0.1" placeholder="e.g. 5000" /></div>
+        <div class="form-group"><label>Frame–Ground IR (MΩ)</label><input type="number" id="pct-frame-ir" step="0.1" placeholder="e.g. 8000" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Clamping Structure IR (MΩ)</label><input type="number" id="pct-clamp-ir" step="0.1" /></div>
+        <div class="form-group"><label>Shield IR (MΩ)</label><input type="number" id="pct-shield-ir" step="0.1" /></div>
+      </div>
+    </div>
+
+    <!-- ── Winding Resistance section ───────────────────────────── -->
+    <div id="pct-sec-winding-res" class="pct-section">
+      <div class="form-section-title">Winding Resistance Measurements</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Measure at each tap (first, middle, last) and all three phases.</p>
+      ${['HV','LV1','LV2','TV'].map(w => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">Winding ${w}</div>
+          <div class="form-row" style="margin-bottom:0">
+            ${['R','Y','B'].map(ph => `
+              <div class="form-group" style="min-width:0">
+                <label style="font-size:.75rem">${ph}-Phase (mΩ)</label>
+                <input type="number" id="pct-wr-${w}-${ph}" step="0.001" placeholder="e.g. 123.45" />
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+      <div class="form-row">
+        <div class="form-group"><label>Winding Temp at Test (°C)</label><input type="number" id="pct-wr-temp" step="0.1" placeholder="e.g. 30" /></div>
+        <div class="form-group"><label>Max Deviation from Nameplate (%)</label><input type="number" id="pct-wr-dev" step="0.01" placeholder="≤ 2%" /></div>
+      </div>
+    </div>
+
+    <!-- ── Turn Ratio Test ───────────────────────────────────────── -->
+    <div id="pct-sec-ttr" class="pct-section">
+      <div class="form-section-title">Turn Ratio Test (TTR) — All Taps</div>
+      <div class="form-row">
+        <div class="form-group"><label>First Tap — Measured Ratio</label><input type="number" id="pct-ttr-first" step="0.001" /></div>
+        <div class="form-group"><label>First Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-first-np" step="0.001" /></div>
+        <div class="form-group"><label>First Tap — Error (%)</label><input type="number" id="pct-ttr-first-err" step="0.001" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Middle Tap — Measured Ratio</label><input type="number" id="pct-ttr-mid" step="0.001" /></div>
+        <div class="form-group"><label>Middle Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-mid-np" step="0.001" /></div>
+        <div class="form-group"><label>Middle Tap — Error (%)</label><input type="number" id="pct-ttr-mid-err" step="0.001" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Last Tap — Measured Ratio</label><input type="number" id="pct-ttr-last" step="0.001" /></div>
+        <div class="form-group"><label>Last Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-last-np" step="0.001" /></div>
+        <div class="form-group"><label>Last Tap — Error (%)</label><input type="number" id="pct-ttr-last-err" step="0.001" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Max Error Across All Taps (%)</label><input type="number" id="pct-ttr-max-err" step="0.001" placeholder="≤ 0.5% acceptable" /></div>
+      </div>
+    </div>
+
+    <!-- ── Magnetizing Current section ──────────────────────────── -->
+    <div id="pct-sec-magcurrent" class="pct-section">
+      <div class="form-section-title">Magnetizing Current Test</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Test at all taps with single-phase and three-phase supply.</p>
+      <div class="form-row">
+        <div class="form-group"><label>Test Voltage Applied (V)</label><input type="number" id="pct-mc-volt" placeholder="e.g. 415" /></div>
+        <div class="form-group"><label>Supply Type</label>
+          <select id="pct-mc-supply">
+            <option value="SINGLE_PHASE">Single Phase</option>
+            <option value="THREE_PHASE">Three Phase</option>
+            <option value="BOTH">Both</option>
+          </select>
+        </div>
+      </div>
+      ${['FIRST','MIDDLE','LAST'].map(tap => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
+          <div class="form-row" style="margin-bottom:0">
+            <div class="form-group"><label>I-R (mA)</label><input type="number" id="pct-mc-${tap}-r" step="0.01" /></div>
+            <div class="form-group"><label>I-Y (mA)</label><input type="number" id="pct-mc-${tap}-y" step="0.01" /></div>
+            <div class="form-group"><label>I-B (mA)</label><input type="number" id="pct-mc-${tap}-b" step="0.01" /></div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <!-- ── Magnetic Balance section ─────────────────────────────── -->
+    <div id="pct-sec-magbalance" class="pct-section">
+      <div class="form-section-title">Magnetic Balance Test</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Test at first, middle and last tap with single-phase supply.</p>
+      ${['FIRST','MIDDLE','LAST'].map(tap => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
+          <div class="form-row" style="margin-bottom:0">
+            ${['V-RY','V-YB','V-BR','V-RN','V-YN','V-BN'].map(meas => `
+              <div class="form-group" style="min-width:0">
+                <label style="font-size:.75rem">${meas} (V)</label>
+                <input type="number" id="pct-mb-${tap}-${meas.replace('-','_')}" step="0.1" />
+              </div>`).join('')}
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <!-- ── Short Circuit Impedance section ──────────────────────── -->
+    <div id="pct-sec-sci" class="pct-section">
+      <div class="form-section-title">Short Circuit Impedance Test</div>
+      ${['FIRST','MIDDLE','LAST'].map(tap => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
+          <div class="form-row" style="margin-bottom:0">
+            <div class="form-group"><label>Measured Imp (%)</label><input type="number" id="pct-sci-${tap}-meas" step="0.001" /></div>
+            <div class="form-group"><label>Nameplate Imp (%)</label><input type="number" id="pct-sci-${tap}-np" step="0.001" /></div>
+            <div class="form-group"><label>Deviation (%)</label><input type="number" id="pct-sci-${tap}-dev" step="0.001" /></div>
+          </div>
+        </div>`).join('')}
+      <div class="form-row">
+        <div class="form-group"><label>Load Loss Measured (kW)</label><input type="number" id="pct-sci-loadloss" step="0.1" /></div>
+        <div class="form-group"><label>Load Loss Nameplate (kW)</label><input type="number" id="pct-sci-loadloss-np" step="0.1" /></div>
+      </div>
+    </div>
+
+    <!-- ── Vector Group section ──────────────────────────────────── -->
+    <div id="pct-sec-vg" class="pct-section">
+      <div class="form-section-title">Vector Group Verification</div>
+      <div class="form-row">
+        <div class="form-group"><label>Nameplate Vector Group</label><input type="text" id="pct-vg-np" placeholder="e.g. YNd11" /></div>
+        <div class="form-group"><label>Measured Vector Group</label><input type="text" id="pct-vg-meas" placeholder="e.g. YNd11" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Match</label>
+          <select id="pct-vg-match">
+            <option value="">Select</option>
+            <option value="YES">Yes — Match</option>
+            <option value="NO">No — Mismatch (FAIL)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Remarks</label><input type="text" id="pct-vg-remarks" /></div>
+      </div>
+    </div>
+
+    <!-- ── CT Testing section ────────────────────────────────────── -->
+    <div id="pct-sec-ct" class="pct-section">
+      <div class="form-section-title">CT Testing</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        For CTs inside the tank: test with dry air flow in tank. Dew point of dry air generator ≤ −55 °C.
+      </p>
+      <div class="form-row">
+        <div class="form-group"><label>No. of CTs</label><input type="number" id="pct-ct-count" min="1" max="36" placeholder="e.g. 6" /></div>
+        <div class="form-group"><label>CT Location</label>
+          <select id="pct-ct-location">
+            <option value="BUSHING">Bushing CT (External)</option>
+            <option value="TANK">Inside Tank (Turret)</option>
+            <option value="BOTH">Both</option>
+          </select>
+        </div>
+      </div>
+      ${['CT-1','CT-2','CT-3','CT-4','CT-5','CT-6'].map(ct => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${ct}</div>
+          <div class="form-row" style="margin-bottom:0">
+            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Ratio</label><input type="text" id="pct-ct-${ct}-ratio" placeholder="e.g. 400/1" /></div>
+            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">IR @ 500V (MΩ)</label><input type="number" id="pct-ct-${ct}-ir" step="0.1" /></div>
+            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Wdg Res (Ω)</label><input type="number" id="pct-ct-${ct}-res" step="0.001" /></div>
+            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Knee Pt (V)</label><input type="number" id="pct-ct-${ct}-knee" step="0.1" /></div>
+            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Polarity</label>
+              <select id="pct-ct-${ct}-pol">
+                <option value="">—</option>
+                <option value="CORRECT">Correct</option>
+                <option value="WRONG">Wrong</option>
+              </select>
+            </div>
+          </div>
+        </div>`).join('')}
+      <div class="form-row">
+        <div class="form-group"><label>IR Between CT Assemblies (MΩ)</label><input type="number" id="pct-ct-ir-between" step="0.1" /></div>
+        <div class="form-group"><label>IR CT Assembly–Turret Body (MΩ)</label><input type="number" id="pct-ct-ir-turret" step="0.1" /></div>
+      </div>
+    </div>
+
+    <!-- ── SFRA section ──────────────────────────────────────────── -->
+    <div id="pct-sec-sfra" class="pct-section">
+      <div class="form-section-title">SFRA Test</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Compare with Factory Acceptance Test (FAT) results. SFRA validates no winding deformation occurred during transport/erection.</p>
+      <div class="form-row">
+        <div class="form-group"><label>SFRA Equipment Make/Model</label><input type="text" id="pct-sfra-equip" placeholder="e.g. Omicron FRAnalyzer" /></div>
+        <div class="form-group"><label>FAT Reference Available</label>
+          <select id="pct-sfra-fat-avail">
+            <option value="YES">Yes</option>
+            <option value="NO">No</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Correlation Factor HV (R²)</label><input type="number" id="pct-sfra-cf-hv" step="0.001" min="0" max="1" placeholder="≥ 0.95 acceptable" /></div>
+        <div class="form-group"><label>Correlation Factor LV (R²)</label><input type="number" id="pct-sfra-cf-lv" step="0.001" min="0" max="1" placeholder="≥ 0.95 acceptable" /></div>
+        <div class="form-group"><label>Correlation Factor TV (R²)</label><input type="number" id="pct-sfra-cf-tv" step="0.001" min="0" max="1" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Deviations / Anomalies Noted</label>
+          <textarea id="pct-sfra-deviations" rows="3" placeholder="Describe any deviations from FAT reference…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── General Remarks ───────────────────────────────────────── -->
+    <div class="form-section-title">General Remarks</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Test Remarks / Observations</label>
+        <textarea id="pct-remarks" rows="3" placeholder="Any anomalies, conditions, or deviations noted…"></textarea>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Reference Standard</label>
+        <input type="text" id="pct-standard" placeholder="e.g. IEC 60076-1, IEEE C57.12, IS 2026" />
+      </div>
+      <div class="form-group">
+        <label>Factory Test Report Attached</label>
+        <select id="pct-fat-attached">
+          <option value="NO">No</option>
+          <option value="YES">Yes — Scan uploaded</option>
+          <option value="REFERENCE">Reference on file</option>
+        </select>
+      </div>
+    </div>`;
+  }
+
+  /* ── Show/hide sections by test type ────────────────────────────────── */
+  function _onTypeChange(v) {
+    const sections = {
+      TAN_DELTA_WINDING:  ['tandelta-winding'],
+      TAN_DELTA_BUSHING:  ['tandelta-bushing'],
+      IR_PI_WINDING:      ['irpi'],
+      IR_CORE_FRAME:      ['core-ir'],
+      WINDING_RESISTANCE: ['winding-res'],
+      TURN_RATIO:         ['ttr'],
+      MAGNETIZING_CURRENT:['magcurrent'],
+      MAGNETIC_BALANCE:   ['magbalance'],
+      SHORT_CIRCUIT_IMP:  ['sci'],
+      VECTOR_GROUP:       ['vg'],
+      CT_TESTING:         ['ct'],
+      SFRA:               ['sfra'],
+      BUSHING_PRE_ERECT:  ['tandelta-bushing'],
+    };
+    const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
+                 'ttr','magcurrent','magbalance','sci','vg','ct','sfra'];
+    all.forEach(s => {
+      const el = document.getElementById(`pct-sec-${s}`);
+      if (el) el.style.display = 'none';
+    });
+    (sections[v] || []).forEach(s => {
+      const el = document.getElementById(`pct-sec-${s}`);
+      if (el) el.style.display = '';
+    });
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  OPEN ADD / EDIT
+   * ════════════════════════════════════════════════════════════════════ */
+  function openAdd(transformerId, testType) {
+    Modal.open('New Pre-Commissioning Test', _formHtml(transformerId, testType), 'lg');
+    // inject style for pct-section visibility
+    if (!document.getElementById('pct-section-style')) {
+      const st = document.createElement('style');
+      st.id = 'pct-section-style';
+      st.textContent = '.pct-section{display:none}';
+      document.head.appendChild(st);
+    }
+    _onTypeChange(testType || TEST_TYPES[0].value);
+
+    // Save button
+    const body = document.getElementById('modal-body');
+    const btn = document.createElement('div');
+    btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
+    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-primary" onclick="ViewPreCommTests._save()">Save Test Record</button>`;
+    body.appendChild(btn);
+  }
+
+  function openEdit(id) {
+    const rec = PCT.find(id);
+    if (!rec) return;
+    Modal.open('Edit Pre-Commissioning Test', _formHtml(rec.transformerId, rec.testType), 'lg');
+    if (!document.getElementById('pct-section-style')) {
+      const st = document.createElement('style');
+      st.id = 'pct-section-style';
+      st.textContent = '.pct-section{display:none}';
+      document.head.appendChild(st);
+    }
+    _onTypeChange(rec.testType);
+    // Populate known fields
+    const map = {
+      'pct-tx': rec.transformerId, 'pct-type': rec.testType,
+      'pct-date': rec.testDate, 'pct-engineer': rec.testEngineer,
+      'pct-witness': rec.witnessedBy, 'pct-result': rec.overallResult,
+      'pct-inst-make': rec.instrumentMake, 'pct-inst-serial': rec.instrumentSerial,
+      'pct-cal-date': rec.calibrationDate, 'pct-amb-temp': rec.ambientTempC,
+      'pct-humidity': rec.humidityPct, 'pct-oil-temp': rec.oilTempC,
+      'pct-remarks': rec.remarks, 'pct-standard': rec.standardRef,
+      'pct-fat-attached': rec.fatAttached,
+    };
+    Object.entries(map).forEach(([eid, val]) => {
+      const el = document.getElementById(eid);
+      if (el && val != null) el.value = val;
+    });
+
+    const body = document.getElementById('modal-body');
+    const btn = document.createElement('div');
+    btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
+    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-danger" onclick="ViewPreCommTests.confirmDelete('${id}')">Delete</button>
+      <button class="btn btn-primary" onclick="ViewPreCommTests._save('${id}')">Update</button>`;
+    body.appendChild(btn);
+  }
+
+  function openHistory(transformerId, testType) {
+    const records = PCT.forTx(transformerId).filter(t => t.testType === testType);
+    const rows = records.map(r => `
+      <tr>
+        <td>${_fmtDate(r.testDate)}</td>
+        <td>${r.testEngineer || '—'}</td>
+        <td>${r.witnessedBy || '—'}</td>
+        <td>${_resultBadge(r.overallResult)}</td>
+        <td>
+          <button class="btn btn-sm btn-secondary" onclick="Modal.close();ViewPreCommTests.openEdit('${r.id}')">Edit</button>
+        </td>
+      </tr>`).join('');
+    const label = _typeLabel(testType);
+    Modal.open(`History: ${label}`, `
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Engineer</th><th>Witness</th><th>Result</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-400)">No records</td></tr>'}</tbody>
+      </table>`);
+  }
+
+  function confirmDelete(id) {
+    Modal.setBody(`<p style="color:var(--gray-700)">Delete this test record? This cannot be undone.</p>
+      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" onclick="ViewPreCommTests._doDelete('${id}')">Delete</button>
+      </div>`);
+  }
+
+  function _doDelete(id) {
+    const rec = PCT.find(id);
+    const tid = rec?.transformerId;
+    PCT.remove(id);
+    Modal.close();
+    toast('Test record deleted', 'success');
+    render(tid);
+  }
+
+  /* ════════════════════════════════════════════════════════════════════
+   *  COLLECT & SAVE
+   * ════════════════════════════════════════════════════════════════════ */
+  function _v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+  function _n(id) { const v = _v(id); return v === '' ? null : Number(v); }
+
+  function _collectRawData() {
+    // Collect all visible form inputs into rawData JSON string
+    const data = {};
+    const ids = [
+      'pct-mag-r','pct-mag-y','pct-mag-b',
+      'pct-bush-type','pct-bush-storage-days','pct-bush-stand-hrs','pct-bush-angle',
+      'pct-core-ir','pct-frame-ir','pct-clamp-ir','pct-shield-ir',
+      'pct-wr-temp','pct-wr-dev',
+      'pct-ttr-first','pct-ttr-first-np','pct-ttr-first-err',
+      'pct-ttr-mid','pct-ttr-mid-np','pct-ttr-mid-err',
+      'pct-ttr-last','pct-ttr-last-np','pct-ttr-last-err','pct-ttr-max-err',
+      'pct-mc-volt','pct-mc-supply',
+      'pct-vg-np','pct-vg-meas','pct-vg-match','pct-vg-remarks',
+      'pct-ct-count','pct-ct-location','pct-ct-ir-between','pct-ct-ir-turret',
+      'pct-sfra-equip','pct-sfra-fat-avail','pct-sfra-cf-hv','pct-sfra-cf-lv','pct-sfra-cf-tv','pct-sfra-deviations',
+    ];
+    ids.forEach(id => { const v = _v(id); if (v) data[id] = v; });
+    // Also sweep all pct-td-*, pct-ir-*, pct-wr-*, pct-mc-*, pct-mb-*, pct-sci-*, pct-ct-* inputs
+    document.querySelectorAll('[id^="pct-"]').forEach(el => {
+      if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
+        const v = el.value?.trim();
+        if (v && !data[el.id]) data[el.id] = v;
+      }
+    });
+    return JSON.stringify(data);
+  }
+
+  function _save(editId) {
+    const tx      = _v('pct-tx');
+    const type    = _v('pct-type');
+    const date    = _v('pct-date');
+    const result  = _v('pct-result');
+    if (!tx || !type || !date || !result) { toast('Transformer, type, date and result are required', 'error'); return; }
+
+    const data = {
+      transformerId:    tx,
+      testType:         type,
+      testDate:         date,
+      testEngineer:     _v('pct-engineer'),
+      witnessedBy:      _v('pct-witness'),
+      overallResult:    result,
+      instrumentMake:   _v('pct-inst-make'),
+      instrumentSerial: _v('pct-inst-serial'),
+      calibrationDate:  _v('pct-cal-date') || null,
+      ambientTempC:     _n('pct-amb-temp'),
+      humidityPct:      _n('pct-humidity'),
+      oilTempC:         _n('pct-oil-temp'),
+      remarks:          _v('pct-remarks'),
+      standardRef:      _v('pct-standard'),
+      fatAttached:      _v('pct-fat-attached'),
+      rawData:          _collectRawData(),
+    };
+
+    if (editId) {
+      PCT.update(editId, data);
+      toast('Test record updated', 'success');
+    } else {
+      PCT.create(data);
+      toast('Test record saved', 'success');
+    }
+    Modal.close();
+    render(tx);
+  }
+
+  /* ── Export ──────────────────────────────────────────────────────────── */
+  function exportAll() {
+    const rows = PCT.all().map(r => ({
+      Date: r.testDate, Transformer: _txName(r.transformerId),
+      TestType: _typeLabel(r.testType), Engineer: r.testEngineer,
+      Witness: r.witnessedBy, Result: r.overallResult,
+      Instrument: r.instrumentMake, AmbientTemp: r.ambientTempC,
+    }));
+    if (!rows.length) { toast('No data to export', 'warning'); return; }
+    const csv = [Object.keys(rows[0]).join(','),
+      ...rows.map(r => Object.values(r).map(v => `"${(v??'').toString().replace(/"/g,'""')}"`).join(','))
+    ].join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `precomm-tests-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  /* ── Public API ──────────────────────────────────────────────────────── */
+  return {
+    render,
+    openAdd,
+    openEdit,
+    openHistory,
+    confirmDelete,
+    _doDelete,
+    _onTypeChange,
+    _save,
+    exportAll,
+  };
+})();

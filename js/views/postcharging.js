@@ -1,0 +1,424 @@
+/**
+ * postcharging.js — Post-Charging & Post-Loading Checks
+ * Records observations after energization and after load is applied.
+ * Source: Service Software Development Rev 1 spec.
+ */
+
+const ViewPostCharging = (() => {
+
+  const CHECK_TYPES = [
+    { value: 'POST_CHARGING', label: 'Post-Charging Check',       seq: 1, desc: 'Immediately after energization' },
+    { value: 'POST_LOADING',  label: 'Post-Loading Check',        seq: 2, desc: 'After rated load is applied' },
+    { value: '24H_SOAK',      label: '24-Hour Soak Check',        seq: 3, desc: '24 hours after energization' },
+    { value: '72H_SOAK',      label: '72-Hour Soak Check',        seq: 4, desc: '72 hours after energization' },
+  ];
+
+  const STATUS_MAP = {
+    PASS: 'badge-green', FAIL: 'badge-red', PENDING: 'badge-yellow', OBSERVATION: 'badge-orange',
+  };
+
+  function typeMeta(v) { return CHECK_TYPES.find(t => t.value === v) || { label: v }; }
+  function statusBadge(s) { return `<span class="badge ${STATUS_MAP[s] || 'badge-gray'}">${s}</span>`; }
+
+  /* ── Domain helpers ──────────────────────────────────────────── */
+  const PostChargingChecks = {
+    all()             { return DB.all('postChargingChecks').sort((a,b) => b.checkDateTime.localeCompare(a.checkDateTime)); },
+    find(id)          { return DB.find('postChargingChecks', id); },
+    byTransformer(tid){ return DB.filter('postChargingChecks', c => c.transformerId === tid); },
+    byWorkOrder(woid) { return DB.filter('postChargingChecks', c => c.workOrderId === woid); },
+    create(data,actor){ const r=DB.insert('postChargingChecks',data); DB.audit(actor,'PostChargingCheck',r.id,'CREATE',null,r); return r; },
+    update(id,patch,actor){ const p=DB.find('postChargingChecks',id); const r=DB.update('postChargingChecks',id,patch); DB.audit(actor,'PostChargingCheck',id,'UPDATE',p,r); return r; },
+    delete(id,actor){ const p=DB.find('postChargingChecks',id); DB.audit(actor,'PostChargingCheck',id,'DELETE',p,null); return DB.delete('postChargingChecks',id); },
+  };
+
+  /* ── Render ──────────────────────────────────────────────────── */
+  function render(transformerId) {
+    if (transformerId) { renderForTransformer(transformerId); return; }
+    renderPicker();
+  }
+
+  function renderPicker() {
+    setBreadcrumb([{ label: 'Post-Charging Checks' }]);
+    const all = PostChargingChecks.all();
+
+    renderMain(`
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">Post-Charging &amp; Post-Loading Checks</h2>
+          <div class="page-sub">Observations after energization and load application</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="ViewPostCharging.openAdd()">+ New Check</button>
+        </div>
+      </div>
+
+      <!-- Summary -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
+        ${CHECK_TYPES.map(type => {
+          const cnt   = all.filter(c => c.checkType === type.value).length;
+          const fails = all.filter(c => c.checkType === type.value && c.overallStatus === 'FAIL').length;
+          return `<div class="card" style="padding:1rem">
+            <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em">${type.label}</div>
+            <div style="font-size:1.5rem;font-weight:800;color:var(--gray-900);margin:.25rem 0">${cnt}</div>
+            <div style="font-size:.8rem;color:var(--gray-500)">${type.desc}</div>
+            ${fails > 0 ? `<span class="badge badge-red" style="margin-top:.25rem">${fails} failed</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+
+      <div class="filter-bar">
+        <input type="search" id="pc-search" placeholder="Search transformer tag…"
+          oninput="ViewPostCharging.applyFilter()" style="min-width:220px">
+        <select id="pc-type" onchange="ViewPostCharging.applyFilter()">
+          <option value="">All Check Types</option>
+          ${CHECK_TYPES.map(t=>`<option value="${t.value}">${t.label}</option>`).join('')}
+        </select>
+        <select id="pc-status" onchange="ViewPostCharging.applyFilter()">
+          <option value="">All Statuses</option>
+          <option value="PASS">Pass</option><option value="FAIL">Fail</option>
+          <option value="OBSERVATION">Observation</option><option value="PENDING">Pending</option>
+        </select>
+      </div>
+
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap" style="margin:0">
+          <table>
+            <thead><tr>
+              ${SortTable.th('postcharging','checkDateTime','Date/Time')}
+              <th>Transformer</th>
+              ${SortTable.th('postcharging','checkType','Check Type')}
+              <th>HV Voltage (kV)</th>
+              <th>Load (%)</th>
+              <th>Buchholz</th>
+              <th>Oil Temp (°C)</th>
+              ${SortTable.th('postcharging','overallStatus','Status')}
+              <th></th>
+            </tr></thead>
+            <tbody id="pc-tbody"><tr><td colspan="9" class="text-center text-muted">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div id="pc-pagination"></div>
+      </div>`);
+
+    applyFilter();
+  }
+
+  function renderForTransformer(tid) {
+    const t = Transformers.find(tid);
+    if (!t) { renderMain('<div class="alert alert-danger">Transformer not found.</div>'); return; }
+    setBreadcrumb([{label:'Transformers',href:'/transformers'},{label:t.tagNumber,href:`/transformers/${tid}`},{label:'Post-Charging Checks'}]);
+    const list = PostChargingChecks.byTransformer(tid);
+    renderMain(`
+      <div class="page-header">
+        <div><h2 class="page-title">Post-Charging Checks — ${t.tagNumber}</h2></div>
+        <div class="page-actions">
+          <button class="btn btn-primary" onclick="ViewPostCharging.openAdd('${tid}')">+ New Check</button>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="table-wrap" style="margin:0">
+          <table>
+            <thead><tr><th>Date/Time</th><th>Check Type</th><th>HV kV</th><th>Load %</th><th>Oil Temp °C</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              ${list.length===0?'<tr><td colspan="7" class="text-center text-muted">No records.</td></tr>':
+                list.map(c=>`<tr>
+                  <td>${Fmt.datetime(c.checkDateTime)}</td>
+                  <td>${typeMeta(c.checkType).label}</td>
+                  <td>${c.hvVoltageKv??'—'}</td>
+                  <td>${c.loadPct??'—'}</td>
+                  <td>${c.oilTempC??'—'}</td>
+                  <td>${statusBadge(c.overallStatus)}</td>
+                  <td><button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.renderDetail('${c.id}')">View</button></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`);
+  }
+
+  /* ── Detail ──────────────────────────────────────────────────── */
+  function renderDetail(id) {
+    const c = PostChargingChecks.find(id);
+    if (!c) { Toast.show('Record not found.', 'error'); return; }
+    const t = Transformers.find(c.transformerId);
+    setBreadcrumb([{label:'Post-Charging Checks',href:'/post-charging'},{label:`${typeMeta(c.checkType).label}`}]);
+
+    renderMain(`
+      <div class="page-header">
+        <div>
+          <h2 class="page-title">${typeMeta(c.checkType).label}</h2>
+          <div class="page-sub">${t?.tagNumber||'—'} · ${Fmt.datetime(c.checkDateTime)}</div>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-secondary" onclick="ViewPostCharging.openEdit('${id}')">Edit</button>
+          <button class="btn btn-danger"    onclick="ViewPostCharging.confirmDelete('${id}')">Delete</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Electrical Measurements</h3></div>
+          <div class="card-body">
+            ${kv('HV Voltage',     c.hvVoltageKv != null ? c.hvVoltageKv + ' kV' : '—')}
+            ${kv('LV Voltage',     c.lvVoltageKv != null ? c.lvVoltageKv + ' kV' : '—')}
+            ${kv('Load',           c.loadPct != null ? c.loadPct + ' %' : '—')}
+            ${kv('Load Current HV', c.loadCurrentHvA != null ? c.loadCurrentHvA + ' A' : '—')}
+            ${kv('Load Current LV', c.loadCurrentLvA != null ? c.loadCurrentLvA + ' A' : '—')}
+            ${kv('OLTC Position',  c.oltcPosition ?? '—')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Thermal &amp; Oil</h3></div>
+          <div class="card-body">
+            ${kv('Oil Temperature',  c.oilTempC != null ? c.oilTempC + ' °C' : '—')}
+            ${kv('Winding Temp HV',  c.windingTempHvC != null ? c.windingTempHvC + ' °C' : '—')}
+            ${kv('Winding Temp LV',  c.windingTempLvC != null ? c.windingTempLvC + ' °C' : '—')}
+            ${kv('Ambient Temp',     c.ambientTempC != null ? c.ambientTempC + ' °C' : '—')}
+            ${kv('Oil Level',        c.oilLevelOk ? '<span class="badge badge-green">OK</span>' : '<span class="badge badge-red">Low</span>')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Protective Devices</h3></div>
+          <div class="card-body">
+            ${kv('Buchholz Alarm',   c.buchholzAlarm ? '<span class="badge badge-red">ALARM</span>' : '<span class="badge badge-green">Normal</span>')}
+            ${kv('Buchholz Trip',    c.buchholzTrip ? '<span class="badge badge-red">TRIP</span>' : '<span class="badge badge-green">Normal</span>')}
+            ${kv('OTI Alarm',        c.otiAlarm ? '<span class="badge badge-red">ALARM</span>' : '<span class="badge badge-green">Normal</span>')}
+            ${kv('WTI Alarm',        c.wtiAlarm ? '<span class="badge badge-red">ALARM</span>' : '<span class="badge badge-green">Normal</span>')}
+            ${kv('PRD Operated',     c.prdOperated ? '<span class="badge badge-red">YES</span>' : '<span class="badge badge-green">No</span>')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">Visual &amp; Overall</h3></div>
+          <div class="card-body">
+            ${kv('Oil Leak Observed',    c.oilLeakObserved ? '<span class="badge badge-red">YES</span>' : '<span class="badge badge-green">None</span>')}
+            ${kv('Abnormal Noise',       c.abnormalNoise ? '<span class="badge badge-red">YES</span>' : '<span class="badge badge-green">None</span>')}
+            ${kv('Abnormal Vibration',   c.abnormalVibration ? '<span class="badge badge-red">YES</span>' : '<span class="badge badge-green">None</span>')}
+            ${kv('Overall Status',       statusBadge(c.overallStatus))}
+            ${kv('Checked By',           c.checkedBy || '—')}
+          </div>
+        </div>
+
+        ${c.notes ? `<div class="card" style="grid-column:1/-1">
+          <div class="card-header"><h3 class="card-title">Notes</h3></div>
+          <div class="card-body"><p style="margin:0;white-space:pre-wrap">${c.notes}</p></div>
+        </div>` : ''}
+      </div>`);
+  }
+
+  function kv(label, val) {
+    return `<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
+      <span style="color:var(--gray-500);font-size:.875rem">${label}</span>
+      <span style="font-weight:500;font-size:.875rem">${val}</span>
+    </div>`;
+  }
+
+  /* ── Add / Edit modal ────────────────────────────────────────── */
+  function openAdd(transformerId) {
+    const tOpts = Transformers.all().map(t=>`<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('');
+    const now   = new Date().toISOString().slice(0,16);
+
+    Modal.open('New Post-Charging Check', `
+      <form id="pc-form" onsubmit="ViewPostCharging.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;max-height:70vh;overflow-y:auto;padding-right:.5rem">
+
+        <div class="form-group">
+          <label>Transformer *</label>
+          <select id="pc-transformerId" required>${tOpts}</select>
+        </div>
+        <div class="form-group">
+          <label>Check Type *</label>
+          <select id="pc-checkType" required>
+            ${CHECK_TYPES.map(t=>`<option value="${t.value}">${t.label}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date/Time *</label>
+          <input type="datetime-local" id="pc-checkDateTime" required value="${now}">
+        </div>
+
+        <div style="grid-column:1/-1"><div class="form-section-title">Electrical Measurements</div></div>
+
+        <div class="form-group"><label>HV Voltage (kV)</label><input type="number" id="pc-hvVoltageKv" step="0.1"></div>
+        <div class="form-group"><label>LV Voltage (kV)</label><input type="number" id="pc-lvVoltageKv" step="0.1"></div>
+        <div class="form-group"><label>Load (%)</label><input type="number" id="pc-loadPct" step="0.1" min="0" max="200"></div>
+        <div class="form-group"><label>HV Load Current (A)</label><input type="number" id="pc-loadCurrentHvA" step="0.1"></div>
+        <div class="form-group"><label>LV Load Current (A)</label><input type="number" id="pc-loadCurrentLvA" step="0.1"></div>
+        <div class="form-group"><label>OLTC Position</label><input type="number" id="pc-oltcPosition" min="1" max="33"></div>
+
+        <div style="grid-column:1/-1"><div class="form-section-title">Thermal &amp; Oil</div></div>
+
+        <div class="form-group"><label>Oil Temperature (°C)</label><input type="number" id="pc-oilTempC" step="0.1"></div>
+        <div class="form-group"><label>Winding Temp HV (°C)</label><input type="number" id="pc-windingTempHvC" step="0.1"></div>
+        <div class="form-group"><label>Winding Temp LV (°C)</label><input type="number" id="pc-windingTempLvC" step="0.1"></div>
+        <div class="form-group"><label>Ambient Temp (°C)</label><input type="number" id="pc-ambientTempC" step="0.1"></div>
+
+        <div style="grid-column:1/-1"><div class="form-section-title">Protective Devices &amp; Visual</div></div>
+
+        <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem">
+          ${['oilLevelOk:Oil Level OK','buchholzAlarm:Buchholz Alarm','buchholzTrip:Buchholz Trip','otiAlarm:OTI Alarm',
+             'wtiAlarm:WTI Alarm','prdOperated:PRD Operated','oilLeakObserved:Oil Leak','abnormalNoise:Abnormal Noise',
+             'abnormalVibration:Abnormal Vibration'].map(s => {
+              const [id, label] = s.split(':');
+              return `<label style="display:flex;align-items:center;gap:.4rem;font-weight:400;cursor:pointer;font-size:.8125rem">
+                <input type="checkbox" id="pc-${id}"> ${label}
+              </label>`;
+            }).join('')}
+        </div>
+
+        <div class="form-group">
+          <label>Checked By</label>
+          <input type="text" id="pc-checkedBy" placeholder="Engineer name">
+        </div>
+        <div class="form-group">
+          <label>Overall Status *</label>
+          <select id="pc-overallStatus" required>
+            <option value="PENDING">Pending</option>
+            <option value="PASS">Pass</option>
+            <option value="OBSERVATION">Observation</option>
+            <option value="FAIL">Fail</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="grid-column:1/-1">
+          <label>Notes</label>
+          <textarea id="pc-notes" rows="3" placeholder="Observations or corrective actions…"></textarea>
+        </div>
+
+        <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Check</button>
+        </div>
+      </form>`);
+  }
+
+  function openEdit(id) {
+    const c = PostChargingChecks.find(id);
+    if (!c) return;
+    openAdd(c.transformerId);
+    setTimeout(() => {
+      ['transformerId','checkType','checkDateTime','hvVoltageKv','lvVoltageKv','loadPct',
+       'loadCurrentHvA','loadCurrentLvA','oltcPosition','oilTempC','windingTempHvC','windingTempLvC',
+       'ambientTempC','checkedBy','overallStatus','notes'].forEach(f => {
+        const el = document.getElementById('pc-'+f);
+        if (el) el.value = c[f] ?? '';
+      });
+      ['oilLevelOk','buchholzAlarm','buchholzTrip','otiAlarm','wtiAlarm','prdOperated',
+       'oilLeakObserved','abnormalNoise','abnormalVibration'].forEach(f => {
+        const el = document.getElementById('pc-'+f);
+        if (el) el.checked = !!c[f];
+      });
+      const form = document.getElementById('pc-form');
+      if (form) form.dataset.editId = id;
+    }, 50);
+  }
+
+  function save(e) {
+    e.preventDefault();
+    const editId = document.getElementById('pc-form')?.dataset?.editId;
+    const actor  = Auth.session()?.email || 'system';
+
+    const data = {
+      transformerId:     document.getElementById('pc-transformerId')?.value,
+      checkType:         document.getElementById('pc-checkType')?.value,
+      checkDateTime:     document.getElementById('pc-checkDateTime')?.value,
+      hvVoltageKv:       parseFloat(document.getElementById('pc-hvVoltageKv')?.value) || null,
+      lvVoltageKv:       parseFloat(document.getElementById('pc-lvVoltageKv')?.value) || null,
+      loadPct:           parseFloat(document.getElementById('pc-loadPct')?.value) || null,
+      loadCurrentHvA:    parseFloat(document.getElementById('pc-loadCurrentHvA')?.value) || null,
+      loadCurrentLvA:    parseFloat(document.getElementById('pc-loadCurrentLvA')?.value) || null,
+      oltcPosition:      parseInt(document.getElementById('pc-oltcPosition')?.value) || null,
+      oilTempC:          parseFloat(document.getElementById('pc-oilTempC')?.value) || null,
+      windingTempHvC:    parseFloat(document.getElementById('pc-windingTempHvC')?.value) || null,
+      windingTempLvC:    parseFloat(document.getElementById('pc-windingTempLvC')?.value) || null,
+      ambientTempC:      parseFloat(document.getElementById('pc-ambientTempC')?.value) || null,
+      oilLevelOk:        document.getElementById('pc-oilLevelOk')?.checked,
+      buchholzAlarm:     document.getElementById('pc-buchholzAlarm')?.checked,
+      buchholzTrip:      document.getElementById('pc-buchholzTrip')?.checked,
+      otiAlarm:          document.getElementById('pc-otiAlarm')?.checked,
+      wtiAlarm:          document.getElementById('pc-wtiAlarm')?.checked,
+      prdOperated:       document.getElementById('pc-prdOperated')?.checked,
+      oilLeakObserved:   document.getElementById('pc-oilLeakObserved')?.checked,
+      abnormalNoise:     document.getElementById('pc-abnormalNoise')?.checked,
+      abnormalVibration: document.getElementById('pc-abnormalVibration')?.checked,
+      checkedBy:         document.getElementById('pc-checkedBy')?.value.trim(),
+      overallStatus:     document.getElementById('pc-overallStatus')?.value,
+      notes:             document.getElementById('pc-notes')?.value.trim(),
+    };
+
+    const errors = Validate.check(data, {
+      transformerId: [Validate.required('Transformer')],
+      checkType:     [Validate.required('Check Type')],
+      checkDateTime: [Validate.required('Date/Time')],
+    });
+    if (errors) { Validate.showErrors(errors, document.getElementById('pc-form')); return; }
+
+    if (editId) { PostChargingChecks.update(editId, data, actor); Toast.show('Check updated.', 'success'); }
+    else        { PostChargingChecks.create(data, actor);          Toast.show('Check saved.',   'success'); }
+
+    Modal.close();
+    renderPicker();
+  }
+
+  function applyFilter(resetPage = false) {
+    if (resetPage) Paginator.resetPage('postcharging');
+    const q   = (document.getElementById('pc-search')?.value || '').toLowerCase().trim();
+    const typ = document.getElementById('pc-type')?.value   || '';
+    const sta = document.getElementById('pc-status')?.value || '';
+
+    let list = PostChargingChecks.all();
+    if (q)   list = list.filter(c => { const t=Transformers.find(c.transformerId); return (t?.tagNumber||'').toLowerCase().includes(q); });
+    if (typ) list = list.filter(c => c.checkType === typ);
+    if (sta) list = list.filter(c => c.overallStatus === sta);
+
+    list = SortTable.sort(list, 'postcharging', 'checkDateTime');
+    const { items } = Paginator.paginate(list, 'postcharging');
+
+    const tbody = document.getElementById('pc-tbody');
+    if (!tbody) return;
+    if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">No records found.</td></tr>'; return; }
+    tbody.innerHTML = items.map(c => {
+      const t = Transformers.find(c.transformerId);
+      return `<tr>
+        <td>${Fmt.datetime(c.checkDateTime)}</td>
+        <td>${t?.tagNumber||'—'}</td>
+        <td>${typeMeta(c.checkType).label}</td>
+        <td>${c.hvVoltageKv??'—'}</td>
+        <td>${c.loadPct??'—'}</td>
+        <td>${c.buchholzAlarm||c.buchholzTrip?'<span class="badge badge-red">Alarm</span>':'<span class="badge badge-green">Normal</span>'}</td>
+        <td>${c.oilTempC??'—'}</td>
+        <td>${statusBadge(c.overallStatus)}</td>
+        <td style="white-space:nowrap">
+          <button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.renderDetail('${c.id}')">View</button>
+          <button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.openEdit('${c.id}')">Edit</button>
+          <button class="btn btn-xs btn-danger"    onclick="ViewPostCharging.confirmDelete('${c.id}')">Del</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    const pag = document.getElementById('pc-pagination');
+    if (pag) pag.innerHTML = Paginator.renderBar(Paginator.paginate(list,'postcharging'), 'postcharging', 'ViewPostCharging.applyFilter');
+  }
+
+  function confirmDelete(id) {
+    const c = PostChargingChecks.find(id);
+    if (!c) return;
+    Modal.open('Confirm Delete', `
+      <p>Delete <strong>${typeMeta(c.checkType).label}</strong>?</p>
+      <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger"    onclick="ViewPostCharging._doDelete('${id}')">Delete</button>
+      </div>`);
+  }
+
+  function _doDelete(id) {
+    const actor = Auth.session()?.email || 'system';
+    PostChargingChecks.delete(id, actor);
+    Modal.close();
+    Toast.show('Record deleted.', 'success');
+    renderPicker();
+  }
+
+  return { render, renderDetail, renderPicker, renderForTransformer, openAdd, openEdit, save, applyFilter, confirmDelete, _doDelete };
+})();
