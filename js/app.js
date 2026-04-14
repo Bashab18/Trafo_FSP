@@ -64,15 +64,15 @@ const App = {
     const hash = location.hash || '#/dashboard';
 
     const navItems = [
-      // ── MAIN ─────────────────────────────────────────────────────────
-      { section: 'Main' },
+      // ── OVERVIEW ─────────────────────────────────────────────────────
+      { section: 'Overview' },
       { label: 'Dashboard',    href: '/dashboard',   icon: iconDashboard(),  roles: null },
       { label: 'Projects',     href: '/projects',    icon: iconFolder(),     roles: null },
       { label: 'Transformers', href: '/transformers',icon: iconTransformer(),roles: null },
       { label: 'Work Orders',  href: '/workorders',  icon: iconWorkOrder(),  roles: null },
 
-      // ── CG INSTALLATION — sequential site installation workflow ───────
-      { section: 'CG Installation' },
+      // ── INSTALLATION & COMMISSIONING — sequential site workflow ──────
+      { section: 'Installation & Commissioning' },
       { label: 'Transport Log',  href: '/transportationlog',    icon: iconTransportLog(),  roles: null },
       { label: 'Receipt Insp.', href: '/receiptinspection',    icon: iconReceiptInsp(),   roles: null },
       { label: 'Foundation Chk', href: '/foundation-checks',   icon: iconFoundation(),    roles: null },
@@ -97,22 +97,23 @@ const App = {
       { label: 'Toolbox Talk',  href: '/toolboxtalk',    icon: iconTBT(),       roles: ['ADMIN','SAFETY_OFFICER','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Env Gates',     href: '/envgates',       icon: iconGate(),      roles: null },
 
-      // ── OIL & CONDITION MONITORING ────────────────────────────────────
-      { section: 'Oil & Condition' },
+      // ── CONDITION MONITORING ──────────────────────────────────────────
+      { section: 'Condition Monitoring' },
       { label: 'DGA Analysis',   href: '/dga',          icon: iconChart(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Oil Log',        href: '/oillog',        icon: iconOil(),          roles: null },
       { label: 'Oil Treatment',  href: '/oiltreatment',  icon: iconOilTreat(),     roles: null },
-      { label: 'Tap Changer',   href: '/tapchanger',     icon: iconTapChanger(),   roles: null },
-      { label: 'Health Index',  href: '/healthindex',    icon: iconHealth(),       roles: null },
+      { label: 'Oil Quality',    href: '/oilquality',    icon: iconOilQuality(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Tap Changer',    href: '/tapchanger',    icon: iconTapChanger(),   roles: null },
+      { label: 'Health Index',   href: '/healthindex',   icon: iconHealth(),       roles: null },
       { label: 'Insulation Life',href: '/insulationaging',icon: iconInsulation(),  roles: null },
       { label: 'Load Profile',   href: '/loadprofile',   icon: iconLoadProfile(),  roles: null },
-      { label: 'Energy Meter',  href: '/energymeter',    icon: iconEnergy(),       roles: null },
-      { label: 'Thermal Img',   href: '/thermal',        icon: iconThermal(),      roles: null },
-      { label: 'Sensors',       href: '/sensors',        icon: iconSensor(),       roles: null },
+      { label: 'Energy Meter',   href: '/energymeter',   icon: iconEnergy(),       roles: null },
+      { label: 'Thermal Img',    href: '/thermal',       icon: iconThermal(),      roles: null },
+      { label: 'Sensors',        href: '/sensors',       icon: iconSensor(),       roles: null },
       { label: 'Weather Log',    href: '/weatherlog',    icon: iconWeather(),      roles: null },
 
-      // ── ELECTRICAL TESTING ────────────────────────────────────────────
-      { section: 'Electrical Testing' },
+      // ── TESTING & DIAGNOSTICS ─────────────────────────────────────────
+      { section: 'Testing & Diagnostics' },
       { label: 'Relay Tests',       href: '/relaytest',          icon: iconRelayTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Cable Tests',       href: '/cabletests',         icon: iconCableTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Partial Discharge', href: '/pdtest',             icon: iconPD(),           roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
@@ -121,9 +122,9 @@ const App = {
       { label: 'Short Circuit',     href: '/shortcircuit',       icon: iconShortCircuit(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Noise/Vib',         href: '/noisevib',           icon: iconNoiseVib(),     roles: null },
       { label: 'Protection Stgs.',  href: '/protectionsettings', icon: iconProtection(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Oil Quality',       href: '/oilquality',         icon: iconOilQuality(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Loading Guide',     href: '/loadingguide',       icon: iconLoadingGuide(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Efficiency Calc',   href: '/efficiencycalc',     icon: iconEfficiency(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+      { label: 'Calibration',       href: '/calibration',        icon: iconCalib(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
 
       // ── SITE OPERATIONS ───────────────────────────────────────────────
       { section: 'Site Operations' },
@@ -138,20 +139,18 @@ const App = {
       { label: 'T&P Inventory', href: '/tandp-inventory',icon: iconTools(),     roles: null },
       { label: 'Alarms',        href: '/alarmmanager',   icon: iconAlarm(),     roles: null },
 
-      // ── ASSETS & INVENTORY ────────────────────────────────────────────
-      { section: 'Assets & Inventory' },
+      // ── ASSETS & RESOURCES ───────────────────────────────────────────
+      { section: 'Assets & Resources' },
       { label: 'Spare Parts',    href: '/spareparts',      icon: iconSpares(),      roles: null },
       { label: 'Materials',      href: '/materials',       icon: iconMaterial(),    roles: null },
       { label: 'Procurement',    href: '/procurement',     icon: iconProcurement(), roles: ['ADMIN','HQ_MANAGER'] },
       { label: 'Equipment',      href: '/equipment',       icon: iconEquipment(),   roles: null },
       { label: 'QR Manager',     href: '/qrmanager',       icon: iconQR(),          roles: null },
-      { label: 'Failure RCA',    href: '/failureanalysis', icon: iconRCA(),         roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Warranty',       href: '/warranty',        icon: iconWarranty(),    roles: null },
       { label: 'Substation',     href: '/substation',      icon: iconSubstation(),  roles: null },
-      { label: 'Sync Queue',     href: '/sync',            icon: iconSync(),        roles: null },
 
-      // ── REPORTING ─────────────────────────────────────────────────────
-      { section: 'Reporting' },
+      // ── REPORTING & ANALYTICS ─────────────────────────────────────────
+      { section: 'Reporting & Analytics' },
       { label: 'Reports',       href: '/reports',          icon: iconReport(),     roles: null },
       { label: 'Daily Reports', href: '/dailyreport',      icon: iconDiary(),      roles: null },
       { label: 'Milestones',    href: '/milestones',       icon: iconMilestone(),  roles: null },
@@ -159,18 +158,19 @@ const App = {
       { label: 'Performance',   href: '/performancereport',icon: iconPerformance(),roles: null },
       { label: 'WCC',           href: '/workcertificate',  icon: iconCertificate(),roles: null },
       { label: 'Cost Tracker',  href: '/costtracker',      icon: iconCost(),       roles: ['ADMIN','HQ_MANAGER'] },
+      { label: 'Failure RCA',   href: '/failureanalysis',  icon: iconRCA(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
 
-      // ── ADMIN ─────────────────────────────────────────────────────────
-      { section: 'Admin' },
+      // ── ADMINISTRATION ────────────────────────────────────────────────
+      { section: 'Administration' },
       { label: 'Users',         href: '/users',           icon: iconUsers(),       roles: ['ADMIN', 'HQ_MANAGER'] },
       { label: 'Audit Trail',   href: '/audit',           icon: iconAudit(),       roles: ['ADMIN','HQ_MANAGER','SAFETY_OFFICER'] },
       { label: 'Templates',     href: '/templates',       icon: iconTemplate(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER'] },
       { label: 'Documents',     href: '/documents',       icon: iconDocument(),    roles: null },
       { label: 'Training',      href: '/training',        icon: iconTraining(),    roles: ['ADMIN','HQ_MANAGER','SAFETY_OFFICER'] },
-      { label: 'Calibration',   href: '/calibration',     icon: iconCalib(),       roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Contacts',      href: '/contacts',        icon: iconContact(),     roles: null },
       { label: 'Schedule',      href: '/schedule',        icon: iconSchedule(),    roles: null },
       { label: 'Notifications', href: '/notifications',   icon: iconBell(),        roles: null },
+      { label: 'Sync Queue',    href: '/sync',            icon: iconSync(),        roles: null },
       { label: 'Settings',      href: '/settings',        icon: iconSettings(),    roles: null },
     ];
 
