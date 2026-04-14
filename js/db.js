@@ -415,7 +415,7 @@ function buildInitialStore() {
     transformers: [
       { id:t1Id, projectId:proj1Id, serialNumber:'ABB-2025-TRF-001', tagNumber:'T1-PNQ-001', mvaRating:315, kvPrimary:400, kvSecondary:220, vectorGroup:'YNd11', coolingType:'OFAF', oilVolumeLitres:52000, manufacturerId:engId, status:'PRE_COMMISSIONING', qrCodePayload:'TRF:ABB-2025-TRF-001', make:'ABB', yearOfMfr:2024, weightKg:185000, createdAt:d(2025,2,1), updatedAt:d(2025,3,28) },
       { id:t2Id, projectId:proj1Id, serialNumber:'ABB-2025-TRF-002', tagNumber:'T2-PNQ-001', mvaRating:315, kvPrimary:400, kvSecondary:220, vectorGroup:'YNd11', coolingType:'OFAF', oilVolumeLitres:52000, manufacturerId:engId, status:'COMMISSIONING',    qrCodePayload:'TRF:ABB-2025-TRF-002', make:'ABB', yearOfMfr:2024, weightKg:185000, createdAt:d(2025,2,1), updatedAt:d(2025,4,10) },
-      { id:t3Id, projectId:proj2Id, serialNumber:'CG-2025-ATR-001',  tagNumber:'AT1-SIP-001', mvaRating:160, kvPrimary:220, kvSecondary:132, vectorGroup:'YNa0',  coolingType:'ONAN', oilVolumeLitres:28000, manufacturerId:engId, status:'RECEIVED',        qrCodePayload:'TRF:CG-2025-ATR-001',  make:'CG',  yearOfMfr:2025, weightKg:92000,  createdAt:d(2025,3,5), updatedAt:d(2025,3,25) },
+      { id:t3Id, projectId:proj2Id, serialNumber:'TRF-2025-ATR-001',  tagNumber:'AT1-SIP-001', mvaRating:160, kvPrimary:220, kvSecondary:132, vectorGroup:'YNa0',  coolingType:'ONAN', oilVolumeLitres:28000, manufacturerId:engId, status:'RECEIVED',        qrCodePayload:'TRF:TRF-2025-ATR-001',  make:'',  yearOfMfr:2025, weightKg:92000,  createdAt:d(2025,3,5), updatedAt:d(2025,3,25) },
     ],
 
     /* ── Work Orders ────────────────────────────────────────── */

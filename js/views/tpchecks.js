@@ -1,7 +1,7 @@
 /**
  * views/tpchecks.js — T&P (Tools, Plants & Equipment) Readiness Checks
  *
- * Covers CG Procedure Rev 3 — Part C:
+ * Covers Procedure Rev 3 — Part C:
  *   • Oil storage tank condition checklist
  *   • Oil filter machine checks
  *   • Dry air generator checks
@@ -155,7 +155,7 @@ const ViewTPChecks = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">T&amp;P Readiness Checks</h1>
-          <p class="page-subtitle">CG Procedure Part C — Oil tank, filter machine, dry air generator and tools availability</p>
+          <p class="page-subtitle">Procedure Part C — Oil tank, filter machine, dry air generator and tools availability</p>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">

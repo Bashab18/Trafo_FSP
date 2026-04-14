@@ -1,7 +1,7 @@
 /**
  * views/erectiondevicechecks.js — Erection Device IR Checks & Atmospheric Monitoring
  *
- * Covers CG Procedure Rev 3 — Part D & Part E:
+ * Covers Procedure Rev 3 — Part D & Part E:
  *   • Daily atmospheric & dew point monitoring during main tank erection
  *   • Device IR values (500 V DC) before mounting: BR, PRD, MOG, OSR, SPR, OFI, pumps, fans, NRV
  *   • Cable IR values before termination
@@ -101,7 +101,7 @@ const ViewErectionDeviceChecks = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">Erection Device Checks</h1>
-          <p class="page-subtitle">CG Procedure Part D &amp; E — Device IR values, atmospheric monitoring &amp; pressure tests</p>
+          <p class="page-subtitle">Procedure Part D &amp; E — Device IR values, atmospheric monitoring &amp; pressure tests</p>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">

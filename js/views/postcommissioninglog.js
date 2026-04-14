@@ -1,7 +1,7 @@
 /**
  * views/postcommissioninglog.js — Post-Commissioning Monitoring Log
  *
- * Covers CG Procedure Rev 3 — Post-Commissioning Checks:
+ * Covers Procedure Rev 3 — Post-Commissioning Checks:
  *   • Date & time of commissioning record
  *   • Noise monitoring (all-around check)
  *   • DGA oil samples at intervals: immediately, 24hr, 3 days, 7 days, after 24hr loading

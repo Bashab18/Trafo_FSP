@@ -1,7 +1,7 @@
 /**
  * views/vacuumprocessing.js — Vacuum Processing, Oil Filling & Filtration Log
  *
- * Covers CG Procedure Rev 3 — Part F:
+ * Covers Procedure Rev 3 — Part F:
  *   • Vacuum pump setup & leak rate check
  *   • Vacuum application records (initial + final with cooler bank)
  *   • Dry air filling after vacuum
@@ -80,7 +80,7 @@ const ViewVacuumProcessing = (() => {
       <div class="page-header">
         <div>
           <h2 class="page-title">Vacuum Processing & Oil Filling Log</h2>
-          <div class="page-sub">Vacuum cycles, oil filling under vacuum, filtration & quality checks (CG Procedure Rev 3 — Part F)</div>
+          <div class="page-sub">Vacuum cycles, oil filling under vacuum, filtration & quality checks (Procedure Rev 3 — Part F)</div>
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" onclick="ViewVacuumProcessing.openAdd()">+ New Log Entry</button>
