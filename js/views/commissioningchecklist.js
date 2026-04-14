@@ -1,7 +1,7 @@
 /**
  * views/commissioningchecklist.js — Commissioning Readiness Checklist
  *
- * Covers CG Procedure Rev 3 — Post-oil-filling through Charging Clearance:
+ * Covers Procedure Rev 3 — Post-oil-filling through Charging Clearance:
  *   • Post oil filling & circulation checks (~30 items)
  *   • Marshaling box & RTCC panel checks
  *   • Alarm & tripping checks (WTI/OTI, Buchholz, PRD, MOG, OFI)

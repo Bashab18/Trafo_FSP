@@ -1,7 +1,7 @@
 /**
  * views/precommtests.js — Pre-Commissioning Test Report
  *
- * Covers CG Procedure Rev 3 — Part G:
+ * Covers Procedure Rev 3 — Part G:
  *   • Tan delta & capacitance of windings (2 kV, 5 kV, 10 kV)
  *   • Magnetizing current at all taps (1-phase & 3-phase)
  *   • Tan delta & capacitance of bushings
@@ -130,7 +130,7 @@ const ViewPreCommTests = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">Pre-Commissioning Tests</h1>
-          <p class="page-subtitle">CG Procedure Part G — Electrical test records before energization</p>
+          <p class="page-subtitle">Procedure Part G — Electrical test records before energization</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-secondary" onclick="ViewPreCommTests.exportAll()">

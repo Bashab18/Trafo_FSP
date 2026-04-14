@@ -1,7 +1,7 @@
 /**
  * views/receiptinspection.js — Transformer Receipt Inspection & Pre-Erection Monitoring
  *
- * Covers CG Procedure Rev 3 — Part A & Part B pre-erection checks:
+ * Covers Procedure Rev 3 — Part A & Part B pre-erection checks:
  *   • Dry air pressure & dew point measurement log (daily monitoring)
  *   • Impact recorder removal record
  *   • Core insulation test (CC-G, CL-G, CC-CL, Shield IR values)
@@ -66,7 +66,7 @@ const ViewReceiptInspection = (() => {
       <div class="page-header">
         <div>
           <h2 class="page-title">Receipt Inspection & Pre-Erection Monitoring</h2>
-          <div class="page-sub">Dry air, dew point, impact recorder, core insulation & accessory checks (CG Procedure Rev 3)</div>
+          <div class="page-sub">Dry air, dew point, impact recorder, core insulation & accessory checks (Procedure Rev 3)</div>
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" onclick="ViewReceiptInspection.openAdd()">+ New Inspection</button>
@@ -387,7 +387,7 @@ const ViewReceiptInspection = (() => {
         </div>
       </div>
 
-      <div class="form-section-title">Dry Air Pressure & Dew Point (CG Procedure Part A)</div>
+      <div class="form-section-title">Dry Air Pressure & Dew Point (Procedure Part A)</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
         <div class="form-group">
           <label>Dry Air Pressure (bar)</label>
