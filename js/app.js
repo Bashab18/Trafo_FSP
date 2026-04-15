@@ -97,8 +97,6 @@ const App = {
       { section: 'Pre-Erection Tests & Checks' },
       { label: 'Bushing Tests',    href: '/bushingtest',          icon: iconBushing(),      roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Cable Tests',      href: '/cabletests',           icon: iconCableTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Relay Tests',      href: '/relaytest',            icon: iconRelayTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Noise/Vib',        href: '/noisevib',             icon: iconNoiseVib(),     roles: null },
 
       // ── 7. ERECTION LOG ─────────────────────────────────────────────────
       { section: 'Erection Log' },
@@ -127,6 +125,8 @@ const App = {
       // ── 12. PRE-COMMISSIONING TESTS ─────────────────────────────────────
       { section: 'Pre-Commissioning Tests' },
       { label: 'Pre-Comm Tests',   href: '/precommtests',          icon: iconPreCommTest(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Relay Tests',      href: '/relaytest',             icon: iconRelayTest(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Noise/Vib',        href: '/noisevib',              icon: iconNoiseVib(),    roles: null },
       { label: 'Protection Stgs.', href: '/protectionsettings',    icon: iconProtection(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Loading Guide',    href: '/loadingguide',          icon: iconLoadingGuide(),roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Efficiency Calc',  href: '/efficiencycalc',        icon: iconEfficiency(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
