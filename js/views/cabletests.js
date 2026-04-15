@@ -1,7 +1,7 @@
 /**
- * views/cabletests.js — HV Cable & Bushing Test Records
+ * views/cabletests.js — HV Cable Test Records
  *
- * Records high-voltage cable and bushing dielectric tests per transformer.
+ * Records high-voltage cable dielectric tests per transformer.
  * Supports HIPOT_AC, HIPOT_DC, PARTIAL_DISCHARGE, INSULATION_RESISTANCE,
  * TAN_DELTA, CAPACITANCE and SHEATH_TEST test types with conditional field
  * visibility, colour-coded results and printable test certificates.
@@ -31,7 +31,7 @@ const ViewCableTests = (() => {
   const THRESHOLD_HINTS = {
     HIPOT_AC:              'No breakdown, no flashover. Leakage current stable throughout test duration.',
     HIPOT_DC:              'No breakdown. Leakage current must not increase after initial charging.',
-    PARTIAL_DISCHARGE:     'PD level < 300 pC for HV bushings (IEC 60270). Record inception & extinction voltages.',
+    PARTIAL_DISCHARGE:     'PD level < 300 pC (IEC 60270). Record inception & extinction voltages.',
     INSULATION_RESISTANCE: 'IR ≥ 1 GΩ minimum. PI (10 min / 1 min) ≥ 2.0 indicates healthy insulation.',
     TAN_DELTA:             'tan δ < 0.5 % for new equipment, < 1.5 % for in-service (IEC 60450).',
     CAPACITANCE:           'Compare against factory reference ± 5 % tolerance.',
@@ -86,7 +86,7 @@ const ViewCableTests = (() => {
   function _renderPicker() {
     setBreadcrumb([
       { label: 'Transformers', href: '/transformers' },
-      { label: 'Cable & Bushing Tests' },
+      { label: 'Cable Tests' },
     ]);
 
     const transformers = Transformers.all();
@@ -94,7 +94,7 @@ const ViewCableTests = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">HV Cable &amp; Bushing Test Records</div>
+          <div class="page-title">HV Cable Test Records</div>
           <div class="page-sub">HIPOT, Partial Discharge, Insulation Resistance, Tan Delta and Sheath Tests</div>
         </div>
       </div>
@@ -160,13 +160,13 @@ const ViewCableTests = (() => {
     setBreadcrumb([
       { label: 'Transformers', href: '/transformers' },
       { label: tr.tagNumber, href: `/projects/${tr.projectId}/transformers/${tr.id}` },
-      { label: 'Cable & Bushing Tests' },
+      { label: 'Cable Tests' },
     ]);
 
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">Cable &amp; Bushing Tests — ${tr.tagNumber}</div>
+          <div class="page-title">Cable Tests — ${tr.tagNumber}</div>
           <div class="page-sub">${tr.serialNumber} · ${tr.mvaRating} MVA · ${tr.hvVoltage || (tr.voltageRating_kV ? tr.voltageRating_kV + ' kV' : '')}</div>
         </div>
         <div class="page-actions">
@@ -208,7 +208,7 @@ const ViewCableTests = (() => {
              </div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
-                 <th>Code</th><th>Date</th><th>Type</th><th>Cable / Bushing</th>
+                 <th>Code</th><th>Date</th><th>Type</th><th>Cable ID</th>
                  <th>Voltage (kV)</th><th>Key Reading</th><th>Result</th>
                  <th>Witness</th><th>Standard</th><th>Actions</th>
                </tr></thead>
@@ -309,7 +309,7 @@ const ViewCableTests = (() => {
     const users      = Users.all ? Users.all() : [];
     const todayVal   = new Date().toISOString().slice(0, 10);
 
-    Modal.open('Add Cable / Bushing Test', `
+    Modal.open('Add Cable Test', `
       <form id="cbt-add-form" onsubmit="ViewCableTests.createTest(event,'${transformerId}')">
 
         <div class="form-row">
@@ -332,8 +332,8 @@ const ViewCableTests = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Cable / Bushing ID *</label>
-            <input name="cableId" placeholder="e.g. HV Phase R Bushing, 220kV Cable Circuit-1" required>
+            <label>Cable ID *</label>
+            <input name="cableId" placeholder="e.g. 220kV Cable Circuit-1, HV Phase R" required>
           </div>
           <div class="form-group">
             <label>Test Voltage (kV)</label>
@@ -574,7 +574,7 @@ const ViewCableTests = (() => {
     const rows = [
       ['Test Code',          t.testCode],
       ['Test Type',          TYPE_LABELS[t.testType] || t.testType],
-      ['Cable / Bushing ID', t.cableId || '—'],
+      ['Cable ID',           t.cableId || '—'],
       ['Test Date',          fmtDate(t.testDate)],
       ['Standard Reference', t.standardRef || '—'],
       ['Test Voltage (kV)',  t.voltage_kV != null ? t.voltage_kV : '—'],
@@ -615,7 +615,7 @@ const ViewCableTests = (() => {
 <body>
   <div class="header">
     <div>
-      <h1>HV Cable &amp; Bushing Test Certificate</h1>
+      <h1>HV Cable Test Certificate</h1>
       <h2>${TYPE_LABELS[t.testType] || t.testType} — ${t.testCode}</h2>
     </div>
     <div class="logo-block">
@@ -634,7 +634,7 @@ const ViewCableTests = (() => {
 
   <div class="result-box">
     <div class="result-label">${t.result}</div>
-    <div class="result-sub">${TYPE_LABELS[t.testType]} on ${t.cableId || 'Cable/Bushing'}</div>
+    <div class="result-sub">${TYPE_LABELS[t.testType]} on ${t.cableId || 'Cable'}</div>
   </div>
 
   <div class="section-title">Test Parameters &amp; Results</div>
