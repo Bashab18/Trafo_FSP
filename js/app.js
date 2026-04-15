@@ -601,6 +601,10 @@ Router.register('tandp-inventory',        ()          => ViewTandPInventory.rend
 Router.register('deviations',             ()          => ViewDeviation.render());
 Router.register('deviations/:woid',       ({woid})    => ViewDeviation.renderForWorkOrder(woid));
 Router.register('attendance',             ()          => ViewAttendance.render());
+Router.register('oilquality',            ()          => ViewOilQuality.render());
+Router.register('loadingguide',          ()          => ViewLoadingGuide.render());
+Router.register('shortcircuit',          ()          => ViewShortCircuit.render());
+Router.register('protectionsettings',    ()          => ViewProtectionSettings.render());
 
 /* ── Login form ───────────────────────────────────────────────────────── */
 document.getElementById('login-form').addEventListener('submit', e => {

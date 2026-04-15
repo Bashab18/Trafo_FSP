@@ -452,8 +452,8 @@ const ViewTransformers = (() => {
       <!-- 4-Tab Panel -->
       <div class="card">
         <div style="display:flex;border-bottom:1px solid var(--color-gray-200);padding:0 4px;gap:2px;overflow-x:auto;">
-          ${['work-orders','dga','test-records','sensors'].map((tab, i) => {
-            const labels = ['Work Orders','DGA History','Test Records','Sensors'];
+          ${['work-orders','dga','test-records'].map((tab, i) => {
+            const labels = ['Work Orders','DGA History','Test Records'];
             return `<button id="tab-btn-${tab}" onclick="ViewTransformers._switchTab('${id}','${tab}')"
               style="padding:12px 16px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;white-space:nowrap;
                 border-bottom:2px solid ${i===0 ? c.hex : 'transparent'};
@@ -468,20 +468,53 @@ const ViewTransformers = (() => {
         </div>
       </div>
 
-      <!-- Quick Action Strip -->
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding:14px 0;">
-        <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${t.id}')">
-          ${iconChart()} DGA Analysis
-        </button>
-
-        <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/healthindex')">
-          ${iconHealth()} Health Index
-        </button>
-        ${canManage ? `
-          <button class="btn btn-danger btn-sm" onclick="ViewTransformers.confirmDelete('${t.id}')" style="margin-left:auto;">
-            ${iconTrash()} Delete Transformer
-          </button>` : ''}
+      <!-- Commissioning Modules -->
+      <div class="card" style="margin-top:1rem">
+        <div class="card-header"><h3 class="card-title">Commissioning Modules</h3></div>
+        <div class="card-body" style="padding:.75rem">
+          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Field Service Stages</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem;margin-bottom:1rem">
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/transportationlog/${t.id}')">Transport Log</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/receiptinspection/${t.id}')">Receipt Insp.</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/oillog/${t.id}')">Oil Log</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/foundation-checks/${t.id}')">Foundation</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tank-checks/${t.id}')">Tank Checks</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/cabletests/${t.id}')">Cable Tests</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/noisevib/${t.id}')">Noise / Vib</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/erectionlog/${t.id}')">Installation Log</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/erectiondevicechecks/${t.id}')">Device IR Chk</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tpchecks/${t.id}')">T&amp;P Checks</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/oiltreatment/${t.id}')">Oil Treatment</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/vacuumprocessing/${t.id}')">Vacuum Proc.</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/precommtests/${t.id}')">Pre-Comm Tests</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/commissioningchecklist/${t.id}')">Comm Checklist</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/charging-clearances/${t.id}')">Charging Gate</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/post-charging/${t.id}')">Post-Charging</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/postcommissioninglog/${t.id}')">Post-Comm Log</button>
+          </div>
+          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Diagnostics &amp; Analysis</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem">
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${t.id}')">${iconChart()} DGA</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/healthindex/${t.id}')">${iconHealth()} Health Index</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/insulationaging/${t.id}')">Insulation Life</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tapchanger/${t.id}')">Tap Changer</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/thermal/${t.id}')">Thermal Img</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/energymeter/${t.id}')">Energy Meter</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/loadprofile/${t.id}')">Load Profile</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/alarmmanager/${t.id}')">Alarms</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/spareparts/${t.id}')">Spare Parts</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/warranty/${t.id}')">Warranty</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/performancereport/${t.id}')">Performance</button>
+            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/failureanalysis/${t.id}')">Failure RCA</button>
+          </div>
+        </div>
       </div>
+      ${canManage ? `
+        <div style="display:flex;justify-content:flex-end;margin-top:.75rem">
+          <button class="btn btn-danger btn-sm" onclick="ViewTransformers.confirmDelete('${t.id}')">
+            ${iconTrash()} Delete Transformer
+          </button>
+        </div>` : ''}
     `);
   }
 
@@ -497,7 +530,7 @@ const ViewTransformers = (() => {
   function _switchTab(transformerId, tab) {
     const t       = Transformers.find(transformerId);
     const c       = stageColor(t ? t.status : 'IN_TRANSIT');
-    const allTabs = ['work-orders','dga','test-records','sensors'];
+    const allTabs = ['work-orders','dga','test-records'];
     allTabs.forEach(tb => {
       const btn = document.getElementById('tab-btn-' + tb);
       if (!btn) return;
@@ -517,7 +550,6 @@ const ViewTransformers = (() => {
       case 'work-orders':  content.innerHTML = _tabWorkOrders(t, wos, canCreateWO, c.hex);   break;
       case 'dga':          content.innerHTML = _tabDGA(transformerId);                         break;
       case 'test-records': content.innerHTML = _tabTestRecords(transformerId);                 break;
-      case 'sensors':      content.innerHTML = _tabSensors(transformerId);                     break;
     }
   }
 
@@ -654,42 +686,6 @@ const ViewTransformers = (() => {
     </div>`;
   }
 
-  function _tabSensors(transformerId) {
-    const readings = DB.all('tfsp_sensorReadings')
-      .filter(r => r.transformerId === transformerId)
-      .sort((a, b) => (b.recordedAt || b.createdAt || '').localeCompare(a.recordedAt || a.createdAt || ''));
-
-    if (readings.length === 0) {
-      return `<div class="card-body">
-        <div class="empty-state">
-          ${iconSensor()}
-          <p>No sensor readings for this transformer</p>
-          <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/sensors/${transformerId}')">Go to Sensors</button>
-        </div>
-      </div>`;
-    }
-
-    /* Collect latest reading per sensor type */
-    const latestByType = {};
-    readings.forEach(r => {
-      const key = r.sensorType || r.type || 'UNKNOWN';
-      if (!latestByType[key]) latestByType[key] = r;
-    });
-
-    return `<div class="card-body">
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-bottom:12px;">
-        ${Object.entries(latestByType).map(([type, r]) => `
-          <div style="background:var(--color-gray-50);border-radius:8px;padding:12px;">
-            <div style="font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--color-gray-400);margin-bottom:4px;">${type.replace(/_/g,' ')}</div>
-            <div style="font-size:18px;font-weight:700;font-family:monospace;color:var(--color-gray-800);">${r.value ?? r.reading ?? '—'}<span style="font-size:11px;font-family:inherit;color:var(--color-gray-500);margin-left:2px;">${r.unit || ''}</span></div>
-            <div style="font-size:10px;color:var(--color-gray-400);margin-top:2px;">${fmtDateTime ? fmtDateTime(r.recordedAt || r.createdAt) : fmtDate(r.recordedAt || r.createdAt)}</div>
-          </div>`).join('')}
-      </div>
-      <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/sensors/${transformerId}')">
-        ${iconSensor()} View all sensor history
-      </button>
-    </div>`;
-  }
 
   /* ══════════════════════════════════════════════════════════════════════
      CRUD Modals
