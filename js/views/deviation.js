@@ -73,22 +73,22 @@ const ViewDeviation = (() => {
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Total</div>
-          <div style="font-size:1.75rem;font-weight:800;color:var(--gray-900)">${all.length}</div>
+      <div class="stats-grid" style="margin-bottom:1.5rem">
+        <div class="stat-card">
+          <div class="stat-label">Total</div>
+          <div class="stat-value">${all.length}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Open / Pending</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#d97706">${open}</div>
+        <div class="stat-card">
+          <div class="stat-label">Open / Pending</div>
+          <div class="stat-value" style="color:#d97706">${open}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Major / Critical</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#dc2626">${crit}</div>
+        <div class="stat-card">
+          <div class="stat-label">Major / Critical</div>
+          <div class="stat-value" style="color:#dc2626">${crit}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Approved</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#16a34a">${all.filter(d=>d.status==='APPROVED').length}</div>
+        <div class="stat-card">
+          <div class="stat-label">Approved</div>
+          <div class="stat-value" style="color:#16a34a">${all.filter(d=>d.status==='APPROVED').length}</div>
         </div>
       </div>
 
@@ -113,12 +113,12 @@ const ViewDeviation = (() => {
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
-              ${SortTable.th('deviation','deviationNumber','Dev #')}
+              <th>Dev #</th>
               <th>Transformer / WO</th>
-              ${SortTable.th('deviation','severity','Severity')}
-              ${SortTable.th('deviation','status','Status')}
+              <th>Severity</th>
+              <th>Status</th>
               <th>Description</th>
-              ${SortTable.th('deviation','reportedAt','Reported')}
+              <th>Reported</th>
               <th>Reported By</th>
               <th></th>
             </tr></thead>
@@ -166,10 +166,10 @@ const ViewDeviation = (() => {
   /* ── Detail ──────────────────────────────────────────────────── */
   function renderDetail(id) {
     const d  = Deviations.find(id);
-    if (!d) { Toast.show('Deviation not found.', 'error'); return; }
+    if (!d) { toast('Deviation not found.', 'error'); return; }
     const t  = Transformers.find(d.transformerId);
     const wo = WorkOrders.find(d.workOrderId);
-    const actor = Auth.session()?.email || 'system';
+    const actor = Auth.currentUser()?.id || 'system';
     setBreadcrumb([{label:'Deviation Log',href:'/deviations'},{label:d.deviationNumber||id}]);
 
     renderMain(`
@@ -273,7 +273,7 @@ const ViewDeviation = (() => {
         </div>
         <div class="form-group">
           <label>Reported By *</label>
-          <input type="text" id="dv-reportedBy" required value="${Auth.session()?.fullName||''}">
+          <input type="text" id="dv-reportedBy" required value="${Auth.currentUser()?.fullName||''}">
         </div>
         <div class="form-group"></div>
 
@@ -315,7 +315,7 @@ const ViewDeviation = (() => {
   function save(e) {
     e.preventDefault();
     const editId = document.getElementById('dv-form')?.dataset?.editId;
-    const actor  = Auth.session()?.email || 'system';
+    const actor  = Auth.currentUser()?.id || 'system';
 
     const data = {
       deviationNumber:       document.getElementById('dv-deviationNumber')?.value.trim(),
@@ -329,24 +329,24 @@ const ViewDeviation = (() => {
       correctiveAction:      document.getElementById('dv-correctiveAction')?.value.trim() || null,
     };
 
-    const errors = Validate.check(data, {
+    const { valid, errors } = Validate.check(data, {
       severity:    [Validate.required('Severity')],
       reportedBy:  [Validate.required('Reported By')],
       description: [Validate.required('Description')],
     });
-    if (errors) { Validate.showErrors(errors, document.getElementById('dv-form')); return; }
+    if (!valid) { Validate.showErrors(errors, document.getElementById('dv-form')); return; }
 
-    if (editId) { Deviations.update(editId, data, actor); Toast.show('Deviation updated.', 'success'); }
-    else        { Deviations.create(data, actor);          Toast.show('Deviation logged.',  'success'); }
+    if (editId) { Deviations.update(editId, data, actor); toast('Deviation updated.', 'success'); }
+    else        { Deviations.create(data, actor);          toast('Deviation logged.',  'success'); }
 
     Modal.close();
     renderPicker();
   }
 
   function _submit(id) {
-    const actor = Auth.session()?.email || 'system';
+    const actor = Auth.currentUser()?.id || 'system';
     Deviations.submit(id, actor);
-    Toast.show('Deviation submitted for approval.', 'success');
+    toast('Deviation submitted for approval.', 'success');
     renderDetail(id);
   }
 
@@ -363,11 +363,11 @@ const ViewDeviation = (() => {
   }
 
   function _doApprove(id) {
-    const actor   = Auth.session()?.email || 'system';
+    const actor   = Auth.currentUser()?.id || 'system';
     const remarks = document.getElementById('ap-remarks')?.value.trim() || '';
     Deviations.approve(id, remarks, actor);
     Modal.close();
-    Toast.show('Deviation approved.', 'success');
+    toast('Deviation approved.', 'success');
     renderDetail(id);
   }
 
@@ -385,18 +385,18 @@ const ViewDeviation = (() => {
 
   function _doReject(id) {
     const remarks = document.getElementById('rj-remarks')?.value.trim();
-    if (!remarks) { Toast.show('Rejection reason is required.', 'error'); return; }
-    const actor = Auth.session()?.email || 'system';
+    if (!remarks) { toast('Rejection reason is required.', 'error'); return; }
+    const actor = Auth.currentUser()?.id || 'system';
     Deviations.reject(id, remarks, actor);
     Modal.close();
-    Toast.show('Deviation rejected.', 'success');
+    toast('Deviation rejected.', 'success');
     renderDetail(id);
   }
 
   function _close(id) {
-    const actor = Auth.session()?.email || 'system';
+    const actor = Auth.currentUser()?.id || 'system';
     Deviations.close(id, actor);
-    Toast.show('Deviation closed.', 'success');
+    toast('Deviation closed.', 'success');
     renderDetail(id);
   }
 
@@ -411,13 +411,13 @@ const ViewDeviation = (() => {
     if (sev) list = list.filter(d => d.severity === sev);
     if (sta) list = list.filter(d => d.status === sta);
 
-    list = SortTable.sort(list, 'deviation', 'reportedAt');
-    const { items } = Paginator.paginate(list, 'deviation');
+    list = list.sort((a,b) => b.reportedAt.localeCompare(a.reportedAt));
+    const page = Paginator.paginate(list, 'deviation');
 
     const tbody = document.getElementById('dv-tbody');
     if (!tbody) return;
-    if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">No deviations found.</td></tr>'; return; }
-    tbody.innerHTML = items.map(d => {
+    if (page.items.length === 0) { tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">No deviations found.</td></tr>'; return; }
+    tbody.innerHTML = page.items.map(d => {
       const t  = Transformers.find(d.transformerId);
       const wo = WorkOrders.find(d.workOrderId);
       return `<tr>
@@ -437,7 +437,7 @@ const ViewDeviation = (() => {
     }).join('');
 
     const pag = document.getElementById('dv-pagination');
-    if (pag) pag.innerHTML = Paginator.renderBar(Paginator.paginate(list,'deviation'), 'deviation', 'ViewDeviation.applyFilter');
+    if (pag) pag.innerHTML = Paginator.renderBar(page, 'deviation');
   }
 
   function confirmDelete(id) {
@@ -452,9 +452,9 @@ const ViewDeviation = (() => {
   }
 
   function _doDelete(id) {
-    Deviations.delete(id, Auth.session()?.email||'system');
+    Deviations.delete(id, Auth.currentUser()?.id||'system');
     Modal.close();
-    Toast.show('Deviation deleted.', 'success');
+    toast('Deviation deleted.', 'success');
     renderPicker();
   }
 

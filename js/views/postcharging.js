@@ -53,13 +53,13 @@ const ViewPostCharging = (() => {
       </div>
 
       <!-- Summary -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
+      <div class="stats-grid" style="margin-bottom:1.5rem">
         ${CHECK_TYPES.map(type => {
           const cnt   = all.filter(c => c.checkType === type.value).length;
           const fails = all.filter(c => c.checkType === type.value && c.overallStatus === 'FAIL').length;
-          return `<div class="card" style="padding:1rem">
-            <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em">${type.label}</div>
-            <div style="font-size:1.5rem;font-weight:800;color:var(--gray-900);margin:.25rem 0">${cnt}</div>
+          return `<div class="stat-card">
+            <div class="stat-label">${type.label}</div>
+            <div class="stat-value">${cnt}</div>
             <div style="font-size:.8rem;color:var(--gray-500)">${type.desc}</div>
             ${fails > 0 ? `<span class="badge badge-red" style="margin-top:.25rem">${fails} failed</span>` : ''}
           </div>`;
@@ -84,14 +84,14 @@ const ViewPostCharging = (() => {
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
-              ${SortTable.th('postcharging','checkDateTime','Date/Time')}
+              <th>Date/Time</th>
               <th>Transformer</th>
-              ${SortTable.th('postcharging','checkType','Check Type')}
+              <th>Check Type</th>
               <th>HV Voltage (kV)</th>
               <th>Load (%)</th>
               <th>Buchholz</th>
               <th>Oil Temp (°C)</th>
-              ${SortTable.th('postcharging','overallStatus','Status')}
+              <th>Status</th>
               <th></th>
             </tr></thead>
             <tbody id="pc-tbody"><tr><td colspan="9" class="text-center text-muted">Loading…</td></tr></tbody>
@@ -139,7 +139,7 @@ const ViewPostCharging = (() => {
   /* ── Detail ──────────────────────────────────────────────────── */
   function renderDetail(id) {
     const c = PostChargingChecks.find(id);
-    if (!c) { Toast.show('Record not found.', 'error'); return; }
+    if (!c) { toast('Record not found.', 'error'); return; }
     const t = Transformers.find(c.transformerId);
     setBreadcrumb([{label:'Post-Charging Checks',href:'/post-charging'},{label:`${typeMeta(c.checkType).label}`}]);
 
@@ -317,7 +317,7 @@ const ViewPostCharging = (() => {
   function save(e) {
     e.preventDefault();
     const editId = document.getElementById('pc-form')?.dataset?.editId;
-    const actor  = Auth.session()?.email || 'system';
+    const actor  = Auth.currentUser()?.id || 'system';
 
     const data = {
       transformerId:     document.getElementById('pc-transformerId')?.value,
@@ -347,15 +347,15 @@ const ViewPostCharging = (() => {
       notes:             document.getElementById('pc-notes')?.value.trim(),
     };
 
-    const errors = Validate.check(data, {
+    const { valid, errors } = Validate.check(data, {
       transformerId: [Validate.required('Transformer')],
       checkType:     [Validate.required('Check Type')],
       checkDateTime: [Validate.required('Date/Time')],
     });
-    if (errors) { Validate.showErrors(errors, document.getElementById('pc-form')); return; }
+    if (!valid) { Validate.showErrors(errors, document.getElementById('pc-form')); return; }
 
-    if (editId) { PostChargingChecks.update(editId, data, actor); Toast.show('Check updated.', 'success'); }
-    else        { PostChargingChecks.create(data, actor);          Toast.show('Check saved.',   'success'); }
+    if (editId) { PostChargingChecks.update(editId, data, actor); toast('Check updated.', 'success'); }
+    else        { PostChargingChecks.create(data, actor);          toast('Check saved.',   'success'); }
 
     Modal.close();
     renderPicker();
@@ -372,13 +372,13 @@ const ViewPostCharging = (() => {
     if (typ) list = list.filter(c => c.checkType === typ);
     if (sta) list = list.filter(c => c.overallStatus === sta);
 
-    list = SortTable.sort(list, 'postcharging', 'checkDateTime');
-    const { items } = Paginator.paginate(list, 'postcharging');
+    list = list.sort((a,b) => b.checkDateTime.localeCompare(a.checkDateTime));
+    const page = Paginator.paginate(list, 'postcharging');
 
     const tbody = document.getElementById('pc-tbody');
     if (!tbody) return;
-    if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">No records found.</td></tr>'; return; }
-    tbody.innerHTML = items.map(c => {
+    if (page.items.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">No records found.</td></tr>'; return; }
+    tbody.innerHTML = page.items.map(c => {
       const t = Transformers.find(c.transformerId);
       return `<tr>
         <td>${Fmt.datetime(c.checkDateTime)}</td>
@@ -398,7 +398,7 @@ const ViewPostCharging = (() => {
     }).join('');
 
     const pag = document.getElementById('pc-pagination');
-    if (pag) pag.innerHTML = Paginator.renderBar(Paginator.paginate(list,'postcharging'), 'postcharging', 'ViewPostCharging.applyFilter');
+    if (pag) pag.innerHTML = Paginator.renderBar(page, 'postcharging');
   }
 
   function confirmDelete(id) {
@@ -413,10 +413,10 @@ const ViewPostCharging = (() => {
   }
 
   function _doDelete(id) {
-    const actor = Auth.session()?.email || 'system';
+    const actor = Auth.currentUser()?.id || 'system';
     PostChargingChecks.delete(id, actor);
     Modal.close();
-    Toast.show('Record deleted.', 'success');
+    toast('Record deleted.', 'success');
     renderPicker();
   }
 

@@ -94,22 +94,22 @@ const ViewTandPInventory = (() => {
         </div>` : ''}
 
       <!-- Summary cards -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Total Items</div>
-          <div style="font-size:1.75rem;font-weight:800;color:var(--gray-900)">${all.length}</div>
+      <div class="stats-grid" style="margin-bottom:1.5rem">
+        <div class="stat-card">
+          <div class="stat-label">Total Items</div>
+          <div class="stat-value">${all.length}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Available</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#16a34a">${all.filter(i=>i.status==='AVAILABLE').length}</div>
+        <div class="stat-card">
+          <div class="stat-label">Available</div>
+          <div class="stat-value" style="color:#16a34a">${all.filter(i=>i.status==='AVAILABLE').length}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Calibration Expired</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#dc2626">${expired.length}</div>
+        <div class="stat-card">
+          <div class="stat-label">Calibration Expired</div>
+          <div class="stat-value" style="color:#dc2626">${expired.length}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Expiring Soon (30d)</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#d97706">${expiringSoon.length}</div>
+        <div class="stat-card">
+          <div class="stat-label">Expiring Soon (30d)</div>
+          <div class="stat-value" style="color:#d97706">${expiringSoon.length}</div>
         </div>
       </div>
 
@@ -136,11 +136,11 @@ const ViewTandPInventory = (() => {
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
-              ${SortTable.th('tandp','itemCode','Item Code')}
-              ${SortTable.th('tandp','itemName','Name')}
-              ${SortTable.th('tandp','category','Category')}
+              <th>Item Code</th>
+              <th>Name</th>
+              <th>Category</th>
               <th>Serial / Tag</th>
-              ${SortTable.th('tandp','status','Status')}
+              <th>Status</th>
               <th>Calibration</th>
               <th>Location</th>
               <th>Assigned To</th>
@@ -158,7 +158,7 @@ const ViewTandPInventory = (() => {
   /* ── Detail ──────────────────────────────────────────────────── */
   function renderDetail(id) {
     const item = TandPItems.find(id);
-    if (!item) { Toast.show('Item not found.', 'error'); return; }
+    if (!item) { toast('Item not found.', 'error'); return; }
     setBreadcrumb([{ label:'T&P Inventory', href:'/tandp-inventory' }, { label: item.itemCode || item.itemName }]);
     const expired = isCalibrationExpired(item);
 
@@ -327,7 +327,7 @@ const ViewTandPInventory = (() => {
   function save(e) {
     e.preventDefault();
     const editId = document.getElementById('tp-form')?.dataset?.editId;
-    const actor  = Auth.session()?.email || 'system';
+    const actor  = Auth.currentUser()?.id || 'system';
 
     const data = {
       itemCode:              document.getElementById('tp-itemCode')?.value.trim() || null,
@@ -346,14 +346,14 @@ const ViewTandPInventory = (() => {
       notes:                 document.getElementById('tp-notes')?.value.trim() || null,
     };
 
-    const errors = Validate.check(data, {
+    const { valid, errors } = Validate.check(data, {
       itemName: [Validate.required('Item Name')],
       category: [Validate.required('Category')],
     });
-    if (errors) { Validate.showErrors(errors, document.getElementById('tp-form')); return; }
+    if (!valid) { Validate.showErrors(errors, document.getElementById('tp-form')); return; }
 
-    if (editId) { TandPItems.update(editId, data, actor); Toast.show('Item updated.', 'success'); }
-    else        { TandPItems.create(data, actor);          Toast.show('Item added.',   'success'); }
+    if (editId) { TandPItems.update(editId, data, actor); toast('Item updated.', 'success'); }
+    else        { TandPItems.create(data, actor);          toast('Item added.',   'success'); }
 
     Modal.close();
     render();
@@ -371,13 +371,13 @@ const ViewTandPInventory = (() => {
     if (sta === 'EXPIRED') list = list.filter(isCalibrationExpired);
     else if (sta) list = list.filter(i => i.status === sta);
 
-    list = SortTable.sort(list, 'tandp', 'itemCode');
-    const { items } = Paginator.paginate(list, 'tandp');
+    list = list.sort((a,b) => (a.itemCode||'').localeCompare(b.itemCode||''));
+    const page = Paginator.paginate(list, 'tandp');
 
     const tbody = document.getElementById('tp-tbody');
     if (!tbody) return;
-    if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">No items found.</td></tr>'; return; }
-    tbody.innerHTML = items.map(item => `
+    if (page.items.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">No items found.</td></tr>'; return; }
+    tbody.innerHTML = page.items.map(item => `
       <tr ${isCalibrationExpired(item) ? 'style="background:rgba(239,68,68,.05)"' : ''}>
         <td>${item.itemCode || '—'}</td>
         <td>${item.itemName}</td>
@@ -395,7 +395,7 @@ const ViewTandPInventory = (() => {
       </tr>`).join('');
 
     const pag = document.getElementById('tp-pagination');
-    if (pag) pag.innerHTML = Paginator.renderBar(Paginator.paginate(list,'tandp'), 'tandp', 'ViewTandPInventory.applyFilter');
+    if (pag) pag.innerHTML = Paginator.renderBar(page, 'tandp');
   }
 
   function confirmDelete(id) {
@@ -410,9 +410,9 @@ const ViewTandPInventory = (() => {
   }
 
   function _doDelete(id) {
-    TandPItems.delete(id, Auth.session()?.email || 'system');
+    TandPItems.delete(id, Auth.currentUser()?.id || 'system');
     Modal.close();
-    Toast.show('Item deleted.', 'success');
+    toast('Item deleted.', 'success');
     render();
   }
 

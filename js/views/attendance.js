@@ -58,24 +58,24 @@ const ViewAttendance = (() => {
       </div>
 
       <!-- Today summary -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">On Site Now</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#16a34a">${presentNow}</div>
-          <div style="font-size:.8rem;color:var(--gray-500)">Checked in today, not yet out</div>
+      <div class="stats-grid" style="margin-bottom:1.5rem">
+        <div class="stat-card">
+          <div class="stat-label">On Site Now</div>
+          <div class="stat-value" style="color:#16a34a">${presentNow}</div>
+          <div class="stat-sub">Checked in today, not yet out</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Today Total</div>
-          <div style="font-size:1.75rem;font-weight:800;color:var(--gray-900)">${todayRecs.length}</div>
-          <div style="font-size:.8rem;color:var(--gray-500)">${today}</div>
+        <div class="stat-card">
+          <div class="stat-label">Today Total</div>
+          <div class="stat-value">${todayRecs.length}</div>
+          <div class="stat-sub">${today}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Total Records</div>
-          <div style="font-size:1.75rem;font-weight:800;color:var(--gray-900)">${allRecs.length}</div>
+        <div class="stat-card">
+          <div class="stat-label">Total Records</div>
+          <div class="stat-value">${allRecs.length}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Avg Hours/Day</div>
-          <div style="font-size:1.75rem;font-weight:800;color:var(--gray-900)">${_avgHours(allRecs)}</div>
+        <div class="stat-card">
+          <div class="stat-label">Avg Hours/Day</div>
+          <div class="stat-value">${_avgHours(allRecs)}</div>
         </div>
       </div>
 
@@ -97,12 +97,12 @@ const ViewAttendance = (() => {
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
-              ${SortTable.th('attendance','date','Date')}
-              ${SortTable.th('attendance','personName','Name')}
+              <th>Date</th>
+              <th>Name</th>
               <th>Company</th>
               <th>Role</th>
-              ${SortTable.th('attendance','checkInTime','Check In')}
-              ${SortTable.th('attendance','checkOutTime','Check Out')}
+              <th>Check In</th>
+              <th>Check Out</th>
               <th>Hours</th>
               <th>Status</th>
               <th></th>
@@ -201,7 +201,7 @@ const ViewAttendance = (() => {
   function save(e) {
     e.preventDefault();
     const editId = document.getElementById('att-form')?.dataset?.editId;
-    const actor  = Auth.session()?.email || 'system';
+    const actor  = Auth.currentUser()?.id || 'system';
 
     const inTime  = document.getElementById('att-checkInTime')?.value;
     const outTime = document.getElementById('att-checkOutTime')?.value || null;
@@ -219,26 +219,26 @@ const ViewAttendance = (() => {
       notes:        document.getElementById('att-notes')?.value.trim() || null,
     };
 
-    const errors = Validate.check(data, {
+    const { valid, errors } = Validate.check(data, {
       personName:  [Validate.required('Name')],
       role:        [Validate.required('Role')],
       date:        [Validate.required('Date')],
       checkInTime: [Validate.required('Check-In Time')],
     });
-    if (errors) { Validate.showErrors(errors, document.getElementById('att-form')); return; }
+    if (!valid) { Validate.showErrors(errors, document.getElementById('att-form')); return; }
 
-    if (editId) { AttendanceRecords.update(editId, data, actor); Toast.show('Record updated.', 'success'); }
-    else        { AttendanceRecords.create(data, actor);          Toast.show('Checked in.', 'success'); }
+    if (editId) { AttendanceRecords.update(editId, data, actor); toast('Record updated.', 'success'); }
+    else        { AttendanceRecords.create(data, actor);          toast('Checked in.', 'success'); }
 
     Modal.close();
     render();
   }
 
   function quickCheckout(id) {
-    const actor  = Auth.session()?.email || 'system';
+    const actor  = Auth.currentUser()?.id || 'system';
     const now    = new Date().toTimeString().slice(0,5);
     AttendanceRecords.checkout(id, now, actor);
-    Toast.show('Checked out.', 'success');
+    toast('Checked out.', 'success');
     render();
   }
 
@@ -255,14 +255,14 @@ const ViewAttendance = (() => {
     if (roleVal) list = list.filter(r => r.role === roleVal);
     if (onSite)  list = list.filter(r => r.checkInTime && !r.checkOutTime);
 
-    list = SortTable.sort(list, 'attendance', 'date');
-    const { items } = Paginator.paginate(list, 'attendance');
+    list = list.sort((a,b) => b.date.localeCompare(a.date));
+    const page = Paginator.paginate(list, 'attendance');
 
     const tbody = document.getElementById('att-tbody');
     if (!tbody) return;
-    if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">No records found.</td></tr>'; return; }
+    if (page.items.length === 0) { tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">No records found.</td></tr>'; return; }
 
-    tbody.innerHTML = items.map(r => {
+    tbody.innerHTML = page.items.map(r => {
       const onSiteNow = r.checkInTime && !r.checkOutTime;
       return `<tr>
         <td>${Fmt.date(r.date)}</td>
@@ -282,7 +282,7 @@ const ViewAttendance = (() => {
     }).join('');
 
     const pag = document.getElementById('att-pagination');
-    if (pag) pag.innerHTML = Paginator.renderBar(Paginator.paginate(list,'attendance'), 'attendance', 'ViewAttendance.applyFilter');
+    if (pag) pag.innerHTML = Paginator.renderBar(page, 'attendance');
   }
 
   function confirmDelete(id) {
@@ -297,9 +297,9 @@ const ViewAttendance = (() => {
   }
 
   function _doDelete(id) {
-    AttendanceRecords.delete(id, Auth.session()?.email||'system');
+    AttendanceRecords.delete(id, Auth.currentUser()?.id||'system');
     Modal.close();
-    Toast.show('Record deleted.', 'success');
+    toast('Record deleted.', 'success');
     render();
   }
 
