@@ -210,6 +210,20 @@ const App = {
     const collapsed = JSON.parse(localStorage.getItem('tfsp_nav_collapsed') || '{}');
     const chevron = (open) => `<svg class="nav-chevron${open?' open':''}" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
+    // Workflow step metadata — step number + accent colour
+    const SECTION_META = {
+      'transportation':              { step: 1,  color: '#38bdf8' },
+      'on_arrival_at_site':          { step: 2,  color: '#34d399' },
+      'oil_test_on_arrival':         { step: 3,  color: '#fbbf24' },
+      'oil_test_prefilling':         { step: 4,  color: '#fb923c' },
+      'pre-erection_tests':          { step: 5,  color: '#a78bfa' },
+      'inspection_during_erection':  { step: 6,  color: '#c084fc' },
+      'before_vacuum_pulling':       { step: 7,  color: '#f472b6' },
+      'pre-commissioning_tests':     { step: 8,  color: '#60a5fa' },
+      'oil_pre-commissioning':       { step: 9,  color: '#2dd4bf' },
+      'oil_post-commissioning':      { step: 10, color: '#4ade80' },
+    };
+
     const nav = document.getElementById('sidebar-nav');
     nav.innerHTML = `
       <div class="nav-search-wrap">
@@ -219,12 +233,19 @@ const App = {
       ${sections.map(s => {
         if (!s.items.length) return '';
         const isOpen = !collapsed[s.key];
-        return `
-          <div class="nav-section-toggle" onclick="App.toggleNavSection('${s.key}')">
-            <span>${s.label}</span>
+        const meta = SECTION_META[s.key];
+        const stepClass = meta ? ' nav-section-step' : '';
+        const colorAttr = meta ? ` style="--sec-color:${meta.color}"` : '';
+        const badge = meta
+          ? `<span class="nav-step-badge" style="background:${meta.color}">${meta.step}</span>`
+          : '';
+        const divider = s.key === 'safety_permits' ? '<div class="nav-divider"></div>' : '';
+        return `${divider}
+          <div class="nav-section-toggle${stepClass}" onclick="App.toggleNavSection('${s.key}')"${colorAttr}>
+            <span class="nav-section-label">${badge}${s.label}</span>
             ${chevron(isOpen)}
           </div>
-          <div class="nav-section-items${isOpen ? '' : ' nav-section-closed'}">
+          <div class="nav-section-items${isOpen ? '' : ' nav-section-closed'}${meta ? ' nav-section-items-step' : ''}"${colorAttr}>
             ${s.items.map(item => {
               const active = hash === '#' + item.href ? ' active' : '';
               return `<div class="nav-item${active}" onclick="Router.navigate('${item.href}')">

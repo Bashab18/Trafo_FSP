@@ -58,7 +58,7 @@
   --teal-100: #ccfbf1; --teal-600: #0d9488;
 
   /* Layout */
-  --sidebar-w:  256px;
+  --sidebar-w:  272px;
   --sidebar-collapsed-w: 60px;
   --topbar-h:   60px;
 
@@ -655,22 +655,77 @@ tbody tr:hover td { background: var(--brand-50); }
 /* ── Nav Section Toggles ───────────────────────────────────────────────────── */
 .nav-section-toggle {
   display: flex; align-items: center; justify-content: space-between;
-  padding: .75rem .75rem .3125rem;
+  padding: .6rem .75rem .25rem;
   font-size: .625rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: .1em;
-  color: rgba(255,255,255,.3);
+  color: rgba(255,255,255,.28);
   cursor: pointer; user-select: none;
   transition: color .15s;
 }
 .nav-section-toggle:hover { color: rgba(255,255,255,.5); }
 .sidebar.collapsed .nav-section-toggle { display: none; }
 
+/* Workflow step section toggle */
+.nav-section-toggle.nav-section-step {
+  margin: .25rem .375rem 0;
+  padding: .5rem .625rem;
+  border-radius: 8px;
+  background: rgba(255,255,255,.04);
+  border-left: 3px solid var(--sec-color);
+  color: rgba(255,255,255,.55);
+  font-size: .6875rem;
+  letter-spacing: .04em;
+  transition: background .15s, color .15s;
+}
+.nav-section-toggle.nav-section-step:hover {
+  background: rgba(255,255,255,.08);
+  color: rgba(255,255,255,.85);
+}
+.nav-section-label {
+  display: flex; align-items: center; gap: .5rem;
+  min-width: 0;
+}
+
+/* Step number badge */
+.nav-step-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 5px;
+  font-size: .625rem; font-weight: 800;
+  color: #0f172a; flex-shrink: 0;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+}
+
+/* Divider between workflow steps and support sections */
+.nav-divider {
+  margin: .75rem .625rem .25rem;
+  border-top: 1px solid rgba(255,255,255,.08);
+  position: relative;
+}
+.nav-divider::after {
+  content: 'SUPPORT';
+  position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+  background: var(--sidebar-bg);
+  padding: 0 .5rem;
+  font-size: .5rem; font-weight: 700; letter-spacing: .12em;
+  color: rgba(255,255,255,.15);
+}
+
+/* Indent step section items with a colour rail */
+.nav-section-items-step {
+  border-left: 2px solid var(--sec-color);
+  margin-left: calc(.375rem + 3px + 1px);   /* badge track width */
+  padding-left: .25rem;
+  opacity: .95;
+}
+
 .nav-chevron {
-  opacity: .5; flex-shrink: 0;
+  opacity: .45; flex-shrink: 0;
   transition: transform .2s var(--ease), opacity .15s;
 }
 .nav-chevron.open { transform: rotate(0deg); }
 .nav-chevron:not(.open) { transform: rotate(-90deg); }
+.nav-section-toggle.nav-section-step .nav-chevron { opacity: .55; }
 
 /* ── Nav Section Items ─────────────────────────────────────────────────────── */
 .nav-section-items {
