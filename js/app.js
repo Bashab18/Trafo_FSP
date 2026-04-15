@@ -71,21 +71,73 @@ const App = {
       { label: 'Transformers', href: '/transformers',icon: iconTransformer(),roles: null },
       { label: 'Work Orders',  href: '/workorders',  icon: iconWorkOrder(),  roles: null },
 
-      // ── INSTALLATION & COMMISSIONING — sequential site workflow ──────
-      { section: 'Installation & Commissioning' },
-      { label: 'Transport Log',  href: '/transportationlog',    icon: iconTransportLog(),  roles: null },
-      { label: 'Receipt Insp.', href: '/receiptinspection',    icon: iconReceiptInsp(),   roles: null },
-      { label: 'Foundation Chk', href: '/foundation-checks',   icon: iconFoundation(),    roles: null },
-      { label: 'Tank Checks',    href: '/tank-checks',         icon: iconTankCheck(),     roles: null },
-      { label: 'Erection Log',   href: '/erectionlog',         icon: iconErection(),      roles: null },
-      { label: 'Device IR Chk', href: '/erectiondevicechecks', icon: iconDeviceIR(),      roles: null },
-      { label: 'Vacuum Proc.',  href: '/vacuumprocessing',     icon: iconVacuumProc(),    roles: null },
-      { label: 'T&P Checks',    href: '/tpchecks',             icon: iconTPCheck(),       roles: null },
-      { label: 'Charging Gate',  href: '/charging-clearances', icon: iconCharging(),      roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Pre-Comm Tests',href: '/precommtests',         icon: iconPreCommTest(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Comm Checklist',href: '/commissioningchecklist',icon: iconCommCheck(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Post-Charging',  href: '/post-charging',       icon: iconPostCharge(),    roles: null },
-      { label: 'Post-Comm Log', href: '/postcommissioninglog', icon: iconPostComm(),      roles: null },
+      // ── 1. TRANSPORTATION ────────────────────────────────────────────
+      { section: 'Transportation' },
+      { label: 'Transport Log',    href: '/transportationlog',    icon: iconTransportLog(), roles: null },
+
+      // ── 2. ON ARRIVAL AT SITE ────────────────────────────────────────
+      { section: 'On Arrival at Site' },
+      { label: 'Receipt Insp.',    href: '/receiptinspection',    icon: iconReceiptInsp(),  roles: null },
+      { label: 'Foundation Chk',   href: '/foundation-checks',    icon: iconFoundation(),   roles: null },
+      { label: 'Tank Checks',      href: '/tank-checks',          icon: iconTankCheck(),    roles: null },
+
+      // ── 3. OIL TEST ON ARRIVAL AT SITE ──────────────────────────────
+      { section: 'Oil Test on Arrival' },
+      { label: 'Oil Log',          href: '/oillog',               icon: iconOil(),          roles: null },
+      { label: 'Oil Quality',      href: '/oilquality',           icon: iconOilQuality(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'DGA Analysis',     href: '/dga',                  icon: iconChart(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+
+      // ── 4. OIL TEST PREFILLING ───────────────────────────────────────
+      { section: 'Oil Test Prefilling' },
+      { label: 'Oil Treatment',    href: '/oiltreatment',         icon: iconOilTreat(),     roles: null },
+
+      // ── 5. PRE-ERECTION TESTS ────────────────────────────────────────
+      { section: 'Pre-Erection Tests' },
+      { label: 'Device IR Chk',    href: '/erectiondevicechecks', icon: iconDeviceIR(),     roles: null },
+      { label: 'Bushing Tests',    href: '/bushingtest',          icon: iconBushing(),      roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Cable Tests',      href: '/cabletests',           icon: iconCableTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Relay Tests',      href: '/relaytest',            icon: iconRelayTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+
+      // ── 6. INTERNAL INSPECTION DURING ERECTION ───────────────────────
+      { section: 'Inspection During Erection' },
+      { label: 'Erection Log',     href: '/erectionlog',          icon: iconErection(),     roles: null },
+      { label: 'Vacuum Proc.',     href: '/vacuumprocessing',     icon: iconVacuumProc(),   roles: null },
+
+      // ── 7. CHECKS & TESTS BEFORE VACUUM PULLING ──────────────────────
+      { section: 'Before Vacuum Pulling' },
+      { label: 'T&P Checks',       href: '/tpchecks',             icon: iconTPCheck(),      roles: null },
+      { label: 'Short Circuit',    href: '/shortcircuit',         icon: iconShortCircuit(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Partial Discharge',href: '/pdtest',               icon: iconPD(),           roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Dielectric Tests', href: '/dielectrictest',       icon: iconDielectric(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Noise/Vib',        href: '/noisevib',             icon: iconNoiseVib(),     roles: null },
+
+      // ── 8. PRE-COMMISSIONING TESTS ───────────────────────────────────
+      { section: 'Pre-Commissioning Tests' },
+      { label: 'Pre-Comm Tests',   href: '/precommtests',          icon: iconPreCommTest(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Comm Checklist',   href: '/commissioningchecklist',icon: iconCommCheck(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+      { label: 'Protection Stgs.', href: '/protectionsettings',    icon: iconProtection(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Loading Guide',    href: '/loadingguide',          icon: iconLoadingGuide(),roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+      { label: 'Efficiency Calc',  href: '/efficiencycalc',        icon: iconEfficiency(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+      { label: 'Calibration',      href: '/calibration',           icon: iconCalib(),       roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+
+      // ── 9. OIL PRE-COMMISSIONING ─────────────────────────────────────
+      { section: 'Oil Pre-Commissioning' },
+      { label: 'Charging Gate',    href: '/charging-clearances',  icon: iconCharging(),     roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+      { label: 'Tap Changer',      href: '/tapchanger',           icon: iconTapChanger(),   roles: null },
+      { label: 'Insulation Life',  href: '/insulationaging',      icon: iconInsulation(),   roles: null },
+      { label: 'Health Index',     href: '/healthindex',          icon: iconHealth(),       roles: null },
+
+      // ── 10. OIL POST-COMMISSIONING ───────────────────────────────────
+      { section: 'Oil Post-Commissioning' },
+      { label: 'Post-Charging',    href: '/post-charging',        icon: iconPostCharge(),   roles: null },
+      { label: 'Post-Comm Log',    href: '/postcommissioninglog', icon: iconPostComm(),     roles: null },
+      { label: 'Load Profile',     href: '/loadprofile',          icon: iconLoadProfile(),  roles: null },
+      { label: 'Energy Meter',     href: '/energymeter',          icon: iconEnergy(),       roles: null },
+      { label: 'Thermal Img',      href: '/thermal',              icon: iconThermal(),      roles: null },
+      { label: 'Sensors',          href: '/sensors',              icon: iconSensor(),       roles: null },
+      { label: 'Weather Log',      href: '/weatherlog',           icon: iconWeather(),      roles: null },
+      { label: 'Performance',      href: '/performancereport',    icon: iconPerformance(),  roles: null },
+      { label: 'Handover Rpt',     href: '/handoverreport',       icon: iconHandover(),     roles: ['ADMIN','HQ_MANAGER'] },
 
       // ── SAFETY & PERMITS ─────────────────────────────────────────────
       { section: 'Safety & Permits' },
@@ -96,35 +148,6 @@ const App = {
       { label: 'Incidents',     href: '/incidents',      icon: iconIncident(),  roles: ['ADMIN','SAFETY_OFFICER','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Toolbox Talk',  href: '/toolboxtalk',    icon: iconTBT(),       roles: ['ADMIN','SAFETY_OFFICER','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Env Gates',     href: '/envgates',       icon: iconGate(),      roles: null },
-
-      // ── CONDITION MONITORING ──────────────────────────────────────────
-      { section: 'Condition Monitoring' },
-      { label: 'DGA Analysis',   href: '/dga',          icon: iconChart(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Oil Log',        href: '/oillog',        icon: iconOil(),          roles: null },
-      { label: 'Oil Treatment',  href: '/oiltreatment',  icon: iconOilTreat(),     roles: null },
-      { label: 'Oil Quality',    href: '/oilquality',    icon: iconOilQuality(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Tap Changer',    href: '/tapchanger',    icon: iconTapChanger(),   roles: null },
-      { label: 'Health Index',   href: '/healthindex',   icon: iconHealth(),       roles: null },
-      { label: 'Insulation Life',href: '/insulationaging',icon: iconInsulation(),  roles: null },
-      { label: 'Load Profile',   href: '/loadprofile',   icon: iconLoadProfile(),  roles: null },
-      { label: 'Energy Meter',   href: '/energymeter',   icon: iconEnergy(),       roles: null },
-      { label: 'Thermal Img',    href: '/thermal',       icon: iconThermal(),      roles: null },
-      { label: 'Sensors',        href: '/sensors',       icon: iconSensor(),       roles: null },
-      { label: 'Weather Log',    href: '/weatherlog',    icon: iconWeather(),      roles: null },
-
-      // ── TESTING & DIAGNOSTICS ─────────────────────────────────────────
-      { section: 'Testing & Diagnostics' },
-      { label: 'Relay Tests',       href: '/relaytest',          icon: iconRelayTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Cable Tests',       href: '/cabletests',         icon: iconCableTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Partial Discharge', href: '/pdtest',             icon: iconPD(),           roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Dielectric Tests',  href: '/dielectrictest',     icon: iconDielectric(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Bushing Tests',     href: '/bushingtest',        icon: iconBushing(),      roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Short Circuit',     href: '/shortcircuit',       icon: iconShortCircuit(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Noise/Vib',         href: '/noisevib',           icon: iconNoiseVib(),     roles: null },
-      { label: 'Protection Stgs.',  href: '/protectionsettings', icon: iconProtection(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Loading Guide',     href: '/loadingguide',       icon: iconLoadingGuide(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Efficiency Calc',   href: '/efficiencycalc',     icon: iconEfficiency(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Calibration',       href: '/calibration',        icon: iconCalib(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
 
       // ── SITE OPERATIONS ───────────────────────────────────────────────
       { section: 'Site Operations' },
@@ -154,8 +177,6 @@ const App = {
       { label: 'Reports',       href: '/reports',          icon: iconReport(),     roles: null },
       { label: 'Daily Reports', href: '/dailyreport',      icon: iconDiary(),      roles: null },
       { label: 'Milestones',    href: '/milestones',       icon: iconMilestone(),  roles: null },
-      { label: 'Handover Rpt',  href: '/handoverreport',   icon: iconHandover(),   roles: ['ADMIN','HQ_MANAGER'] },
-      { label: 'Performance',   href: '/performancereport',icon: iconPerformance(),roles: null },
       { label: 'WCC',           href: '/workcertificate',  icon: iconCertificate(),roles: null },
       { label: 'Cost Tracker',  href: '/costtracker',      icon: iconCost(),       roles: ['ADMIN','HQ_MANAGER'] },
       { label: 'Failure RCA',   href: '/failureanalysis',  icon: iconRCA(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
