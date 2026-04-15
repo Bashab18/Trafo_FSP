@@ -126,7 +126,6 @@ const App = {
       { section: 'Pre-Commissioning Tests' },
       { label: 'Pre-Comm Tests',   href: '/precommtests',          icon: iconPreCommTest(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Relay Tests',      href: '/relaytest',             icon: iconRelayTest(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Noise/Vib',        href: '/noisevib',              icon: iconNoiseVib(),    roles: null },
       { label: 'Protection Stgs.', href: '/protectionsettings',    icon: iconProtection(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
       { label: 'Loading Guide',    href: '/loadingguide',          icon: iconLoadingGuide(),roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Efficiency Calc',  href: '/efficiencycalc',        icon: iconEfficiency(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
@@ -150,6 +149,7 @@ const App = {
       // ── 16. POST-COMMISSIONING LOG ───────────────────────────────────────
       { section: 'Post-Commissioning Log' },
       { label: 'Post-Comm Log',    href: '/postcommissioninglog', icon: iconPostComm(),     roles: null },
+      { label: 'Noise/Vib',        href: '/noisevib',              icon: iconNoiseVib(),    roles: null },
       { label: 'Load Profile',     href: '/loadprofile',          icon: iconLoadProfile(),  roles: null },
       { label: 'Energy Meter',     href: '/energymeter',          icon: iconEnergy(),       roles: null },
       { label: 'Thermal Img',      href: '/thermal',              icon: iconThermal(),      roles: null },
