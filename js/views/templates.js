@@ -8,8 +8,8 @@ const ViewTemplates = (() => {
   /* ── Standard step templates per work order type ─────────────────── */
   const TEMPLATES = {
     ERECTION: {
-      label: 'Erection',
-      description: 'Civil and mechanical erection of the transformer at site.',
+      label: 'Installation',
+      description: 'Civil and mechanical installation of the transformer at site.',
       steps: [
         { stepCode: 'ER-01', title: 'Site Readiness Check',            description: 'Verify foundation, access roads, crane availability and safety perimeter.',           standardRef: 'IEC 60076-1 §5.2' },
         { stepCode: 'ER-02', title: 'Transformer Receipt & Inspection', description: 'Inspect for transit damage; check nitrogen pressure, oil level and bushings.',         standardRef: 'IS 2026 Part-1'   },

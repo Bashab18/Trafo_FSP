@@ -35,7 +35,7 @@ const ViewWorkOrders = (() => {
   // Type display labels
   function typeLabel(t) {
     const map = {
-      ERECTION:          'Erection',
+      ERECTION:          'Installation',
       PRE_COMMISSIONING: 'Pre-Comm',
       COMMISSIONING:     'Commissioning',
       TESTING:           'Testing',

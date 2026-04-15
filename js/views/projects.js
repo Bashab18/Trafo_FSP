@@ -627,7 +627,7 @@ const ViewProjects = (() => {
     // Milestones from WO statuses
     const milestones = [
       { label: 'Contract Signed', date: start,         done: true },
-      { label: 'Erection',        date: null,          done: wos.some(w => w.type === 'ERECTION' && ['APPROVED','CLOSED'].includes(w.status)) },
+      { label: 'Installation',    date: null,          done: wos.some(w => w.type === 'ERECTION' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Pre-Comm.',       date: null,          done: wos.some(w => w.type === 'PRE_COMMISSIONING' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Commissioning',   date: null,          done: wos.some(w => w.type === 'COMMISSIONING' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Energization',    date: null,          done: wos.some(w => w.type === 'ENERGIZATION' && ['APPROVED','CLOSED'].includes(w.status)) },

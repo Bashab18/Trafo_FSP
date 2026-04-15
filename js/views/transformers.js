@@ -24,7 +24,7 @@ const ViewTransformers = (() => {
   const STAGE_LABELS = {
     IN_TRANSIT:        'In Transit',
     RECEIVED:          'Received',
-    ERECTION:          'Erection',
+    ERECTION:          'Installation',
     PRE_COMMISSIONING: 'Pre-Comm',
     COMMISSIONING:     'Commissioning',
     ENERGIZED:         'Energized',
@@ -962,7 +962,7 @@ const ViewTransformers = (() => {
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Erection Date</label>
+          <label>Installation Date</label>
           <input name="erectionDate" type="date" value="${(v.erectionDate || '').slice(0,10)}">
         </div>
         <div class="form-group">

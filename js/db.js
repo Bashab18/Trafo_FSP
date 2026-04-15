@@ -636,7 +636,7 @@ function buildInitialStore() {
       { id:milestone2Id, projectId:proj1Id, milestoneCode:'MS-002', title:'Pre-Commissioning Tests Complete',     dueDate:d(2025,4,30), completedDate:null,          status:'IN_PROGRESS',linkedPaymentPct:20, responsibleId:engId, createdAt:d(2025,1,20), updatedAt:d(2025,4,1)  },
       { id:milestone3Id, projectId:proj1Id, milestoneCode:'MS-003', title:'Commissioning & Energisation',         dueDate:d(2025,7,31), completedDate:null,          status:'NOT_STARTED',linkedPaymentPct:30, responsibleId:engId, createdAt:d(2025,1,20), updatedAt:d(2025,1,20) },
       { id:uid(),        projectId:proj1Id, milestoneCode:'MS-004', title:'Provisional Acceptance Certificate',   dueDate:d(2025,9,30), completedDate:null,          status:'NOT_STARTED',linkedPaymentPct:25, responsibleId:hqId,  createdAt:d(2025,1,20), updatedAt:d(2025,1,20) },
-      { id:uid(),        projectId:proj2Id, milestoneCode:'MS-P2-001', title:'Auto-Transformer Erection Complete',dueDate:d(2025,6,30), completedDate:null,          status:'NOT_STARTED',linkedPaymentPct:25, responsibleId:engId, createdAt:d(2025,3,5),  updatedAt:d(2025,3,5)  },
+      { id:uid(),        projectId:proj2Id, milestoneCode:'MS-P2-001', title:'Auto-Transformer Installation Complete',dueDate:d(2025,6,30), completedDate:null,          status:'NOT_STARTED',linkedPaymentPct:25, responsibleId:engId, createdAt:d(2025,3,5),  updatedAt:d(2025,3,5)  },
     ],
 
     /* ── Hot Work Permits ───────────────────────────────────── */
@@ -1002,7 +1002,7 @@ const STATUS_META = {
   // TransformerStatus
   IN_TRANSIT:      { label:'In Transit',       cls:'badge-yellow' },
   RECEIVED:        { label:'Received',         cls:'badge-cyan' },
-  ERECTION:        { label:'Erection',         cls:'badge-orange' },
+  ERECTION:        { label:'Installation',      cls:'badge-orange' },
   PRE_COMMISSIONING:{ label:'Pre-Commission',  cls:'badge-purple' },
   COMMISSIONING:   { label:'Commissioning',    cls:'badge-blue' },
   ENERGIZED:       { label:'Energized',        cls:'badge-green' },
@@ -1028,7 +1028,7 @@ const STATUS_META = {
   ISSUED:          { label:'Issued',           cls:'badge-cyan' },
   SUSPENDED:       { label:'Suspended',        cls:'badge-yellow' },
   // WorkOrder types
-  ERECTION_TYPE:   { label:'Erection',         cls:'badge-orange' },
+  ERECTION_TYPE:   { label:'Installation',      cls:'badge-orange' },
   PRE_COMMISSIONING_TYPE: { label:'Pre-Comm',  cls:'badge-purple' },
   COMMISSIONING_TYPE:     { label:'Commissioning', cls:'badge-blue' },
   TESTING:         { label:'Testing',          cls:'badge-cyan' },

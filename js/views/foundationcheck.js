@@ -1,6 +1,6 @@
 /**
  * foundationcheck.js — Foundation Inspection Checks
- * Covers: pre-placement flatness/rail checks and pre-cooler erection checks.
+ * Covers: pre-placement flatness/rail checks and pre-cooler installation checks.
  * Source: Service Software Development Rev 1 spec.
  */
 
@@ -8,7 +8,7 @@ const ViewFoundationCheck = (() => {
 
   const CHECK_TYPES = [
     { value: 'PRE_PLACEMENT',       label: 'Pre-Placement Check',       seq: 1 },
-    { value: 'PRE_COOLER_ERECTION', label: 'Pre-Cooler Erection Check', seq: 2 },
+    { value: 'PRE_COOLER_ERECTION', label: 'Pre-Cooler Installation Check', seq: 2 },
   ];
 
   const PLACEMENT_TYPES = [
