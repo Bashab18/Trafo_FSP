@@ -473,9 +473,7 @@ const ViewTransformers = (() => {
         <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${t.id}')">
           ${iconChart()} DGA Analysis
         </button>
-        <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/sensors/${t.id}')">
-          ${iconSensor()} Live Sensors
-        </button>
+
         <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/healthindex')">
           ${iconHealth()} Health Index
         </button>

@@ -153,7 +153,7 @@ const App = {
       { label: 'Load Profile',     href: '/loadprofile',          icon: iconLoadProfile(),  roles: null },
       { label: 'Energy Meter',     href: '/energymeter',          icon: iconEnergy(),       roles: null },
       { label: 'Thermal Img',      href: '/thermal',              icon: iconThermal(),      roles: null },
-      { label: 'Sensors',          href: '/sensors',              icon: iconSensor(),       roles: null },
+
       { label: 'Weather Log',      href: '/weatherlog',           icon: iconWeather(),      roles: null },
       { label: 'Performance',      href: '/performancereport',    icon: iconPerformance(),  roles: null },
       { label: 'Handover Rpt',     href: '/handoverreport',       icon: iconHandover(),     roles: ['ADMIN','HQ_MANAGER'] },
@@ -354,7 +354,7 @@ function iconTrash()       { return `<svg width="14" height="14" viewBox="0 0 24
 function iconEye()         { return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`; }
 function iconCheck()       { return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`; }
 function iconSign()        { return `<svg ${svgAttr}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`; }
-function iconSensor()      { return `<svg ${svgAttr}><path d="M3.27 6.96A10 10 0 0113 2c5.52 0 10 4.48 10 10s-4.48 10-10 10c-3.69 0-6.92-2-8.73-5"/><circle cx="13" cy="12" r="2"/></svg>`; }
+
 function iconSync()        { return `<svg ${svgAttr}><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>`; }
 function iconSettings()    { return `<svg ${svgAttr}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>`; }
 function iconGate()      { return `<svg ${svgAttr}><path d="M12 22s-8-4.5-8-11.8A8 8 0 0112 2a8 8 0 018 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>`; }
@@ -483,8 +483,7 @@ Router.register('ptw',                          ()          => ViewPTW.render())
 Router.register('ptw/:woid',                    ({woid})    => ViewPTW.renderForWorkOrder(woid));
 Router.register('signatures',                   ()          => ViewSignatures.render(null));
 Router.register('signatures/:woid',             ({woid})    => ViewSignatures.render(woid));
-Router.register('sensors',                      ()          => ViewSensors.render());
-Router.register('sensors/:tid',                 ({tid})     => ViewSensors.render(tid));
+
 Router.register('sync',                         ()          => ViewSync.render());
 Router.register('settings',                     ()          => ViewSettings.render());
 Router.register('envgates',   ()          => ViewEnvGates.render());
