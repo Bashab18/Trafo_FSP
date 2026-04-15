@@ -16,7 +16,7 @@ const ViewReceiptInspection = (() => {
   const INSPECTION_TYPES = [
     { value: 'ON_ARRIVAL',         label: 'On Arrival at Site',         seq: 1 },
     { value: 'PRE_ERECTION',       label: 'Pre-Erection Measurement',   seq: 2 },
-    { value: 'MONTHLY_MONITORING', label: 'Monthly Monitoring (3-Month)', seq: 3 },
+    { value: 'MONTHLY_MONITORING', label: 'Monthly Monitoring (Under Storage)', seq: 3 },
     { value: 'DAILY_PRESSURE',     label: 'Daily Dry Air Monitoring',   seq: 4 },
   ];
 
@@ -293,7 +293,7 @@ const ViewReceiptInspection = (() => {
         ${field('IR Tester Calibration Date', fmtD(r.irTesterCalibDate))}
 
         ${r.oilBdvKv != null ? section('Oil Condition (Oil-Filled Storage)') : ''}
-        ${field('Oil Level in MOG (mm)', r.oilLevelMm)}
+        ${field('Oil Level in TOG', r.oilLevelMm)}
         ${field('BDV (kV)', r.oilBdvKv)}
         ${field('Moisture (PPM)', r.oilPpmValue)}
         ${field('CFT-IR at 1.5 kV', r.cftIrValues)}
@@ -436,7 +436,7 @@ const ViewReceiptInspection = (() => {
       <div class="form-section-title">Oil Condition (if Oil-Filled Storage)</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Oil Level in MOG (mm)</label>
+          <label>Oil Level in TOG</label>
           <input name="oilLevelMm" type="number" step="any" value="${v.oilLevelMm||''}" placeholder="mm">
         </div>
         <div class="form-group">
