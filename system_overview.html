@@ -58,10 +58,35 @@
   .card-img { background: #f8fafc; }
   .card-img img { width: 100%; height: auto; display: block; }
 
+  /* Changelog banner */
+  .changelog { background: #fff; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;
+               padding: 32px 60px; }
+  .changelog-inner { max-width: 1600px; margin: 0 auto; }
+  .changelog h2 { font-size: 1.25rem; font-weight: 700; color: #1e1b4b; margin-bottom: 6px;
+                  display: flex; align-items: center; gap: .6rem; }
+  .changelog h2::before { content: '◆'; color: #4f46e5; font-size: .9rem; }
+  .changelog .sub { color: #64748b; font-size: .85rem; margin-bottom: 18px; }
+  .changelog .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px,1fr));
+                       gap: 18px; }
+  .changelog .group { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+                      padding: 14px 18px; }
+  .changelog .group h3 { font-size: .85rem; font-weight: 700; color: #312e81;
+                         text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px;
+                         display: flex; align-items: center; gap: .4rem; }
+  .changelog .group h3 .tag { font-size: .62rem; background: #4f46e5; color: #fff;
+                               padding: .1rem .45rem; border-radius: 999px; letter-spacing: .06em; }
+  .changelog ul { list-style: none; padding: 0; margin: 0; }
+  .changelog li { font-size: .82rem; line-height: 1.6; color: #334155;
+                  padding: 4px 0; display: flex; gap: .5rem; align-items: flex-start; }
+  .changelog li::before { content: '→'; color: #4f46e5; font-weight: 700; flex-shrink: 0; }
+  .changelog code { background: #eef2ff; color: #4338ca; font-family: ui-monospace, monospace;
+                    font-size: .75rem; padding: .05rem .3rem; border-radius: 3px; }
+
   @media print {
     .toc { display: none; }
     .wrapper { display: block; }
     .card { page-break-inside: avoid; }
+    .changelog { padding: 24px 30px; }
   }
 </style>
 </head>
@@ -71,16 +96,77 @@
   <h1>Transformer FSP</h1>
   <p>Field Service Platform — Complete System Overview</p>
   <div class="meta">
-    <span>82 screens captured</span>
+    <span>81 screens captured</span>
     <span>9 categories</span>
-    <span>Generated 14 April 2026</span>
+    <span>Generated 15 April 2026</span>
   </div>
 </div>
+
+<section class="changelog" id="changelog">
+  <div class="changelog-inner">
+    <h2>Recent Changes</h2>
+    <p class="sub">Summary of system updates applied in this revision.</p>
+    <div class="groups">
+
+      <div class="group">
+        <h3>Sidebar &amp; Navigation <span class="tag">STRUCTURE</span></h3>
+        <ul>
+          <li>Reorganised workflow into <strong>16 commissioning stages</strong> matching the Field Service spec (Transport Log → Post-Commissioning Log).</li>
+          <li>Moved <strong>Relay Tests</strong> and <strong>Noise/Vib</strong> from <em>Pre-Erection Tests &amp; Checks</em> to <em>Pre-Commissioning Tests</em>.</li>
+          <li>Pre-Erection Tests &amp; Checks now contains only <strong>Bushing Tests</strong> and <strong>Cable Tests</strong>.</li>
+          <li>Registered previously orphaned sidebar routes: <code>/oilquality</code>, <code>/loadingguide</code>, <code>/shortcircuit</code>, <code>/protectionsettings</code>.</li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <h3>Cross-Module Linking <span class="tag">LINKS</span></h3>
+        <ul>
+          <li>Transformer detail page now includes a <strong>Commissioning Modules</strong> card with 17 stage links and 12 diagnostics/analysis links, each scoped to the transformer ID.</li>
+          <li>Work Order detail Quick Actions expanded from 4 to 10 buttons: added Punch List, Risk Assessment, Work Certificate, Deviations, Relay Test, LOTO.</li>
+          <li>Fixed malformed work-order row link in Projects detail (<code>/projects/:pid/transformers/:tid/workorders/:id</code> → <code>/workorders/:id</code>).</li>
+          <li>Fixed <code>/healthindex</code> → <code>/healthindex/:tid</code> in transformer quick links so it scopes to the transformer.</li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <h3>Terminology &amp; Labels <span class="tag">RENAME</span></h3>
+        <ul>
+          <li>Renamed legacy "Erection" terminology to <strong>Installation</strong> across UI labels, enum display strings, print certificates, milestones and templates.</li>
+          <li>Cable Tests module scoped to cables only — removed "Bushing" from titles, breadcrumbs, table headers, modal titles, field labels and certificate heading. Dedicated <code>/bushingtest</code> module remains unchanged.</li>
+          <li>Receipt Inspection: <em>Monthly Monitoring (3-Month)</em> → <strong>Monthly Monitoring (Under Storage)</strong>; <em>Oil Level in MOG (mm)</em> → <strong>Oil Level in TOG</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <h3>Removed Features <span class="tag">CLEANUP</span></h3>
+        <ul>
+          <li>Removed live simulated <strong>Sensors</strong> dashboard and its route, nav entry, PWA cache entry and transformer-detail tab.</li>
+          <li>Cleaned orphaned <code>/sensors/:tid</code> cross-links from transformer detail view.</li>
+          <li>Removed broken <code>/testrecords/:id</code> navigation from work order test records tab (module is modal-only).</li>
+        </ul>
+      </div>
+
+      <div class="group">
+        <h3>Form Upgrades &amp; Bug Fixes <span class="tag">FORMS</span></h3>
+        <ul>
+          <li>Fixed <strong>Paginator double-call</strong> bug across 7 views (foundation-checks, charging-clearances, post-charging, tank-checks, T&amp;P inventory, attendance, deviations) — pagination buttons no longer reset to page 1 on every click.</li>
+          <li>Replaced <code>Toast.show()</code> → <code>toast()</code> across all affected views.</li>
+          <li>Replaced <code>Auth.session()</code> → <code>Auth.currentUser()</code> (correct API) across all affected views.</li>
+          <li>Fixed <code>Validate.check()</code> destructuring pattern in 6 views: now correctly reads <code>{ valid, errors }</code>.</li>
+          <li>Upgraded inline-styled stat card divs to the standard <code>.stats-grid</code> / <code>.stat-card</code> classes.</li>
+          <li>Removed dead <code>SortTable.th()</code> / <code>SortTable.sort()</code> calls; replaced with plain <code>&lt;th&gt;</code> headers and inline sort comparators.</li>
+          <li>Fixed <code>Fmt.date()</code> → <code>fmtDate()</code> in foundation-checks; normalised <code>section-heading</code> → <code>form-section-title</code> in tank-checks modal.</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
 
 <div class="wrapper">
   <nav class="toc">
     <h2>Contents</h2>
-    <ul><li class="toc-cat"><span style="color:#4f46e5">Overview</span><ul><li><a href="#pg-dashboard">Dashboard</a></li><li><a href="#pg-projects">Projects</a></li><li><a href="#pg-transformers">Transformers</a></li><li><a href="#pg-workorders">Work Orders</a></li></ul></li><li class="toc-cat"><span style="color:#0369a1">Installation & Commissioning</span><ul><li><a href="#pg-transportationlog">Transport Log</a></li><li><a href="#pg-receiptinspection">Receipt Inspection</a></li><li><a href="#pg-foundation-checks">Foundation Checks</a></li><li><a href="#pg-tank-checks">Tank Checks</a></li><li><a href="#pg-erectionlog">Erection Log</a></li><li><a href="#pg-erectiondevicechecks">Device IR Checks</a></li><li><a href="#pg-vacuumprocessing">Vacuum Processing</a></li><li><a href="#pg-tpchecks">T&P Checks</a></li><li><a href="#pg-charging-clearances">Charging Clearance</a></li><li><a href="#pg-precommtests">Pre-Commissioning Tests</a></li><li><a href="#pg-commissioningchecklist">Commissioning Checklist</a></li><li><a href="#pg-post-charging">Post-Charging</a></li><li><a href="#pg-postcommissioninglog">Post-Commissioning Log</a></li></ul></li><li class="toc-cat"><span style="color:#b45309">Safety & Permits</span><ul><li><a href="#pg-ptw">Permits (PTW)</a></li><li><a href="#pg-riskassessment">Risk Assessment</a></li><li><a href="#pg-hotwork">Hot Work</a></li><li><a href="#pg-loto">LOTO</a></li><li><a href="#pg-incidents">Incidents</a></li><li><a href="#pg-toolboxtalk">Toolbox Talk</a></li><li><a href="#pg-envgates">Environmental Gates</a></li></ul></li><li class="toc-cat"><span style="color:#0f766e">Condition Monitoring</span><ul><li><a href="#pg-dga">DGA Analysis</a></li><li><a href="#pg-oillog">Oil Log</a></li><li><a href="#pg-oiltreatment">Oil Treatment</a></li><li><a href="#pg-oilquality">Oil Quality</a></li><li><a href="#pg-tapchanger">Tap Changer</a></li><li><a href="#pg-healthindex">Health Index</a></li><li><a href="#pg-insulationaging">Insulation Aging</a></li><li><a href="#pg-loadprofile">Load Profile</a></li><li><a href="#pg-energymeter">Energy Meter</a></li><li><a href="#pg-thermal">Thermal Imaging</a></li><li><a href="#pg-sensors">Sensors</a></li><li><a href="#pg-weatherlog">Weather Log</a></li></ul></li><li class="toc-cat"><span style="color:#7c3aed">Testing & Diagnostics</span><ul><li><a href="#pg-relaytest">Relay Tests</a></li><li><a href="#pg-cabletests">Cable Tests</a></li><li><a href="#pg-pdtest">Partial Discharge Test</a></li><li><a href="#pg-dielectrictest">Dielectric Tests</a></li><li><a href="#pg-bushingtest">Bushing Tests</a></li><li><a href="#pg-shortcircuit">Short Circuit</a></li><li><a href="#pg-noisevib">Noise / Vibration</a></li><li><a href="#pg-protectionsettings">Protection Settings</a></li><li><a href="#pg-loadingguide">Loading Guide</a></li><li><a href="#pg-efficiencycalc">Efficiency Calculator</a></li><li><a href="#pg-calibration">Calibration</a></li></ul></li><li class="toc-cat"><span style="color:#be185d">Site Operations</span><ul><li><a href="#pg-signatures">Signatures</a></li><li><a href="#pg-defects">Defects</a></li><li><a href="#pg-punchlist">Punch List</a></li><li><a href="#pg-photolog">Photo Log</a></li><li><a href="#pg-shifthandover">Shift Handover</a></li><li><a href="#pg-visitors">Visitors</a></li><li><a href="#pg-attendance">Attendance</a></li><li><a href="#pg-deviations">Deviations</a></li><li><a href="#pg-tandp-inventory">T&P Inventory</a></li><li><a href="#pg-alarmmanager">Alarm Manager</a></li></ul></li><li class="toc-cat"><span style="color:#15803d">Assets & Resources</span><ul><li><a href="#pg-spareparts">Spare Parts</a></li><li><a href="#pg-materials">Materials</a></li><li><a href="#pg-procurement">Procurement</a></li><li><a href="#pg-equipment">Equipment</a></li><li><a href="#pg-qrmanager">QR Manager</a></li><li><a href="#pg-warranty">Warranty</a></li><li><a href="#pg-substation">Substation</a></li></ul></li><li class="toc-cat"><span style="color:#c2410c">Reporting & Analytics</span><ul><li><a href="#pg-reports">Reports</a></li><li><a href="#pg-dailyreport">Daily Reports</a></li><li><a href="#pg-milestones">Milestones</a></li><li><a href="#pg-handoverreport">Handover Report</a></li><li><a href="#pg-performancereport">Performance Report</a></li><li><a href="#pg-workcertificate">Work Completion Certificate</a></li><li><a href="#pg-costtracker">Cost Tracker</a></li><li><a href="#pg-failureanalysis">Failure Analysis (RCA)</a></li></ul></li><li class="toc-cat"><span style="color:#475569">Administration</span><ul><li><a href="#pg-users">Users</a></li><li><a href="#pg-audit">Audit Trail</a></li><li><a href="#pg-templates">Templates</a></li><li><a href="#pg-documents">Documents</a></li><li><a href="#pg-training">Training</a></li><li><a href="#pg-contacts">Contacts</a></li><li><a href="#pg-schedule">Schedule</a></li><li><a href="#pg-notifications">Notifications</a></li><li><a href="#pg-sync">Sync Queue</a></li><li><a href="#pg-settings">Settings</a></li></ul></li>
+    <ul><li style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e2e8f0"><a href="#changelog" style="font-weight:700;color:#4338ca;font-size:.82rem">◆ Recent Changes</a></li><li class="toc-cat"><span style="color:#4f46e5">Overview</span><ul><li><a href="#pg-dashboard">Dashboard</a></li><li><a href="#pg-projects">Projects</a></li><li><a href="#pg-transformers">Transformers</a></li><li><a href="#pg-workorders">Work Orders</a></li></ul></li><li class="toc-cat"><span style="color:#0369a1">Installation & Commissioning</span><ul><li><a href="#pg-transportationlog">Transport Log</a></li><li><a href="#pg-receiptinspection">Receipt Inspection</a></li><li><a href="#pg-foundation-checks">Foundation Checks</a></li><li><a href="#pg-tank-checks">Tank Checks</a></li><li><a href="#pg-erectionlog">Erection Log</a></li><li><a href="#pg-erectiondevicechecks">Device IR Checks</a></li><li><a href="#pg-vacuumprocessing">Vacuum Processing</a></li><li><a href="#pg-tpchecks">T&P Checks</a></li><li><a href="#pg-charging-clearances">Charging Clearance</a></li><li><a href="#pg-precommtests">Pre-Commissioning Tests</a></li><li><a href="#pg-commissioningchecklist">Commissioning Checklist</a></li><li><a href="#pg-post-charging">Post-Charging</a></li><li><a href="#pg-postcommissioninglog">Post-Commissioning Log</a></li></ul></li><li class="toc-cat"><span style="color:#b45309">Safety & Permits</span><ul><li><a href="#pg-ptw">Permits (PTW)</a></li><li><a href="#pg-riskassessment">Risk Assessment</a></li><li><a href="#pg-hotwork">Hot Work</a></li><li><a href="#pg-loto">LOTO</a></li><li><a href="#pg-incidents">Incidents</a></li><li><a href="#pg-toolboxtalk">Toolbox Talk</a></li><li><a href="#pg-envgates">Environmental Gates</a></li></ul></li><li class="toc-cat"><span style="color:#0f766e">Condition Monitoring</span><ul><li><a href="#pg-dga">DGA Analysis</a></li><li><a href="#pg-oillog">Oil Log</a></li><li><a href="#pg-oiltreatment">Oil Treatment</a></li><li><a href="#pg-oilquality">Oil Quality</a></li><li><a href="#pg-tapchanger">Tap Changer</a></li><li><a href="#pg-healthindex">Health Index</a></li><li><a href="#pg-insulationaging">Insulation Aging</a></li><li><a href="#pg-loadprofile">Load Profile</a></li><li><a href="#pg-energymeter">Energy Meter</a></li><li><a href="#pg-thermal">Thermal Imaging</a></li><li><a href="#pg-weatherlog">Weather Log</a></li></ul></li><li class="toc-cat"><span style="color:#7c3aed">Testing & Diagnostics</span><ul><li><a href="#pg-relaytest">Relay Tests</a></li><li><a href="#pg-cabletests">Cable Tests</a></li><li><a href="#pg-pdtest">Partial Discharge Test</a></li><li><a href="#pg-dielectrictest">Dielectric Tests</a></li><li><a href="#pg-bushingtest">Bushing Tests</a></li><li><a href="#pg-shortcircuit">Short Circuit</a></li><li><a href="#pg-noisevib">Noise / Vibration</a></li><li><a href="#pg-protectionsettings">Protection Settings</a></li><li><a href="#pg-loadingguide">Loading Guide</a></li><li><a href="#pg-efficiencycalc">Efficiency Calculator</a></li><li><a href="#pg-calibration">Calibration</a></li></ul></li><li class="toc-cat"><span style="color:#be185d">Site Operations</span><ul><li><a href="#pg-signatures">Signatures</a></li><li><a href="#pg-defects">Defects</a></li><li><a href="#pg-punchlist">Punch List</a></li><li><a href="#pg-photolog">Photo Log</a></li><li><a href="#pg-shifthandover">Shift Handover</a></li><li><a href="#pg-visitors">Visitors</a></li><li><a href="#pg-attendance">Attendance</a></li><li><a href="#pg-deviations">Deviations</a></li><li><a href="#pg-tandp-inventory">T&P Inventory</a></li><li><a href="#pg-alarmmanager">Alarm Manager</a></li></ul></li><li class="toc-cat"><span style="color:#15803d">Assets & Resources</span><ul><li><a href="#pg-spareparts">Spare Parts</a></li><li><a href="#pg-materials">Materials</a></li><li><a href="#pg-procurement">Procurement</a></li><li><a href="#pg-equipment">Equipment</a></li><li><a href="#pg-qrmanager">QR Manager</a></li><li><a href="#pg-warranty">Warranty</a></li><li><a href="#pg-substation">Substation</a></li></ul></li><li class="toc-cat"><span style="color:#c2410c">Reporting & Analytics</span><ul><li><a href="#pg-reports">Reports</a></li><li><a href="#pg-dailyreport">Daily Reports</a></li><li><a href="#pg-milestones">Milestones</a></li><li><a href="#pg-handoverreport">Handover Report</a></li><li><a href="#pg-performancereport">Performance Report</a></li><li><a href="#pg-workcertificate">Work Completion Certificate</a></li><li><a href="#pg-costtracker">Cost Tracker</a></li><li><a href="#pg-failureanalysis">Failure Analysis (RCA)</a></li></ul></li><li class="toc-cat"><span style="color:#475569">Administration</span><ul><li><a href="#pg-users">Users</a></li><li><a href="#pg-audit">Audit Trail</a></li><li><a href="#pg-templates">Templates</a></li><li><a href="#pg-documents">Documents</a></li><li><a href="#pg-training">Training</a></li><li><a href="#pg-contacts">Contacts</a></li><li><a href="#pg-schedule">Schedule</a></li><li><a href="#pg-notifications">Notifications</a></li><li><a href="#pg-sync">Sync Queue</a></li><li><a href="#pg-settings">Settings</a></li></ul></li>
     <li style="margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0">
       <span style="font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#334155">
         — Forms &amp; Modals —
@@ -444,16 +530,6 @@
         </div>
         <div class="card-img">
           <img src="screenshots/thermal.png" alt="Thermal Imaging" loading="lazy" />
-        </div>
-      </div>
-      <div class="card" id="pg-sensors">
-        <div class="card-header">
-          <span class="badge" style="background:#0f766e">Condition Monitoring</span>
-          <h3>Sensors</h3>
-          <code>/sensors</code>
-        </div>
-        <div class="card-img">
-          <img src="screenshots/sensors.png" alt="Sensors" loading="lazy" />
         </div>
       </div>
       <div class="card" id="pg-weatherlog">
