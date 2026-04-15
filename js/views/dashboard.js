@@ -209,17 +209,13 @@ const ViewDashboard = (() => {
       .slice(0, 5);
 
     // System health checks
-    const openAlarms      = DB.filter('alarms', a => a.status === 'ACTIVE' || a.status === 'OPEN').length;
     const overdueWOs      = workOrders.filter(w => w.dueDate && new Date(w.dueDate) < new Date() && !['CLOSED','APPROVED'].includes(w.status)).length;
     const openPTWs        = DB.filter('permitsToWork', p => p.status === 'PENDING').length;
     const pendingPTWs     = PermitsToWork.all().filter(p => p.status === 'PENDING' || p.status === 'ISSUED').length;
-    const highDGA         = DGAReadings.all().filter(r => r.tdcg > 1000).length;
     const unreadNotifs    = Notifications.unread().length;
-    const overdueSteps    = steps.filter(s => s.status === 'FAILED').length;
     const syncPending     = DB.filter('actionQueue', a => a.status === 'PENDING').length;
 
     // Recent incidents & defects
-    const openDefects     = DB.filter('defects', d => d.status !== 'CLOSED' && d.status !== 'RESOLVED').length;
     const openIncidents   = DB.filter('incidents', i => i.status !== 'CLOSED').length;
     const stepTrend       = buildStepTrend(steps);
 
@@ -295,12 +291,8 @@ const ViewDashboard = (() => {
       </div>
       <div class="card-body">
         <div class="health-grid">
-          ${healthItem('Active Alarms',    openAlarms,   openAlarms > 0 ? 'danger' : 'ok',  '/alarmmanager')}
           ${healthItem('Overdue WOs',      overdueWOs,   overdueWOs > 0 ? 'warn' : 'ok',    '/workorders')}
-          ${healthItem('Failed Steps',     overdueSteps, overdueSteps > 0 ? 'danger' : 'ok','/workorders')}
           ${healthItem('Pending PTWs',     pendingPTWs,  pendingPTWs > 0 ? 'warn' : 'ok',   '/ptw')}
-          ${healthItem('High DGA Alerts',  highDGA,      highDGA > 0 ? 'danger' : 'ok',     '/dga')}
-          ${healthItem('Open Defects',     openDefects,  openDefects > 0 ? 'warn' : 'ok',   '/defects')}
           ${healthItem('Open Incidents',   openIncidents,openIncidents > 0 ? 'warn' : 'ok', '/incidents')}
           ${healthItem('Sync Queue',       syncPending,  syncPending > 5 ? 'warn' : 'ok',   '/sync')}
         </div>
