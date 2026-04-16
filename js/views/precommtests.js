@@ -39,6 +39,8 @@ const ViewPreCommTests = (() => {
     { value: 'CT_TEST_FORMAT',     label: "CT's Test Format (Nameplate / FAT / Site)", group: 'Pre-Erection' },
     { value: 'CT_PHASE_INJECTION',    label: "CT Phase Injection Test (Core Balance)",         group: 'Pre-Erection' },
     { value: 'BUSHING_CAP_TANDELTA',  label: 'Bushing Capacitance & Tan Delta Test Format',    group: 'Pre-Erection' },
+    { value: 'CT_FULL_PROCEDURE',     label: 'CT Testing — Full Procedure',                    group: 'Pre-Erection' },
+    { value: 'CONDENSER_BUSHING',     label: 'Condenser Bushing Testing (Cap & Tan \u03b4)',   group: 'Pre-Erection' },
   ];
 
   const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
@@ -1031,6 +1033,257 @@ const ViewPreCommTests = (() => {
       </div>
     </div>
 
+    <!-- ── CT Testing — Full Procedure section ──────────────────────── -->
+    <div id="pct-sec-ct-full-procedure" class="pct-section">
+      <div class="form-section-title">CT Testing &mdash; Full Procedure</div>
+
+      <!-- Procedure notes panel -->
+      <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:.875rem;margin-bottom:1rem">
+        <div style="font-weight:700;color:#92400e;margin-bottom:.5rem;font-size:.875rem">&#9432; Procedure Notes &amp; Acceptance Criteria</div>
+        <ul style="margin:0;padding-left:1.25rem;font-size:.8125rem;color:#78350f;display:grid;gap:.35rem">
+          <li>CT should <strong>not saturate</strong> at <strong>110% of Knee Point Voltage (V<sub>k</sub>)</strong>.</li>
+          <li>If Knee Point Voltage is not stated on nameplate, <strong>Knee Point Current</strong> may be taken into consideration.</li>
+          <li><strong>For CTs inside tank:</strong> test with dry air flow in the tank. Dew point of dry air generator must be <strong>&minus;55&thinsp;&deg;C or better</strong>.</li>
+        </ul>
+      </div>
+
+      <!-- Test instrument & conditions -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Megger Make / Model (500 V)</label>
+          <input type="text" id="pct-ctfp-megger" placeholder="e.g. Megger MIT525" />
+        </div>
+        <div class="form-group">
+          <label>TTR / Ratio Test Instrument</label>
+          <input type="text" id="pct-ctfp-ttr-inst" placeholder="Make &amp; Model" />
+        </div>
+        <div class="form-group">
+          <label>Dew Point &mdash; Dry Air Generator (&deg;C)</label>
+          <input type="number" id="pct-ctfp-dewpoint" step="0.1" placeholder="&le; &minus;55 &deg;C" />
+        </div>
+        <div class="form-group">
+          <label>Dry Air Flow Confirmed (in-tank CTs)</label>
+          <select id="pct-ctfp-dryair">
+            <option value="">-- Select --</option>
+            <option value="YES">Yes &mdash; Confirmed</option>
+            <option value="NA">N/A (External / Bushing CTs)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Per-CT comprehensive test table -->
+      <div style="font-size:.8125rem;color:var(--gray-600);margin-bottom:.4rem">
+        Enter test results for each bushing CT below (up to 12 CTs).
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
+        <table style="width:100%;border-collapse:collapse;font-size:.775rem;min-width:1140px">
+          <thead>
+            <tr style="background:var(--gray-100)">
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px;font-weight:600">CT<br>Designation</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:74px;font-weight:600">Continuity<br>Check</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:76px;font-weight:600">IR @500 V<br>(M&Omega;)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:76px;font-weight:600">Sec. Wdg.<br>Res. (&Omega;)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">Nameplate<br>Ratio</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">Measured<br>Ratio</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:68px;font-weight:600">Ratio<br>Error (%)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:70px;font-weight:600">Polarity</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:72px;font-weight:600">Knee Pt.<br>V<sub>k</sub> (V)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:72px;font-weight:600">I<sub>mag</sub> @V<sub>k</sub><br>(mA)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">@110% V<sub>k</sub><br>Saturate?</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${Array.from({length:12}, (_,i) => {
+              const n = i + 1;
+              const bg = n % 2 === 0 ? 'var(--gray-50)' : '#fff';
+              const inp = (id, type, ph, extra='') =>
+                `<input type="${type}" id="${id}" placeholder="${ph}" ${extra} style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.25rem .35rem;text-align:center" />`;
+              const sel = (id, opts) =>
+                `<select id="${id}" style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.2rem .25rem">${opts}</select>`;
+              return `
+              <tr style="background:${bg}">
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-desig`,'text',`CT-${n}`)}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${sel(`pct-ctfp-ct${n}-cont`,'<option value="">--</option><option value="PASS">Pass</option><option value="FAIL">Fail</option><option value="OPEN">Open</option>')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ir`,'number','M\u03a9','step="0.1"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-res`,'number','\u03a9','step="0.001"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ratio-np`,'text','e.g. 400/1')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ratio-m`,'text','e.g. 400/1')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ratio-err`,'number','%','step="0.01"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${sel(`pct-ctfp-ct${n}-pol`,'<option value="">--</option><option value="CORRECT">Correct</option><option value="REVERSED">Reversed</option>')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-knee`,'number','V','step="0.1"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-imag`,'number','mA','step="0.01"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${sel(`pct-ctfp-ct${n}-sat110`,'<option value="">--</option><option value="NO">No \u2014 Pass</option><option value="YES">Yes \u2014 Fail</option>')}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-row" style="margin-top:.75rem">
+        <div class="form-group">
+          <label>Overall CT Test Result</label>
+          <select id="pct-ctfp-overall">
+            <option value="">-- Select --</option>
+            <option value="PASS">Pass &mdash; all CTs within acceptance criteria</option>
+            <option value="MARGINAL">Marginal &mdash; deviations noted, acceptable</option>
+            <option value="FAIL">Fail &mdash; one or more CTs outside criteria</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Reference Standard</label>
+          <input type="text" id="pct-ctfp-std" placeholder="e.g. IEC 61869-2, IS 2705, IEEE C57.13" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Remarks / Observations</label>
+          <textarea id="pct-ctfp-remarks" rows="2" placeholder="CTs with anomalies, re-test results, knee point current used (if Vk not stated), etc."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Condenser Bushing Testing — Full Procedure section ─────────── -->
+    <div id="pct-sec-condenser-bushing" class="pct-section">
+      <div class="form-section-title">Condenser Bushing Testing &mdash; Capacitance &amp; Tan &delta; (Full Procedure)</div>
+
+      <!-- Scope note -->
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:.875rem;margin-bottom:1rem;font-size:.8125rem;color:#1e40af">
+        <div style="font-weight:700;margin-bottom:.4rem">Scope</div>
+        Capacitance and Tan Delta (Dissipation Factor) tests on high-voltage bushings assess insulation health and detect early signs of deterioration such as moisture ingress, carbonisation, or mechanical damage.
+        OIP, RIP and RIS bushings of the transformer must be tested for capacitance and tan delta values <strong>before commencement of erection activities</strong>.
+      </div>
+
+      <!-- Pre-test conditions checklist -->
+      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.6rem;font-size:.9375rem">
+        Pre-Test Conditions Checklist
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--gray-200);border-radius:8px;margin-bottom:1rem">
+        <table style="width:100%;border-collapse:collapse;font-size:.8125rem">
+          <thead>
+            <tr style="background:var(--gray-100)">
+              <th style="padding:.5rem .6rem;border-bottom:1px solid var(--gray-200);width:3rem;text-align:center">Sl.</th>
+              <th style="padding:.5rem .6rem;border-bottom:1px solid var(--gray-200);text-align:left">Condition / Precaution</th>
+              <th style="padding:.5rem .6rem;border-bottom:1px solid var(--gray-200);width:9rem;text-align:center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[
+              'Bushing stored <strong>&gt; 180 days</strong>: make bushing vertical and maintain for <strong>12 hours</strong> before testing.',
+              'If tested in <strong>hanging condition</strong>: angle from horizontal must be <strong>30&ndash;40&deg;</strong>; ensure complete core is soaked for <strong>minimum 30 min</strong> before voltage application.',
+              '<strong>OIP, RIP and RIS</strong> bushings of the transformer identified and scheduled for capacitance and tan delta testing.',
+              'All test team members briefed on <strong>sensitive test precautions</strong> before testing.',
+              '<strong>Air part</strong> of the bushing cleaned thoroughly of all moisture, dust and dirt particles / accumulations.',
+              'For <strong>OIP bushings</strong>: <strong>top air part</strong> AND <strong>bottom oil part</strong> are thoroughly cleaned.',
+            ].map((cond, i) => `
+              <tr style="border-bottom:1px solid var(--gray-100)">
+                <td style="padding:.5rem .6rem;text-align:center;font-weight:600;color:var(--gray-600)">${i+1}.</td>
+                <td style="padding:.5rem .6rem;color:var(--gray-700);line-height:1.5">${cond}</td>
+                <td style="padding:.35rem .5rem;text-align:center">
+                  <select id="pct-cb-pre-${i+1}" style="width:100%;font-size:.75rem;padding:.25rem .4rem;border:1px solid var(--gray-300);border-radius:4px">
+                    <option value="PENDING">Pending</option>
+                    <option value="DONE">Done \u2713</option>
+                    <option value="NA">N/A</option>
+                  </select>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Atmospheric conditions -->
+      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem;font-size:.9375rem">
+        Atmospheric Conditions
+        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">&nbsp;(Preferred: sunny &amp; dry, humidity 50&ndash;60%)</span>
+      </div>
+      <div class="form-row" style="margin-bottom:.75rem">
+        <div class="form-group">
+          <label>Weather Conditions</label>
+          <select id="pct-cb-weather">
+            <option value="">-- Select --</option>
+            <option value="SUNNY_DRY">Sunny and Dry (Preferred)</option>
+            <option value="CLOUDY_DRY">Cloudy but Dry</option>
+            <option value="OVERCAST_HUMID">Overcast / Humid</option>
+            <option value="RAINY">Rainy (Not Recommended)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Humidity (%RH)</label>
+          <input type="number" id="pct-cb-humidity" min="0" max="100" step="0.1" placeholder="Preferred: 50&ndash;60%" />
+        </div>
+        <div class="form-group">
+          <label>Ambient Temp. (&deg;C)</label>
+          <input type="number" id="pct-cb-amb-temp" step="0.1" placeholder="e.g. 30" />
+        </div>
+      </div>
+
+      <!-- Bushing type & storage -->
+      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem;font-size:.9375rem">
+        Bushing Details
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Bushing Types Under Test</label>
+          <div style="display:flex;gap:1.25rem;flex-wrap:wrap;padding:.5rem 0">
+            <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
+              <input type="checkbox" id="pct-cb-type-oip" /> OIP
+            </label>
+            <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
+              <input type="checkbox" id="pct-cb-type-rip" /> RIP
+            </label>
+            <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
+              <input type="checkbox" id="pct-cb-type-ris" /> RIS
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Storage Duration at Site (days)</label>
+          <input type="number" id="pct-cb-storage-days" min="0" placeholder="Enter total days" />
+        </div>
+        <div class="form-group">
+          <label>If &gt; 180 days &mdash; Standing Time Given (hrs)</label>
+          <input type="number" id="pct-cb-standing-hrs" min="0" step="0.5" placeholder="&ge; 12 hrs" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Test Instrument (Make / Model)</label>
+          <input type="text" id="pct-cb-inst" placeholder="e.g. Omicron BDS 5910" />
+        </div>
+        <div class="form-group">
+          <label>Instrument Serial / Cal. Valid Until</label>
+          <input type="text" id="pct-cb-inst-cal" placeholder="Serial no. &mdash; Cal. date" />
+        </div>
+      </div>
+
+      <!-- Assessment -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Pre-Test Checklist Status</label>
+          <select id="pct-cb-checklist-status">
+            <option value="">-- Select --</option>
+            <option value="ALL_CLEAR">All Clear &mdash; Ready to Test</option>
+            <option value="CONDITIONAL">Conditional &mdash; deviations noted below</option>
+            <option value="NOT_READY">Not Ready &mdash; conditions not met</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Overall Test Assessment</label>
+          <select id="pct-cb-overall">
+            <option value="">-- Select --</option>
+            <option value="PASS">Pass &mdash; all bushings within limits</option>
+            <option value="MARGINAL">Marginal &mdash; caution bushings found</option>
+            <option value="FAIL">Fail &mdash; bushing(s) failed, hold erection</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Remarks / Observations</label>
+          <textarea id="pct-cb-remarks" rows="3" placeholder="Deviations from preconditions, humidity outside range, bushings with elevated tan delta, actions taken, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
     <!-- ── General Remarks ───────────────────────────────────────── -->
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
@@ -1075,10 +1328,13 @@ const ViewPreCommTests = (() => {
       CT_TEST_FORMAT:          ['ct-test-format'],
       CT_PHASE_INJECTION:      ['ct-phase-injection'],
       BUSHING_CAP_TANDELTA:    ['bushing-cap-td'],
+      CT_FULL_PROCEDURE:       ['ct-full-procedure'],
+      CONDENSER_BUSHING:       ['condenser-bushing'],
     };
     const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
                  'ttr','magcurrent','magbalance','sci','vg','ct','sfra',
-                 'pre-erect-ct-bushing','ct-test-format','ct-phase-injection','bushing-cap-td'];
+                 'pre-erect-ct-bushing','ct-test-format','ct-phase-injection',
+                 'bushing-cap-td','ct-full-procedure','condenser-bushing'];
     all.forEach(s => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = 'none';
