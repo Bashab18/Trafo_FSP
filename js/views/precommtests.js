@@ -37,7 +37,8 @@ const ViewPreCommTests = (() => {
     { value: 'BUSHING_PRE_ERECT',  label: 'Bushing Pre-Erection Test',     group: 'Pre-Erection' },
     { value: 'PRE_ERECTION_CT_BUSHING', label: 'Pre-Erection CT & Bushing Tests', group: 'Pre-Erection' },
     { value: 'CT_TEST_FORMAT',     label: "CT's Test Format (Nameplate / FAT / Site)", group: 'Pre-Erection' },
-    { value: 'CT_PHASE_INJECTION', label: "CT Phase Injection Test (Core Balance)",     group: 'Pre-Erection' },
+    { value: 'CT_PHASE_INJECTION',    label: "CT Phase Injection Test (Core Balance)",         group: 'Pre-Erection' },
+    { value: 'BUSHING_CAP_TANDELTA',  label: 'Bushing Capacitance & Tan Delta Test Format',    group: 'Pre-Erection' },
   ];
 
   const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
@@ -927,6 +928,109 @@ const ViewPreCommTests = (() => {
       </div>
     </div>
 
+    <!-- ── Bushing Capacitance & Tan Delta Test Format section ──────── -->
+    <div id="pct-sec-bushing-cap-td" class="pct-section">
+      <div class="form-section-title">Capacitance &amp; Tan Delta Test Format &mdash; Bushings</div>
+
+      <!-- Equipment details header -->
+      <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.875rem;margin-bottom:1rem">
+        <div style="font-weight:600;color:var(--gray-700);margin-bottom:.6rem;font-size:.875rem">Equipment Details</div>
+        <div class="form-row" style="margin-bottom:.5rem">
+          <div class="form-group">
+            <label style="font-size:.75rem">Make</label>
+            <input type="text" id="pct-bctd-make" placeholder="e.g. Omicron, Megger" />
+          </div>
+          <div class="form-group">
+            <label style="font-size:.75rem">Model</label>
+            <input type="text" id="pct-bctd-model" placeholder="e.g. BDS 5910" />
+          </div>
+          <div class="form-group">
+            <label style="font-size:.75rem">Sl. No.</label>
+            <input type="text" id="pct-bctd-serial" placeholder="Instrument serial no." />
+          </div>
+        </div>
+        <div class="form-row" style="margin-bottom:0">
+          <div class="form-group">
+            <label style="font-size:.75rem">Calibration Validity</label>
+            <input type="date" id="pct-bctd-cal-date" />
+          </div>
+          <div class="form-group">
+            <label style="font-size:.75rem">Ambient Temp. (°C)</label>
+            <input type="number" id="pct-bctd-amb-temp" step="0.1" placeholder="e.g. 32" />
+          </div>
+          <div class="form-group">
+            <label style="font-size:.75rem">Humidity (%RH)</label>
+            <input type="number" id="pct-bctd-humidity" min="0" max="100" placeholder="e.g. 55" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Main 12-bushing × 3-voltage measurement table -->
+      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:860px">
+          <thead>
+            <tr style="background:var(--gray-100)">
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:38px;font-weight:600">Sl.<br>No.</th>
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:90px;font-weight:600">Bushing<br>Sl. No.</th>
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:75px;font-weight:600">OEM</th>
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">R&amp;D<br>Plate ID</th>
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">Appl.<br>voltage &mdash; kV</th>
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px;font-weight:600">Capacitance</th>
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:70px;font-weight:600">Tan<br>delta</th>
+              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px;font-weight:600">Magnetising<br>Current</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${Array.from({length:12}, (_,i) => {
+              const n = i + 1;
+              const bg = n % 2 === 0 ? 'var(--gray-50)' : '#fff';
+              const voltages = ['2','5','10'];
+              return voltages.map((v, vi) => {
+                const isFirst = vi === 0;
+                const cells = isFirst ? `
+                  <td rowspan="3" style="padding:.25rem .3rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-600);vertical-align:middle">${n}.</td>
+                  <td rowspan="3" style="padding:.1rem .2rem;border:1px solid var(--gray-300);vertical-align:middle"><input type="text" id="pct-bctd-b${n}-slno" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem" placeholder="Bushing S/N" /></td>
+                  <td rowspan="3" style="padding:.1rem .2rem;border:1px solid var(--gray-300);vertical-align:middle"><input type="text" id="pct-bctd-b${n}-oem" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem" placeholder="OEM" /></td>
+                  <td rowspan="3" style="padding:.1rem .2rem;border:1px solid var(--gray-300);vertical-align:middle"><input type="text" id="pct-bctd-b${n}-rdid" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem" placeholder="Plate ID" /></td>` : '';
+                const vSlug = `${v}kv`;
+                const vLabel = `${v} kV`;
+                const borderTop = isFirst ? '' : 'border-top:1px solid var(--gray-200);';
+                return `<tr style="background:${bg}">
+                  ${cells}
+                  <td style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-weight:500;color:var(--gray-600);${borderTop}">${vLabel}</td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input type="number" id="pct-bctd-b${n}-${vSlug}-cap" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" placeholder="pF" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input type="number" id="pct-bctd-b${n}-${vSlug}-td" step="0.0001" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" placeholder="%" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input type="number" id="pct-bctd-b${n}-${vSlug}-mag" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" placeholder="mA" /></td>
+                </tr>`;
+              }).join('');
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-row" style="margin-top:.75rem">
+        <div class="form-group">
+          <label>Overall Assessment</label>
+          <select id="pct-bctd-assess">
+            <option value="">-- Select --</option>
+            <option value="PASS">Pass &mdash; all within limits</option>
+            <option value="MARGINAL">Marginal &mdash; minor deviations</option>
+            <option value="FAIL">Fail &mdash; retest / investigate</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Acceptance Criteria Reference</label>
+          <input type="text" id="pct-bctd-criteria" placeholder="e.g. Tan \u03b4 &lt; 0.7%, \u0394C1 &lt; 10% — IEC 60137" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Remarks / Observations</label>
+          <textarea id="pct-bctd-remarks" rows="2" placeholder="Bushings with elevated tan delta, temperature correction applied, deviations, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
     <!-- ── General Remarks ───────────────────────────────────────── -->
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
@@ -970,10 +1074,11 @@ const ViewPreCommTests = (() => {
       PRE_ERECTION_CT_BUSHING: ['pre-erect-ct-bushing'],
       CT_TEST_FORMAT:          ['ct-test-format'],
       CT_PHASE_INJECTION:      ['ct-phase-injection'],
+      BUSHING_CAP_TANDELTA:    ['bushing-cap-td'],
     };
     const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
                  'ttr','magcurrent','magbalance','sci','vg','ct','sfra',
-                 'pre-erect-ct-bushing','ct-test-format','ct-phase-injection'];
+                 'pre-erect-ct-bushing','ct-test-format','ct-phase-injection','bushing-cap-td'];
     all.forEach(s => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = 'none';
