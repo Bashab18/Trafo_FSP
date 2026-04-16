@@ -41,7 +41,8 @@ const ViewPreCommTests = (() => {
     { value: 'BUSHING_CAP_TANDELTA',  label: 'Bushing Capacitance & Tan Delta Test Format',    group: 'Pre-Erection' },
     { value: 'CT_FULL_PROCEDURE',     label: 'CT Testing — Full Procedure',                    group: 'Pre-Erection' },
     { value: 'CONDENSER_BUSHING',       label: 'Condenser Bushing Testing (Cap & Tan \u03b4)',    group: 'Pre-Erection' },
-    { value: 'PRE_ERECT_ACCESSORIES',  label: 'Pre-Erection Accessories Inspection (Part B)',  group: 'Pre-Erection' },
+    { value: 'PRE_ERECT_ACCESSORIES',  label: 'Pre-Erection Accessories Inspection (Part B)',   group: 'Pre-Erection' },
+    { value: 'OIL_PREFILT_SAMPLING',   label: 'Oil Test on Supply & Pre-Filtration Sampling',   group: 'Pre-Erection' },
   ];
 
   const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
@@ -1588,6 +1589,201 @@ const ViewPreCommTests = (() => {
       </div>
     </div>
 
+    <!-- ── Oil Test on Supply & Pre-Filtration Sampling section ──────── -->
+    <div id="pct-sec-oil-prefilt" class="pct-section">
+      <div class="form-section-title">Oil Test on Supply &amp; Pre-Filtration Sampling</div>
+
+      <!-- Receipt note -->
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:.875rem;margin-bottom:1rem;font-size:.8125rem;color:#1e40af">
+        <div style="font-weight:700;margin-bottom:.35rem">Oil Test on Receipt</div>
+        If the oil is delivered in <strong>200-litre drums</strong>, apply the sampling scheme below.
+        In case any <strong>doubt arises</strong>, the number of drums to be checked should be <strong>increased</strong>.
+      </div>
+
+      <!-- Supply details -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Supplier / OEM</label>
+          <input type="text" id="pct-oil-supplier" placeholder="Oil supplier name" />
+        </div>
+        <div class="form-group">
+          <label>Oil Grade / Spec</label>
+          <input type="text" id="pct-oil-grade" placeholder="e.g. IEC 60296 Class I / IS 335" />
+        </div>
+        <div class="form-group">
+          <label>Receipt Date</label>
+          <input type="date" id="pct-oil-receipt-date" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Batch / Lot No.</label>
+          <input type="text" id="pct-oil-batch" placeholder="Manufacturer batch no." />
+        </div>
+        <div class="form-group">
+          <label>Drum Capacity</label>
+          <select id="pct-oil-drum-cap">
+            <option value="200">200 L (standard)</option>
+            <option value="210">210 L</option>
+            <option value="BULK">Bulk / Tanker</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Total Drums Delivered *</label>
+          <input type="number" id="pct-oil-total-drums" min="0" step="1"
+                 placeholder="Enter total no."
+                 oninput="ViewPreCommTests._updateOilSamples()" />
+        </div>
+      </div>
+
+      <!-- Sampling scheme reference + auto-calc -->
+      <div style="display:grid;grid-template-columns:minmax(300px,1fr) minmax(200px,280px);gap:1rem;margin-bottom:1rem;align-items:start">
+        <div>
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.4rem;font-size:.8125rem">Sampling Scheme Reference</div>
+          <div style="border:1px solid var(--gray-300);border-radius:8px;overflow:hidden">
+            <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+              <thead>
+                <tr style="background:var(--gray-100)">
+                  <th style="padding:.4rem .6rem;border-bottom:1px solid var(--gray-200);text-align:left;font-weight:600">Number of drums delivered</th>
+                  <th style="padding:.4rem .6rem;border-bottom:1px solid var(--gray-200);text-align:center;font-weight:600">No. of drums to be checked</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${[
+                  ['2 to 5',     2],
+                  ['6 to 20',    3],
+                  ['21 to 50',   4],
+                  ['51 to 100',  7],
+                  ['101 to 200', 10],
+                  ['201 to 400', 15],
+                ].map(([range,n], i) => `
+                  <tr id="pct-oil-sch-row-${i}" style="border-bottom:1px solid var(--gray-100)">
+                    <td style="padding:.4rem .6rem;color:var(--gray-700)">${range}</td>
+                    <td style="padding:.4rem .6rem;text-align:center;font-weight:600;color:var(--gray-800)">${n}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:.875rem;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:180px">
+          <div style="font-size:.78rem;color:#166534;font-weight:600;margin-bottom:.3rem">Required Sample Size</div>
+          <div id="pct-oil-required-samples" style="font-size:2.5rem;font-weight:700;color:#166534;line-height:1">—</div>
+          <div style="font-size:.7rem;color:#166534;margin-top:.3rem">drums to be tested</div>
+          <div id="pct-oil-required-note" style="font-size:.7rem;color:#78350f;margin-top:.4rem;font-weight:500">&nbsp;</div>
+        </div>
+      </div>
+
+      <!-- Per-drum sample test grid -->
+      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.4rem;font-size:.9375rem">
+        Per-Drum Sample Test Results
+        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">(fill rows up to the required sample size)</span>
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
+        <table style="width:100%;border-collapse:collapse;font-size:.775rem;min-width:980px">
+          <thead>
+            <tr style="background:var(--gray-100)">
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:40px;font-weight:600">#</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px;font-weight:600">Drum ID /<br>Batch</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:78px;font-weight:600">BDV<br>(kV)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">Moisture<br>(ppm)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">IFT<br>(mN/m)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">Density<br>@ 29.5 &deg;C</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:85px;font-weight:600">Tan &delta;<br>@ 90 &deg;C</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:96px;font-weight:600">Resistivity<br>(G&Omega;&middot;m @ 90 &deg;C)</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">Appearance</th>
+              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:74px;font-weight:600">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${Array.from({length:15}, (_,i) => {
+              const n = i + 1;
+              const bg = n % 2 === 0 ? 'var(--gray-50)' : '#fff';
+              const inp = (id, type, ph='', extra='') =>
+                `<input type="${type}" id="${id}" placeholder="${ph}" ${extra} style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.25rem .35rem;text-align:center" />`;
+              return `
+              <tr id="pct-oil-drum-row-${n}" style="background:${bg}">
+                <td style="padding:.25rem .4rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-600)">${n}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-id`,'text','Drum / Batch ID')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-bdv`,'number','kV','step="0.1"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-moist`,'number','ppm','step="0.1"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-ift`,'number','mN/m','step="0.1"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-dens`,'number','g/cm³','step="0.0001"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-tand`,'number','','step="0.0001"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-res`,'number','GΩ·m','step="1"')}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">
+                  <select id="pct-oil-d${n}-appear" style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.2rem .25rem">
+                    <option value="">--</option>
+                    <option value="CLEAR">Clear</option>
+                    <option value="CLOUDY">Cloudy</option>
+                    <option value="SEDIMENT">Sediment</option>
+                    <option value="DISCOLOURED">Discoloured</option>
+                  </select>
+                </td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">
+                  <select id="pct-oil-d${n}-result" style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.2rem .25rem">
+                    <option value="">--</option>
+                    <option value="PASS">Pass</option>
+                    <option value="FAIL">Fail</option>
+                    <option value="REJECT">Reject</option>
+                  </select>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pre-filtration enablement -->
+      <div style="font-weight:600;color:var(--gray-700);margin-top:1rem;margin-bottom:.5rem;font-size:.9375rem">
+        Pre-Filtration Readiness
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Filter Machine Available &amp; Ready</label>
+          <select id="pct-oil-filter-ready">
+            <option value="">-- Select --</option>
+            <option value="YES">Yes</option>
+            <option value="NO">No</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Sample Test Outcome</label>
+          <select id="pct-oil-sample-outcome">
+            <option value="">-- Select --</option>
+            <option value="ALL_PASS">All samples pass &mdash; proceed to pre-filtration</option>
+            <option value="DOUBT">Doubt raised &mdash; increase sample size</option>
+            <option value="FAIL">Failed samples &mdash; hold supply, escalate</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Pre-Filtration Enabled</label>
+          <select id="pct-oil-prefilt-enabled">
+            <option value="">-- Select --</option>
+            <option value="YES">Yes &mdash; cleared to start</option>
+            <option value="CONDITIONAL">Conditional &mdash; see remarks</option>
+            <option value="NO">No &mdash; withheld</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Reference Standard</label>
+          <input type="text" id="pct-oil-std" placeholder="e.g. IEC 60296, IS 335, IEC 60422" />
+        </div>
+        <div class="form-group">
+          <label>Cleared By</label>
+          <input type="text" id="pct-oil-clearedby" placeholder="QA / Site engineer name" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Remarks / Observations</label>
+          <textarea id="pct-oil-remarks" rows="2" placeholder="Drums rejected, re-sampling done, deviations, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
     <!-- ── General Remarks ───────────────────────────────────────── -->
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
@@ -1635,12 +1831,13 @@ const ViewPreCommTests = (() => {
       CT_FULL_PROCEDURE:       ['ct-full-procedure'],
       CONDENSER_BUSHING:       ['condenser-bushing'],
       PRE_ERECT_ACCESSORIES:   ['pre-erect-accessories'],
+      OIL_PREFILT_SAMPLING:    ['oil-prefilt'],
     };
     const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
                  'ttr','magcurrent','magbalance','sci','vg','ct','sfra',
                  'pre-erect-ct-bushing','ct-test-format','ct-phase-injection',
                  'bushing-cap-td','ct-full-procedure','condenser-bushing',
-                 'pre-erect-accessories'];
+                 'pre-erect-accessories','oil-prefilt'];
     all.forEach(s => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = 'none';
@@ -1660,6 +1857,46 @@ const ViewPreCommTests = (() => {
         hdr.textContent = lbl || `CT-${i}`;
         hdr.style.color = lbl ? 'var(--gray-700)' : 'var(--gray-500)';
       }
+    }
+  }
+
+  /* ── Oil sampling scheme: drums-delivered → drums-to-be-checked ─────── */
+  function _calcOilSamples(total) {
+    const n = Number(total) || 0;
+    if (n < 2)   return { required: 0, rowIndex: -1, note: 'Enter total drums delivered.' };
+    if (n <= 5)  return { required: 2,  rowIndex: 0, note: '' };
+    if (n <= 20) return { required: 3,  rowIndex: 1, note: '' };
+    if (n <= 50) return { required: 4,  rowIndex: 2, note: '' };
+    if (n <= 100)return { required: 7,  rowIndex: 3, note: '' };
+    if (n <= 200)return { required: 10, rowIndex: 4, note: '' };
+    if (n <= 400)return { required: 15, rowIndex: 5, note: '' };
+    return { required: 15, rowIndex: 5, note: 'Above 400 drums — increase sample size at discretion.' };
+  }
+
+  function _updateOilSamples() {
+    const total = document.getElementById('pct-oil-total-drums')?.value;
+    const { required, rowIndex, note } = _calcOilSamples(total);
+    const outEl  = document.getElementById('pct-oil-required-samples');
+    const noteEl = document.getElementById('pct-oil-required-note');
+    if (outEl)  outEl.textContent = required ? String(required) : '—';
+    if (noteEl) noteEl.textContent = note || '\u00a0';
+    // Highlight the matched row in the reference table
+    for (let i = 0; i < 6; i++) {
+      const row = document.getElementById(`pct-oil-sch-row-${i}`);
+      if (!row) continue;
+      if (i === rowIndex) {
+        row.style.background = '#dcfce7';
+        row.style.fontWeight = '600';
+      } else {
+        row.style.background = '';
+        row.style.fontWeight = '';
+      }
+    }
+    // Dim drum-sample rows beyond the required count
+    for (let n = 1; n <= 15; n++) {
+      const row = document.getElementById(`pct-oil-drum-row-${n}`);
+      if (!row) continue;
+      row.style.opacity = required > 0 && n > required ? '0.45' : '1';
     }
   }
 
@@ -1857,6 +2094,7 @@ const ViewPreCommTests = (() => {
     _doDelete,
     _onTypeChange,
     _syncCtfHeaders,
+    _updateOilSamples,
     _save,
     exportAll,
   };
