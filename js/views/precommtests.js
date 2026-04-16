@@ -1227,10 +1227,10 @@ const ViewPreCommTests = (() => {
           <label>Bushing Types Under Test</label>
           <div style="display:flex;gap:1.25rem;flex-wrap:wrap;padding:.5rem 0">
             <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
-              <input type="checkbox" id="pct-cb-type-oip" /> OIP
+              <input type="checkbox" id="pct-cb-type-oip" onchange="ViewPreCommTests._updateStandingReadiness()" /> OIP
             </label>
             <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
-              <input type="checkbox" id="pct-cb-type-rip" /> RIP
+              <input type="checkbox" id="pct-cb-type-rip" onchange="ViewPreCommTests._updateStandingReadiness()" /> RIP
             </label>
             <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
               <input type="checkbox" id="pct-cb-type-ris" /> RIS
@@ -1239,13 +1239,22 @@ const ViewPreCommTests = (() => {
         </div>
         <div class="form-group">
           <label>Storage Duration at Site (days)</label>
-          <input type="number" id="pct-cb-storage-days" min="0" placeholder="Enter total days" />
+          <input type="number" id="pct-cb-storage-days" min="0" placeholder="Enter total days"
+            oninput="ViewPreCommTests._updateStandingReadiness()" />
         </div>
         <div class="form-group">
           <label>If &gt; 180 days &mdash; Standing Time Given (hrs)</label>
-          <input type="number" id="pct-cb-standing-hrs" min="0" step="0.5" placeholder="&ge; 12 hrs" />
+          <input type="number" id="pct-cb-standing-hrs" min="0" step="0.5" placeholder="&ge; 12 hrs"
+            oninput="ViewPreCommTests._updateStandingReadiness()" />
         </div>
       </div>
+
+      <!-- ── Standing Time Readiness Indicator ───────────────────────── -->
+      <div id="pct-cb-standing-banner" style="display:none;border-radius:8px;padding:.75rem 1rem;margin-bottom:.75rem;font-size:.8125rem;display:flex;align-items:center;gap:.65rem">
+        <span id="pct-cb-standing-icon" style="font-size:1.1rem"></span>
+        <span id="pct-cb-standing-msg"></span>
+      </div>
+
       <div class="form-row">
         <div class="form-group">
           <label>Test Instrument (Make / Model)</label>
@@ -1900,11 +1909,105 @@ const ViewPreCommTests = (() => {
     }
   }
 
+  /* ── Standing Time Readiness Indicator ──────────────────────────────
+   *
+   * Rules (IEC / OEM procedure):
+   *   ≤ 180 days storage  → no mandatory standing time
+   *   > 180 days, OIP     → 12 hrs vertical standing before testing
+   *   > 180 days, RIP/RIS → 6 hrs vertical standing before testing
+   *
+   * Called on every input change in storage-days, standing-hrs, or
+   * bushing type checkboxes. Updates the banner below those fields.
+   * ─────────────────────────────────────────────────────────────────── */
+  function _updateStandingReadiness() {
+    const banner     = document.getElementById('pct-cb-standing-banner');
+    const iconEl     = document.getElementById('pct-cb-standing-icon');
+    const msgEl      = document.getElementById('pct-cb-standing-msg');
+    if (!banner) return;
+
+    const storageDays = parseFloat(document.getElementById('pct-cb-storage-days')?.value || 0);
+    const standingHrs = parseFloat(document.getElementById('pct-cb-standing-hrs')?.value  || 0);
+    const isOip = document.getElementById('pct-cb-type-oip')?.checked;
+    const isRip = document.getElementById('pct-cb-type-rip')?.checked;
+    const isRis = document.getElementById('pct-cb-type-ris')?.checked;
+
+    if (!storageDays || storageDays <= 0) {
+      banner.style.display = 'none';
+      return;
+    }
+    banner.style.display = 'flex';
+
+    if (storageDays <= 180) {
+      banner.style.background = '#f0fdf4';
+      banner.style.border     = '1px solid #86efac';
+      banner.style.color      = '#166534';
+      iconEl.textContent = '\u2705';
+      msgEl.textContent  = `Storage ${storageDays} days \u2264 180 days — no mandatory standing time required. Ready to test.`;
+      return;
+    }
+
+    // > 180 days — standing time required
+    const requiredHrs = isOip ? 12 : (isRip || isRis ? 6 : 12);
+    const typeNote    = isOip ? 'OIP: 12 hrs' : (isRip ? 'RIP: 6 hrs' : (isRis ? 'RIS: 6 hrs' : '12 hrs (OIP assumed)'));
+
+    if (standingHrs <= 0) {
+      banner.style.background = '#fff7ed';
+      banner.style.border     = '1px solid #fdba74';
+      banner.style.color      = '#9a3412';
+      iconEl.textContent = '\u26a0\ufe0f';
+      msgEl.innerHTML  = `Storage <strong>${storageDays} days &gt; 180 days</strong> — enter standing time given. Required: <strong>${typeNote}</strong>.`;
+    } else if (standingHrs < requiredHrs) {
+      const deficit = (requiredHrs - standingHrs).toFixed(1);
+      banner.style.background = '#fef2f2';
+      banner.style.border     = '1px solid #fca5a5';
+      banner.style.color      = '#991b1b';
+      iconEl.textContent = '\u274c';
+      msgEl.innerHTML  = `Insufficient standing time: <strong>${standingHrs} hrs</strong> given vs <strong>${requiredHrs} hrs</strong> required (${typeNote}). Needs <strong>${deficit} more hrs</strong>. Cannot save until fulfilled.`;
+    } else {
+      banner.style.background = '#f0fdf4';
+      banner.style.border     = '1px solid #86efac';
+      banner.style.color      = '#166534';
+      iconEl.textContent = '\u2705';
+      msgEl.innerHTML  = `Standing time <strong>${standingHrs} hrs</strong> \u2265 required <strong>${requiredHrs} hrs</strong> (${typeNote}) \u2014 condition satisfied. Ready to test.`;
+    }
+  }
+
   /* ════════════════════════════════════════════════════════════════════
    *  OPEN ADD / EDIT
    * ════════════════════════════════════════════════════════════════════ */
   function openAdd(transformerId, testType) {
-    Modal.open('New Pre-Commissioning Test', _formHtml(transformerId, testType), 'lg');
+    /* ── Prerequisite / sequence validation (before opening form) ────── */
+    const resolvedType = testType || TEST_TYPES[0].value;
+    const seqCheck = SequenceValidator.check(transformerId, resolvedType);
+    if (seqCheck.blocked) {
+      Modal.open(
+        'Prerequisite Test Not Completed',
+        `<div style="padding:.5rem 0;font-size:.9rem;color:var(--gray-700);line-height:1.65">
+          <p style="margin-bottom:.75rem">
+            <strong>${_typeLabel(resolvedType)}</strong> cannot be started until the following
+            prerequisite test(s) are completed with a <strong>PASS</strong> or <strong>MARGINAL</strong> result
+            on this transformer:
+          </p>
+          <ul style="margin:.5rem 0 1rem 1.25rem">
+            ${seqCheck.missing.map(m => `<li style="margin-bottom:.35rem">${m}</li>`).join('')}
+          </ul>
+          <p style="font-size:.8125rem;color:var(--gray-500)">
+            Complete the prerequisite test(s) first, then return here to record
+            <em>${_typeLabel(resolvedType)}</em>.
+          </p>
+        </div>`,
+        'sm'
+      );
+      return;
+    }
+    if (seqCheck.warnings.length) {
+      toast(
+        `Recommended prerequisite(s) not yet done: ${seqCheck.warnings.join(', ')}. Proceeding anyway.`,
+        'warning'
+      );
+    }
+
+    Modal.open('New Pre-Commissioning Test', _formHtml(transformerId, resolvedType), 'lg');
     // inject style for pct-section visibility
     if (!document.getElementById('pct-section-style')) {
       const st = document.createElement('style');
@@ -1912,7 +2015,7 @@ const ViewPreCommTests = (() => {
       st.textContent = '.pct-section{display:none}';
       document.head.appendChild(st);
     }
-    _onTypeChange(testType || TEST_TYPES[0].value);
+    _onTypeChange(resolvedType);
 
     // Save button
     const body = document.getElementById('modal-body');
@@ -2036,6 +2139,29 @@ const ViewPreCommTests = (() => {
     const result  = _v('pct-result');
     if (!tx || !type || !date || !result) { toast('Transformer, type, date and result are required', 'error'); return; }
 
+    /* ── Calibration expiry gate ──────────────────────────────────────── */
+    const calDate = _v('pct-cal-date');
+    if (calDate) {
+      const { status, daysLeft } = CalibrationValidator.check(calDate);
+      if (status === 'EXPIRED') {
+        toast(`Instrument calibration expired ${Math.abs(daysLeft)} day(s) ago — update calibration certificate before saving.`, 'error');
+        return;
+      }
+      if (status === 'DUE_SOON') {
+        toast(`Calibration due in ${daysLeft} day(s) — record is saved but please renew calibration soon.`, 'warning');
+      }
+    }
+
+    /* ── Standing time gate (Condenser Bushing) ───────────────────────── */
+    if (type === 'CONDENSER_BUSHING' || type === 'BUSHING_PRE_ERECT') {
+      const storageDays  = parseFloat(_v('pct-cb-storage-days') || _v('pct-bush-storage-days') || 0);
+      const standingHrs  = parseFloat(_v('pct-cb-standing-hrs') || _v('pct-bush-stand-hrs') || 0);
+      if (storageDays > 180 && standingHrs < 12) {
+        toast(`Bushing stored > 180 days — minimum 12 hrs vertical standing required (entered: ${standingHrs} hrs). Correct before saving.`, 'error');
+        return;
+      }
+    }
+
     const data = {
       transformerId:    tx,
       testType:         type,
@@ -2095,6 +2221,7 @@ const ViewPreCommTests = (() => {
     _onTypeChange,
     _syncCtfHeaders,
     _updateOilSamples,
+    _updateStandingReadiness,
     _save,
     exportAll,
   };

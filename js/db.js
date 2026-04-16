@@ -329,6 +329,130 @@ const PermitsToWork = {
   },
 };
 
+/* ── Activity Sequence Validation Engine ─────────────────────────────────
+ *
+ * Defines prerequisites between pre-commissioning test types and checks
+ * whether a given test can be performed on a transformer.
+ *
+ * Each rule has:
+ *   testType  — the test being attempted
+ *   requires  — array of test types that must already be PASS/MARGINAL
+ *   soft      — if true, emit a warning but do not block; if false, block
+ *
+ * Usage:
+ *   const { blocked, missing, warnings } = SequenceValidator.check(txId, 'CONDENSER_BUSHING');
+ * ─────────────────────────────────────────────────────────────────────── */
+const SequenceValidator = {
+
+  RULES: [
+    /* Insulation baseline must precede advanced insulation tests */
+    { testType: 'TAN_DELTA_WINDING',     requires: ['IR_PI_WINDING'],               soft: false },
+    { testType: 'TAN_DELTA_BUSHING',     requires: ['IR_PI_WINDING'],               soft: false },
+
+    /* Pre-erection bushing procedure chain */
+    { testType: 'CONDENSER_BUSHING',     requires: ['BUSHING_PRE_ERECT'],           soft: false },
+    { testType: 'BUSHING_CAP_TANDELTA',  requires: ['BUSHING_PRE_ERECT'],           soft: false },
+
+    /* CT procedure chain */
+    { testType: 'CT_TEST_FORMAT',        requires: ['PRE_ERECTION_CT_BUSHING'],     soft: true  },
+    { testType: 'CT_PHASE_INJECTION',    requires: ['CT_TEST_FORMAT'],              soft: true  },
+    { testType: 'CT_FULL_PROCEDURE',     requires: ['CT_TEST_FORMAT'],              soft: true  },
+
+    /* Oil sampling should precede accessories inspection */
+    { testType: 'PRE_ERECT_ACCESSORIES', requires: ['OIL_PREFILT_SAMPLING'],        soft: true  },
+
+    /* SFRA baseline should exist before ratio/impedance tests */
+    { testType: 'TURN_RATIO',            requires: ['IR_PI_WINDING'],              soft: true  },
+    { testType: 'SHORT_CIRCUIT_IMP',     requires: ['WINDING_RESISTANCE'],         soft: true  },
+  ],
+
+  /* Human-readable labels for test types (used in warning messages) */
+  _LABELS: {
+    IR_PI_WINDING:          'IR & PI — Winding (5 kV)',
+    TAN_DELTA_WINDING:      'Tan Delta — Winding',
+    TAN_DELTA_BUSHING:      'Tan Delta — Bushing',
+    WINDING_RESISTANCE:     'Winding Resistance',
+    BUSHING_PRE_ERECT:      'Bushing Pre-Erection Test',
+    PRE_ERECTION_CT_BUSHING:'Pre-Erection CT & Bushing',
+    CT_TEST_FORMAT:         "CT's Test Format",
+    OIL_PREFILT_SAMPLING:   'Oil Pre-Filtration Sampling',
+  },
+
+  /**
+   * Check whether a test type can proceed for a given transformer.
+   *
+   * @param {string} transformerId
+   * @param {string} testType
+   * @returns {{ blocked: boolean, missing: string[], warnings: string[] }}
+   *
+   * `blocked`  — hard block (mandatory prerequisite missing)
+   * `missing`  — labels of missing prerequisite tests
+   * `warnings` — labels of soft-prerequisite tests not yet completed
+   */
+  check(transformerId, testType) {
+    const rule = SequenceValidator.RULES.find(r => r.testType === testType);
+    if (!rule || !rule.requires.length) return { blocked: false, missing: [], warnings: [] };
+
+    const passedTypes = new Set(
+      DB.filter('preCommTests', t =>
+        t.transformerId === transformerId &&
+        (t.overallResult === 'PASS' || t.overallResult === 'MARGINAL')
+      ).map(t => t.testType)
+    );
+
+    const notDone = rule.requires.filter(req => !passedTypes.has(req));
+    if (!notDone.length) return { blocked: false, missing: [], warnings: [] };
+
+    const labels = notDone.map(t => SequenceValidator._LABELS[t] || t);
+    if (rule.soft) {
+      return { blocked: false, missing: [], warnings: labels };
+    }
+    return { blocked: true, missing: labels, warnings: [] };
+  },
+
+  /**
+   * Returns a textual summary of all completed tests on a transformer,
+   * grouped by whether they were PASS, MARGINAL, or FAIL.
+   */
+  summary(transformerId) {
+    const tests = DB.filter('preCommTests', t => t.transformerId === transformerId);
+    return {
+      passed:   tests.filter(t => t.overallResult === 'PASS').map(t => t.testType),
+      marginal: tests.filter(t => t.overallResult === 'MARGINAL').map(t => t.testType),
+      failed:   tests.filter(t => t.overallResult === 'FAIL').map(t => t.testType),
+    };
+  },
+};
+
+/* ── Calibration Validator ───────────────────────────────────────────────
+ *
+ * Validates instrument calibration dates against today.
+ * Returns status and days remaining.
+ *
+ * Usage:
+ *   const { status, daysLeft } = CalibrationValidator.check('2026-03-15');
+ * ─────────────────────────────────────────────────────────────────────── */
+const CalibrationValidator = {
+  WARN_DAYS: 30,          // alert window before expiry
+
+  /**
+   * @param {string} calDateStr  — ISO date string "YYYY-MM-DD"
+   * @returns {{ status: 'VALID'|'DUE_SOON'|'EXPIRED'|'UNKNOWN', daysLeft: number|null }}
+   */
+  check(calDateStr) {
+    if (!calDateStr) return { status: 'UNKNOWN', daysLeft: null };
+    const due  = new Date(calDateStr);
+    if (isNaN(due.getTime())) return { status: 'UNKNOWN', daysLeft: null };
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    due.setHours(0, 0, 0, 0);
+    const daysLeft = Math.ceil((due - today) / 86400000);
+    if (daysLeft < 0) return { status: 'EXPIRED',  daysLeft };
+    if (daysLeft <= CalibrationValidator.WARN_DAYS) return { status: 'DUE_SOON', daysLeft };
+    return { status: 'VALID', daysLeft };
+  },
+};
+
 /* ── Seed Data ─────────────────────────────────────────────────────────── */
 function buildInitialStore() {
   const adminId  = uid();
