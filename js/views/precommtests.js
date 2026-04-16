@@ -40,7 +40,8 @@ const ViewPreCommTests = (() => {
     { value: 'CT_PHASE_INJECTION',    label: "CT Phase Injection Test (Core Balance)",         group: 'Pre-Erection' },
     { value: 'BUSHING_CAP_TANDELTA',  label: 'Bushing Capacitance & Tan Delta Test Format',    group: 'Pre-Erection' },
     { value: 'CT_FULL_PROCEDURE',     label: 'CT Testing — Full Procedure',                    group: 'Pre-Erection' },
-    { value: 'CONDENSER_BUSHING',     label: 'Condenser Bushing Testing (Cap & Tan \u03b4)',   group: 'Pre-Erection' },
+    { value: 'CONDENSER_BUSHING',       label: 'Condenser Bushing Testing (Cap & Tan \u03b4)',    group: 'Pre-Erection' },
+    { value: 'PRE_ERECT_ACCESSORIES',  label: 'Pre-Erection Accessories Inspection (Part B)',  group: 'Pre-Erection' },
   ];
 
   const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
@@ -1284,6 +1285,291 @@ const ViewPreCommTests = (() => {
       </div>
     </div>
 
+    <!-- ── Pre-Erection Accessories Inspection (Part B) section ─────── -->
+    <div id="pct-sec-pre-erect-accessories" class="pct-section">
+      <div class="form-section-title">Pre-Erection Accessories Inspection &mdash; Part B</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:1rem">
+        Checks on transformer accessories before starting erection. Inspection and cleaning of fabrication accessories
+        per the plant procedure. Document each item photographically and maintain EOD pressure test records.
+      </p>
+
+      ${(() => {
+        // Helper to render a consistent item card header
+        const card = (num, title, body) => `
+          <div style="background:#fff;border:1px solid var(--gray-200);border-left:4px solid #4338ca;border-radius:8px;padding:1rem;margin-bottom:1rem">
+            <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.75rem">
+              <span style="background:#4338ca;color:#fff;border-radius:999px;width:1.75rem;height:1.75rem;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8125rem;flex-shrink:0">${num}</span>
+              <span style="font-weight:700;color:var(--gray-800);font-size:.9375rem">${title}</span>
+            </div>
+            ${body}
+          </div>`;
+        const note = (txt) => `
+          <div style="background:#fffbeb;border-left:3px solid #fcd34d;padding:.55rem .75rem;border-radius:4px;font-size:.78rem;color:#78350f;margin-bottom:.6rem;line-height:1.5">
+            <strong style="color:#92400e">Note:</strong> ${txt}
+          </div>`;
+        const okSelect = (id) =>
+          `<select id="${id}"><option value="">-- Select --</option><option value="OK">OK</option><option value="ISSUES">Issues Found</option><option value="CLEANED_OK">Cleaned &mdash; OK</option><option value="NA">N/A</option></select>`;
+        const ynSelect = (id) =>
+          `<select id="${id}"><option value="">-- Select --</option><option value="YES">Yes</option><option value="NO">No</option><option value="NA">N/A</option></select>`;
+        const chk = (id, lbl) =>
+          `<label style="display:inline-flex;align-items:center;gap:.35rem;font-size:.8125rem;padding:.2rem .5rem"><input type="checkbox" id="${id}" /> ${lbl}</label>`;
+
+        return [
+          /* ── Item 1 — Cooler Pipeline ─────────────────────────── */
+          card(1, 'Cooler Pipeline',
+            `<div class="form-row">
+              <div class="form-group"><label>Inside surface condition</label>${okSelect('pct-pea-c1-inside')}</div>
+              <div class="form-group"><label>Flange surface condition</label>${okSelect('pct-pea-c1-flange')}</div>
+              <div class="form-group"><label>Groove surface (for gaskets)</label>${okSelect('pct-pea-c1-groove')}</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Pipeline supports aligned (water-level checked)</label>${ynSelect('pct-pea-c1-support')}</div>
+              <div class="form-group"><label>Touch-up painting performed</label>${ynSelect('pct-pea-c1-paint')}</div>
+              <div class="form-group"><label>Gaskets replaced with new ones</label>${ynSelect('pct-pea-c1-gasket')}</div>
+            </div>
+            <div style="margin-top:.4rem;font-size:.8125rem;color:var(--gray-600);margin-bottom:.25rem">Cleaning Methods Used:</div>
+            <div style="display:flex;gap:.25rem;flex-wrap:wrap;margin-bottom:.6rem">
+              ${chk('pct-pea-c1-cln-dryair','Dry air flushing')}
+              ${chk('pct-pea-c1-cln-cotton','Cotton cloth')}
+              ${chk('pct-pea-c1-cln-thinner','Thinner')}
+              ${chk('pct-pea-c1-cln-brush','Brush')}
+              ${chk('pct-pea-c1-cln-oil','Oil flushing (finalising)')}
+            </div>
+            ${note('If necessary, clean inside using dry air flushing, cotton cloth, thinner, brush and finalise with oil flushing. Touch-up paint if inside paint is not proper. Clean flanges and grooves; replace gaskets with new ones and ensure correct placement.')}
+            <div class="form-row"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c1-rem" rows="2" placeholder="Stressed joints, support deviations, leakage concerns, etc."></textarea></div></div>`
+          ),
+
+          /* ── Item 2 — Turrets (Pressure Check) ─────────────────── */
+          card(2, 'Turrets &mdash; Pressure Check',
+            `<div class="form-row">
+              <div class="form-group"><label>Turrets received under pressurised conditions</label>${ynSelect('pct-pea-c2-pressurised')}</div>
+              <div class="form-group"><label>Positive pressure maintained at receipt</label>${ynSelect('pct-pea-c2-positive')}</div>
+              <div class="form-group"><label>Pressure reading (bar / kg/cm&sup2;)</label><input type="number" id="pct-pea-c2-value" step="0.01" placeholder="e.g. 0.2" /></div>
+            </div>
+            <div class="form-row"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c2-rem" rows="2" placeholder="Handling issues, pressure drop observed, etc."></textarea></div></div>`
+          ),
+
+          /* ── Item 3 — Radiators ───────────────────────────────── */
+          card(3, 'Radiators',
+            `<div class="form-row">
+              <div class="form-group"><label>Sent pressurised, pressure maintained</label>${ynSelect('pct-pea-c3-pressure')}</div>
+              <div class="form-group"><label>Handling issues observed</label>${ynSelect('pct-pea-c3-handling')}</div>
+              <div class="form-group"><label>Borescope inspection done (if no pressure)</label>${ynSelect('pct-pea-c3-borescope')}</div>
+            </div>
+            <div style="margin-top:.4rem;font-size:.8125rem;color:var(--gray-600);margin-bottom:.25rem">Borescope Findings:</div>
+            <div style="display:flex;gap:.25rem;flex-wrap:wrap;margin-bottom:.6rem">
+              ${chk('pct-pea-c3-fnd-carbon','Loose carbon / dust')}
+              ${chk('pct-pea-c3-fnd-rust','Rusting')}
+              ${chk('pct-pea-c3-fnd-foreign','Foreign particles')}
+              ${chk('pct-pea-c3-fnd-clean','Clean &mdash; no issues')}
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Internal paint dryness</label>${okSelect('pct-pea-c3-paint')}</div>
+              <div class="form-group"><label>Radiator flange healthiness</label>${okSelect('pct-pea-c3-flange')}</div>
+              <div class="form-group"><label>Cooler Bank Type</label>
+                <select id="pct-pea-c3-bank">
+                  <option value="">--</option>
+                  <option value="HEADER">Header-based (radiator in place)</option>
+                  <option value="TANK_MOUNTED">Tank-mounted (remove &amp; flush)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Oil flushing performed</label>${ynSelect('pct-pea-c3-oilflush')}</div>
+              <div class="form-group"><label>Flange touch-up painting done</label>${ynSelect('pct-pea-c3-paintup')}</div>
+              <div class="form-group"><label>Mounting gaskets changed</label>${ynSelect('pct-pea-c3-gasket')}</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Mounted immediately after flushing &amp; pressurised</label>${ynSelect('pct-pea-c3-remount')}</div>
+            </div>
+            ${note('Header-based bank: flush oil in mounted condition. Tank-mounted: flush hot oil holding radiator vertical, push oil from top into a container with filter-machine suction; tilt to clear residual oil, remove and flush inside with oil circulation. Touch-up paint radiator flange surfaces and change mounting gaskets. After flushing, mount immediately, tighten and pressurise.')}
+            <div class="form-row"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c3-rem" rows="2"></textarea></div></div>`
+          ),
+
+          /* ── Item 4 — Headers ──────────────────────────────────── */
+          card(4, 'Headers',
+            `<div class="form-row">
+              <div class="form-group"><label>Inside surface condition</label>${okSelect('pct-pea-c4-inside')}</div>
+              <div class="form-group"><label>Flange condition</label>${okSelect('pct-pea-c4-flange')}</div>
+              <div class="form-group"><label>Side inspection cover groove</label>${okSelect('pct-pea-c4-groove')}</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Positive pressure on receipt</label>${ynSelect('pct-pea-c4-positive')}</div>
+              <div class="form-group"><label>Touch-up painting done (if needed)</label>${ynSelect('pct-pea-c4-paint')}</div>
+              <div class="form-group"><label>Side inspection cover gaskets replaced</label>${ynSelect('pct-pea-c4-gasket')}</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Headers &amp; supports properly matched</label>${ynSelect('pct-pea-c4-support')}</div>
+            </div>
+            ${note('Touch-up paint if inside paint is not proper. Clean grooves of side inspection cover and replace gaskets, ensuring proper placement. Match headers and their supports properly to avoid leakage later.')}
+            <div class="form-row"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c4-rem" rows="2"></textarea></div></div>`
+          ),
+
+          /* ── Item 5 — Turrets with CT Assemblies ─────────────────── */
+          card(5, 'Turrets with CT Assemblies',
+            `<div class="form-row">
+              <div class="form-group"><label>Turrets with CT assemblies received pressurised</label>${ynSelect('pct-pea-c5-pressurised')}</div>
+              <div class="form-group"><label>CT displacement noted (during transit)</label>${ynSelect('pct-pea-c5-displaced')}</div>
+              <div class="form-group"><label>Electrical checks completed (refer CT Testing forms)</label>${ynSelect('pct-pea-c5-electrical')}</div>
+            </div>
+            <div style="font-weight:600;color:var(--gray-700);margin:.5rem 0 .4rem 0;font-size:.8125rem">CT Assembly &mdash; Mechanical Check</div>
+            <div class="form-row">
+              <div class="form-group"><label>Hardware tightness of clamping arrangements</label>${okSelect('pct-pea-c5-hw')}</div>
+              <div class="form-group"><label>CT IDs aligned (for smooth bushing oil part movement)</label>${ynSelect('pct-pea-c5-idalign')}</div>
+              <div class="form-group"><label>Insulation washers between CTs aligned</label>${ynSelect('pct-pea-c5-washer')}</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>CT terminal connections &mdash; tightness</label>${okSelect('pct-pea-c5-term-tight')}</div>
+              <div class="form-group"><label>CT terminal connections &mdash; damage check</label>${okSelect('pct-pea-c5-term-dmg')}</div>
+            </div>
+            ${note('Verify mechanical assembly before mounting on main tank. If CT displacement is observed during transit, specifically check terminal connections for tightness and damage. For detailed electrical checks, use the CT Testing test types.')}
+            <div class="form-row"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c5-rem" rows="2"></textarea></div></div>`
+          ),
+
+          /* ── Item 6 — Conservator (Main Tank & OLTC) ─────────────── */
+          card(6, 'Conservator &mdash; Main Tank &amp; OLTC',
+            `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.75rem">
+              ${['main','oltc'].map(which => {
+                const lbl = which === 'main' ? 'Main Tank Conservator' : 'OLTC Conservator';
+                return `
+                <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem">
+                  <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem;font-size:.8125rem">${lbl}</div>
+                  <div class="form-group"><label style="font-size:.75rem">Inside surface condition</label>${okSelect(`pct-pea-c6-${which}-inside`)}</div>
+                  <div style="font-size:.75rem;color:var(--gray-600);margin:.4rem 0 .25rem 0">Contamination Found:</div>
+                  <div style="display:flex;gap:.2rem;flex-wrap:wrap;margin-bottom:.5rem">
+                    ${chk(`pct-pea-c6-${which}-cnt-carbon`,'Carbon deposits')}
+                    ${chk(`pct-pea-c6-${which}-cnt-water`,'Water ingress / rust')}
+                    ${chk(`pct-pea-c6-${which}-cnt-foreign`,'Foreign particles')}
+                  </div>
+                  <div class="form-group"><label style="font-size:.75rem">Cleaning performed (cotton/thinner/brush/oil flush)</label>${ynSelect(`pct-pea-c6-${which}-clean`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">Touch-up painting done</label>${ynSelect(`pct-pea-c6-${which}-paint`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">MOG operation verified</label>${ynSelect(`pct-pea-c6-${which}-mog`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">COPS (air cell) replaced</label>${ynSelect(`pct-pea-c6-${which}-cops`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">Flanges clean &amp; gasket set</label>${ynSelect(`pct-pea-c6-${which}-gasket`)}</div>
+                </div>`;
+              }).join('')}
+            </div>
+            <div class="form-row" style="margin-top:.75rem"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c6-rem" rows="2"></textarea></div></div>`
+          ),
+
+          /* ── Item 7 — Other Pipelines ──────────────────────────── */
+          card(7, 'Other Pipelines',
+            `<div style="overflow-x:auto;border:1px solid var(--gray-200);border-radius:8px;margin-bottom:.6rem">
+              <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+                <thead>
+                  <tr style="background:var(--gray-100)">
+                    <th style="padding:.45rem .6rem;border-bottom:1px solid var(--gray-200);text-align:left;min-width:180px">Pipeline</th>
+                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:80px">Dry Air<br>Flush</th>
+                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:80px">Cotton /<br>Thinner</th>
+                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:75px">Brush</th>
+                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:85px">Oil Flush</th>
+                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:100px">Flood /<br>Touch-up Paint</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${[
+                    ['buchholz', 'Buchholz relay pipeline'],
+                    ['equal',    'Equalising pipelines'],
+                    ['breather', 'Breather pipeline'],
+                    ['mainosr',  'Main &amp; OSR pipeline'],
+                    ['prd',      'PRD drainpipes'],
+                  ].map(([slug,label],i) => `
+                    <tr style="border-bottom:1px solid var(--gray-100);${i%2===0?'background:var(--gray-50)':''}">
+                      <td style="padding:.4rem .6rem;font-weight:500;color:var(--gray-700)">${label}</td>
+                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-air" /></td>
+                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-cotton" /></td>
+                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-brush" /></td>
+                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-oil" /></td>
+                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-paint" /></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${note('Clean pipelines with dry air pressure first, then cotton cloth, thinner and brush, finalising with oil flushing and flood painting if necessary. Perform touch-up painting on flanges if required.')}
+            <div class="form-row"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c7-rem" rows="2"></textarea></div></div>`
+          ),
+
+          /* ── Item 8 — Documentation ─────────────────────────────── */
+          card(8, 'Documentation &amp; Communication',
+            `<div class="form-row">
+              <div class="form-group"><label>All work photographed</label>${ynSelect('pct-pea-c8-photo')}</div>
+              <div class="form-group"><label>EOD pressure test records maintained</label>${ynSelect('pct-pea-c8-eod')}</div>
+              <div class="form-group"><label>Details communicated to plant daily</label>${ynSelect('pct-pea-c8-plant')}</div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label>Photo log reference / folder</label><input type="text" id="pct-pea-c8-photoref" placeholder="e.g. TX-PT/photos/2026-04" /></div>
+              <div class="form-group"><label>EOD records reference</label><input type="text" id="pct-pea-c8-eodref" placeholder="e.g. TX-PT/EOD/April-2026" /></div>
+            </div>
+            <div class="form-row"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c8-rem" rows="2"></textarea></div></div>`
+          ),
+
+          /* ── Item 9 — Daily Records (ambient, dew point, CFT IR) ── */
+          card(9, 'Daily Records &mdash; Ambient / Dew Point / CFT IR',
+            `<p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.5rem">
+              Record daily readings for the duration of main-tank intervention. Main tank erection to be performed under dry air injection.
+            </p>
+            <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
+              <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:840px">
+                <thead>
+                  <tr style="background:var(--gray-100)">
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:38px">Day</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px">Date</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:95px">Ambient Temp<br>(&deg;C)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px">Dew Point<br>(&deg;C)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px">CFT IR Value<br>(M&Omega;)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px">EOD Pressure<br>(bar)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px">Dry Air<br>Injection</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:140px">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${Array.from({length:10},(_,i)=>i+1).map(d => {
+                    const bg = d % 2 === 0 ? 'var(--gray-50)' : '#fff';
+                    const inp = (id, type, ph='', extra='') =>
+                      `<input type="${type}" id="${id}" placeholder="${ph}" ${extra} style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" />`;
+                    return `
+                    <tr style="background:${bg}">
+                      <td style="padding:.25rem .4rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-600)">${d}</td>
+                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-date`,'date')}</td>
+                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-amb`,'number','','step="0.1"')}</td>
+                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-dew`,'number','','step="0.1"')}</td>
+                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-cft`,'number','','step="0.1"')}</td>
+                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-pres`,'number','','step="0.01"')}</td>
+                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><select id="pct-pea-c9-d${d}-dryair" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .25rem"><option value="">--</option><option value="YES">Yes</option><option value="NO">No</option><option value="NA">N/A</option></select></td>
+                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-note`,'text')}</td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>`
+          ),
+        ].join('');
+      })()}
+
+      <!-- Overall assessment -->
+      <div class="form-row" style="margin-top:1rem">
+        <div class="form-group">
+          <label>Overall Accessories Inspection Status</label>
+          <select id="pct-pea-overall">
+            <option value="">-- Select --</option>
+            <option value="READY">Ready for Erection</option>
+            <option value="CONDITIONAL">Conditional &mdash; minor items pending</option>
+            <option value="HOLD">On Hold &mdash; rectification required</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Clearance Given By</label>
+          <input type="text" id="pct-pea-clearedby" placeholder="Site engineer / QA name" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>General Remarks / Open Items</label>
+          <textarea id="pct-pea-gen-rem" rows="3" placeholder="Pending items, deviations, plant communication summary, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
     <!-- ── General Remarks ───────────────────────────────────────── -->
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
@@ -1330,11 +1616,13 @@ const ViewPreCommTests = (() => {
       BUSHING_CAP_TANDELTA:    ['bushing-cap-td'],
       CT_FULL_PROCEDURE:       ['ct-full-procedure'],
       CONDENSER_BUSHING:       ['condenser-bushing'],
+      PRE_ERECT_ACCESSORIES:   ['pre-erect-accessories'],
     };
     const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
                  'ttr','magcurrent','magbalance','sci','vg','ct','sfra',
                  'pre-erect-ct-bushing','ct-test-format','ct-phase-injection',
-                 'bushing-cap-td','ct-full-procedure','condenser-bushing'];
+                 'bushing-cap-td','ct-full-procedure','condenser-bushing',
+                 'pre-erect-accessories'];
     all.forEach(s => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = 'none';
