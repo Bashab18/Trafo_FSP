@@ -1443,9 +1443,22 @@ const ViewPreCommTests = (() => {
                   </div>
                   <div class="form-group"><label style="font-size:.75rem">Cleaning performed (cotton/thinner/brush/oil flush)</label>${ynSelect(`pct-pea-c6-${which}-clean`)}</div>
                   <div class="form-group"><label style="font-size:.75rem">Touch-up painting done</label>${ynSelect(`pct-pea-c6-${which}-paint`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">MOG operation verified</label>${ynSelect(`pct-pea-c6-${which}-mog`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">MOG operation verified (full range)</label>${ynSelect(`pct-pea-c6-${which}-mog`)}</div>
                   <div class="form-group"><label style="font-size:.75rem">COPS (air cell) replaced</label>${ynSelect(`pct-pea-c6-${which}-cops`)}</div>
                   <div class="form-group"><label style="font-size:.75rem">Flanges clean &amp; gasket set</label>${ynSelect(`pct-pea-c6-${which}-gasket`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">Oil level indicator / gauge glass</label>${okSelect(`pct-pea-c6-${which}-oillevel`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">Breather silica-gel condition</label>
+                    <select id="pct-pea-c6-${which}-breather">
+                      <option value="">-- Select --</option>
+                      <option value="BLUE">Blue (active / dry)</option>
+                      <option value="PINK">Pink (saturated &mdash; replace)</option>
+                      <option value="REPLACED">Replaced with new</option>
+                      <option value="NA">N/A</option>
+                    </select>
+                  </div>
+                  <div class="form-group"><label style="font-size:.75rem">Dehydrating breather oil cup level OK</label>${ynSelect(`pct-pea-c6-${which}-breather-oil`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">Mounting bolts torqued per spec</label>${ynSelect(`pct-pea-c6-${which}-bolts`)}</div>
+                  <div class="form-group"><label style="font-size:.75rem">Air release plug / valve operation</label>${okSelect(`pct-pea-c6-${which}-airplug`)}</div>
                 </div>`;
               }).join('')}
             </div>
@@ -1468,14 +1481,19 @@ const ViewPreCommTests = (() => {
                 </thead>
                 <tbody>
                   ${[
-                    ['buchholz', 'Buchholz relay pipeline'],
-                    ['equal',    'Equalising pipelines'],
-                    ['breather', 'Breather pipeline'],
-                    ['mainosr',  'Main &amp; OSR pipeline'],
-                    ['prd',      'PRD drainpipes'],
-                  ].map(([slug,label],i) => `
+                    ['buchholz', 'Buchholz relay pipeline',     false],
+                    ['equal',    'Equalising pipelines',         false],
+                    ['breather', 'Breather pipeline',            false],
+                    ['mainosr',  'Main &amp; OSR pipeline',       false],
+                    ['prd',      'PRD drainpipes',               false],
+                    ['other1',   '',                             true],
+                    ['other2',   '',                             true],
+                    ['other3',   '',                             true],
+                  ].map(([slug,label,editable],i) => `
                     <tr style="border-bottom:1px solid var(--gray-100);${i%2===0?'background:var(--gray-50)':''}">
-                      <td style="padding:.4rem .6rem;font-weight:500;color:var(--gray-700)">${label}</td>
+                      <td style="padding:.25rem .6rem;color:var(--gray-700)">${editable
+                        ? `<input type="text" id="pct-pea-c7-${slug}-label" placeholder="Other / custom pipeline…" style="width:100%;border:1px dashed var(--gray-300);background:transparent;font-size:.78rem;padding:.2rem .4rem;border-radius:4px" />`
+                        : `<span style="font-weight:500">${label}</span>`}</td>
                       <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-air" /></td>
                       <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-cotton" /></td>
                       <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-brush" /></td>
@@ -1506,24 +1524,24 @@ const ViewPreCommTests = (() => {
           /* ── Item 9 — Daily Records (ambient, dew point, CFT IR) ── */
           card(9, 'Daily Records &mdash; Ambient / Dew Point / CFT IR',
             `<p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.5rem">
-              Record daily readings for the duration of main-tank intervention. Main tank erection to be performed under dry air injection.
+              Record daily readings for the duration of main-tank intervention (up to 30 days). Main tank erection to be performed under dry air injection.
             </p>
-            <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
+            <div style="overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--gray-300);border-radius:8px">
               <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:840px">
                 <thead>
-                  <tr style="background:var(--gray-100)">
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:38px">Day</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px">Date</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:95px">Ambient Temp<br>(&deg;C)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px">Dew Point<br>(&deg;C)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px">CFT IR Value<br>(M&Omega;)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px">EOD Pressure<br>(bar)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px">Dry Air<br>Injection</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:140px">Notes</th>
+                  <tr style="background:var(--gray-100);position:sticky;top:0;z-index:1">
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:38px;background:var(--gray-100)">Day</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px;background:var(--gray-100)">Date</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:95px;background:var(--gray-100)">Ambient Temp<br>(&deg;C)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;background:var(--gray-100)">Dew Point<br>(&deg;C)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px;background:var(--gray-100)">CFT IR Value<br>(M&Omega;)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px;background:var(--gray-100)">EOD Pressure<br>(bar)</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px;background:var(--gray-100)">Dry Air<br>Injection</th>
+                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:140px;background:var(--gray-100)">Notes</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${Array.from({length:10},(_,i)=>i+1).map(d => {
+                  ${Array.from({length:30},(_,i)=>i+1).map(d => {
                     const bg = d % 2 === 0 ? 'var(--gray-50)' : '#fff';
                     const inp = (id, type, ph='', extra='') =>
                       `<input type="${type}" id="${id}" placeholder="${ph}" ${extra} style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" />`;
