@@ -35,6 +35,7 @@ const ViewPreCommTests = (() => {
     { value: 'CT_TESTING',         label: 'CT Testing',                    group: 'Protection' },
     { value: 'SFRA',               label: 'SFRA (Sweep Frequency Response)',group: 'Diagnostic' },
     { value: 'BUSHING_PRE_ERECT',  label: 'Bushing Pre-Erection Test',     group: 'Pre-Erection' },
+    { value: 'PRE_ERECTION_CT_BUSHING', label: 'Pre-Erection CT & Bushing Tests', group: 'Pre-Erection' },
   ];
 
   const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
@@ -583,6 +584,146 @@ const ViewPreCommTests = (() => {
       </div>
     </div>
 
+    <!-- ── Pre-Erection CT & Bushing Tests section ───────────────────── -->
+    <div id="pct-sec-pre-erect-ct-bushing" class="pct-section">
+      <div class="form-section-title">Pre-Erection CT &amp; Bushing Tests — At Site</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Tests and checks conducted on CTs and Bushings at site before start of erection activities.
+      </p>
+
+      <!-- Checklist status overview -->
+      <div style="overflow-x:auto;margin-bottom:1.5rem;border:1px solid var(--gray-200);border-radius:8px;overflow:hidden">
+        <table style="width:100%;border-collapse:collapse;font-size:.8125rem">
+          <thead>
+            <tr style="background:var(--gray-100)">
+              <th style="padding:.5rem .75rem;border-bottom:1px solid var(--gray-200);width:3.5rem;text-align:center">Sl.</th>
+              <th style="padding:.5rem .75rem;border-bottom:1px solid var(--gray-200);text-align:left">Description of Test</th>
+              <th style="padding:.5rem .75rem;border-bottom:1px solid var(--gray-200);width:8.5rem;text-align:center">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[
+              [1, "Tests and checks on the turret CT's (HV, LV and Tertiary), Neutral turret CT's"],
+              [2, "IR values check of the CT assembly mounting to the turret (For each and every turret — HV, LV, Neutral and Tertiary)"],
+              [3, "IR values check between the individual CT of each complete CT assembly (all CTs as per R&D plate)"],
+              [4, "Ratio test of the CT's"],
+              [5, "Magnetising current and Knee point measurement of the CT's"],
+              [6, "Tan delta and capacitance measurement of the Bushings at 2 kV, 5 kV &amp; 10 kV"],
+              [7, "During the tan delta testing the magnetizing current values are to be also recorded"],
+            ].map(([n, desc]) => `
+              <tr style="border-bottom:1px solid var(--gray-100)">
+                <td style="padding:.5rem .75rem;text-align:center;font-weight:600;color:var(--gray-600)">${n}.</td>
+                <td style="padding:.5rem .75rem;color:var(--gray-700)">${desc}</td>
+                <td style="padding:.35rem .5rem;text-align:center">
+                  <select id="pct-pect-chk-${n}" style="width:100%;font-size:.75rem;padding:.25rem .4rem;border:1px solid var(--gray-300);border-radius:4px">
+                    <option value="PENDING">Pending</option>
+                    <option value="DONE">Done \u2713</option>
+                    <option value="NA">N/A</option>
+                  </select>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Section A: CT Measurements per Turret Type -->
+      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.75rem;font-size:.9375rem">
+        A. Turret CT Measurements
+        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">(Items 1\u20135)</span>
+      </div>
+      ${['HV','LV','TERTIARY','NEUTRAL'].map(turret => `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.875rem;margin-bottom:1rem">
+          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
+            <span style="background:#e0e7ff;color:#4338ca;padding:.15rem .65rem;border-radius:999px;font-size:.8125rem;font-weight:600">${turret}</span>
+            <span style="font-weight:600;color:var(--gray-800)">Turret CTs</span>
+          </div>
+          <div class="form-row" style="margin-bottom:.75rem">
+            <div class="form-group">
+              <label style="font-size:.75rem">No. of CTs (R&amp;D plate) [Item 1]</label>
+              <input type="number" id="pct-pect-${turret.toLowerCase()}-count" min="1" max="12" placeholder="e.g. 3" />
+            </div>
+            <div class="form-group">
+              <label style="font-size:.75rem">General Condition Check [Item 1]</label>
+              <select id="pct-pect-${turret.toLowerCase()}-cond">
+                <option value="">-- Select --</option>
+                <option value="SATISFACTORY">Satisfactory</option>
+                <option value="DEFECT">Defect Noted</option>
+                <option value="NA">Not Applicable</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label style="font-size:.75rem">IR &mdash; CT Assembly to Turret (M&Omega;) [Item 2]</label>
+              <input type="number" id="pct-pect-${turret.toLowerCase()}-ir-to-turret" step="0.1" placeholder="M\u03a9" />
+            </div>
+          </div>
+          <div style="font-size:.78rem;font-weight:600;color:var(--gray-600);margin-bottom:.4rem">
+            Individual CT Measurements [Items 3, 4, 5]
+          </div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:620px">
+              <thead>
+                <tr style="background:var(--gray-200)">
+                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center;min-width:50px">CT #</th>
+                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">IR to Adj. CT (M&Omega;)<br><small style="font-weight:400;color:var(--gray-500)">Item 3</small></th>
+                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Nameplate Ratio<br><small style="font-weight:400;color:var(--gray-500)">Item 4</small></th>
+                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Measured Ratio<br><small style="font-weight:400;color:var(--gray-500)">Item 4</small></th>
+                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Mag. Current (mA)<br><small style="font-weight:400;color:var(--gray-500)">Item 5</small></th>
+                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Knee Point (V)<br><small style="font-weight:400;color:var(--gray-500)">Item 5</small></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${[1,2,3,4,5,6].map(n => `
+                  <tr>
+                    <td style="padding:.25rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-700)">${turret[0]}${n}</td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-ir" step="0.1" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="M\u03a9" /></td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="text" id="pct-pect-${turret.toLowerCase()}-ct${n}-ratio-np" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="e.g. 400/1" /></td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="text" id="pct-pect-${turret.toLowerCase()}-ct${n}-ratio-m" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="e.g. 400/1" /></td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-mag" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="mA" /></td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-knee" step="0.1" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="V" /></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`).join('')}
+
+      <!-- Section B: Bushing Tan Delta & Capacitance + Magnetizing Current -->
+      <div style="font-weight:600;color:var(--gray-700);margin-top:1rem;margin-bottom:.75rem;font-size:.9375rem">
+        B. Bushing Tan Delta &amp; Capacitance at 2 kV, 5 kV &amp; 10 kV
+        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">(Items 6 &amp; 7)</span>
+      </div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Record magnetizing current values simultaneously during tan delta testing (Item 7).
+      </p>
+      ${['HV-R','HV-Y','HV-B','LV-R','LV-Y','LV-B','Neutral'].map(b => {
+        const bid = b.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase();
+        return `
+        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.625rem">
+          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">Bushing ${b}</div>
+          <div style="overflow-x:auto">
+            <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:480px">
+              <thead>
+                <tr style="background:var(--gray-200)">
+                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center;width:5rem">Voltage</th>
+                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center">Tan &delta; (%)</th>
+                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center">Capacitance (pF)</th>
+                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center">Mag. Current (mA)<br><small style="font-weight:400;color:var(--gray-500)">Item 7</small></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${['2kV','5kV','10kV'].map(v => `
+                  <tr>
+                    <td style="padding:.3rem .6rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-700)">${v}</td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-bush-${bid}-${v}-td" step="0.0001" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="%" /></td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-bush-${bid}-${v}-cap" step="1" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="pF" /></td>
+                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-bush-${bid}-${v}-mag" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="mA" /></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
     <!-- ── General Remarks ───────────────────────────────────────── -->
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
@@ -620,12 +761,13 @@ const ViewPreCommTests = (() => {
       MAGNETIC_BALANCE:   ['magbalance'],
       SHORT_CIRCUIT_IMP:  ['sci'],
       VECTOR_GROUP:       ['vg'],
-      CT_TESTING:         ['ct'],
-      SFRA:               ['sfra'],
-      BUSHING_PRE_ERECT:  ['tandelta-bushing'],
+      CT_TESTING:              ['ct'],
+      SFRA:                    ['sfra'],
+      BUSHING_PRE_ERECT:       ['tandelta-bushing'],
+      PRE_ERECTION_CT_BUSHING: ['pre-erect-ct-bushing'],
     };
     const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
-                 'ttr','magcurrent','magbalance','sci','vg','ct','sfra'];
+                 'ttr','magcurrent','magbalance','sci','vg','ct','sfra','pre-erect-ct-bushing'];
     all.forEach(s => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = 'none';
