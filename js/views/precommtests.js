@@ -37,6 +37,7 @@ const ViewPreCommTests = (() => {
     { value: 'BUSHING_PRE_ERECT',  label: 'Bushing Pre-Erection Test',     group: 'Pre-Erection' },
     { value: 'PRE_ERECTION_CT_BUSHING', label: 'Pre-Erection CT & Bushing Tests', group: 'Pre-Erection' },
     { value: 'CT_TEST_FORMAT',     label: "CT's Test Format (Nameplate / FAT / Site)", group: 'Pre-Erection' },
+    { value: 'CT_PHASE_INJECTION', label: "CT Phase Injection Test (Core Balance)",     group: 'Pre-Erection' },
   ];
 
   const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
@@ -834,6 +835,98 @@ const ViewPreCommTests = (() => {
       </div>
     </div>
 
+    <!-- ── CT Phase Injection Test section ──────────────────────────── -->
+    <div id="pct-sec-ct-phase-injection" class="pct-section">
+      <div class="form-section-title">CT Phase Injection Test &mdash; Core Balance</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        For each CT core, record readings when current is injected from R, Y and B phases.
+        <strong>R</strong> = measured reading on the R terminal &nbsp;|&nbsp;
+        <strong>N</strong> = measured reading on the Neutral terminal.
+        "CT Core Used" identifies the relay/protection core mapped to each injection.
+      </p>
+
+      <div class="form-row" style="margin-bottom:.75rem">
+        <div class="form-group">
+          <label>Test Voltage / Current Applied</label>
+          <input type="text" id="pct-pi-test-input" placeholder="e.g. 240 V single-phase" />
+        </div>
+        <div class="form-group">
+          <label>Test Instrument</label>
+          <input type="text" id="pct-pi-instrument" placeholder="Make &amp; Model" />
+        </div>
+        <div class="form-group">
+          <label>Dry Air Dew Point (°C)</label>
+          <input type="number" id="pct-pi-dewpoint" step="0.1" placeholder="≤ −55 °C for in-tank CTs" />
+        </div>
+      </div>
+
+      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:860px">
+          <thead>
+            <tr style="background:var(--gray-100)">
+              <th rowspan="2" style="padding:.5rem .65rem;border:1px solid var(--gray-300);min-width:190px;text-align:left;font-weight:600">CT Location / Core</th>
+              <th colspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">R phase Injection</th>
+              <th colspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">Y phase Injection</th>
+              <th colspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">B phase Injection</th>
+              <th rowspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;min-width:90px">CT Core<br>Used</th>
+              <th rowspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;min-width:90px">Remarks</th>
+            </tr>
+            <tr style="background:var(--gray-100)">
+              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">R</th>
+              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">N</th>
+              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">R</th>
+              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">N</th>
+              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">R</th>
+              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">N</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[
+              { id:'hv',   label:'HV Turret (HV BCT)',       cores:['1','2','3','4','5','6','n'], bg:'#eff6ff' },
+              { id:'iv',   label:'IV Turret (IV BCT)',        cores:['1','2','3','4','5','6','n'], bg:'#f0fdf4' },
+              { id:'nbct', label:'Neutral Turret (NBCT)',     cores:['1','2','n'],                 bg:'#fefce8' },
+              { id:'nct',  label:'Neutral CT External (NCT)', cores:['1','2','n'],                 bg:'#fff7ed' },
+            ].flatMap(({ id, label, cores, bg }) => [
+              `<tr style="background:${bg}">
+                <td colspan="9" style="padding:.4rem .65rem;border:1px solid var(--gray-300);font-weight:700;color:var(--gray-800);font-size:.8125rem">${label}</td>
+              </tr>`,
+              ...cores.map(c => {
+                const rid = `pct-pi-${id}-c${c}`;
+                const isN = c === 'n';
+                return `<tr style="${isN ? 'background:var(--gray-50)' : ''}">
+                  <td style="padding:.3rem .65rem;border:1px solid var(--gray-300);font-weight:${isN ? '500' : '400'};color:var(--gray-700);padding-left:1.25rem">Core ${c === 'n' ? 'n (additional)' : c}</td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-rr" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-rn" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-yr" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-yn" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-br" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-bn" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-coreused" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="e.g. P1" /></td>
+                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-rem" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem" placeholder="—" /></td>
+                </tr>`;
+              }),
+            ]).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-row" style="margin-top:.75rem">
+        <div class="form-group">
+          <label>Overall Test Assessment</label>
+          <select id="pct-pi-assess">
+            <option value="">-- Select --</option>
+            <option value="SATISFACTORY">Satisfactory &mdash; all cores balance within tolerance</option>
+            <option value="MARGINAL">Marginal &mdash; minor deviations noted</option>
+            <option value="FAIL">Fail &mdash; core imbalance detected</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Test Remarks / Observations</label>
+          <textarea id="pct-pi-remarks" rows="2" placeholder="Core balance observations, any cores with high deviation, re-test results, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
     <!-- ── General Remarks ───────────────────────────────────────── -->
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
@@ -876,10 +969,11 @@ const ViewPreCommTests = (() => {
       BUSHING_PRE_ERECT:       ['tandelta-bushing'],
       PRE_ERECTION_CT_BUSHING: ['pre-erect-ct-bushing'],
       CT_TEST_FORMAT:          ['ct-test-format'],
+      CT_PHASE_INJECTION:      ['ct-phase-injection'],
     };
     const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
                  'ttr','magcurrent','magbalance','sci','vg','ct','sfra',
-                 'pre-erect-ct-bushing','ct-test-format'];
+                 'pre-erect-ct-bushing','ct-test-format','ct-phase-injection'];
     all.forEach(s => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = 'none';
