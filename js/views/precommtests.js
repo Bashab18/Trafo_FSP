@@ -36,6 +36,7 @@ const ViewPreCommTests = (() => {
     { value: 'SFRA',               label: 'SFRA (Sweep Frequency Response)',group: 'Diagnostic' },
     { value: 'BUSHING_PRE_ERECT',  label: 'Bushing Pre-Erection Test',     group: 'Pre-Erection' },
     { value: 'PRE_ERECTION_CT_BUSHING', label: 'Pre-Erection CT & Bushing Tests', group: 'Pre-Erection' },
+    { value: 'CT_TEST_FORMAT',     label: "CT's Test Format (Nameplate / FAT / Site)", group: 'Pre-Erection' },
   ];
 
   const RESULT_OPTIONS = ['PASS', 'FAIL', 'MARGINAL', 'PENDING'];
@@ -724,6 +725,115 @@ const ViewPreCommTests = (() => {
       }).join('')}
     </div>
 
+    <!-- ── CT's Test Format (Detailed) section ───────────────────────── -->
+    <div id="pct-sec-ct-test-format" class="pct-section">
+      <div class="form-section-title">CT's Test Format &mdash; Nameplate / FAT / Site Comparison</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Record CT test values against nameplate specification, Factory Acceptance Test (FAT) values, and site-measured values
+        for each CT on the turret assembly (up to 4 CTs per record).
+      </p>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Turret Location *</label>
+          <select id="pct-ctf-turret">
+            <option value="">-- Select --</option>
+            <option value="HV">HV Turret</option>
+            <option value="LV">LV Turret</option>
+            <option value="LV1">LV1 Turret</option>
+            <option value="LV2">LV2 Turret</option>
+            <option value="TERTIARY">Tertiary Turret</option>
+            <option value="NEUTRAL">Neutral Turret</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>CT Assembly Reference</label>
+          <input type="text" id="pct-ctf-asmref" placeholder="e.g. LV1 CT Assembly" />
+        </div>
+        <div class="form-group">
+          <label>R&amp;D Plate / Drawing Ref.</label>
+          <input type="text" id="pct-ctf-rdref" placeholder="R&D plate / drawing no." />
+        </div>
+      </div>
+
+      <div style="font-size:.8125rem;color:var(--gray-600);margin:.5rem 0 .35rem 0">
+        Column labels &mdash; type a short identifier for each CT (e.g., "LV1 U CT1", "LV1 W CT1"). Leave unused columns empty.
+      </div>
+      <div class="form-row" style="margin-bottom:.75rem">
+        <div class="form-group"><label style="font-size:.75rem">CT-1 Label</label><input type="text" id="pct-ctf-ct1-label" placeholder="e.g. LV1 U CT1" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+        <div class="form-group"><label style="font-size:.75rem">CT-2 Label</label><input type="text" id="pct-ctf-ct2-label" placeholder="e.g. LV1 W CT1" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+        <div class="form-group"><label style="font-size:.75rem">CT-3 Label</label><input type="text" id="pct-ctf-ct3-label" placeholder="(optional)" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+        <div class="form-group"><label style="font-size:.75rem">CT-4 Label</label><input type="text" id="pct-ctf-ct4-label" placeholder="(optional)" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+      </div>
+
+      <!-- Test parameter matrix -->
+      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
+        <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:980px">
+          <thead>
+            <tr style="background:var(--gray-100)">
+              <th rowspan="2" style="padding:.5rem .6rem;border:1px solid var(--gray-300);min-width:180px;text-align:left;font-weight:600">Parameter</th>
+              <th rowspan="2" style="padding:.5rem .6rem;border:1px solid var(--gray-300);text-align:center;min-width:130px;font-weight:600">Details as per<br>Name plate</th>
+              <th colspan="2" id="pct-ctf-hdr-ct1" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">CT-1</th>
+              <th colspan="2" id="pct-ctf-hdr-ct2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">CT-2</th>
+              <th colspan="2" id="pct-ctf-hdr-ct3" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-500)">CT-3</th>
+              <th colspan="2" id="pct-ctf-hdr-ct4" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-500)">CT-4</th>
+            </tr>
+            <tr style="background:var(--gray-100)">
+              ${[1,2,3,4].flatMap(i => [
+                `<th style="padding:.3rem;border:1px solid var(--gray-300);text-align:center;font-size:.7rem;font-weight:500">FAT</th>`,
+                `<th style="padding:.3rem;border:1px solid var(--gray-300);text-align:center;font-size:.7rem;font-weight:500">Site</th>`
+              ]).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${[
+              ['class',     'Class',                         'PS',     'PS'],
+              ['nomratio',  'Nominal Ratio',                 'e.g. 2000/1',   ''],
+              ['kneept',    'Knee Point Voltage (V)',        'e.g. 800',      ''],
+              ['imag',      'I\u2098\u2090\u2098 at V\u2096 (mA)', 'e.g. 30',      ''],
+              ['measratio', 'Measured Ratio',                'e.g. 2000/1',   ''],
+              ['ratioerr',  'Ratio (% Error)',               'e.g. 0.15',     ''],
+              ['polarity',  'Polarity',                      'Correct/Wrong', ''],
+              ['res75',     'Resistance at 75&deg;C (\u03a9)', 'e.g. 2.5',    ''],
+            ].map(([slug, label, ph, dflt]) => `
+              <tr>
+                <td style="padding:.4rem .6rem;border:1px solid var(--gray-300);font-weight:600;color:var(--gray-700);background:var(--gray-50)">${label}</td>
+                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">
+                  <input type="text" id="pct-ctf-${slug}-np" value="${dflt}" placeholder="${ph}"
+                         style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .4rem;text-align:center" />
+                </td>
+                ${[1,2,3,4].flatMap(i => [
+                  `<td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="pct-ctf-${slug}-ct${i}-fat" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .4rem;text-align:center" /></td>`,
+                  `<td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="pct-ctf-${slug}-ct${i}-site" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .4rem;text-align:center" /></td>`
+                ]).join('')}
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="form-row" style="margin-top:.75rem">
+        <div class="form-group">
+          <label>Overall Test Assessment</label>
+          <select id="pct-ctf-assess">
+            <option value="">-- Select --</option>
+            <option value="SATISFACTORY">Satisfactory &mdash; all within tolerance</option>
+            <option value="MARGINAL">Marginal &mdash; minor deviations noted</option>
+            <option value="FAIL">Fail &mdash; major deviations, retest required</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Reference Standard</label>
+          <input type="text" id="pct-ctf-std" placeholder="e.g. IEC 61869-2, IS 2705" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Test Remarks / Observations</label>
+          <textarea id="pct-ctf-remarks" rows="2" placeholder="Deviations from FAT/nameplate, observations during test, polarity check notes, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
     <!-- ── General Remarks ───────────────────────────────────────── -->
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
@@ -765,9 +875,11 @@ const ViewPreCommTests = (() => {
       SFRA:                    ['sfra'],
       BUSHING_PRE_ERECT:       ['tandelta-bushing'],
       PRE_ERECTION_CT_BUSHING: ['pre-erect-ct-bushing'],
+      CT_TEST_FORMAT:          ['ct-test-format'],
     };
     const all = ['tandelta-winding','tandelta-bushing','irpi','core-ir','winding-res',
-                 'ttr','magcurrent','magbalance','sci','vg','ct','sfra','pre-erect-ct-bushing'];
+                 'ttr','magcurrent','magbalance','sci','vg','ct','sfra',
+                 'pre-erect-ct-bushing','ct-test-format'];
     all.forEach(s => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = 'none';
@@ -776,6 +888,18 @@ const ViewPreCommTests = (() => {
       const el = document.getElementById(`pct-sec-${s}`);
       if (el) el.style.display = '';
     });
+  }
+
+  /* ── Sync CT column headers in "CT's Test Format" table with user labels ─ */
+  function _syncCtfHeaders() {
+    for (let i = 1; i <= 4; i++) {
+      const lbl = (document.getElementById(`pct-ctf-ct${i}-label`)?.value || '').trim();
+      const hdr = document.getElementById(`pct-ctf-hdr-ct${i}`);
+      if (hdr) {
+        hdr.textContent = lbl || `CT-${i}`;
+        hdr.style.color = lbl ? 'var(--gray-700)' : 'var(--gray-500)';
+      }
+    }
   }
 
   /* ════════════════════════════════════════════════════════════════════
@@ -971,6 +1095,7 @@ const ViewPreCommTests = (() => {
     confirmDelete,
     _doDelete,
     _onTypeChange,
+    _syncCtfHeaders,
     _save,
     exportAll,
   };
