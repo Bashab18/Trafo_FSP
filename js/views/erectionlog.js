@@ -1,7 +1,7 @@
 /**
- * views/erectionlog.js — Mechanical Erection Progress Log
+ * views/erectionlog.js — Mechanical Installation Progress Log
  *
- * Tracks day-by-day mechanical erection activities for transformer installation.
+ * Tracks day-by-day mechanical installation activities for transformer commissioning.
  * Provides per-transformer progress bars, activity-category cards, timeline list,
  * Gantt SVG, delay analysis bar chart, and S-curve SVG.
  *
@@ -359,8 +359,8 @@ const ViewErectionLog = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">Mechanical Erection Log</div>
-          <div class="page-sub">Day-by-day erection activity tracking per transformer</div>
+          <div class="page-title">Mechanical Installation Log</div>
+          <div class="page-sub">Day-by-day installation activity tracking per transformer</div>
         </div>
       </div>
 
@@ -452,7 +452,7 @@ const ViewErectionLog = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">Erection Log — ${t.serialNumber || transformerId}</div>
+          <div class="page-title">Installation Log — ${t.serialNumber || transformerId}</div>
           <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.rating || ''} ${t.manufacturer || ''}</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
@@ -715,7 +715,7 @@ const ViewErectionLog = (() => {
         .overall{font-size:20px;font-weight:800;color:#6366f1}
         @media print{button{display:none}}
       </style></head><body>
-      <h1>Mechanical Erection Progress Report</h1>
+      <h1>Mechanical Installation Progress Report</h1>
       <div class="meta">
         <span>Transformer: <strong>${t.serialNumber || transformerId}</strong></span>
         <span>Project: <strong>${proj ? proj.projectCode : '—'}</strong></span>

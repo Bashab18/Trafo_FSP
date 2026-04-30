@@ -59,14 +59,14 @@ const ViewTankCheck = (() => {
       </div>
 
       <!-- Summary cards -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
+      <div class="stats-grid" style="margin-bottom:1.5rem">
         ${['PRE_UNLOADING','POST_PLACEMENT','POST_COOLER','DAILY_EXPOSURE'].map(type => {
           const cnt   = allChecks.filter(c => c.checkType === type).length;
           const fails = allChecks.filter(c => c.checkType === type && c.overallStatus === 'FAIL').length;
           const meta  = typeMeta(type);
-          return `<div class="card" style="padding:1rem">
-            <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em">${meta.label}</div>
-            <div style="font-size:1.75rem;font-weight:800;color:var(--gray-900);margin:.25rem 0">${cnt}</div>
+          return `<div class="stat-card">
+            <div class="stat-label">${meta.label}</div>
+            <div class="stat-value">${cnt}</div>
             ${fails > 0 ? `<span class="badge badge-red">${fails} failed</span>` : `<span class="badge badge-green">All OK</span>`}
           </div>`;
         }).join('')}
@@ -93,15 +93,15 @@ const ViewTankCheck = (() => {
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
-              ${SortTable.th('tankchecks','checkDate','Date')}
+              <th>Date</th>
               <th>Transformer</th>
-              ${SortTable.th('tankchecks','checkType','Check Type')}
+              <th>Check Type</th>
               <th>OLTC</th>
               <th>Pressure (kPa)</th>
               <th>CFT-IR (°C)</th>
               <th>Dew Point (°C)</th>
               <th>Shock Recorder</th>
-              ${SortTable.th('tankchecks','overallStatus','Result')}
+              <th>Result</th>
               <th>Actions</th>
             </tr></thead>
             <tbody id="tc-tbody"></tbody>
@@ -126,7 +126,7 @@ const ViewTankCheck = (() => {
     });
     if (type) list = list.filter(c => c.checkType === type);
     if (st)   list = list.filter(c => c.overallStatus === st);
-    list = SortTable.sort(list, 'tankchecks', 'checkDate');
+    list = list.sort((a,b) => b.checkDate.localeCompare(a.checkDate));
     const page = Paginator.paginate(list, 'tankchecks', 20);
 
     const tbody = document.getElementById('tc-tbody');
@@ -281,7 +281,7 @@ const ViewTankCheck = (() => {
         </div>
       </div>
 
-      <div class="section-heading" style="margin:.75rem 0 .5rem">Measurements</div>
+      <div class="form-section-title">Measurements</div>
       <div class="form-row-3">
         <div class="form-group">
           <label>OLTC Condition</label>
@@ -328,7 +328,7 @@ const ViewTankCheck = (() => {
         </div>
       </div>
 
-      <div class="section-heading" style="margin:.75rem 0 .5rem">Shock Recorder</div>
+      <div class="form-section-title">Shock Recorder</div>
       <div class="form-row">
         <div class="form-group">
           <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
@@ -342,7 +342,7 @@ const ViewTankCheck = (() => {
         </div>
       </div>
 
-      <div class="section-heading" style="margin:.75rem 0 .5rem">Result & Notes</div>
+      <div class="form-section-title">Result &amp; Notes</div>
       <div class="form-row">
         <div class="form-group">
           <label>Overall Status *</label>

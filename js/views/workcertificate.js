@@ -28,7 +28,7 @@ const ViewWorkCertificate = (() => {
   ];
 
   const CERT_TYPE_LABELS = {
-    ERECTION_COMPLETION:          'Erection Completion Certificate',
+    ERECTION_COMPLETION:          'Installation Completion Certificate',
     PRE_COMMISSIONING_COMPLETION: 'Pre-Commissioning Completion Certificate',
     COMMISSIONING_COMPLETION:     'Commissioning Completion Certificate',
     ENERGIZATION_ACCEPTANCE:      'Energisation Acceptance Certificate',

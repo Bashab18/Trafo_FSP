@@ -24,7 +24,7 @@ const SHELL_FILES = [
   '/js/views/dga.js',
   '/js/views/ptw.js',
   '/js/views/signatures.js',
-  '/js/views/sensors.js',
+
   '/js/views/sync.js',
   '/js/views/settings.js',
   '/js/views/notifications.js',

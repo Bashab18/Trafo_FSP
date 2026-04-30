@@ -35,7 +35,7 @@ const ViewWorkOrders = (() => {
   // Type display labels
   function typeLabel(t) {
     const map = {
-      ERECTION:          'Erection',
+      ERECTION:          'Installation',
       PRE_COMMISSIONING: 'Pre-Comm',
       COMMISSIONING:     'Commissioning',
       TESTING:           'Testing',
@@ -563,6 +563,36 @@ const ViewWorkOrders = (() => {
                   <span style="font-size:1.1rem">⚠</span>
                   <span style="font-size:.7rem">Defects</span>
                 </button>
+                <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
+                  onclick="Router.navigate('/punchlist/${id}')">
+                  <span style="font-size:1.1rem">✅</span>
+                  <span style="font-size:.7rem">Punch List</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
+                  onclick="Router.navigate('/riskassessment/${id}')">
+                  <span style="font-size:1.1rem">⚡</span>
+                  <span style="font-size:.7rem">Risk Assess.</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
+                  onclick="Router.navigate('/workcertificate/${id}')">
+                  <span style="font-size:1.1rem">📋</span>
+                  <span style="font-size:.7rem">Work Cert.</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
+                  onclick="Router.navigate('/deviations/${id}')">
+                  <span style="font-size:1.1rem">📊</span>
+                  <span style="font-size:.7rem">Deviations</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
+                  onclick="Router.navigate('/relaytest/${id}')">
+                  <span style="font-size:1.1rem">⚙</span>
+                  <span style="font-size:.7rem">Relay Test</span>
+                </button>
+                <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
+                  onclick="Router.navigate('/loto/${wo.projectId || \\'\\'}')">
+                  <span style="font-size:1.1rem">🔒</span>
+                  <span style="font-size:.7rem">LOTO</span>
+                </button>
               </div>
             </div>
           </div>
@@ -737,7 +767,7 @@ const ViewWorkOrders = (() => {
       <div class="table-wrap" style="margin:0">
         <table>
           <thead>
-            <tr><th>Step</th><th>Test Type</th><th>Result</th><th>Measured</th><th>Limit</th><th>Date</th><th>Actions</th></tr>
+            <tr><th>Step</th><th>Test Type</th><th>Result</th><th>Measured</th><th>Limit</th><th>Date</th></tr>
           </thead>
           <tbody>
             ${allRecords.map(r => `
@@ -748,14 +778,7 @@ const ViewWorkOrders = (() => {
                 <td class="text-sm">${r.measuredValue !== undefined ? r.measuredValue + (r.unit ? ' ' + r.unit : '') : '—'}</td>
                 <td class="text-sm">${r.limitValue !== undefined ? r.limitValue + (r.unit ? ' ' + r.unit : '') : '—'}</td>
                 <td class="text-sm">${fmtDate(r.testDate || r.createdAt)}</td>
-                <td>
-                  <div class="table-action-cell">
-                    <button class="btn btn-secondary btn-sm"
-                      onclick="Router.navigate('/testrecords/${r.id}')">
-                      ${iconEye()} View
-                    </button>
-                  </div>
-                </td>
+                <td></td>
               </tr>`).join('')}
           </tbody>
         </table>

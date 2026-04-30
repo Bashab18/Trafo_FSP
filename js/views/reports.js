@@ -215,7 +215,7 @@ const ViewReports = (() => {
     const rows = Projects.all();
     const headers = ['id','projectCode','title','clientName','substationName','stateCode','status','startDate','targetDate','completionDate'];
     ExportUtils.csv(rows, headers, 'projects.csv');
-    Toast.show('Projects CSV downloaded.', 'success');
+    toast('Projects CSV downloaded.', 'success');
   }
 
   function exportWorkOrdersCSV() {
@@ -230,14 +230,14 @@ const ViewReports = (() => {
       };
     });
     ExportUtils.csv(rows, ['id','workOrderCode','type','status','transformerTag','priority','assignedTo','createdAt','dueDate','closedAt'], 'workorders.csv');
-    Toast.show('Work Orders CSV downloaded.', 'success');
+    toast('Work Orders CSV downloaded.', 'success');
   }
 
   function exportTransformersCSV() {
     const rows = Transformers.all();
     const headers = ['id','tagNumber','serialNumber','manufacturer','model','mvaRating','voltage','status','projectId','location','manufactureYear'];
     ExportUtils.csv(rows, headers, 'transformers.csv');
-    Toast.show('Transformers CSV downloaded.', 'success');
+    toast('Transformers CSV downloaded.', 'success');
   }
 
   return { render, downloadProjectReport, downloadMasterReport, exportProjectsCSV, exportWorkOrdersCSV, exportTransformersCSV };

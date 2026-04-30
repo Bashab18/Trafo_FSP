@@ -1,6 +1,6 @@
 /**
  * foundationcheck.js — Foundation Inspection Checks
- * Covers: pre-placement flatness/rail checks and pre-cooler erection checks.
+ * Covers: pre-placement flatness/rail checks and pre-cooler installation checks.
  * Source: Service Software Development Rev 1 spec.
  */
 
@@ -8,7 +8,7 @@ const ViewFoundationCheck = (() => {
 
   const CHECK_TYPES = [
     { value: 'PRE_PLACEMENT',       label: 'Pre-Placement Check',       seq: 1 },
-    { value: 'PRE_COOLER_ERECTION', label: 'Pre-Cooler Erection Check', seq: 2 },
+    { value: 'PRE_COOLER_ERECTION', label: 'Pre-Cooler Installation Check', seq: 2 },
   ];
 
   const PLACEMENT_TYPES = [
@@ -60,9 +60,9 @@ const ViewFoundationCheck = (() => {
         ${CHECK_TYPES.map(type => {
           const cnt   = allChecks.filter(c => c.checkType === type.value).length;
           const fails = allChecks.filter(c => c.checkType === type.value && c.overallStatus === 'FAIL').length;
-          return `<div class="card" style="padding:1rem">
-            <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em">${type.label}</div>
-            <div style="font-size:1.75rem;font-weight:800;color:var(--gray-900);margin:.25rem 0">${cnt}</div>
+          return `<div class="stat-card">
+            <div class="stat-label">${type.label}</div>
+            <div class="stat-value">${cnt}</div>
             ${fails > 0 ? `<span class="badge badge-red">${fails} failed</span>` : `<span class="badge badge-green">All OK</span>`}
           </div>`;
         }).join('')}
@@ -89,13 +89,13 @@ const ViewFoundationCheck = (() => {
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
-              ${SortTable.th('foundchecks','checkDate','Date')}
+              <th>Date</th>
               <th>Transformer</th>
-              ${SortTable.th('foundchecks','checkType','Check Type')}
+              <th>Check Type</th>
               <th>Placement</th>
               <th>Flatness (mm)</th>
               <th>Rail Align (mm)</th>
-              ${SortTable.th('foundchecks','overallStatus','Status')}
+              <th>Status</th>
               <th>Checked By</th>
               <th></th>
             </tr></thead>
@@ -134,7 +134,7 @@ const ViewFoundationCheck = (() => {
             <tbody>
               ${checks.length === 0 ? '<tr><td colspan="8" class="text-center text-muted">No records yet.</td></tr>' :
                 checks.map(c => `<tr>
-                  <td>${Fmt.date(c.checkDate)}</td>
+                  <td>${fmtDate(c.checkDate)}</td>
                   <td>${typeMeta(c.checkType).label}</td>
                   <td>${PLACEMENT_TYPES.find(p=>p.value===c.placementType)?.label || c.placementType || '—'}</td>
                   <td>${c.flatnessMm ?? '—'}</td>
@@ -152,17 +152,17 @@ const ViewFoundationCheck = (() => {
   /* ── Detail view ─────────────────────────────────────────────── */
   function renderDetail(id) {
     const c = FoundationChecks.find(id);
-    if (!c) { Toast.show('Record not found.', 'error'); return; }
+    if (!c) { toast('Record not found.', 'error'); return; }
     const t = Transformers.find(c.transformerId);
     setBreadcrumb([
       { label: 'Foundation Checks', href: '/foundation-checks' },
-      { label: `${typeMeta(c.checkType).label} — ${Fmt.date(c.checkDate)}` },
+      { label: `${typeMeta(c.checkType).label} — ${fmtDate(c.checkDate)}` },
     ]);
     renderMain(`
       <div class="page-header">
         <div>
           <h2 class="page-title">${typeMeta(c.checkType).label}</h2>
-          <div class="page-sub">${t?.tagNumber || '—'} · ${Fmt.date(c.checkDate)}</div>
+          <div class="page-sub">${t?.tagNumber || '—'} · ${fmtDate(c.checkDate)}</div>
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" onclick="ViewFoundationCheck.openEdit('${id}')">Edit</button>
@@ -177,7 +177,7 @@ const ViewFoundationCheck = (() => {
           <div class="card-body">
             ${kv('Check Type',    typeMeta(c.checkType).label)}
             ${kv('Transformer',   t?.tagNumber || '—')}
-            ${kv('Check Date',    Fmt.date(c.checkDate))}
+            ${kv('Check Date',    fmtDate(c.checkDate))}
             ${kv('Placement Type', PLACEMENT_TYPES.find(p=>p.value===c.placementType)?.label || '—')}
             ${kv('Overall Status', statusBadge(c.overallStatus))}
             ${kv('Checked By',   c.checkedBy || '—')}
@@ -341,7 +341,7 @@ const ViewFoundationCheck = (() => {
 
   function openEdit(id) {
     const c = FoundationChecks.find(id);
-    if (!c) { Toast.show('Record not found.', 'error'); return; }
+    if (!c) { toast('Record not found.', 'error'); return; }
     openAdd(c.transformerId);
     // pre-fill after modal renders
     setTimeout(() => {
@@ -362,7 +362,7 @@ const ViewFoundationCheck = (() => {
   function save(e) {
     e.preventDefault();
     const editId = document.getElementById('fc-form')?.dataset?.editId;
-    const actor  = Auth.session()?.email || 'system';
+    const actor  = Auth.currentUser()?.id || 'system';
 
     const data = {
       transformerId:      document.getElementById('fc-transformerId')?.value,
@@ -385,15 +385,15 @@ const ViewFoundationCheck = (() => {
       notes:              document.getElementById('fc-notes')?.value.trim(),
     };
 
-    const errors = Validate.check(data, {
+    const { valid, errors } = Validate.check(data, {
       transformerId: [Validate.required('Transformer')],
       checkType:     [Validate.required('Check Type')],
       checkDate:     [Validate.required('Check Date')],
     });
-    if (errors) { Validate.showErrors(errors, document.getElementById('fc-form')); return; }
+    if (!valid) { Validate.showErrors(errors, document.getElementById('fc-form')); return; }
 
-    if (editId) { FoundationChecks.update(editId, data, actor); Toast.show('Foundation check updated.', 'success'); }
-    else        { FoundationChecks.create(data, actor);         Toast.show('Foundation check saved.',   'success'); }
+    if (editId) { FoundationChecks.update(editId, data, actor); toast('Foundation check updated.', 'success'); }
+    else        { FoundationChecks.create(data, actor);         toast('Foundation check saved.',   'success'); }
 
     Modal.close();
     renderPicker();
@@ -415,15 +415,15 @@ const ViewFoundationCheck = (() => {
     if (typeVal) list = list.filter(c => c.checkType === typeVal);
     if (statVal) list = list.filter(c => c.overallStatus === statVal);
 
-    list = SortTable.sort(list, 'foundchecks', 'checkDate');
-    const { items, total } = Paginator.paginate(list, 'foundchecks');
-    renderTable(items, total);
+    list = list.sort((a,b) => b.checkDate.localeCompare(a.checkDate));
+    const page = Paginator.paginate(list, 'foundchecks');
+    renderTable(page.items);
 
     const pag = document.getElementById('fc-pagination');
-    if (pag) pag.innerHTML = Paginator.renderBar(Paginator.paginate(list,'foundchecks'), 'foundchecks', 'ViewFoundationCheck.applyFilter');
+    if (pag) pag.innerHTML = Paginator.renderBar(page, 'foundchecks');
   }
 
-  function renderTable(list, total) {
+  function renderTable(list) {
     const tbody = document.getElementById('fc-tbody');
     if (!tbody) return;
     if (list.length === 0) {
@@ -433,7 +433,7 @@ const ViewFoundationCheck = (() => {
     tbody.innerHTML = list.map(c => {
       const t = Transformers.find(c.transformerId);
       return `<tr>
-        <td>${Fmt.date(c.checkDate)}</td>
+        <td>${fmtDate(c.checkDate)}</td>
         <td>${t?.tagNumber || '—'}</td>
         <td>${typeMeta(c.checkType).label}</td>
         <td>${PLACEMENT_TYPES.find(p=>p.value===c.placementType)?.label || c.placementType || '—'}</td>
@@ -454,7 +454,7 @@ const ViewFoundationCheck = (() => {
     const c = FoundationChecks.find(id);
     if (!c) return;
     Modal.open('Confirm Delete', `
-      <p>Delete foundation check <strong>${typeMeta(c.checkType).label}</strong> on <strong>${Fmt.date(c.checkDate)}</strong>?</p>
+      <p>Delete foundation check <strong>${typeMeta(c.checkType).label}</strong> on <strong>${fmtDate(c.checkDate)}</strong>?</p>
       <p class="text-muted" style="font-size:.875rem">This action cannot be undone.</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
         <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
@@ -463,10 +463,10 @@ const ViewFoundationCheck = (() => {
   }
 
   function _doDelete(id) {
-    const actor = Auth.session()?.email || 'system';
+    const actor = Auth.currentUser()?.id || 'system';
     FoundationChecks.delete(id, actor);
     Modal.close();
-    Toast.show('Foundation check deleted.', 'success');
+    toast('Foundation check deleted.', 'success');
     renderPicker();
   }
 

@@ -584,7 +584,7 @@ const ViewProjects = (() => {
               const done  = steps.filter(s => s.status === 'PASSED').length;
               const pct   = steps.length ? Math.round((done / steps.length) * 100) : 0;
               return `
-              <tr style="cursor:pointer" onclick="Router.navigate('/projects/${p.id}/transformers/${wo.transformerId || ''}/workorders/${wo.id}')">
+              <tr style="cursor:pointer" onclick="Router.navigate('/workorders/${wo.id}')">
                 <td><span style="font-family:monospace;font-size:.8125rem;font-weight:700;
                   color:var(--brand-600)">${wo.workOrderCode || wo.id.slice(0,8)}</span></td>
                 <td><span style="font-size:.8125rem">${wo.type || '—'}</span></td>
@@ -627,7 +627,7 @@ const ViewProjects = (() => {
     // Milestones from WO statuses
     const milestones = [
       { label: 'Contract Signed', date: start,         done: true },
-      { label: 'Erection',        date: null,          done: wos.some(w => w.type === 'ERECTION' && ['APPROVED','CLOSED'].includes(w.status)) },
+      { label: 'Installation',    date: null,          done: wos.some(w => w.type === 'ERECTION' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Pre-Comm.',       date: null,          done: wos.some(w => w.type === 'PRE_COMMISSIONING' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Commissioning',   date: null,          done: wos.some(w => w.type === 'COMMISSIONING' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Energization',    date: null,          done: wos.some(w => w.type === 'ENERGIZATION' && ['APPROVED','CLOSED'].includes(w.status)) },

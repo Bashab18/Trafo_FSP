@@ -45,7 +45,7 @@ const ViewChargingClearance = (() => {
     issue(id,actor){
       const c = DB.find('chargingClearances', id);
       const allPassed = CHECKLIST_ITEMS.every(item => c[item.key]);
-      if (!allPassed) { Toast.show('All checklist items must be checked before issuing clearance.', 'error'); return null; }
+      if (!allPassed) { toast('All checklist items must be checked before issuing clearance.', 'error'); return null; }
       const patch = { status: 'ISSUED', issuedAt: new Date().toISOString(), issuedBy: actor };
       const r = DB.update('chargingClearances', id, patch);
       DB.audit(actor,'ChargingClearance',id,'ISSUE',c,r);
@@ -67,7 +67,7 @@ const ViewChargingClearance = (() => {
     warranties.forEach(w => {
       if (!w.startDate) {
         DB.update('warranties', w.id, { startDate: issuedAt.slice(0,10), autoStartSource: 'CHARGING_CLEARANCE' });
-        Toast.show('Warranty start date auto-set from charging clearance.', 'info');
+        toast('Warranty start date auto-set from charging clearance.', 'info');
       }
     });
   }
@@ -98,17 +98,17 @@ const ViewChargingClearance = (() => {
 
       <!-- KPI row -->
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Issued</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#16a34a">${issued}</div>
+        <div class="stat-card">
+          <div class="stat-label">Issued</div>
+          <div class="stat-value" style="color:#16a34a">${issued}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Pending / Draft</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#d97706">${pending}</div>
+        <div class="stat-card">
+          <div class="stat-label">Pending / Draft</div>
+          <div class="stat-value" style="color:#d97706">${pending}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase">Revoked</div>
-          <div style="font-size:1.75rem;font-weight:800;color:#dc2626">${revoked}</div>
+        <div class="stat-card">
+          <div class="stat-label">Revoked</div>
+          <div class="stat-value" style="color:#dc2626">${revoked}</div>
         </div>
       </div>
 
@@ -129,11 +129,11 @@ const ViewChargingClearance = (() => {
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
-              ${SortTable.th('charging','clearanceNumber','Clearance #')}
+              <th>Clearance #</th>
               <th>Transformer</th>
               <th>Work Order</th>
-              ${SortTable.th('charging','status','Status')}
-              ${SortTable.th('charging','issuedAt','Issued At')}
+              <th>Status</th>
+              <th>Issued At</th>
               <th>Issued By</th>
               <th>Checklist</th>
               <th></th>
@@ -188,7 +188,7 @@ const ViewChargingClearance = (() => {
   /* ── Detail view ─────────────────────────────────────────────── */
   function renderDetail(id) {
     const c = ChargingClearances.find(id);
-    if (!c) { Toast.show('Record not found.', 'error'); return; }
+    if (!c) { toast('Record not found.', 'error'); return; }
     const t  = Transformers.find(c.transformerId);
     const wo = WorkOrders.find(c.workOrderId);
     const passed = CHECKLIST_ITEMS.filter(i => c[i.key]).length;
@@ -331,7 +331,7 @@ const ViewChargingClearance = (() => {
   function save(e) {
     e.preventDefault();
     const editId = document.getElementById('cc-form')?.dataset?.editId;
-    const actor  = Auth.session()?.email || 'system';
+    const actor  = Auth.currentUser()?.id || 'system';
 
     const checklistData = {};
     CHECKLIST_ITEMS.forEach(item => {
@@ -347,20 +347,20 @@ const ViewChargingClearance = (() => {
       ...checklistData,
     };
 
-    const errors = Validate.check(data, { transformerId: [Validate.required('Transformer')] });
-    if (errors) { Validate.showErrors(errors, document.getElementById('cc-form')); return; }
+    const { valid, errors } = Validate.check(data, { transformerId: [Validate.required('Transformer')] });
+    if (!valid) { Validate.showErrors(errors, document.getElementById('cc-form')); return; }
 
-    if (editId) { ChargingClearances.update(editId, data, actor); Toast.show('Clearance updated.', 'success'); }
-    else        { ChargingClearances.create(data, actor);          Toast.show('Clearance saved.',   'success'); }
+    if (editId) { ChargingClearances.update(editId, data, actor); toast('Clearance updated.', 'success'); }
+    else        { ChargingClearances.create(data, actor);          toast('Clearance saved.',   'success'); }
 
     Modal.close();
     renderPicker();
   }
 
   function issueNow(id) {
-    const actor = Auth.session()?.email || 'system';
+    const actor = Auth.currentUser()?.id || 'system';
     const r = ChargingClearances.issue(id, actor);
-    if (r) { Toast.show('Charging clearance issued.', 'success'); renderDetail(id); }
+    if (r) { toast('Charging clearance issued.', 'success'); renderDetail(id); }
   }
 
   function revokeModal(id) {
@@ -378,11 +378,11 @@ const ViewChargingClearance = (() => {
 
   function _doRevoke(id) {
     const reason = document.getElementById('revoke-reason')?.value.trim();
-    if (!reason) { Toast.show('Reason is required.', 'error'); return; }
-    const actor = Auth.session()?.email || 'system';
+    if (!reason) { toast('Reason is required.', 'error'); return; }
+    const actor = Auth.currentUser()?.id || 'system';
     ChargingClearances.revoke(id, reason, actor);
     Modal.close();
-    Toast.show('Clearance revoked.', 'success');
+    toast('Clearance revoked.', 'success');
     renderDetail(id);
   }
 
@@ -398,16 +398,16 @@ const ViewChargingClearance = (() => {
     });
     if (sta) list = list.filter(c => c.status === sta);
 
-    list = SortTable.sort(list, 'charging', 'createdAt');
-    const { items, total } = Paginator.paginate(list, 'charging');
+    list = list.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    const page = Paginator.paginate(list, 'charging');
 
     const tbody = document.getElementById('cc-tbody');
     if (!tbody) return;
 
-    if (items.length === 0) {
+    if (page.items.length === 0) {
       tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">No clearances found.</td></tr>';
     } else {
-      tbody.innerHTML = items.map(c => {
+      tbody.innerHTML = page.items.map(c => {
         const t  = Transformers.find(c.transformerId);
         const wo = WorkOrders.find(c.workOrderId);
         const passed = CHECKLIST_ITEMS.filter(i => c[i.key]).length;
@@ -429,7 +429,7 @@ const ViewChargingClearance = (() => {
     }
 
     const pag = document.getElementById('cc-pagination');
-    if (pag) pag.innerHTML = Paginator.renderBar(Paginator.paginate(list,'charging'), 'charging', 'ViewChargingClearance.applyFilter');
+    if (pag) pag.innerHTML = Paginator.renderBar(page, 'charging');
   }
 
   function confirmDelete(id) {
@@ -444,10 +444,10 @@ const ViewChargingClearance = (() => {
   }
 
   function _doDelete(id) {
-    const actor = Auth.session()?.email || 'system';
+    const actor = Auth.currentUser()?.id || 'system';
     ChargingClearances.delete(id, actor);
     Modal.close();
-    Toast.show('Clearance deleted.', 'success');
+    toast('Clearance deleted.', 'success');
     renderPicker();
   }
 

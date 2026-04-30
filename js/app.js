@@ -71,21 +71,92 @@ const App = {
       { label: 'Transformers', href: '/transformers',icon: iconTransformer(),roles: null },
       { label: 'Work Orders',  href: '/workorders',  icon: iconWorkOrder(),  roles: null },
 
-      // ── INSTALLATION & COMMISSIONING — sequential site workflow ──────
-      { section: 'Installation & Commissioning' },
-      { label: 'Transport Log',  href: '/transportationlog',    icon: iconTransportLog(),  roles: null },
-      { label: 'Receipt Insp.', href: '/receiptinspection',    icon: iconReceiptInsp(),   roles: null },
-      { label: 'Foundation Chk', href: '/foundation-checks',   icon: iconFoundation(),    roles: null },
-      { label: 'Tank Checks',    href: '/tank-checks',         icon: iconTankCheck(),     roles: null },
-      { label: 'Erection Log',   href: '/erectionlog',         icon: iconErection(),      roles: null },
-      { label: 'Device IR Chk', href: '/erectiondevicechecks', icon: iconDeviceIR(),      roles: null },
-      { label: 'Vacuum Proc.',  href: '/vacuumprocessing',     icon: iconVacuumProc(),    roles: null },
-      { label: 'T&P Checks',    href: '/tpchecks',             icon: iconTPCheck(),       roles: null },
-      { label: 'Charging Gate',  href: '/charging-clearances', icon: iconCharging(),      roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Pre-Comm Tests',href: '/precommtests',         icon: iconPreCommTest(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Comm Checklist',href: '/commissioningchecklist',icon: iconCommCheck(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Post-Charging',  href: '/post-charging',       icon: iconPostCharge(),    roles: null },
-      { label: 'Post-Comm Log', href: '/postcommissioninglog', icon: iconPostComm(),      roles: null },
+      // ── 1. TRANSPORT LOG ────────────────────────────────────────────────
+      { section: 'Transport Log' },
+      { label: 'Transport Log',    href: '/transportationlog',    icon: iconTransportLog(), roles: null },
+
+      // ── 2. MAIN TANK RECEIPT INSPECTION ─────────────────────────────────
+      { section: 'Main Tank Receipt Inspection' },
+      { label: 'Receipt Insp.',    href: '/receiptinspection',    icon: iconReceiptInsp(),  roles: null },
+
+      // ── 3. OIL RECEIPT AT SITE ──────────────────────────────────────────
+      { section: 'Oil Receipt at Site' },
+      { label: 'Oil Log',          href: '/oillog',               icon: iconOil(),          roles: null },
+      { label: 'Oil Quality',      href: '/oilquality',           icon: iconOilQuality(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'DGA Analysis',     href: '/dga',                  icon: iconChart(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+
+      // ── 4. FOUNDATION CHECKS ────────────────────────────────────────────
+      { section: 'Foundation Checks' },
+      { label: 'Foundation Chk',   href: '/foundation-checks',    icon: iconFoundation(),   roles: null },
+
+      // ── 5. MAIN TANK INTERNAL CHECKS ────────────────────────────────────
+      { section: 'Main Tank Internal Checks' },
+      { label: 'Tank Checks',      href: '/tank-checks',          icon: iconTankCheck(),    roles: null },
+
+      // ── 6. PRE-ERECTION TESTS & CHECKS ──────────────────────────────────
+      { section: 'Pre-Erection Tests & Checks' },
+      { label: 'Bushing Tests',    href: '/bushingtest',          icon: iconBushing(),      roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Cable Tests',      href: '/cabletests',           icon: iconCableTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+
+      // ── 7. ERECTION LOG ─────────────────────────────────────────────────
+      { section: 'Erection Log' },
+      { label: 'Erection Log',     href: '/erectionlog',          icon: iconErection(),     roles: null },
+
+      // ── 8. PROTECTIVE DEVICE IR CHECKS ──────────────────────────────────
+      { section: 'Protective Device IR Checks' },
+      { label: 'Device IR Chk',    href: '/erectiondevicechecks', icon: iconDeviceIR(),     roles: null },
+
+      // ── 9. T&P CHECKS FOR OIL ───────────────────────────────────────────
+      { section: 'T&P Checks for Oil' },
+      { label: 'T&P Checks',       href: '/tpchecks',             icon: iconTPCheck(),      roles: null },
+      { label: 'T&P Inventory',    href: '/tandp-inventory',      icon: iconTools(),        roles: null },
+      { label: 'Oil Treatment',    href: '/oiltreatment',         icon: iconOilTreat(),     roles: null },
+
+      // ── 10. VACUUM PROCESSING ───────────────────────────────────────────
+      { section: 'Vacuum Processing' },
+      { label: 'Vacuum Proc.',     href: '/vacuumprocessing',     icon: iconVacuumProc(),   roles: null },
+
+      // ── 11. VACUUM OIL FILLING & CIRCULATION ────────────────────────────
+      { section: 'Vacuum Oil Filling & Circulation' },
+      { label: 'Short Circuit',    href: '/shortcircuit',         icon: iconShortCircuit(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Partial Discharge',href: '/pdtest',               icon: iconPD(),           roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Dielectric Tests', href: '/dielectrictest',       icon: iconDielectric(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+
+      // ── 12. PRE-COMMISSIONING TESTS ─────────────────────────────────────
+      { section: 'Pre-Commissioning Tests' },
+      { label: 'Pre-Comm Tests',   href: '/precommtests',          icon: iconPreCommTest(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Relay Tests',      href: '/relaytest',             icon: iconRelayTest(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Protection Stgs.', href: '/protectionsettings',    icon: iconProtection(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
+      { label: 'Loading Guide',    href: '/loadingguide',          icon: iconLoadingGuide(),roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+      { label: 'Efficiency Calc',  href: '/efficiencycalc',        icon: iconEfficiency(),  roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+      { label: 'Calibration',      href: '/calibration',           icon: iconCalib(),       roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+
+      // ── 13. COMMISSIONING CHECKLIST ─────────────────────────────────────
+      { section: 'Commissioning Checklist' },
+      { label: 'Comm Checklist',   href: '/commissioningchecklist',icon: iconCommCheck(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+
+      // ── 14. CHARGING CLEARANCE ───────────────────────────────────────────
+      { section: 'Charging Clearance' },
+      { label: 'Charging Gate',    href: '/charging-clearances',  icon: iconCharging(),     roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
+
+      // ── 15. POST-CHARGING CHECKS & OIL TESTS ────────────────────────────
+      { section: 'Post-Charging Checks & Oil Tests' },
+      { label: 'Post-Charging',    href: '/post-charging',        icon: iconPostCharge(),   roles: null },
+      { label: 'Health Index',     href: '/healthindex',          icon: iconHealth(),       roles: null },
+      { label: 'Insulation Life',  href: '/insulationaging',      icon: iconInsulation(),   roles: null },
+      { label: 'Tap Changer',      href: '/tapchanger',           icon: iconTapChanger(),   roles: null },
+
+      // ── 16. POST-COMMISSIONING LOG ───────────────────────────────────────
+      { section: 'Post-Commissioning Log' },
+      { label: 'Post-Comm Log',    href: '/postcommissioninglog', icon: iconPostComm(),     roles: null },
+      { label: 'Noise/Vib',        href: '/noisevib',              icon: iconNoiseVib(),    roles: null },
+      { label: 'Load Profile',     href: '/loadprofile',          icon: iconLoadProfile(),  roles: null },
+      { label: 'Energy Meter',     href: '/energymeter',          icon: iconEnergy(),       roles: null },
+      { label: 'Thermal Img',      href: '/thermal',              icon: iconThermal(),      roles: null },
+
+      { label: 'Weather Log',      href: '/weatherlog',           icon: iconWeather(),      roles: null },
+      { label: 'Performance',      href: '/performancereport',    icon: iconPerformance(),  roles: null },
+      { label: 'Handover Rpt',     href: '/handoverreport',       icon: iconHandover(),     roles: ['ADMIN','HQ_MANAGER'] },
 
       // ── SAFETY & PERMITS ─────────────────────────────────────────────
       { section: 'Safety & Permits' },
@@ -97,35 +168,6 @@ const App = {
       { label: 'Toolbox Talk',  href: '/toolboxtalk',    icon: iconTBT(),       roles: ['ADMIN','SAFETY_OFFICER','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
       { label: 'Env Gates',     href: '/envgates',       icon: iconGate(),      roles: null },
 
-      // ── CONDITION MONITORING ──────────────────────────────────────────
-      { section: 'Condition Monitoring' },
-      { label: 'DGA Analysis',   href: '/dga',          icon: iconChart(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Oil Log',        href: '/oillog',        icon: iconOil(),          roles: null },
-      { label: 'Oil Treatment',  href: '/oiltreatment',  icon: iconOilTreat(),     roles: null },
-      { label: 'Oil Quality',    href: '/oilquality',    icon: iconOilQuality(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Tap Changer',    href: '/tapchanger',    icon: iconTapChanger(),   roles: null },
-      { label: 'Health Index',   href: '/healthindex',   icon: iconHealth(),       roles: null },
-      { label: 'Insulation Life',href: '/insulationaging',icon: iconInsulation(),  roles: null },
-      { label: 'Load Profile',   href: '/loadprofile',   icon: iconLoadProfile(),  roles: null },
-      { label: 'Energy Meter',   href: '/energymeter',   icon: iconEnergy(),       roles: null },
-      { label: 'Thermal Img',    href: '/thermal',       icon: iconThermal(),      roles: null },
-      { label: 'Sensors',        href: '/sensors',       icon: iconSensor(),       roles: null },
-      { label: 'Weather Log',    href: '/weatherlog',    icon: iconWeather(),      roles: null },
-
-      // ── TESTING & DIAGNOSTICS ─────────────────────────────────────────
-      { section: 'Testing & Diagnostics' },
-      { label: 'Relay Tests',       href: '/relaytest',          icon: iconRelayTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Cable Tests',       href: '/cabletests',         icon: iconCableTest(),    roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Partial Discharge', href: '/pdtest',             icon: iconPD(),           roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Dielectric Tests',  href: '/dielectrictest',     icon: iconDielectric(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Bushing Tests',     href: '/bushingtest',        icon: iconBushing(),      roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Short Circuit',     href: '/shortcircuit',       icon: iconShortCircuit(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Noise/Vib',         href: '/noisevib',           icon: iconNoiseVib(),     roles: null },
-      { label: 'Protection Stgs.',  href: '/protectionsettings', icon: iconProtection(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'] },
-      { label: 'Loading Guide',     href: '/loadingguide',       icon: iconLoadingGuide(), roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Efficiency Calc',   href: '/efficiencycalc',     icon: iconEfficiency(),   roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-      { label: 'Calibration',       href: '/calibration',        icon: iconCalib(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
-
       // ── SITE OPERATIONS ───────────────────────────────────────────────
       { section: 'Site Operations' },
       { label: 'Signatures',    href: '/signatures',     icon: iconSign(),      roles: null },
@@ -136,7 +178,6 @@ const App = {
       { label: 'Visitors',      href: '/visitors',       icon: iconVisitor(),   roles: null },
       { label: 'Attendance',    href: '/attendance',     icon: iconAttend(),    roles: null },
       { label: 'Deviations',    href: '/deviations',     icon: iconDeviation(), roles: null },
-      { label: 'T&P Inventory', href: '/tandp-inventory',icon: iconTools(),     roles: null },
       { label: 'Alarms',        href: '/alarmmanager',   icon: iconAlarm(),     roles: null },
 
       // ── ASSETS & RESOURCES ───────────────────────────────────────────
@@ -154,8 +195,6 @@ const App = {
       { label: 'Reports',       href: '/reports',          icon: iconReport(),     roles: null },
       { label: 'Daily Reports', href: '/dailyreport',      icon: iconDiary(),      roles: null },
       { label: 'Milestones',    href: '/milestones',       icon: iconMilestone(),  roles: null },
-      { label: 'Handover Rpt',  href: '/handoverreport',   icon: iconHandover(),   roles: ['ADMIN','HQ_MANAGER'] },
-      { label: 'Performance',   href: '/performancereport',icon: iconPerformance(),roles: null },
       { label: 'WCC',           href: '/workcertificate',  icon: iconCertificate(),roles: null },
       { label: 'Cost Tracker',  href: '/costtracker',      icon: iconCost(),       roles: ['ADMIN','HQ_MANAGER'] },
       { label: 'Failure RCA',   href: '/failureanalysis',  icon: iconRCA(),        roles: ['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'] },
@@ -189,6 +228,26 @@ const App = {
     const collapsed = JSON.parse(localStorage.getItem('tfsp_nav_collapsed') || '{}');
     const chevron = (open) => `<svg class="nav-chevron${open?' open':''}" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
+    // Workflow step metadata — step number + accent colour
+    const SECTION_META = {
+      'transport_log':                        { step: 1,  color: '#38bdf8' },
+      'main_tank_receipt_inspection':         { step: 2,  color: '#34d399' },
+      'oil_receipt_at_site':                  { step: 3,  color: '#fbbf24' },
+      'foundation_checks':                    { step: 4,  color: '#fb923c' },
+      'main_tank_internal_checks':            { step: 5,  color: '#f87171' },
+      'pre-erection_tests_checks':            { step: 6,  color: '#a78bfa' },
+      'erection_log':                         { step: 7,  color: '#c084fc' },
+      'protective_device_ir_checks':          { step: 8,  color: '#f472b6' },
+      't_p_checks_for_oil':                   { step: 9,  color: '#60a5fa' },
+      'vacuum_processing':                    { step: 10, color: '#2dd4bf' },
+      'vacuum_oil_filling_circulation':       { step: 11, color: '#4ade80' },
+      'pre-commissioning_tests':              { step: 12, color: '#818cf8' },
+      'commissioning_checklist':              { step: 13, color: '#22d3ee' },
+      'charging_clearance':                   { step: 14, color: '#e879f9' },
+      'post-charging_checks_oil_tests':       { step: 15, color: '#facc15' },
+      'post-commissioning_log':               { step: 16, color: '#86efac' },
+    };
+
     const nav = document.getElementById('sidebar-nav');
     nav.innerHTML = `
       <div class="nav-search-wrap">
@@ -198,12 +257,19 @@ const App = {
       ${sections.map(s => {
         if (!s.items.length) return '';
         const isOpen = !collapsed[s.key];
-        return `
-          <div class="nav-section-toggle" onclick="App.toggleNavSection('${s.key}')">
-            <span>${s.label}</span>
+        const meta = SECTION_META[s.key];
+        const stepClass = meta ? ' nav-section-step' : '';
+        const colorAttr = meta ? ` style="--sec-color:${meta.color}"` : '';
+        const badge = meta
+          ? `<span class="nav-step-badge" style="background:${meta.color}">${meta.step}</span>`
+          : '';
+        const divider = s.key === 'safety_permits' ? '<div class="nav-divider"></div>' : '';
+        return `${divider}
+          <div class="nav-section-toggle${stepClass}" onclick="App.toggleNavSection('${s.key}')"${colorAttr}>
+            <span class="nav-section-label">${badge}${s.label}</span>
             ${chevron(isOpen)}
           </div>
-          <div class="nav-section-items${isOpen ? '' : ' nav-section-closed'}">
+          <div class="nav-section-items${isOpen ? '' : ' nav-section-closed'}${meta ? ' nav-section-items-step' : ''}"${colorAttr}>
             ${s.items.map(item => {
               const active = hash === '#' + item.href ? ' active' : '';
               return `<div class="nav-item${active}" onclick="Router.navigate('${item.href}')">
@@ -288,7 +354,7 @@ function iconTrash()       { return `<svg width="14" height="14" viewBox="0 0 24
 function iconEye()         { return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`; }
 function iconCheck()       { return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>`; }
 function iconSign()        { return `<svg ${svgAttr}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`; }
-function iconSensor()      { return `<svg ${svgAttr}><path d="M3.27 6.96A10 10 0 0113 2c5.52 0 10 4.48 10 10s-4.48 10-10 10c-3.69 0-6.92-2-8.73-5"/><circle cx="13" cy="12" r="2"/></svg>`; }
+
 function iconSync()        { return `<svg ${svgAttr}><polyline points="1 4 1 10 7 10"/><polyline points="23 20 23 14 17 14"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>`; }
 function iconSettings()    { return `<svg ${svgAttr}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>`; }
 function iconGate()      { return `<svg ${svgAttr}><path d="M12 22s-8-4.5-8-11.8A8 8 0 0112 2a8 8 0 018 8.2c0 7.3-8 11.8-8 11.8z"/><circle cx="12" cy="10" r="3"/></svg>`; }
@@ -417,8 +483,7 @@ Router.register('ptw',                          ()          => ViewPTW.render())
 Router.register('ptw/:woid',                    ({woid})    => ViewPTW.renderForWorkOrder(woid));
 Router.register('signatures',                   ()          => ViewSignatures.render(null));
 Router.register('signatures/:woid',             ({woid})    => ViewSignatures.render(woid));
-Router.register('sensors',                      ()          => ViewSensors.render());
-Router.register('sensors/:tid',                 ({tid})     => ViewSensors.render(tid));
+
 Router.register('sync',                         ()          => ViewSync.render());
 Router.register('settings',                     ()          => ViewSettings.render());
 Router.register('envgates',   ()          => ViewEnvGates.render());
@@ -536,6 +601,10 @@ Router.register('tandp-inventory',        ()          => ViewTandPInventory.rend
 Router.register('deviations',             ()          => ViewDeviation.render());
 Router.register('deviations/:woid',       ({woid})    => ViewDeviation.renderForWorkOrder(woid));
 Router.register('attendance',             ()          => ViewAttendance.render());
+Router.register('oilquality',            ()          => ViewOilQuality.render());
+Router.register('loadingguide',          ()          => ViewLoadingGuide.render());
+Router.register('shortcircuit',          ()          => ViewShortCircuit.render());
+Router.register('protectionsettings',    ()          => ViewProtectionSettings.render());
 
 /* ── Login form ───────────────────────────────────────────────────────── */
 document.getElementById('login-form').addEventListener('submit', e => {
