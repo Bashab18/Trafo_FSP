@@ -145,7 +145,7 @@ const ViewTestRecords = (() => {
       if (verdict) {
         const color = verdict === 'PASS' ? 'var(--green-600)' : verdict === 'FAIL' ? 'var(--red-600)' : '#b45309';
         box.innerHTML = `Suggested result: <strong style="color:${color}">${verdict}</strong>` +
-          ` <span style="color:var(--gray-400)">(${meta.dir === 'HIGHER' ? '≥' : '≤'} limit, ±5 % marginal band${type === 'IR' ? ', 20 °C-corrected' : ''})</span>`;
+          ` <span style="color:var(--gray-500)">(${meta.dir === 'HIGHER' ? '≥' : '≤'} limit, ±5 % marginal band${type === 'IR' ? ', 20 °C-corrected' : ''})</span>`;
         box.style.display = '';
         if (sel && !sel.dataset.touched) sel.value = verdict;
       } else box.style.display = 'none';

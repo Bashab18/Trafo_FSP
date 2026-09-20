@@ -116,8 +116,8 @@ const ViewTransportationLog = (() => {
               <div style="font-size:.8125rem;color:var(--gray-500)">${tx.name||''} · ${tx.voltageRating||''}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
-              ${typeMeta ? `<div style="font-size:1rem">${typeMeta.icon} <span style="font-size:.75rem;color:var(--gray-500)">${typeMeta.label.split(' — ')[0]}</span></div>` : '<div style="font-size:.78rem;color:var(--gray-400)">Not configured</div>'}
-              <div style="font-size:.78rem;color:var(--gray-400);margin-top:.15rem">${completed}/${phases.length} phases done</div>
+              ${typeMeta ? `<div style="font-size:1rem">${typeMeta.icon} <span style="font-size:.75rem;color:var(--gray-500)">${typeMeta.label.split(' — ')[0]}</span></div>` : '<div style="font-size:.78rem;color:var(--gray-500)">Not configured</div>'}
+              <div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${completed}/${phases.length} phases done</div>
             </div>
           </div>
           <div style="margin-top:.6rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">

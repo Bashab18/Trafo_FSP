@@ -155,7 +155,7 @@ const ViewAdminPanel = (() => {
               ? `<span style="margin-right:.4rem">§</span>${r.item.section}`
               : `<span style="margin-right:.5rem;opacity:.5">${r.item.icon}</span>${r.item.label}`}
           </td>
-          <td style="padding:.5rem .75rem;font-size:.75rem;color:var(--slate-400);font-family:monospace">
+          <td style="padding:.5rem .75rem;font-size:.75rem;color:var(--slate-500);font-family:monospace">
             ${r.item.href || ''}
           </td>
           <td style="padding:.5rem .75rem;text-align:right;white-space:nowrap">
@@ -373,7 +373,7 @@ const ViewAdminPanel = (() => {
           <td style="padding:.6rem .75rem;font-size:.875rem;color:var(--slate-700);white-space:nowrap">
             <span style="margin-right:.4rem;opacity:.6">${item.icon}</span>${item.label}
           </td>
-          <td style="padding:.6rem .75rem;font-family:monospace;font-size:.75rem;color:var(--slate-400)">
+          <td style="padding:.6rem .75rem;font-family:monospace;font-size:.75rem;color:var(--slate-500)">
             ${item.href}
           </td>
           <td style="padding:.6rem .75rem">
@@ -393,7 +393,7 @@ const ViewAdminPanel = (() => {
               ${isOverridden ? `
                 <button onclick="ViewAdminPanel.resetModuleRoles('${item.href}')"
                   style="padding:.2rem .55rem;border-radius:.3rem;border:1px dashed var(--slate-300);
-                         background:none;cursor:pointer;font-size:.72rem;color:var(--slate-400)">
+                         background:none;cursor:pointer;font-size:.72rem;color:var(--slate-500)">
                   ↺ Reset
                 </button>` : ''}
             </div>
@@ -505,7 +505,7 @@ const ViewAdminPanel = (() => {
               ${s.items.map(item => `
                 <label style="display:flex;align-items:center;gap:.45rem;font-size:.82rem;cursor:pointer;
                               padding:.25rem .4rem;border-radius:6px;
-                              ${hidden.includes(item.href) ? 'color:var(--slate-400)' : ''}">
+                              ${hidden.includes(item.href) ? 'color:var(--slate-500)' : ''}">
                   <input type="checkbox" style="width:auto;accent-color:var(--indigo-600)"
                          ${hidden.includes(item.href) ? '' : 'checked'}
                          onchange="ViewAdminPanel.uaToggle('${item.href}')">
@@ -672,7 +672,7 @@ const ViewAdminPanel = (() => {
                 style="padding:.3rem .7rem;border-radius:.3rem;border:1px solid var(--slate-200);
                        background:transparent;cursor:pointer;font-size:.78rem;color:var(--slate-600);
                        transition:all .15s">
-                ${c.name} <span style="color:var(--slate-400)">(${c.count})</span>
+                ${c.name} <span style="color:var(--slate-500)">(${c.count})</span>
               </button>`).join('')}
           </div>
           <button class="btn btn-danger" onclick="ViewAdminPanel.clearSelected()">

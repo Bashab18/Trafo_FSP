@@ -203,7 +203,7 @@ const ViewCommissioningChecklist = (() => {
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:1.1rem;font-weight:700;color:${barColor}">${pct}%</div>
-              <div style="font-size:.75rem;color:var(--gray-400)">${txChecklists.length} checklist${txChecklists.length!==1?'s':''}</div>
+              <div style="font-size:.75rem;color:var(--gray-500)">${txChecklists.length} checklist${txChecklists.length!==1?'s':''}</div>
             </div>
           </div>
           <div style="margin-top:.75rem;background:var(--gray-100);border-radius:4px;height:6px;overflow:hidden">
@@ -279,7 +279,7 @@ const ViewCommissioningChecklist = (() => {
       <div class="card" style="overflow-x:auto">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Completion</th><th>Completed By</th><th>Reviewed By</th><th></th></tr></thead>
-          <tbody>${tableRows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-400)">No checklists yet</td></tr>'}</tbody>
+          <tbody>${tableRows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-500)">No checklists yet</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -304,7 +304,7 @@ const ViewCommissioningChecklist = (() => {
             const statusCls = STATUS_OPTIONS.find(o => o.value === curStatus)?.cls || 'badge-warning';
             return `
               <div class="cc-item" id="cc-wrap-${item.id}" style="display:flex;align-items:flex-start;gap:.75rem;padding:.6rem .75rem;background:var(--gray-50);border-radius:6px;border:1px solid var(--gray-200)">
-                <div style="width:22px;text-align:center;font-size:.8125rem;color:var(--gray-400);flex-shrink:0;padding-top:.1rem">${idx+1}</div>
+                <div style="width:22px;text-align:center;font-size:.8125rem;color:var(--gray-500);flex-shrink:0;padding-top:.1rem">${idx+1}</div>
                 <div style="flex:1;min-width:0">
                   <div style="font-size:.875rem;color:var(--gray-800);margin-bottom:.3rem">${item.label}</div>
                   <input type="text" id="cc-remark-${item.id}" value="${curRemark}" placeholder="Remarks (optional)" style="font-size:.78rem;padding:.25rem .5rem;width:100%;max-width:400px" />

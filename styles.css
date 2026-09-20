@@ -3598,3 +3598,922 @@ html.dark #back-to-top:hover { color: var(--brand-400); }
   font-size: .85rem; line-height: 1.45;
 }
 .db-fault-bar a { color: #fff; text-decoration: underline; font-weight: 600; }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DARK THEME — completing the palette
+   The switch flipped the neutral scale but left most of the rest of the
+   palette on its light values, so dark mode produced dim labels (--gray-600
+   was never remapped), light pastel callout boxes (the -50/-100 tints), and
+   semantic text (-600/-700/-800) that was tuned for a white page.
+
+   Selector list: `html.theme-enterprise.dark` (0,2,1) outranks the Enterprise
+   template's light tokens on `html.theme-enterprise` (0,1,1). With `html.dark`
+   alone those won on source order, so Enterprise dark kept its light tints.
+   ═══════════════════════════════════════════════════════════════════════════ */
+html.dark,
+html.theme-enterprise.dark {
+  /* neutrals never remapped (--gray-600 alone is used as text ~60 times) */
+  --gray-150: #2b3a50;
+  --gray-600: #b4c0d1;
+
+  /* pastel tints become translucent overlays so a callout keeps its hue on any dark ground */
+  --brand-50:   rgba(99,102,241,.14);  --brand-100:  rgba(99,102,241,.22);
+  --blue-50:    rgba(59,130,246,.14);  --blue-100:   rgba(59,130,246,.22);
+  --green-50:   rgba(34,197,94,.13);   --green-100:  rgba(34,197,94,.22);
+  --red-50:     rgba(239,68,68,.14);   --red-100:    rgba(239,68,68,.22);
+  --yellow-50:  rgba(234,179,8,.13);   --yellow-100: rgba(234,179,8,.22);
+  --amber-50:   rgba(245,158,11,.13);  --amber-100:  rgba(245,158,11,.22);
+  --orange-50:  rgba(249,115,22,.13);  --orange-100: rgba(249,115,22,.22);
+  --purple-50:  rgba(168,85,247,.14);  --purple-100: rgba(168,85,247,.22);
+  --cyan-50:    rgba(6,182,212,.13);   --cyan-100:   rgba(6,182,212,.22);
+  --teal-100:   rgba(20,184,166,.22);  --color-teal-50: rgba(20,184,166,.13);
+  --sky-100:    rgba(14,165,233,.22);
+  --emerald-100:rgba(16,185,129,.22);
+  --rose-50:    rgba(244,63,94,.13);   --rose-100:   rgba(244,63,94,.22);
+
+  /* -200 tones are used as callout BORDERS: a pale border around a dark box glares */
+  --red-200:    rgba(248,113,113,.40); --amber-200:  rgba(251,191,36,.40);
+  --green-200:  rgba(74,222,128,.38);  --yellow-200: rgba(250,204,21,.38);
+  --orange-200: rgba(251,146,60,.40);  --blue-200:   rgba(96,165,250,.40);
+  --purple-200: rgba(192,132,252,.40); --indigo-200: rgba(165,180,252,.38);
+  --brand-200:  rgba(129,140,248,.40);
+
+  /* NOTE: the -600/-700/-800 ramp tokens are deliberately NOT lifted here. Each is
+     used as a FILL as well as text (avatars, buttons, badges), so lifting the
+     token turned white-on-colour labels into white-on-pastel. Text uses are
+     lifted per-use by the generated rules at the end of this file instead. */
+}
+
+/* Outline buttons: the text colour is lifted by the generated rules; the border
+   and hover wash need a dark-appropriate value too. */
+html.dark .btn-outline { border-color: var(--brand-400); }
+html.dark .btn-outline:hover { background: rgba(99,102,241,.18); }
+html.dark .btn-ghost:hover { background: #293548; color: var(--gray-800); }
+
+/* Badges carry hard-coded light borders. */
+html.dark .badge { border-color: rgba(255,255,255,.14); }
+
+/* Enterprise dark: the classic scale above is slate-tinted; give it neutral greys.
+   Its semantic colours are also desaturated for the light theme (--red-500 is
+   #d13438), so the `html.dark` aliases that point at them land at ~3:1 — pin
+   explicit values instead. */
+html.theme-enterprise.dark {
+  --gray-150: #2a3138; --gray-600: #b6bcc5;
+  --color-danger:  #f0827e;
+  --color-success: #5ccf94;
+  --color-warning: #e6bd52;
+  --color-info:    #6fb0ee;
+}
+
+/* ── Theme switch on the login screen ─────────────────────────────────────────
+   The switch only existed inside the app shell, so someone whose OS is dark was
+   stuck in dark on the login page with no way to change it. The login screen is
+   dark navy in both themes, so the control is styled for that ground. */
+.login-theme-toggle {
+  position: fixed; top: 1rem; right: 1rem; z-index: 5;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0;
+  color: rgba(255,255,255,.85);
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: background var(--duration) var(--ease), color var(--duration) var(--ease);
+}
+.login-theme-toggle:hover { background: rgba(255,255,255,.16); color: #fff; }
+.login-theme-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* >>> BEGIN generated dark patches (scripts/gen_dark_patches.py) >>> */
+/* Text: dark literals lifted until they clear 5.2:1 on the dark surface. */
+html.dark [style^="color:#000" i],
+html.dark [style*=";color:#000" i],
+html.dark [style*=" color:#000" i],
+html.dark [style^="color: #000" i],
+html.dark [style*=";color: #000" i],
+html.dark [style*=" color: #000" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#000000" i],
+html.dark [style*=";color:#000000" i],
+html.dark [style*=" color:#000000" i],
+html.dark [style^="color: #000000" i],
+html.dark [style*=";color: #000000" i],
+html.dark [style*=" color: #000000" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#0369a1" i],
+html.dark [style*=";color:#0369a1" i],
+html.dark [style*=" color:#0369a1" i],
+html.dark [style^="color: #0369a1" i],
+html.dark [style*=";color: #0369a1" i],
+html.dark [style*=" color: #0369a1" i] { color: #05a4fa !important; }
+html.dark [style^="color:#047857" i],
+html.dark [style*=";color:#047857" i],
+html.dark [style*=" color:#047857" i],
+html.dark [style^="color: #047857" i],
+html.dark [style*=";color: #047857" i],
+html.dark [style*=" color: #047857" i] { color: #06b382 !important; }
+html.dark [style^="color:#059669" i],
+html.dark [style*=";color:#059669" i],
+html.dark [style*=" color:#059669" i],
+html.dark [style^="color: #059669" i],
+html.dark [style*=";color: #059669" i],
+html.dark [style*=" color: #059669" i] { color: #06b47e !important; }
+html.dark [style^="color:#0d9488" i],
+html.dark [style*=";color:#0d9488" i],
+html.dark [style*=" color:#0d9488" i],
+html.dark [style^="color: #0d9488" i],
+html.dark [style*=";color: #0d9488" i],
+html.dark [style*=" color: #0d9488" i] { color: #0fb0a2 !important; }
+html.dark [style^="color:#111" i],
+html.dark [style*=";color:#111" i],
+html.dark [style*=" color:#111" i],
+html.dark [style^="color: #111" i],
+html.dark [style*=";color: #111" i],
+html.dark [style*=" color: #111" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#111111" i],
+html.dark [style*=";color:#111111" i],
+html.dark [style*=" color:#111111" i],
+html.dark [style^="color: #111111" i],
+html.dark [style*=";color: #111111" i],
+html.dark [style*=" color: #111111" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#166534" i],
+html.dark [style*=";color:#166534" i],
+html.dark [style*=" color:#166534" i],
+html.dark [style^="color: #166534" i],
+html.dark [style*=";color: #166534" i],
+html.dark [style*=" color: #166534" i] { color: #28b95f !important; }
+html.dark [style^="color:#16a34a" i],
+html.dark [style*=";color:#16a34a" i],
+html.dark [style*=" color:#16a34a" i],
+html.dark [style^="color: #16a34a" i],
+html.dark [style*=";color: #16a34a" i],
+html.dark [style*=" color: #16a34a" i] { color: #18b552 !important; }
+html.dark [style^="color:#1a1a1a" i],
+html.dark [style*=";color:#1a1a1a" i],
+html.dark [style*=" color:#1a1a1a" i],
+html.dark [style^="color: #1a1a1a" i],
+html.dark [style*=";color: #1a1a1a" i],
+html.dark [style*=" color: #1a1a1a" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#1e293b" i],
+html.dark [style*=";color:#1e293b" i],
+html.dark [style*=" color:#1e293b" i],
+html.dark [style^="color: #1e293b" i],
+html.dark [style*=";color: #1e293b" i],
+html.dark [style*=" color: #1e293b" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#1e3a5f" i],
+html.dark [style*=";color:#1e3a5f" i],
+html.dark [style*=" color:#1e3a5f" i],
+html.dark [style^="color: #1e3a5f" i],
+html.dark [style*=";color: #1e3a5f" i],
+html.dark [style*=" color: #1e3a5f" i] { color: #759ed4 !important; }
+html.dark [style^="color:#1e3a8a" i],
+html.dark [style*=";color:#1e3a8a" i],
+html.dark [style*=" color:#1e3a8a" i],
+html.dark [style^="color: #1e3a8a" i],
+html.dark [style*=";color: #1e3a8a" i],
+html.dark [style*=" color: #1e3a8a" i] { color: #859ee5 !important; }
+html.dark [style^="color:#1e40af" i],
+html.dark [style*=";color:#1e40af" i],
+html.dark [style*=" color:#1e40af" i],
+html.dark [style^="color: #1e40af" i],
+html.dark [style*=";color: #1e40af" i],
+html.dark [style*=" color: #1e40af" i] { color: #869dea !important; }
+html.dark [style^="color:#2563eb" i],
+html.dark [style*=";color:#2563eb" i],
+html.dark [style*=" color:#2563eb" i],
+html.dark [style^="color: #2563eb" i],
+html.dark [style*=";color: #2563eb" i],
+html.dark [style*=" color: #2563eb" i] { color: #799ff3 !important; }
+html.dark [style^="color:#333" i],
+html.dark [style*=";color:#333" i],
+html.dark [style*=" color:#333" i],
+html.dark [style^="color: #333" i],
+html.dark [style*=";color: #333" i],
+html.dark [style*=" color: #333" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#333333" i],
+html.dark [style*=";color:#333333" i],
+html.dark [style*=" color:#333333" i],
+html.dark [style^="color: #333333" i],
+html.dark [style*=";color: #333333" i],
+html.dark [style*=" color: #333333" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#374151" i],
+html.dark [style*=";color:#374151" i],
+html.dark [style*=" color:#374151" i],
+html.dark [style^="color: #374151" i],
+html.dark [style*=";color: #374151" i],
+html.dark [style*=" color: #374151" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#3b82f6" i],
+html.dark [style*=";color:#3b82f6" i],
+html.dark [style*=" color:#3b82f6" i],
+html.dark [style^="color: #3b82f6" i],
+html.dark [style*=";color: #3b82f6" i],
+html.dark [style*=" color: #3b82f6" i] { color: #629bf8 !important; }
+html.dark [style^="color:#444" i],
+html.dark [style*=";color:#444" i],
+html.dark [style*=" color:#444" i],
+html.dark [style^="color: #444" i],
+html.dark [style*=";color: #444" i],
+html.dark [style*=" color: #444" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#444444" i],
+html.dark [style*=";color:#444444" i],
+html.dark [style*=" color:#444444" i],
+html.dark [style^="color: #444444" i],
+html.dark [style*=";color: #444444" i],
+html.dark [style*=" color: #444444" i] { color: #e2e8f0 !important; }
+html.dark [style^="color:#475569" i],
+html.dark [style*=";color:#475569" i],
+html.dark [style*=" color:#475569" i],
+html.dark [style^="color: #475569" i],
+html.dark [style*=";color: #475569" i],
+html.dark [style*=" color: #475569" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#4b5563" i],
+html.dark [style*=";color:#4b5563" i],
+html.dark [style*=" color:#4b5563" i],
+html.dark [style^="color: #4b5563" i],
+html.dark [style*=";color: #4b5563" i],
+html.dark [style*=" color: #4b5563" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#4f46e5" i],
+html.dark [style*=";color:#4f46e5" i],
+html.dark [style*=" color:#4f46e5" i],
+html.dark [style^="color: #4f46e5" i],
+html.dark [style*=";color: #4f46e5" i],
+html.dark [style*=" color: #4f46e5" i] { color: #9c96f0 !important; }
+html.dark [style^="color:#555" i],
+html.dark [style*=";color:#555" i],
+html.dark [style*=" color:#555" i],
+html.dark [style^="color: #555" i],
+html.dark [style*=";color: #555" i],
+html.dark [style*=" color: #555" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#555555" i],
+html.dark [style*=";color:#555555" i],
+html.dark [style*=" color:#555555" i],
+html.dark [style^="color: #555555" i],
+html.dark [style*=";color: #555555" i],
+html.dark [style*=" color: #555555" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#57534e" i],
+html.dark [style*=";color:#57534e" i],
+html.dark [style*=" color:#57534e" i],
+html.dark [style^="color: #57534e" i],
+html.dark [style*=";color: #57534e" i],
+html.dark [style*=" color: #57534e" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#6366f1" i],
+html.dark [style*=";color:#6366f1" i],
+html.dark [style*=" color:#6366f1" i],
+html.dark [style^="color: #6366f1" i],
+html.dark [style*=";color: #6366f1" i],
+html.dark [style*=" color: #6366f1" i] { color: #9294f5 !important; }
+html.dark [style^="color:#64748b" i],
+html.dark [style*=";color:#64748b" i],
+html.dark [style*=" color:#64748b" i],
+html.dark [style^="color: #64748b" i],
+html.dark [style*=";color: #64748b" i],
+html.dark [style*=" color: #64748b" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#666" i],
+html.dark [style*=";color:#666" i],
+html.dark [style*=" color:#666" i],
+html.dark [style^="color: #666" i],
+html.dark [style*=";color: #666" i],
+html.dark [style*=" color: #666" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#666666" i],
+html.dark [style*=";color:#666666" i],
+html.dark [style*=" color:#666666" i],
+html.dark [style^="color: #666666" i],
+html.dark [style*=";color: #666666" i],
+html.dark [style*=" color: #666666" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#6b7280" i],
+html.dark [style*=";color:#6b7280" i],
+html.dark [style*=" color:#6b7280" i],
+html.dark [style^="color: #6b7280" i],
+html.dark [style*=";color: #6b7280" i],
+html.dark [style*=" color: #6b7280" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#777" i],
+html.dark [style*=";color:#777" i],
+html.dark [style*=" color:#777" i],
+html.dark [style^="color: #777" i],
+html.dark [style*=";color: #777" i],
+html.dark [style*=" color: #777" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#777777" i],
+html.dark [style*=";color:#777777" i],
+html.dark [style*=" color:#777777" i],
+html.dark [style^="color: #777777" i],
+html.dark [style*=";color: #777777" i],
+html.dark [style*=" color: #777777" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#78716c" i],
+html.dark [style*=";color:#78716c" i],
+html.dark [style*=" color:#78716c" i],
+html.dark [style^="color: #78716c" i],
+html.dark [style*=";color: #78716c" i],
+html.dark [style*=" color: #78716c" i] { color: #cbd5e1 !important; }
+html.dark [style^="color:#7c3aed" i],
+html.dark [style*=";color:#7c3aed" i],
+html.dark [style*=" color:#7c3aed" i],
+html.dark [style^="color: #7c3aed" i],
+html.dark [style*=";color: #7c3aed" i],
+html.dark [style*=" color: #7c3aed" i] { color: #b48ef5 !important; }
+html.dark [style^="color:#7f1d1d" i],
+html.dark [style*=";color:#7f1d1d" i],
+html.dark [style*=" color:#7f1d1d" i],
+html.dark [style^="color: #7f1d1d" i],
+html.dark [style*=";color: #7f1d1d" i],
+html.dark [style*=" color: #7f1d1d" i] { color: #e38585 !important; }
+html.dark [style^="color:#888" i],
+html.dark [style*=";color:#888" i],
+html.dark [style*=" color:#888" i],
+html.dark [style^="color: #888" i],
+html.dark [style*=";color: #888" i],
+html.dark [style*=" color: #888" i] { color: #a9b6c9 !important; }
+html.dark [style^="color:#888888" i],
+html.dark [style*=";color:#888888" i],
+html.dark [style*=" color:#888888" i],
+html.dark [style^="color: #888888" i],
+html.dark [style*=";color: #888888" i],
+html.dark [style*=" color: #888888" i] { color: #a9b6c9 !important; }
+html.dark [style^="color:#92400e" i],
+html.dark [style*=";color:#92400e" i],
+html.dark [style*=" color:#92400e" i],
+html.dark [style^="color: #92400e" i],
+html.dark [style*=";color: #92400e" i],
+html.dark [style*=" color: #92400e" i] { color: #ec7d39 !important; }
+html.dark [style^="color:#9333ea" i],
+html.dark [style*=";color:#9333ea" i],
+html.dark [style*=" color:#9333ea" i],
+html.dark [style^="color: #9333ea" i],
+html.dark [style*=";color: #9333ea" i],
+html.dark [style*=" color: #9333ea" i] { color: #bf86f3 !important; }
+html.dark [style^="color:#991b1b" i],
+html.dark [style*=";color:#991b1b" i],
+html.dark [style*=" color:#991b1b" i],
+html.dark [style^="color: #991b1b" i],
+html.dark [style*=";color: #991b1b" i],
+html.dark [style*=" color: #991b1b" i] { color: #e87a7a !important; }
+html.dark [style^="color:#a855f7" i],
+html.dark [style*=";color:#a855f7" i],
+html.dark [style*=" color:#a855f7" i],
+html.dark [style^="color: #a855f7" i],
+html.dark [style*=";color: #a855f7" i],
+html.dark [style*=" color: #a855f7" i] { color: #c186f9 !important; }
+html.dark [style^="color:#b45309" i],
+html.dark [style*=";color:#b45309" i],
+html.dark [style*=" color:#b45309" i],
+html.dark [style^="color: #b45309" i],
+html.dark [style*=";color: #b45309" i],
+html.dark [style*=" color: #b45309" i] { color: #f4791b !important; }
+html.dark [style^="color:#b91c1c" i],
+html.dark [style*=";color:#b91c1c" i],
+html.dark [style*=" color:#b91c1c" i],
+html.dark [style^="color: #b91c1c" i],
+html.dark [style*=";color: #b91c1c" i],
+html.dark [style*=" color: #b91c1c" i] { color: #eb7979 !important; }
+html.dark [style^="color:#dc2626" i],
+html.dark [style*=";color:#dc2626" i],
+html.dark [style*=" color:#dc2626" i],
+html.dark [style^="color: #dc2626" i],
+html.dark [style*=";color: #dc2626" i],
+html.dark [style*=" color: #dc2626" i] { color: #ea7e7e !important; }
+html.dark [style^="color:#ea580c" i],
+html.dark [style*=";color:#ea580c" i],
+html.dark [style*=" color:#ea580c" i],
+html.dark [style^="color: #ea580c" i],
+html.dark [style*=";color: #ea580c" i],
+html.dark [style*=" color: #ea580c" i] { color: #f57634 !important; }
+html.dark [style^="color:#ef4444" i],
+html.dark [style*=";color:#ef4444" i],
+html.dark [style*=" color:#ef4444" i],
+html.dark [style^="color: #ef4444" i],
+html.dark [style*=";color: #ef4444" i],
+html.dark [style*=" color: #ef4444" i] { color: #f37373 !important; }
+
+/* Backgrounds: light literals become dark surfaces or translucent tints. */
+html.dark [style^="background:#a3e635" i],
+html.dark [style*=";background:#a3e635" i],
+html.dark [style*=" background:#a3e635" i],
+html.dark [style^="background: #a3e635" i],
+html.dark [style*=";background: #a3e635" i],
+html.dark [style*=" background: #a3e635" i] { background: hsla(83,78%,58%,.16) !important; }
+html.dark [style^="background:#bfdbfe" i],
+html.dark [style*=";background:#bfdbfe" i],
+html.dark [style*=" background:#bfdbfe" i],
+html.dark [style^="background: #bfdbfe" i],
+html.dark [style*=";background: #bfdbfe" i],
+html.dark [style*=" background: #bfdbfe" i] { background: hsla(213,97%,58%,.16) !important; }
+html.dark [style^="background:#d1fae5" i],
+html.dark [style*=";background:#d1fae5" i],
+html.dark [style*=" background:#d1fae5" i],
+html.dark [style^="background: #d1fae5" i],
+html.dark [style*=";background: #d1fae5" i],
+html.dark [style*=" background: #d1fae5" i] { background: hsla(149,80%,58%,.16) !important; }
+html.dark [style^="background:#dbeafe" i],
+html.dark [style*=";background:#dbeafe" i],
+html.dark [style*=" background:#dbeafe" i],
+html.dark [style^="background: #dbeafe" i],
+html.dark [style*=";background: #dbeafe" i],
+html.dark [style*=" background: #dbeafe" i] { background: hsla(214,95%,58%,.16) !important; }
+html.dark [style^="background:#dcfce7" i],
+html.dark [style*=";background:#dcfce7" i],
+html.dark [style*=" background:#dcfce7" i],
+html.dark [style^="background: #dcfce7" i],
+html.dark [style*=";background: #dcfce7" i],
+html.dark [style*=" background: #dcfce7" i] { background: hsla(141,84%,58%,.16) !important; }
+html.dark [style^="background:#e0f2fe" i],
+html.dark [style*=";background:#e0f2fe" i],
+html.dark [style*=" background:#e0f2fe" i],
+html.dark [style^="background: #e0f2fe" i],
+html.dark [style*=";background: #e0f2fe" i],
+html.dark [style*=" background: #e0f2fe" i] { background: hsla(204,94%,58%,.16) !important; }
+html.dark [style^="background:#e2e8f0" i],
+html.dark [style*=";background:#e2e8f0" i],
+html.dark [style*=" background:#e2e8f0" i],
+html.dark [style^="background: #e2e8f0" i],
+html.dark [style*=";background: #e2e8f0" i],
+html.dark [style*=" background: #e2e8f0" i] { background: #334155 !important; }
+html.dark [style^="background:#ecfdf5" i],
+html.dark [style*=";background:#ecfdf5" i],
+html.dark [style*=" background:#ecfdf5" i],
+html.dark [style^="background: #ecfdf5" i],
+html.dark [style*=";background: #ecfdf5" i],
+html.dark [style*=" background: #ecfdf5" i] { background: hsla(152,81%,58%,.16) !important; }
+html.dark [style^="background:#eef2ff" i],
+html.dark [style*=";background:#eef2ff" i],
+html.dark [style*=" background:#eef2ff" i],
+html.dark [style^="background: #eef2ff" i],
+html.dark [style*=";background: #eef2ff" i],
+html.dark [style*=" background: #eef2ff" i] { background: hsla(226,100%,58%,.16) !important; }
+html.dark [style^="background:#eff6ff" i],
+html.dark [style*=";background:#eff6ff" i],
+html.dark [style*=" background:#eff6ff" i],
+html.dark [style^="background: #eff6ff" i],
+html.dark [style*=";background: #eff6ff" i],
+html.dark [style*=" background: #eff6ff" i] { background: hsla(214,100%,58%,.16) !important; }
+html.dark [style^="background:#f0f0f0" i],
+html.dark [style*=";background:#f0f0f0" i],
+html.dark [style*=" background:#f0f0f0" i],
+html.dark [style^="background: #f0f0f0" i],
+html.dark [style*=";background: #f0f0f0" i],
+html.dark [style*=" background: #f0f0f0" i] { background: #293548 !important; }
+html.dark [style^="background:#f0f4f8" i],
+html.dark [style*=";background:#f0f4f8" i],
+html.dark [style*=" background:#f0f4f8" i],
+html.dark [style^="background: #f0f4f8" i],
+html.dark [style*=";background: #f0f4f8" i],
+html.dark [style*=" background: #f0f4f8" i] { background: #293548 !important; }
+html.dark [style^="background:#f0fdf4" i],
+html.dark [style*=";background:#f0fdf4" i],
+html.dark [style*=" background:#f0fdf4" i],
+html.dark [style^="background: #f0fdf4" i],
+html.dark [style*=";background: #f0fdf4" i],
+html.dark [style*=" background: #f0fdf4" i] { background: hsla(138,76%,58%,.16) !important; }
+html.dark [style^="background:#f1f5f9" i],
+html.dark [style*=";background:#f1f5f9" i],
+html.dark [style*=" background:#f1f5f9" i],
+html.dark [style^="background: #f1f5f9" i],
+html.dark [style*=";background: #f1f5f9" i],
+html.dark [style*=" background: #f1f5f9" i] { background: #293548 !important; }
+html.dark [style^="background:#f3e8ff" i],
+html.dark [style*=";background:#f3e8ff" i],
+html.dark [style*=" background:#f3e8ff" i],
+html.dark [style^="background: #f3e8ff" i],
+html.dark [style*=";background: #f3e8ff" i],
+html.dark [style*=" background: #f3e8ff" i] { background: hsla(269,100%,58%,.16) !important; }
+html.dark [style^="background:#f3f3f3" i],
+html.dark [style*=";background:#f3f3f3" i],
+html.dark [style*=" background:#f3f3f3" i],
+html.dark [style^="background: #f3f3f3" i],
+html.dark [style*=";background: #f3f3f3" i],
+html.dark [style*=" background: #f3f3f3" i] { background: #293548 !important; }
+html.dark [style^="background:#f3f4f6" i],
+html.dark [style*=";background:#f3f4f6" i],
+html.dark [style*=" background:#f3f4f6" i],
+html.dark [style^="background: #f3f4f6" i],
+html.dark [style*=";background: #f3f4f6" i],
+html.dark [style*=" background: #f3f4f6" i] { background: #293548 !important; }
+html.dark [style^="background:#f4f4f4" i],
+html.dark [style*=";background:#f4f4f4" i],
+html.dark [style*=" background:#f4f4f4" i],
+html.dark [style^="background: #f4f4f4" i],
+html.dark [style*=";background: #f4f4f4" i],
+html.dark [style*=" background: #f4f4f4" i] { background: #293548 !important; }
+html.dark [style^="background:#f5f5f4" i],
+html.dark [style*=";background:#f5f5f4" i],
+html.dark [style*=" background:#f5f5f4" i],
+html.dark [style^="background: #f5f5f4" i],
+html.dark [style*=";background: #f5f5f4" i],
+html.dark [style*=" background: #f5f5f4" i] { background: #293548 !important; }
+html.dark [style^="background:#f5f5f5" i],
+html.dark [style*=";background:#f5f5f5" i],
+html.dark [style*=" background:#f5f5f5" i],
+html.dark [style^="background: #f5f5f5" i],
+html.dark [style*=";background: #f5f5f5" i],
+html.dark [style*=" background: #f5f5f5" i] { background: #293548 !important; }
+html.dark [style^="background:#f5f7ff" i],
+html.dark [style*=";background:#f5f7ff" i],
+html.dark [style*=" background:#f5f7ff" i],
+html.dark [style^="background: #f5f7ff" i],
+html.dark [style*=";background: #f5f7ff" i],
+html.dark [style*=" background: #f5f7ff" i] { background: hsla(228,100%,58%,.16) !important; }
+html.dark [style^="background:#f7f9fc" i],
+html.dark [style*=";background:#f7f9fc" i],
+html.dark [style*=" background:#f7f9fc" i],
+html.dark [style^="background: #f7f9fc" i],
+html.dark [style*=";background: #f7f9fc" i],
+html.dark [style*=" background: #f7f9fc" i] { background: var(--color-surface) !important; }
+html.dark [style^="background:#f8f8f8" i],
+html.dark [style*=";background:#f8f8f8" i],
+html.dark [style*=" background:#f8f8f8" i],
+html.dark [style^="background: #f8f8f8" i],
+html.dark [style*=";background: #f8f8f8" i],
+html.dark [style*=" background: #f8f8f8" i] { background: #293548 !important; }
+html.dark [style^="background:#f8fafc" i],
+html.dark [style*=";background:#f8fafc" i],
+html.dark [style*=" background:#f8fafc" i],
+html.dark [style^="background: #f8fafc" i],
+html.dark [style*=";background: #f8fafc" i],
+html.dark [style*=" background: #f8fafc" i] { background: var(--color-surface) !important; }
+html.dark [style^="background:#f9f9f9" i],
+html.dark [style*=";background:#f9f9f9" i],
+html.dark [style*=" background:#f9f9f9" i],
+html.dark [style^="background: #f9f9f9" i],
+html.dark [style*=";background: #f9f9f9" i],
+html.dark [style*=" background: #f9f9f9" i] { background: var(--color-surface) !important; }
+html.dark [style^="background:#f9fafb" i],
+html.dark [style*=";background:#f9fafb" i],
+html.dark [style*=" background:#f9fafb" i],
+html.dark [style^="background: #f9fafb" i],
+html.dark [style*=";background: #f9fafb" i],
+html.dark [style*=" background: #f9fafb" i] { background: var(--color-surface) !important; }
+html.dark [style^="background:#fafafa" i],
+html.dark [style*=";background:#fafafa" i],
+html.dark [style*=" background:#fafafa" i],
+html.dark [style^="background: #fafafa" i],
+html.dark [style*=";background: #fafafa" i],
+html.dark [style*=" background: #fafafa" i] { background: var(--color-surface) !important; }
+html.dark [style^="background:#fee2e2" i],
+html.dark [style*=";background:#fee2e2" i],
+html.dark [style*=" background:#fee2e2" i],
+html.dark [style^="background: #fee2e2" i],
+html.dark [style*=";background: #fee2e2" i],
+html.dark [style*=" background: #fee2e2" i] { background: hsla(0,93%,58%,.16) !important; }
+html.dark [style^="background:#fef2f2" i],
+html.dark [style*=";background:#fef2f2" i],
+html.dark [style*=" background:#fef2f2" i],
+html.dark [style^="background: #fef2f2" i],
+html.dark [style*=";background: #fef2f2" i],
+html.dark [style*=" background: #fef2f2" i] { background: hsla(0,86%,58%,.16) !important; }
+html.dark [style^="background:#fef3c7" i],
+html.dark [style*=";background:#fef3c7" i],
+html.dark [style*=" background:#fef3c7" i],
+html.dark [style^="background: #fef3c7" i],
+html.dark [style*=";background: #fef3c7" i],
+html.dark [style*=" background: #fef3c7" i] { background: hsla(48,96%,58%,.16) !important; }
+html.dark [style^="background:#fff5f5" i],
+html.dark [style*=";background:#fff5f5" i],
+html.dark [style*=" background:#fff5f5" i],
+html.dark [style^="background: #fff5f5" i],
+html.dark [style*=";background: #fff5f5" i],
+html.dark [style*=" background: #fff5f5" i] { background: hsla(0,100%,58%,.16) !important; }
+html.dark [style^="background:#fffbeb" i],
+html.dark [style*=";background:#fffbeb" i],
+html.dark [style*=" background:#fffbeb" i],
+html.dark [style^="background: #fffbeb" i],
+html.dark [style*=";background: #fffbeb" i],
+html.dark [style*=" background: #fffbeb" i] { background: hsla(48,100%,58%,.16) !important; }
+html.dark [style^="background:#fff" i],
+html.dark [style*=";background:#fff" i],
+html.dark [style*=" background:#fff" i],
+html.dark [style^="background: #fff" i],
+html.dark [style*=";background: #fff" i],
+html.dark [style*=" background: #fff" i] { background: var(--color-surface) !important; }
+html.dark [style^="background:#ffffff" i],
+html.dark [style*=";background:#ffffff" i],
+html.dark [style*=" background:#ffffff" i],
+html.dark [style^="background: #ffffff" i],
+html.dark [style*=";background: #ffffff" i],
+html.dark [style*=" background: #ffffff" i] { background: var(--color-surface) !important; }
+html.dark [style^="background:white" i],
+html.dark [style*=";background:white" i],
+html.dark [style*=" background:white" i],
+html.dark [style^="background: white" i],
+html.dark [style*=";background: white" i],
+html.dark [style*=" background: white" i] { background: var(--color-surface) !important; }
+
+/* Ramp tokens used as inline text colours (-500..-900). */
+html.dark [style^="color:var(--amber-500" i],
+html.dark [style*=";color:var(--amber-500" i],
+html.dark [style*=" color:var(--amber-500" i],
+html.dark [style^="color: var(--amber-500" i],
+html.dark [style*=";color: var(--amber-500" i],
+html.dark [style*=" color: var(--amber-500" i] { color: #fbbf24 !important; }
+html.dark [style^="color:var(--amber-600" i],
+html.dark [style*=";color:var(--amber-600" i],
+html.dark [style*=" color:var(--amber-600" i],
+html.dark [style^="color: var(--amber-600" i],
+html.dark [style*=";color: var(--amber-600" i],
+html.dark [style*=" color: var(--amber-600" i] { color: #fbbf24 !important; }
+html.dark [style^="color:var(--amber-700" i],
+html.dark [style*=";color:var(--amber-700" i],
+html.dark [style*=" color:var(--amber-700" i],
+html.dark [style^="color: var(--amber-700" i],
+html.dark [style*=";color: var(--amber-700" i],
+html.dark [style*=" color: var(--amber-700" i] { color: #fbbf24 !important; }
+html.dark [style^="color:var(--blue-500" i],
+html.dark [style*=";color:var(--blue-500" i],
+html.dark [style*=" color:var(--blue-500" i],
+html.dark [style^="color: var(--blue-500" i],
+html.dark [style*=";color: var(--blue-500" i],
+html.dark [style*=" color: var(--blue-500" i] { color: #60a5fa !important; }
+html.dark [style^="color:var(--blue-600" i],
+html.dark [style*=";color:var(--blue-600" i],
+html.dark [style*=" color:var(--blue-600" i],
+html.dark [style^="color: var(--blue-600" i],
+html.dark [style*=";color: var(--blue-600" i],
+html.dark [style*=" color: var(--blue-600" i] { color: #60a5fa !important; }
+html.dark [style^="color:var(--blue-700" i],
+html.dark [style*=";color:var(--blue-700" i],
+html.dark [style*=" color:var(--blue-700" i],
+html.dark [style^="color: var(--blue-700" i],
+html.dark [style*=";color: var(--blue-700" i],
+html.dark [style*=" color: var(--blue-700" i] { color: #60a5fa !important; }
+html.dark [style^="color:var(--brand-500" i],
+html.dark [style*=";color:var(--brand-500" i],
+html.dark [style*=" color:var(--brand-500" i],
+html.dark [style^="color: var(--brand-500" i],
+html.dark [style*=";color: var(--brand-500" i],
+html.dark [style*=" color: var(--brand-500" i] { color: var(--brand-300) !important; }
+html.dark [style^="color:var(--brand-600" i],
+html.dark [style*=";color:var(--brand-600" i],
+html.dark [style*=" color:var(--brand-600" i],
+html.dark [style^="color: var(--brand-600" i],
+html.dark [style*=";color: var(--brand-600" i],
+html.dark [style*=" color: var(--brand-600" i] { color: var(--brand-300) !important; }
+html.dark [style^="color:var(--brand-700" i],
+html.dark [style*=";color:var(--brand-700" i],
+html.dark [style*=" color:var(--brand-700" i],
+html.dark [style^="color: var(--brand-700" i],
+html.dark [style*=";color: var(--brand-700" i],
+html.dark [style*=" color: var(--brand-700" i] { color: var(--brand-300) !important; }
+html.dark [style^="color:var(--color-blue-600" i],
+html.dark [style*=";color:var(--color-blue-600" i],
+html.dark [style*=" color:var(--color-blue-600" i],
+html.dark [style^="color: var(--color-blue-600" i],
+html.dark [style*=";color: var(--color-blue-600" i],
+html.dark [style*=" color: var(--color-blue-600" i] { color: #60a5fa !important; }
+html.dark [style^="color:var(--color-green-600" i],
+html.dark [style*=";color:var(--color-green-600" i],
+html.dark [style*=" color:var(--color-green-600" i],
+html.dark [style^="color: var(--color-green-600" i],
+html.dark [style*=";color: var(--color-green-600" i],
+html.dark [style*=" color: var(--color-green-600" i] { color: #4ade80 !important; }
+html.dark [style^="color:var(--color-orange-600" i],
+html.dark [style*=";color:var(--color-orange-600" i],
+html.dark [style*=" color:var(--color-orange-600" i],
+html.dark [style^="color: var(--color-orange-600" i],
+html.dark [style*=";color: var(--color-orange-600" i],
+html.dark [style*=" color: var(--color-orange-600" i] { color: #fb923c !important; }
+html.dark [style^="color:var(--color-purple-600" i],
+html.dark [style*=";color:var(--color-purple-600" i],
+html.dark [style*=" color:var(--color-purple-600" i],
+html.dark [style^="color: var(--color-purple-600" i],
+html.dark [style*=";color: var(--color-purple-600" i],
+html.dark [style*=" color: var(--color-purple-600" i] { color: #c084fc !important; }
+html.dark [style^="color:var(--color-teal-600" i],
+html.dark [style*=";color:var(--color-teal-600" i],
+html.dark [style*=" color:var(--color-teal-600" i],
+html.dark [style^="color: var(--color-teal-600" i],
+html.dark [style*=";color: var(--color-teal-600" i],
+html.dark [style*=" color: var(--color-teal-600" i] { color: #2dd4bf !important; }
+html.dark [style^="color:var(--color-yellow-700" i],
+html.dark [style*=";color:var(--color-yellow-700" i],
+html.dark [style*=" color:var(--color-yellow-700" i],
+html.dark [style^="color: var(--color-yellow-700" i],
+html.dark [style*=";color: var(--color-yellow-700" i],
+html.dark [style*=" color: var(--color-yellow-700" i] { color: #facc15 !important; }
+html.dark [style^="color:var(--cyan-600" i],
+html.dark [style*=";color:var(--cyan-600" i],
+html.dark [style*=" color:var(--cyan-600" i],
+html.dark [style^="color: var(--cyan-600" i],
+html.dark [style*=";color: var(--cyan-600" i],
+html.dark [style*=" color: var(--cyan-600" i] { color: #22d3ee !important; }
+html.dark [style^="color:var(--emerald-700" i],
+html.dark [style*=";color:var(--emerald-700" i],
+html.dark [style*=" color:var(--emerald-700" i],
+html.dark [style^="color: var(--emerald-700" i],
+html.dark [style*=";color: var(--emerald-700" i],
+html.dark [style*=" color: var(--emerald-700" i] { color: #34d399 !important; }
+html.dark [style^="color:var(--emerald-800" i],
+html.dark [style*=";color:var(--emerald-800" i],
+html.dark [style*=" color:var(--emerald-800" i],
+html.dark [style^="color: var(--emerald-800" i],
+html.dark [style*=";color: var(--emerald-800" i],
+html.dark [style*=" color: var(--emerald-800" i] { color: #6ee7b7 !important; }
+html.dark [style^="color:var(--green-500" i],
+html.dark [style*=";color:var(--green-500" i],
+html.dark [style*=" color:var(--green-500" i],
+html.dark [style^="color: var(--green-500" i],
+html.dark [style*=";color: var(--green-500" i],
+html.dark [style*=" color: var(--green-500" i] { color: #4ade80 !important; }
+html.dark [style^="color:var(--green-600" i],
+html.dark [style*=";color:var(--green-600" i],
+html.dark [style*=" color:var(--green-600" i],
+html.dark [style^="color: var(--green-600" i],
+html.dark [style*=";color: var(--green-600" i],
+html.dark [style*=" color: var(--green-600" i] { color: #4ade80 !important; }
+html.dark [style^="color:var(--green-700" i],
+html.dark [style*=";color:var(--green-700" i],
+html.dark [style*=" color:var(--green-700" i],
+html.dark [style^="color: var(--green-700" i],
+html.dark [style*=";color: var(--green-700" i],
+html.dark [style*=" color: var(--green-700" i] { color: #4ade80 !important; }
+html.dark [style^="color:var(--green-800" i],
+html.dark [style*=";color:var(--green-800" i],
+html.dark [style*=" color:var(--green-800" i],
+html.dark [style^="color: var(--green-800" i],
+html.dark [style*=";color: var(--green-800" i],
+html.dark [style*=" color: var(--green-800" i] { color: #86efac !important; }
+html.dark [style^="color:var(--indigo-500" i],
+html.dark [style*=";color:var(--indigo-500" i],
+html.dark [style*=" color:var(--indigo-500" i],
+html.dark [style^="color: var(--indigo-500" i],
+html.dark [style*=";color: var(--indigo-500" i],
+html.dark [style*=" color: var(--indigo-500" i] { color: #a5b4fc !important; }
+html.dark [style^="color:var(--indigo-600" i],
+html.dark [style*=";color:var(--indigo-600" i],
+html.dark [style*=" color:var(--indigo-600" i],
+html.dark [style^="color: var(--indigo-600" i],
+html.dark [style*=";color: var(--indigo-600" i],
+html.dark [style*=" color: var(--indigo-600" i] { color: #a5b4fc !important; }
+html.dark [style^="color:var(--indigo-700" i],
+html.dark [style*=";color:var(--indigo-700" i],
+html.dark [style*=" color:var(--indigo-700" i],
+html.dark [style^="color: var(--indigo-700" i],
+html.dark [style*=";color: var(--indigo-700" i],
+html.dark [style*=" color: var(--indigo-700" i] { color: #a5b4fc !important; }
+html.dark [style^="color:var(--lime-600" i],
+html.dark [style*=";color:var(--lime-600" i],
+html.dark [style*=" color:var(--lime-600" i],
+html.dark [style^="color: var(--lime-600" i],
+html.dark [style*=";color: var(--lime-600" i],
+html.dark [style*=" color: var(--lime-600" i] { color: #a3e635 !important; }
+html.dark [style^="color:var(--orange-500" i],
+html.dark [style*=";color:var(--orange-500" i],
+html.dark [style*=" color:var(--orange-500" i],
+html.dark [style^="color: var(--orange-500" i],
+html.dark [style*=";color: var(--orange-500" i],
+html.dark [style*=" color: var(--orange-500" i] { color: #fb923c !important; }
+html.dark [style^="color:var(--orange-600" i],
+html.dark [style*=";color:var(--orange-600" i],
+html.dark [style*=" color:var(--orange-600" i],
+html.dark [style^="color: var(--orange-600" i],
+html.dark [style*=";color: var(--orange-600" i],
+html.dark [style*=" color: var(--orange-600" i] { color: #fb923c !important; }
+html.dark [style^="color:var(--purple-500" i],
+html.dark [style*=";color:var(--purple-500" i],
+html.dark [style*=" color:var(--purple-500" i],
+html.dark [style^="color: var(--purple-500" i],
+html.dark [style*=";color: var(--purple-500" i],
+html.dark [style*=" color: var(--purple-500" i] { color: #c084fc !important; }
+html.dark [style^="color:var(--purple-600" i],
+html.dark [style*=";color:var(--purple-600" i],
+html.dark [style*=" color:var(--purple-600" i],
+html.dark [style^="color: var(--purple-600" i],
+html.dark [style*=";color: var(--purple-600" i],
+html.dark [style*=" color: var(--purple-600" i] { color: #c084fc !important; }
+html.dark [style^="color:var(--purple-700" i],
+html.dark [style*=";color:var(--purple-700" i],
+html.dark [style*=" color:var(--purple-700" i],
+html.dark [style^="color: var(--purple-700" i],
+html.dark [style*=";color: var(--purple-700" i],
+html.dark [style*=" color: var(--purple-700" i] { color: #c084fc !important; }
+html.dark [style^="color:var(--purple-800" i],
+html.dark [style*=";color:var(--purple-800" i],
+html.dark [style*=" color:var(--purple-800" i],
+html.dark [style^="color: var(--purple-800" i],
+html.dark [style*=";color: var(--purple-800" i],
+html.dark [style*=" color: var(--purple-800" i] { color: #d8b4fe !important; }
+html.dark [style^="color:var(--red-500" i],
+html.dark [style*=";color:var(--red-500" i],
+html.dark [style*=" color:var(--red-500" i],
+html.dark [style^="color: var(--red-500" i],
+html.dark [style*=";color: var(--red-500" i],
+html.dark [style*=" color: var(--red-500" i] { color: #f87171 !important; }
+html.dark [style^="color:var(--red-600" i],
+html.dark [style*=";color:var(--red-600" i],
+html.dark [style*=" color:var(--red-600" i],
+html.dark [style^="color: var(--red-600" i],
+html.dark [style*=";color: var(--red-600" i],
+html.dark [style*=" color: var(--red-600" i] { color: #f87171 !important; }
+html.dark [style^="color:var(--red-700" i],
+html.dark [style*=";color:var(--red-700" i],
+html.dark [style*=" color:var(--red-700" i],
+html.dark [style^="color: var(--red-700" i],
+html.dark [style*=";color: var(--red-700" i],
+html.dark [style*=" color: var(--red-700" i] { color: #f87171 !important; }
+html.dark [style^="color:var(--red-800" i],
+html.dark [style*=";color:var(--red-800" i],
+html.dark [style*=" color:var(--red-800" i],
+html.dark [style^="color: var(--red-800" i],
+html.dark [style*=";color: var(--red-800" i],
+html.dark [style*=" color: var(--red-800" i] { color: #fca5a5 !important; }
+html.dark [style^="color:var(--sky-700" i],
+html.dark [style*=";color:var(--sky-700" i],
+html.dark [style*=" color:var(--sky-700" i],
+html.dark [style^="color: var(--sky-700" i],
+html.dark [style*=";color: var(--sky-700" i],
+html.dark [style*=" color: var(--sky-700" i] { color: #38bdf8 !important; }
+html.dark [style^="color:var(--teal-600" i],
+html.dark [style*=";color:var(--teal-600" i],
+html.dark [style*=" color:var(--teal-600" i],
+html.dark [style^="color: var(--teal-600" i],
+html.dark [style*=";color: var(--teal-600" i],
+html.dark [style*=" color: var(--teal-600" i] { color: #2dd4bf !important; }
+html.dark [style^="color:var(--teal-700" i],
+html.dark [style*=";color:var(--teal-700" i],
+html.dark [style*=" color:var(--teal-700" i],
+html.dark [style^="color: var(--teal-700" i],
+html.dark [style*=";color: var(--teal-700" i],
+html.dark [style*=" color: var(--teal-700" i] { color: #2dd4bf !important; }
+html.dark [style^="color:var(--yellow-500" i],
+html.dark [style*=";color:var(--yellow-500" i],
+html.dark [style*=" color:var(--yellow-500" i],
+html.dark [style^="color: var(--yellow-500" i],
+html.dark [style*=";color: var(--yellow-500" i],
+html.dark [style*=" color: var(--yellow-500" i] { color: #facc15 !important; }
+html.dark [style^="color:var(--yellow-600" i],
+html.dark [style*=";color:var(--yellow-600" i],
+html.dark [style*=" color:var(--yellow-600" i],
+html.dark [style^="color: var(--yellow-600" i],
+html.dark [style*=";color: var(--yellow-600" i],
+html.dark [style*=" color: var(--yellow-600" i] { color: #facc15 !important; }
+html.dark [style^="color:var(--color-primary" i],
+html.dark [style*=";color:var(--color-primary" i],
+html.dark [style*=" color:var(--color-primary" i],
+html.dark [style^="color: var(--color-primary" i],
+html.dark [style*=";color: var(--color-primary" i],
+html.dark [style*=" color: var(--color-primary" i] { color: var(--brand-300) !important; }
+
+/* Stylesheet rules: text colours tuned for a white page, lifted for dark. */
+html.dark a:not([class]) { color: var(--brand-300); }
+html.dark .text-blue { color: #60a5fa; }
+html.dark .btn-outline { color: var(--brand-300); }
+html.dark .alert-danger { color: #f87171; }
+html.dark .alert-success { color: #4ade80; }
+html.dark .alert-warning { color: #facc15; }
+html.dark .alert-info { color: var(--brand-300); }
+html.dark .badge-blue { color: #60a5fa; }
+html.dark .badge-green { color: #4ade80; }
+html.dark .badge-red { color: #f87171; }
+html.dark .badge-yellow { color: #fde047; }
+html.dark .badge-orange { color: #fdba74; }
+html.dark .badge-purple { color: #c084fc; }
+html.dark .badge-cyan { color: #67e8f9; }
+html.dark .badge-teal { color: #5eead4; }
+html.dark .badge-indigo { color: var(--brand-300); }
+html.dark .chip-blue { color: #60a5fa; }
+html.dark .chip-green { color: #4ade80; }
+html.dark .chip-red { color: #f87171; }
+html.dark .chip-purple { color: #c084fc; }
+html.dark .chip-orange { color: #fb923c; }
+html.dark .chip-brand { color: var(--brand-300); }
+html.dark .data-highlight.green { color: #4ade80; }
+html.dark .data-highlight.red { color: #f87171; }
+html.dark .data-highlight.brand { color: var(--brand-300); }
+html.dark .trend-up { color: #4ade80; }
+html.dark .trend-down { color: #f87171; }
+html.dark .demo-btn { color: var(--brand-300); }
+html.dark .sync-indicator { color: #4ade80; }
+html.dark .fsm-label.active { color: var(--brand-300); }
+html.dark .alarm-text { color: #f87171; }
+html.dark .warn-text { color: #facc15; }
+html.dark .alarm-badge { color: #f87171; }
+html.dark .warn-badge { color: #facc15; }
+html.dark .count-badge.danger { color: #f87171; }
+html.dark .count-badge.warn { color: #facc15; }
+html.dark .count-badge.info { color: var(--brand-300); }
+html.dark .toast-success::before { color: #4ade80; }
+html.dark .toast-error::before { color: #f87171; }
+html.dark .toast-warning::before { color: #facc15; }
+html.dark .lifecycle-step.done   .lifecycle-label { color: #4ade80; }
+html.dark .lifecycle-step.active .lifecycle-label { color: var(--brand-300); }
+html.dark .info-banner.warning { color: #facc15; }
+html.dark .info-banner.danger { color: #f87171; }
+html.dark .info-banner.success { color: #4ade80; }
+html.dark .sync-indicator.syncing { color: var(--brand-300); }
+html.dark .sync-indicator.error { color: #f87171; }
+html.dark .field-error-msg { color: #f87171; }
+html.dark .sort-th:hover { color: var(--brand-300); }
+html.dark .sort-th.sort-active { color: var(--brand-300); }
+html.dark .shortcuts-section-head td { color: var(--brand-300); }
+html.dark .form-group.is-error   .form-hint { color: #f87171; }
+html.dark .form-group.is-success .form-hint { color: #4ade80; }
+html.dark .stat-icon-brand { color: var(--brand-300); }
+html.dark .stat-icon-green { color: #4ade80; }
+html.dark .stat-icon-red { color: #f87171; }
+html.dark .stat-icon-yellow { color: #facc15; }
+html.dark .stat-icon-orange { color: #fb923c; }
+html.dark .stat-icon-purple { color: #c084fc; }
+html.dark .stat-icon-cyan { color: #22d3ee; }
+html.dark .page-icon svg { color: var(--brand-300); }
+html.dark .tag { color: var(--brand-300); }
+html.dark .tag-remove:hover { color: var(--brand-200); }
+html.dark .metric-delta.up { color: #4ade80; }
+html.dark .metric-delta.down { color: #f87171; }
+html.dark .copy-btn:hover { color: var(--brand-300); }
+html.dark .copy-btn.copied { color: #4ade80; }
+html.dark .form-error { color: #f87171; }
+html.dark .sync-indicator.has-failed { color: #f87171; }
+/* <<< END generated dark patches <<< */

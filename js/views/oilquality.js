@@ -122,7 +122,7 @@ const ViewOilQuality = (() => {
               <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.5rem;text-align:center">
                 <div style="font-size:.7rem;color:var(--gray-500)">${p.label}</div>
                 <div style="font-weight:700;color:${SC[p.status]}">${p.status}</div>
-                <div style="font-size:.7rem;color:var(--gray-400)">${p.value} ${p.unit} · ${p.limits}</div>
+                <div style="font-size:.7rem;color:var(--gray-500)">${p.value} ${p.unit} · ${p.limits}</div>
               </div>`).join('')}
           </div>
           <div class="alert ${a.overall === 'POOR' ? 'alert-danger' : a.overall === 'FAIR' ? 'alert-warning' : 'alert-info'}">
@@ -605,7 +605,7 @@ const ViewOilQuality = (() => {
       <div class="spec-value" style="display:flex;align-items:center;gap:.5rem">
         <span>${display}</span>
         ${paramStatus(value, limitKey)}
-        <span class="text-sm" style="color:var(--gray-400);font-weight:400">${limitDesc}</span>
+        <span class="text-sm" style="color:var(--gray-500);font-weight:400">${limitDesc}</span>
       </div>`;
   }
 

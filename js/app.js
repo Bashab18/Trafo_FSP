@@ -465,7 +465,7 @@ const App = {
           </button>
           <button class="btn btn-secondary" onclick="history.back()">Go Back</button>
         </div>
-        <p style="margin-top:1.5rem;font-size:.8rem;color:var(--slate-400)">
+        <p style="margin-top:1.5rem;font-size:.8rem;color:var(--slate-500)">
           Need access? Contact your system administrator to update your role.
         </p>
       </div>

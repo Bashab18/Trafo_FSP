@@ -141,13 +141,13 @@ const ViewTPChecks = (() => {
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:1rem;font-weight:700;color:${barColor}">${pct}%</div>
-              <div style="font-size:.75rem;color:var(--gray-400)">${checks.length} check${checks.length!==1?'s':''}</div>
+              <div style="font-size:.75rem;color:var(--gray-500)">${checks.length} check${checks.length!==1?'s':''}</div>
             </div>
           </div>
           <div style="margin-top:.6rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">
             <div style="height:100%;width:${pct}%;background:${barColor}"></div>
           </div>
-          ${latest ? `<div style="font-size:.78rem;color:var(--gray-400);margin-top:.4rem">T&P Available: ${avail}% · Last: ${_fmtDate(latest.checkDate)}</div>` : ''}
+          ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.4rem">T&P Available: ${avail}% · Last: ${_fmtDate(latest.checkDate)}</div>` : ''}
         </div>`;
     }).join('');
 
@@ -196,7 +196,7 @@ const ViewTPChecks = (() => {
       <div class="card" style="overflow-x:auto">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Checklist %</th><th>T&P Available %</th><th>Checked By</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-400)">No checks yet</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-500)">No checks yet</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -306,7 +306,7 @@ const ViewTPChecks = (() => {
           </thead>
           <tbody>${rows}</tbody>
         </table>
-        <p style="font-size:.78rem;color:var(--gray-400);margin-top:.5rem">
+        <p style="font-size:.78rem;color:var(--gray-500);margin-top:.5rem">
           After filtration, oil sample from each tank to be lab-tested and results submitted to OEM for approval.
         </p>
       </div>`;

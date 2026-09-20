@@ -529,17 +529,17 @@ const ViewProtectionSettings = (() => {
               <div>
                 <div style="font-weight:600;font-size:.9rem">Prepared</div>
                 <div class="text-sm" style="color:var(--gray-600)">${userName(rec.preparedById)}</div>
-                <div class="text-sm" style="color:var(--gray-400)">${fmtDate(rec.datePrepared)}</div>
+                <div class="text-sm" style="color:var(--gray-500)">${fmtDate(rec.datePrepared)}</div>
               </div>
               <div>
                 <div style="font-weight:600;font-size:.9rem">Reviewed</div>
                 <div class="text-sm" style="color:var(--gray-600)">${rec.reviewedById ? userName(rec.reviewedById) : 'Not yet reviewed'}</div>
-                <div class="text-sm" style="color:var(--gray-400)">${fmtDate(rec.reviewedDate)}</div>
+                <div class="text-sm" style="color:var(--gray-500)">${fmtDate(rec.reviewedDate)}</div>
               </div>
               <div>
                 <div style="font-weight:600;font-size:.9rem">Approved</div>
                 <div class="text-sm" style="color:var(--gray-600)">${rec.approvedById ? userName(rec.approvedById) : 'Not yet approved'}</div>
-                <div class="text-sm" style="color:var(--gray-400)">${fmtDate(rec.approvedDate)}</div>
+                <div class="text-sm" style="color:var(--gray-500)">${fmtDate(rec.approvedDate)}</div>
               </div>
             </div>
 

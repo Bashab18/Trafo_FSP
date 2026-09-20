@@ -444,7 +444,7 @@ const ViewDashboard = (() => {
     <div class="card" style="margin-bottom:1.25rem">
       <div class="card-header">
         <h3>Fleet Health Index</h3>
-        <span style="font-size:.72rem;color:var(--gray-400)">Computed from DGA (C57.104) · oil (IEC 60422) · tests · defects · age — worst first</span>
+        <span style="font-size:.72rem;color:var(--gray-500)">Computed from DGA (C57.104) · oil (IEC 60422) · tests · defects · age — worst first</span>
       </div>
       <div class="card-body">
         ${scored.slice(0, 8).map(({ t, h }) => `
@@ -681,8 +681,8 @@ const ViewDashboard = (() => {
                 font-size:.9375rem;font-weight:800;color:var(--gray-900);letter-spacing:-.03em">${stepPct}%</div>
             </div>
             <div style="flex:1">
-              <div style="font-size:1.5rem;font-weight:800;color:var(--gray-900);letter-spacing:-.04em;line-height:1">${passedSteps}<span style="font-size:.9rem;font-weight:500;color:var(--gray-400)"> / ${steps.length}</span></div>
-              <div style="font-size:.8125rem;color:var(--gray-400);margin-top:.2rem">steps completed</div>
+              <div style="font-size:1.5rem;font-weight:800;color:var(--gray-900);letter-spacing:-.04em;line-height:1">${passedSteps}<span style="font-size:.9rem;font-weight:500;color:var(--gray-500)"> / ${steps.length}</span></div>
+              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.2rem">steps completed</div>
               ${failedSteps > 0 ? `<div style="font-size:.78rem;color:var(--red-600);font-weight:600;margin-top:.35rem">⚠ ${failedSteps} step${failedSteps>1?'s':''} failed</div>` : ''}
             </div>
           </div>
@@ -771,7 +771,7 @@ const ViewDashboard = (() => {
       <div class="card">
         <div class="card-header">
           <h3>⏳ Long-Duration Storage</h3>
-          <span style="font-size:.75rem;color:var(--gray-400)">&gt; 90 days at site</span>
+          <span style="font-size:.75rem;color:var(--gray-500)">&gt; 90 days at site</span>
         </div>
         <div class="card-body" style="display:flex;flex-direction:column;gap:.4rem;padding-top:.75rem">
           ${longStorageTransformers.map(t => {
@@ -787,11 +787,11 @@ const ViewDashboard = (() => {
               </div>
               <div style="text-align:right">
                 <div style="font-size:.78rem;font-weight:700;color:${color}">${daysSince} days</div>
-                <div style="font-size:.68rem;color:var(--gray-400)">since ${Fmt.date(t.arrivalDate)}</div>
+                <div style="font-size:.68rem;color:var(--gray-500)">since ${Fmt.date(t.arrivalDate)}</div>
               </div>
             </div>`;
           }).join('')}
-          <div style="font-size:.75rem;color:var(--gray-400);padding:.2rem .2rem 0;margin-top:.15rem">
+          <div style="font-size:.75rem;color:var(--gray-500);padding:.2rem .2rem 0;margin-top:.15rem">
             Consider N₂/dry-air pressure checks &amp; moisture monitoring for stored units.
           </div>
         </div>
@@ -820,14 +820,14 @@ const ViewDashboard = (() => {
               <div style="display:flex;align-items:center;gap:.5rem">
                 ${badge(p.status)}
                 <span style="font-size:.84375rem;font-weight:600;color:var(--gray-800)">${p.title}</span>
-                <span style="font-size:.75rem;color:var(--gray-400)">${p.clientName}</span>
+                <span style="font-size:.75rem;color:var(--gray-500)">${p.clientName}</span>
               </div>
               <span style="font-size:.8125rem;font-weight:700;color:${pColor}">${prog}%</span>
             </div>
             <div style="height:5px;background:var(--gray-100);border-radius:99px;overflow:hidden">
               <div style="height:100%;background:${pColor};border-radius:99px;width:${prog}%;transition:width .5s"></div>
             </div>
-            <div style="font-size:.71875rem;color:var(--gray-400);margin-top:.15rem">${pPass} / ${pSteps.length} steps · ${pTrans.length} transformers</div>
+            <div style="font-size:.71875rem;color:var(--gray-500);margin-top:.15rem">${pPass} / ${pSteps.length} steps · ${pTrans.length} transformers</div>
           </div>`;
         }).join('')}
       </div>
@@ -861,11 +861,11 @@ const ViewDashboard = (() => {
                     <span style="font-size:.8125rem;font-weight:700;color:var(--gray-800)">${w.workOrderCode}</span>
                     ${badge(w.status)}
                   </div>
-                  <div style="font-size:.75rem;color:var(--gray-400);margin-bottom:.5rem">${t ? t.tagNumber : '—'} · ${p ? p.projectCode : '—'}</div>
+                  <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:.5rem">${t ? t.tagNumber : '—'} · ${p ? p.projectCode : '—'}</div>
                   <div class="progress-bar-wrap" style="height:4px">
                     <div class="progress-bar" style="width:${woPct}%"></div>
                   </div>
-                  <div style="font-size:.71875rem;color:var(--gray-400);margin-top:.25rem">${woPassed}/${woTotal} steps</div>
+                  <div style="font-size:.71875rem;color:var(--gray-500);margin-top:.25rem">${woPassed}/${woTotal} steps</div>
                 </div>`;
               }).join('')}
         </div>
@@ -896,7 +896,7 @@ const ViewDashboard = (() => {
                       <span style="color:var(--gray-500)"> ${a.action.toLowerCase().replace(/_/g,' ')} </span>
                       <span style="color:var(--gray-700)">${a.entityType}</span>
                     </div>
-                    <div style="font-size:.71875rem;color:var(--gray-400);margin-top:.15rem">${fmtDateTime(a.occurredAt)}</div>
+                    <div style="font-size:.71875rem;color:var(--gray-500);margin-top:.15rem">${fmtDateTime(a.occurredAt)}</div>
                   </div>
                 </div>`;
               }).join('')}
@@ -932,7 +932,7 @@ const ViewDashboard = (() => {
       </div>
       <div style="font-size:2rem;font-weight:800;color:var(--gray-900);letter-spacing:-.05em;line-height:1">${value}</div>
       <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;margin-top:.3rem">${label}</div>
-      <div style="font-size:.78125rem;color:var(--gray-400);margin-top:.2rem">${sub}</div>
+      <div style="font-size:.78125rem;color:var(--gray-500);margin-top:.2rem">${sub}</div>
     </div>`;
   }
 

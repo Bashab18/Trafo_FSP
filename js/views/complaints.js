@@ -429,14 +429,14 @@ const ViewComplaints = (() => {
         <td>
           <div style="font-size:.8125rem">
             <div style="font-weight:600;color:var(--slate-700)">${userName(c.assignedTo)}</div>
-            <div style="color:var(--slate-400);font-size:.75rem">${ROLE_LABELS[c.assignedRole] || c.assignedRole || '—'}</div>
+            <div style="color:var(--slate-500);font-size:.75rem">${ROLE_LABELS[c.assignedRole] || c.assignedRole || '—'}</div>
           </div>
         </td>
         <td style="font-size:.8125rem;white-space:nowrap">${dueTxt}</td>
         <td style="text-align:center">${levelDot}</td>
         <td style="font-size:.8125rem;color:var(--slate-500)">
-          ${c.anonymous ? '<em style="color:var(--slate-400)">Anon.</em>' : userName(c.submittedBy)}<br>
-          <span style="color:var(--slate-400)">${fmtDate(c.createdAt)}</span>
+          ${c.anonymous ? '<em style="color:var(--slate-500)">Anon.</em>' : userName(c.submittedBy)}<br>
+          <span style="color:var(--slate-500)">${fmtDate(c.createdAt)}</span>
         </td>
         <td>
           <div class="table-action-cell" style="flex-wrap:wrap;gap:.3rem">
@@ -537,7 +537,7 @@ const ViewComplaints = (() => {
               ${detailField('Severity', sevBadge(c.severity))}
               ${detailField('Status', statBadge(c.status))}
               ${detailField('Submitted By', c.anonymous
-                ? `<em style="color:var(--slate-400)">Anonymous</em>`
+                ? `<em style="color:var(--slate-500)">Anonymous</em>`
                 : `<span style="font-weight:600">${userName(c.submittedBy)}</span>`)}
               ${detailField('Submitted At', fmtDateTime(c.createdAt))}
               ${detailField('Due Date (SLA)',
@@ -559,15 +559,15 @@ const ViewComplaints = (() => {
             </div>
 
             <div style="padding:1rem;border-top:1px solid var(--slate-100)">
-              <div class="form-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-400);margin-bottom:.5rem">Description</div>
+              <div class="form-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);margin-bottom:.5rem">Description</div>
               <div style="font-size:.9rem;color:var(--slate-700);line-height:1.7;white-space:pre-wrap">${escHtml(c.description || '—')}</div>
             </div>
 
             ${proj || trf ? `
             <div style="padding:.875rem 1rem;border-top:1px solid var(--slate-100);display:flex;gap:1.25rem;flex-wrap:wrap">
-              ${proj ? `<div><span style="font-size:.75rem;color:var(--slate-400)">Project: </span>
+              ${proj ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Project: </span>
                 <a onclick="Router.navigate('/projects/${c.projectId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
-              ${trf  ? `<div><span style="font-size:.75rem;color:var(--slate-400)">Transformer: </span>
+              ${trf  ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Transformer: </span>
                 <span style="font-weight:600;color:var(--slate-700)">${trf.siteTag || trf.serialNumber}</span></div>` : ''}
             </div>` : ''}
 
@@ -588,7 +588,7 @@ const ViewComplaints = (() => {
           <div class="card">
             <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
               <span>Activity Timeline</span>
-              <span style="font-size:.75rem;color:var(--slate-400)">${(c.timeline||[]).length} event${(c.timeline||[]).length!==1?'s':''}</span>
+              <span style="font-size:.75rem;color:var(--slate-500)">${(c.timeline||[]).length} event${(c.timeline||[]).length!==1?'s':''}</span>
             </div>
             <div class="card-body" style="padding:0">
               ${timelineHtml(c)}
@@ -647,7 +647,7 @@ const ViewComplaints = (() => {
 
   function detailField(label, valueHtml) {
     return `<div>
-      <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-400);margin-bottom:.25rem">${label}</div>
+      <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);margin-bottom:.25rem">${label}</div>
       <div>${valueHtml}</div>
     </div>`;
   }
@@ -704,7 +704,7 @@ const ViewComplaints = (() => {
   function timelineHtml(c) {
     const tl = [...(c.timeline || [])].reverse();
     if (!tl.length)
-      return `<div style="padding:1.5rem;text-align:center;color:var(--slate-400);font-size:.875rem">No activity yet.</div>`;
+      return `<div style="padding:1.5rem;text-align:center;color:var(--slate-500);font-size:.875rem">No activity yet.</div>`;
 
     return `<div style="padding:1rem;display:flex;flex-direction:column;gap:0">
       ${tl.map((ev, idx) => {
@@ -722,11 +722,11 @@ const ViewComplaints = (() => {
             <div style="display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap">
               <span style="font-weight:700;font-size:.8rem;color:${col}">${ev.action.replace(/_/g,' ')}</span>
               ${ev.toStatus && ev.fromStatus !== ev.toStatus
-                ? `<span style="font-size:.7rem;color:var(--slate-400)">${ev.fromStatus} → ${ev.toStatus}</span>` : ''}
+                ? `<span style="font-size:.7rem;color:var(--slate-500)">${ev.fromStatus} → ${ev.toStatus}</span>` : ''}
               ${ev.level ? `<span class="badge badge-gray" style="font-size:.6rem">L${ev.level}</span>` : ''}
             </div>
             ${ev.note ? `<div style="font-size:.82rem;color:var(--slate-600);margin-top:.2rem;line-height:1.5">${escHtml(ev.note)}</div>` : ''}
-            <div style="font-size:.72rem;color:var(--slate-400);margin-top:.2rem">
+            <div style="font-size:.72rem;color:var(--slate-500);margin-top:.2rem">
               ${userName(ev.by)} · ${fmtDateTime(ev.at)}
             </div>
           </div>
@@ -762,7 +762,7 @@ const ViewComplaints = (() => {
           ${active && c.assignedTo
             ? `<div style="font-size:.76rem;color:var(--indigo-600);font-weight:600;margin-top:.2rem">▶ ${userName(c.assignedTo)}</div>`
             : active
-              ? `<div style="font-size:.74rem;color:var(--slate-400);margin-top:.2rem;font-style:italic">Awaiting assignment</div>`
+              ? `<div style="font-size:.74rem;color:var(--slate-500);margin-top:.2rem;font-style:italic">Awaiting assignment</div>`
               : ''}
         </div>
         ${active ? `<span style="font-size:.65rem;background:var(--indigo-600);color:#fff;border-radius:9999px;padding:.1rem .45rem;align-self:center">ACTIVE</span>` : ''}
@@ -845,7 +845,7 @@ const ViewComplaints = (() => {
         🔍 This marks the complaint as actively under review. The submitter will be notified.
       </div>
       <div class="form-group">
-        <label for="rev-note" class="form-label">Review Note <span style="font-size:.8rem;color:var(--slate-400)">(optional)</span></label>
+        <label for="rev-note" class="form-label">Review Note <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
         <textarea id="rev-note" class="form-control" rows="3"
           placeholder="Describe the initial review findings or next steps…"></textarea>
       </div>
@@ -956,12 +956,12 @@ const ViewComplaints = (() => {
           placeholder="Describe the actions taken and how this complaint was resolved…"></textarea>
       </div>
       <div class="form-group">
-        <label for="res-cause" class="form-label">Root Cause <span style="font-size:.8rem;color:var(--slate-400)">(optional)</span></label>
+        <label for="res-cause" class="form-label">Root Cause <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
         <textarea id="res-cause" class="form-control" rows="2"
           placeholder="What caused this issue?"></textarea>
       </div>
       <div class="form-group">
-        <label for="res-prevent" class="form-label">Preventive Actions <span style="font-size:.8rem;color:var(--slate-400)">(optional)</span></label>
+        <label for="res-prevent" class="form-label">Preventive Actions <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
         <textarea id="res-prevent" class="form-control" rows="2"
           placeholder="What steps will prevent recurrence?"></textarea>
       </div>
@@ -1036,7 +1036,7 @@ const ViewComplaints = (() => {
         🔒 Closing a resolved complaint is the final action. The submitter will be notified of the closure.
       </div>
       <div class="form-group">
-        <label for="close-note" class="form-label">Closing Note <span style="font-size:.8rem;color:var(--slate-400)">(optional)</span></label>
+        <label for="close-note" class="form-label">Closing Note <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
         <textarea id="close-note" class="form-control" rows="2"
           placeholder="Any final notes or confirmation for the record…"></textarea>
       </div>
@@ -1139,7 +1139,7 @@ const ViewComplaints = (() => {
           <input id="cmp-title" class="form-control" type="text"
             placeholder="Brief summary of the complaint" maxlength="120"
             oninput="document.getElementById('cmp-title-count').textContent=this.value.length">
-          <div style="text-align:right;font-size:.75rem;color:var(--slate-400);margin-top:.2rem">
+          <div style="text-align:right;font-size:.75rem;color:var(--slate-500);margin-top:.2rem">
             <span id="cmp-title-count">0</span>/120
           </div>
         </div>
@@ -1468,7 +1468,7 @@ const ViewComplaints = (() => {
                   <div style="width:100%;height:${Math.max(h,4)}px;
                               background:${count>0?'var(--indigo-500)':'var(--slate-100)'};
                               border-radius:3px 3px 0 0;transition:height .3s"></div>
-                  <span style="font-size:.7rem;color:var(--slate-400)">${mon}</span>
+                  <span style="font-size:.7rem;color:var(--slate-500)">${mon}</span>
                 </div>`;
               }).join('')}
             </div>
@@ -1523,14 +1523,14 @@ const ViewComplaints = (() => {
           return `<div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.2rem">
               <span style="font-size:.8rem;color:var(--slate-700)">${labelFn(k)}</span>
-              <span style="font-size:.8rem;font-weight:700;color:${meta.color}">${v} <span style="font-weight:400;color:var(--slate-400)">(${pct}%)</span></span>
+              <span style="font-size:.8rem;font-weight:700;color:${meta.color}">${v} <span style="font-weight:400;color:var(--slate-500)">(${pct}%)</span></span>
             </div>
             <div style="height:6px;background:var(--slate-100);border-radius:3px">
               <div style="height:6px;border-radius:3px;width:${pct}%;background:${meta.color}"></div>
             </div>
           </div>`;
         }).join('')}
-        ${entries.filter(([,v]) => v > 0).length === 0 ? '<div style="text-align:center;color:var(--slate-400);font-size:.875rem;padding:.5rem">No data</div>' : ''}
+        ${entries.filter(([,v]) => v > 0).length === 0 ? '<div style="text-align:center;color:var(--slate-500);font-size:.875rem;padding:.5rem">No data</div>' : ''}
       </div>
     </div>`;
   }
