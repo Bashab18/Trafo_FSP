@@ -644,49 +644,49 @@ const ViewBushingTest = (() => {
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem">
         <div class="form-group">
           <label style="font-size:.78rem">Tag</label>
-          <input type="text" class="bt-b-tag" value="${defaultTag || ''}" placeholder="e.g. HV-A" oninput="ViewBushingTest.recalcLive()">
+          <input type="text" class="bt-b-tag" value="${defaultTag || ''}" placeholder="e.g. HV-A" oninput="ViewBushingTest.recalcLive()" aria-label="Tag">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Type</label>
-          <select class="bt-b-type">
+          <select class="bt-b-type" aria-label="Type">
             ${BUSHING_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">kV Class</label>
-          <input type="number" class="bt-b-kv" step="1" placeholder="e.g. 220" oninput="ViewBushingTest.recalcLive()">
+          <input type="number" class="bt-b-kv" step="1" placeholder="e.g. 220" oninput="ViewBushingTest.recalcLive()" aria-label="kV Class">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Factory C1 (pF)</label>
-          <input type="number" class="bt-b-fc1" step="any" placeholder="e.g. 250" oninput="ViewBushingTest.recalcLive()">
+          <input type="number" class="bt-b-fc1" step="any" placeholder="e.g. 250" oninput="ViewBushingTest.recalcLive()" aria-label="Factory C1 (pF)">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Measured C1 (pF)</label>
-          <input type="number" class="bt-b-mc1" step="any" placeholder="e.g. 252" oninput="ViewBushingTest.recalcLive()">
+          <input type="number" class="bt-b-mc1" step="any" placeholder="e.g. 252" oninput="ViewBushingTest.recalcLive()" aria-label="Measured C1 (pF)">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">ΔC1 (%)</label>
-          <input type="text" class="bt-b-dc1" readonly placeholder="Auto" style="background:var(--color-bg,#fff);color:var(--color-text-muted)">
+          <input type="text" class="bt-b-dc1" readonly placeholder="Auto" style="background:var(--color-bg,#fff);color:var(--color-text-muted)" aria-label="ΔC1 (%)">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Factory Tan δ C1 (%)</label>
-          <input type="number" class="bt-b-ftd1" step="any" placeholder="e.g. 0.25" oninput="ViewBushingTest.recalcLive()">
+          <input type="number" class="bt-b-ftd1" step="any" placeholder="e.g. 0.25" oninput="ViewBushingTest.recalcLive()" aria-label="Factory Tan δ C1 (%)">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Measured Tan δ C1 (%)</label>
-          <input type="number" class="bt-b-mtd1" step="any" placeholder="e.g. 0.31" oninput="ViewBushingTest.recalcLive()">
+          <input type="number" class="bt-b-mtd1" step="any" placeholder="e.g. 0.31" oninput="ViewBushingTest.recalcLive()" aria-label="Measured Tan δ C1 (%)">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Factory C2 (pF)</label>
-          <input type="number" class="bt-b-fc2" step="any" placeholder="e.g. 650">
+          <input type="number" class="bt-b-fc2" step="any" placeholder="e.g. 650" aria-label="Factory C2 (pF)">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Measured C2 (pF)</label>
-          <input type="number" class="bt-b-mc2" step="any" placeholder="e.g. 655">
+          <input type="number" class="bt-b-mc2" step="any" placeholder="e.g. 655" aria-label="Measured C2 (pF)">
         </div>
         <div class="form-group">
           <label style="font-size:.78rem">Measured Tan δ C2 (%)</label>
-          <input type="number" class="bt-b-mtd2" step="any" placeholder="e.g. 0.28">
+          <input type="number" class="bt-b-mtd2" step="any" placeholder="e.g. 0.28" aria-label="Measured Tan δ C2 (%)">
         </div>
         <div class="form-group" style="display:flex;align-items:flex-end">
           <div class="bt-b-result-badge" style="font-size:.82rem;padding:.4rem .6rem;border-radius:5px;background:#f0f0f0;min-width:70px;text-align:center;font-weight:600">—</div>

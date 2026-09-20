@@ -237,7 +237,7 @@ const ViewDefects = (() => {
         <div class="form-row">
           <div class="form-group">
             <label>Defect Code</label>
-            <input value="${nextCode}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)">
+            <input value="${nextCode}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)" aria-label="Defect Code">
           </div>
           <div class="form-group">
             <label for="defects-severity-1">Severity *</label>

@@ -114,7 +114,7 @@ const ViewDispatchData = (() => {
       <!-- Transformer selector -->
       <div class="card" style="margin-bottom:1rem;padding:.75rem 1rem">
         <label style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-right:.5rem">Transformer</label>
-        <select onchange="Router.navigate('/dispatchdata/' + this.value)" style="min-width:300px">
+        <select onchange="Router.navigate('/dispatchdata/' + this.value)" style="min-width:300px" aria-label="Transformer">
           <option value="">— All Transformers —</option>
           ${txOptions}
         </select>

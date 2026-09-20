@@ -95,7 +95,7 @@ const ViewDeviation = (() => {
       <div class="filter-bar">
         <input type="search" id="dv-search" placeholder="Search deviation #, description…"
           oninput="ViewDeviation.applyFilter()" style="min-width:220px">
-        <select id="dv-severity" onchange="ViewDeviation.applyFilter()">
+        <select id="dv-filter-severity" aria-label="Filter by severity" onchange="ViewDeviation.applyFilter()">
           <option value="">All Severities</option>
           ${SEVERITY_LEVELS.map(l=>`<option value="${l.value}">${l.label}</option>`).join('')}
         </select>
@@ -403,7 +403,7 @@ const ViewDeviation = (() => {
   function applyFilter(resetPage = false) {
     if (resetPage) Paginator.resetPage('deviation');
     const q   = (document.getElementById('dv-search')?.value || '').toLowerCase().trim();
-    const sev = document.getElementById('dv-severity')?.value || '';
+    const sev = document.getElementById('dv-filter-severity')?.value || '';
     const sta = document.getElementById('dv-status')?.value   || '';
 
     let list = Deviations.all();

@@ -448,7 +448,7 @@ const ViewProjects = (() => {
             ${infoItem('Contracted', fmtDate(p.contractedDate))}
             ${infoItem('Target Date', fmtDate(p.targetDate), over ? '#dc2626' : null)}
             ${infoItem('Created', fmtDate(p.createdAt))}
-            ${p.lat && p.lng ? infoItem('Coordinates', `${Number(p.lat).toFixed(4)}, ${Number(p.lng).toFixed(4)}`) : ''}
+            ${p.latitude != null && p.longitude != null ? infoItem('Coordinates', `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}`) : ''}
           </div>
         </div>
       </div>

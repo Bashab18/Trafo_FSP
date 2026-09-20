@@ -144,8 +144,8 @@ const ViewOilTreatment = (() => {
                   const logs     = _byTransformer(tr.id);
                   const done     = logs.filter(l => l.status === 'COMPLETED');
                   const latest   = done[0] || null;
-                  const kvClass  = tr.hvVoltage || (tr.voltageRating_kV ? tr.voltageRating_kV + ' kV' : null);
-                  const thresh   = _bdvAcceptance(tr.voltageRating_kV || tr.hvVoltage);
+                  const kvClass  = tr.kvPrimary ? tr.kvPrimary + ' kV' : null;
+                  const thresh   = _bdvAcceptance(tr.kvPrimary);
                   const bdvSt    = latest ? _bdvStatus(latest.finalBDV_kV, thresh) : null;
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"

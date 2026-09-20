@@ -40,7 +40,7 @@ const ViewWarranty = (() => {
   /* ── Badge helpers ───────────────────────────────────────────────────── */
   function sevBadge(sev) {
     const map = { CRITICAL: 'badge-red', MAJOR: 'badge-yellow', MINOR: 'badge-cyan' };
-    return `<span class="badge ${map[sev] || 'badge-gray'}">${sev}</span>`;
+    return `<span class="badge ${map[sev] || 'badge-gray'}">${sev || '—'}</span>`;
   }
 
   function statusBadge(st) {
@@ -238,7 +238,7 @@ const ViewWarranty = (() => {
           <div class="page-sub">${t.serialNumber} · ${proj ? proj.projectCode : ''} · Defect Liability Period Management</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="ViewWarranty.printClaimReport('${t.id}')">${iconPrint ? iconPrint() : '🖨'} Print Report</button>
+          <button class="btn btn-secondary" onclick="ViewWarranty.printClaimReport('${t.id}')">${typeof iconPrint === 'function' ? iconPrint() : '🖨'} Print Report</button>
           <button class="btn btn-primary"   onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} New Claim</button>
         </div>
       </div>
@@ -329,10 +329,10 @@ const ViewWarranty = (() => {
                    return `<tr style="${agingStyle(openDays)}">
                      <td class="font-mono text-sm font-medium" style="white-space:nowrap">${c.claimCode}</td>
                      <td style="max-width:200px">
-                       <div class="font-medium" style="white-space:normal">${c.defectDescription.slice(0, 80)}${c.defectDescription.length > 80 ? '…' : ''}</div>
+                       <div class="font-medium" style="white-space:normal">${String(c.defectDescription || '—').slice(0, 80)}${String(c.defectDescription || '').length > 80 ? '…' : ''}</div>
                        ${c.raisedByCustomer ? `<span class="badge badge-purple" style="font-size:.65rem;margin-top:.15rem">Customer Raised</span>` : ''}
                      </td>
-                     <td class="text-sm">${c.defectCategory.replace(/_/g, ' ')}</td>
+                     <td class="text-sm">${String(c.defectCategory || '—').replace(/_/g, ' ')}</td>
                      <td>${sevBadge(c.severity)}</td>
                      <td>${statusBadge(c.status)}</td>
                      <td>${dlpBadge(dlpDays)}</td>
@@ -548,7 +548,7 @@ const ViewWarranty = (() => {
       <div class="info-grid">
         <div class="info-item"><div class="info-label">Claim Code</div><div class="info-value font-mono">${c.claimCode}</div></div>
         <div class="info-item"><div class="info-label">Transformer</div><div class="info-value">${t ? t.tagNumber : '—'}</div></div>
-        <div class="info-item"><div class="info-label">Defect Category</div><div class="info-value">${c.defectCategory.replace(/_/g, ' ')}</div></div>
+        <div class="info-item"><div class="info-label">Defect Category</div><div class="info-value">${String(c.defectCategory || '—').replace(/_/g, ' ')}</div></div>
         <div class="info-item"><div class="info-label">Raised Date</div><div class="info-value">${fmtDate(c.raisedDate)}</div></div>
         <div class="info-item"><div class="info-label">Raised By</div><div class="info-value">${raiser ? raiser.fullName : '—'}</div></div>
         <div class="info-item"><div class="info-label">Assigned Vendor</div><div class="info-value">${c.assignedVendorId || '—'}</div></div>
@@ -616,7 +616,7 @@ const ViewWarranty = (() => {
       const raiser = c.raisedById ? Users.find(c.raisedById) : null;
       return `<tr>
         <td>${c.claimCode}</td>
-        <td>${c.defectCategory.replace(/_/g, ' ')}</td>
+        <td>${String(c.defectCategory || '—').replace(/_/g, ' ')}</td>
         <td>${c.severity}</td>
         <td>${c.status.replace(/_/g, ' ')}</td>
         <td>${fmtDate(c.raisedDate)}</td>

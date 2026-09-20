@@ -235,7 +235,7 @@ const TransformerStandards = (() => {
       score: open.length ? Math.min(...open.map(d => sevRank[(d.severity || '').toUpperCase()] ?? 70)) : 100,
       evidence: open.length ? `${open.length} open (worst: ${open.map(d => d.severity).join(', ')})` : 'none open' });
     // Age — 10 %: linear derating 100 → 30 between 10 and 40 years
-    const yr = parseInt(tx.manufactureYear) ||
+    const yr = parseInt(tx.yearOfMfr || tx.manufactureYear) ||
       (tx.energizationDate ? new Date(tx.energizationDate).getFullYear() : null);
     if (yr) {
       const age = new Date().getFullYear() - yr;

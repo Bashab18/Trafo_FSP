@@ -61,49 +61,76 @@ const Notifications = (() => {
   }
 
   /* ── Auto-generate notifications from current data state ─────────── */
+  /* Which conditions have already produced a notification. Seeding used to run
+     only when the list was empty, and App.showShell() calls it on every load —
+     so "Clear All" never stayed cleared: everything regenerated on the next
+     visit. Remembering the condition keys makes clearing stick, while a
+     genuinely new failure/overdue/defect still notifies. */
+  const SEEN_KEY = 'tfsp_notif_seen';
+  function _seen() {
+    let raw = null;
+    try { raw = localStorage.getItem(SEEN_KEY); } catch (e) {}
+    if (raw === null) {
+      // First run after this change: treat every existing notification as
+      // already seen, otherwise upgrading would duplicate all of them.
+      return new Set(all().filter(n => n.entityId).map(n => n.type + ':' + n.entityId));
+    }
+    try { const v = JSON.parse(raw); return new Set(Array.isArray(v) ? v : []); }
+    catch (e) { return new Set(); }
+  }
   function seedFromState() {
-    if (all().length > 0) return;
+    const seen = _seen();
+    const before = seen.size;
+    const once = (type, msg, entityId, entityType, link) => {
+      const key = type + ':' + entityId;
+      if (seen.has(key)) return;
+      seen.add(key);
+      add(type, msg, entityId, entityType, link);
+    };
 
     // Failed / blocked commissioning steps
     const steps = CommissioningSteps.all();
     steps.filter(s => s.status === 'FAILED').forEach(s => {
       const wo = WorkOrders.find(s.workOrderId);
-      add('STEP_FAILED', `Step "${s.title}" failed in ${wo?.workOrderCode ?? ''}`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}`);
+      once('STEP_FAILED', `Step "${s.title}" failed in ${wo?.workOrderCode ?? ''}`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}`);
     });
     steps.filter(s => s.status === 'BLOCKED_BY_ENV').forEach(s => {
       const wo = WorkOrders.find(s.workOrderId);
-      add('STEP_BLOCKED', `Step "${s.title}" blocked by environment gate`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}`);
+      once('STEP_BLOCKED', `Step "${s.title}" blocked by environment gate`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}`);
     });
 
     // Issued PTWs
     PermitsToWork.all().filter(p => p.status === 'ISSUED').forEach(p => {
-      add('PTW_ISSUED', `PTW "${p.permitNumber}" has been issued`, p.id, 'PermitToWork', `/ptw/${p.workOrderId}`);
+      once('PTW_ISSUED', `PTW "${p.permitNumber}" has been issued`, p.id, 'PermitToWork', `/ptw/${p.workOrderId}`);
     });
 
     // Pending signatures
     DB.all('signatures').filter(s => s.status === 'PENDING').forEach(s => {
       const wo = WorkOrders.find(s.workOrderId);
-      add('SIGNATURE_REQ', `Signature required for ${wo?.workOrderCode ?? 'work order'}`, s.id, 'Signature', `/signatures/${s.workOrderId}`);
+      once('SIGNATURE_REQ', `Signature required for ${wo?.workOrderCode ?? 'work order'}`, s.id, 'Signature', `/signatures/${s.workOrderId}`);
     });
 
     // DGA alarms
     DGAReadings.all().forEach(r => {
       if ((r.tdcg || 0) > 1000) {
         const t = Transformers.find(r.transformerId);
-        add('DGA_ALARM', `High TDCG (${r.tdcg} ppm) on ${t?.tagNumber ?? 'transformer'}`, r.id, 'DGAReading', `/dga/${r.transformerId}`);
+        once('DGA_ALARM', `High TDCG (${r.tdcg} ppm) on ${t?.tagNumber ?? 'transformer'}`, r.id, 'DGAReading', `/dga/${r.transformerId}`);
       }
     });
 
     // Overdue work orders
     WorkOrders.all().filter(w => w.dueDate && new Date(w.dueDate) < new Date() && !['COMPLETED','APPROVED','CLOSED'].includes(w.status)).forEach(w => {
-      add('OVERDUE', `Work Order "${w.workOrderCode}" is past its due date`, w.id, 'WorkOrder', `/workorders/${w.id}`);
+      once('OVERDUE', `Work Order "${w.workOrderCode}" is past its due date`, w.id, 'WorkOrder', `/workorders/${w.id}`);
     });
 
     // Critical open defects
     DB.all('defects').filter(d => d.severity === 'CRITICAL' && d.status === 'OPEN').forEach(d => {
-      add('DEFECT_CRITICAL', `Critical defect "${d.title}" (${d.defectCode}) is open`, d.id, 'Defect', `/defects/${d.workOrderId}`);
+      once('DEFECT_CRITICAL', `Critical defect "${d.title}" (${d.defectCode}) is open`, d.id, 'Defect', `/defects/${d.workOrderId}`);
     });
 
+    if (seen.size !== before) {
+      try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-500))); } catch (e) {}
+    }
     updateBadge();
   }
 
@@ -166,7 +193,7 @@ const Notifications = (() => {
         <div style="display:flex; gap:.5rem">
           <button class="btn btn-outline" onclick="Notifications.markAllRead(); ViewNotifications.refresh('${filterCat}')">✓ Mark All Read</button>
           <button class="btn btn-outline" onclick="Notifications.clearAll(); ViewNotifications.refresh('${filterCat}')">🗑 Clear All</button>
-          <button class="btn btn-primary" onclick="Notifications.seedFromState = function(){}; Notifications.add('INFO','Manual test notification ${new Date().toLocaleTimeString()}','','',''); ViewNotifications.refresh('${filterCat}')">+ Test</button>
+          ${Auth.can(['ADMIN']) ? `<button class="btn btn-primary" onclick="Notifications.add('INFO','Test notification ' + new Date().toLocaleTimeString(),'','',''); ViewNotifications.refresh('${filterCat}')">+ Test</button>` : ''}
         </div>
       </div>
 

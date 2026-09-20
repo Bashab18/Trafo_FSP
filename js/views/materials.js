@@ -236,7 +236,7 @@ const ViewMaterials = (() => {
     return `
       <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap">
         <label style="font-size:.85rem;font-weight:500;white-space:nowrap">Filter by Work Order:</label>
-        <select class="form-control" style="max-width:260px" onchange="ViewMaterials._filterByWO(this.value)">
+        <select class="form-control" style="max-width:260px" onchange="ViewMaterials._filterByWO(this.value)" aria-label="Filter by Work Order:">
           <option value="">All Work Orders</option>
           ${woOptions}
         </select>

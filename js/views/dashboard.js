@@ -86,7 +86,32 @@ const ViewDashboard = (() => {
   function _initCharts(woStatuses, woCounts, tStatuses, tCounts, stepTrend) {
     const isDark = document.documentElement.classList.contains('dark');
     const gridColor  = isDark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)';
-    const textColor  = isDark ? 'var(--gray-400)' : 'var(--gray-500)';
+
+    // A <canvas> cannot resolve CSS custom properties: fillStyle = 'var(--x)' is
+    // an invalid colour and is silently ignored, so every series drew in the
+    // default fill. Resolve each token to a real colour at draw time (which also
+    // means the charts follow the active template and dark mode).
+    const rootCs = getComputedStyle(document.documentElement);
+    const css = (name, fallback) => rootCs.getPropertyValue(name).trim() || fallback;
+    const textColor = css('--color-text-muted', isDark ? '#94a3b8' : '#64748b');
+
+    // Chart.js is loaded from a CDN. If that fetch was blocked or the device was
+    // offline on first load, `Chart` is an undeclared identifier and the next
+    // line threw inside a setTimeout — three empty rectangles and no explanation.
+    if (typeof Chart === 'undefined') {
+      const rows = (pairs) => pairs.map(([k, v]) =>
+        `<div style="display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;border-bottom:1px solid var(--color-border)"><span>${k}</span><strong>${v}</strong></div>`).join('');
+      const fill = (id, title, pairs) => {
+        const c = document.getElementById(id);
+        const wrap = c && c.parentElement;
+        if (wrap) wrap.innerHTML = `<div role="note" style="font-size:.8rem;color:var(--color-text-muted);padding:.25rem 0">
+          <div style="margin-bottom:.5rem">Chart unavailable — the chart library could not be loaded. Figures:</div>${rows(pairs)}</div>`;
+      };
+      fill('chart-wo-donut',  'Work orders',  woStatuses.map(s => [s.replace(/_/g, ' '), woCounts[s]]));
+      fill('chart-fleet-bar', 'Fleet',        tStatuses.map(s => [s.replace(/_/g, ' '), tCounts[s]]));
+      fill('chart-step-trend','Steps passed', stepTrend.map(m => [m.label, m.count]));
+      return;
+    }
 
     Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
     Chart.defaults.font.size   = 11;
@@ -100,9 +125,9 @@ const ViewDashboard = (() => {
         data: {
           labels: woStatuses.map(s => s.replace(/_/g, ' ')),
           datasets: [{ data: woStatuses.map(s => woCounts[s]),
-            backgroundColor: ['var(--gray-400)','var(--blue-500)','var(--amber-500)','var(--purple-500)','var(--green-500)','var(--gray-600)'],
+            backgroundColor: [css('--gray-400','#94a3b8'), css('--blue-500','#3b82f6'), css('--amber-500','#f59e0b'), css('--purple-500','#a855f7'), css('--green-500','#22c55e'), css('--gray-600','#475569')],
             borderWidth: 2,
-            borderColor: isDark ? 'var(--gray-800)' : '#fff',
+            borderColor: css('--color-surface', isDark ? '#1e293b' : '#ffffff'),
           }],
         },
         options: {
@@ -115,7 +140,7 @@ const ViewDashboard = (() => {
     // — Transformer Fleet Bar
     const ctxFleet = document.getElementById('chart-fleet-bar');
     if (ctxFleet) {
-      const fleetColors = ['var(--gray-500)','var(--blue-500)','var(--amber-500)','var(--purple-500)','var(--green-500)','var(--cyan-500)','var(--green-600)'];
+      const fleetColors = [css('--gray-500','#64748b'), css('--blue-500','#3b82f6'), css('--amber-500','#f59e0b'), css('--purple-500','#a855f7'), css('--green-500','#22c55e'), css('--cyan-500','#06b6d4'), css('--green-600','#16a34a')];
       new Chart(ctxFleet, {
         type: 'bar',
         data: {
@@ -143,8 +168,8 @@ const ViewDashboard = (() => {
         data: {
           labels: stepTrend.map(m => m.label),
           datasets: [{ label: 'Steps Passed', data: stepTrend.map(m => m.count),
-            borderColor: 'var(--brand-500)', backgroundColor: 'rgba(99,102,241,.12)',
-            fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: 'var(--brand-500)',
+            borderColor: css('--brand-500','#6366f1'), backgroundColor: 'rgba(99,102,241,.12)',
+            fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: css('--brand-500','#6366f1'),
           }],
         },
         options: {
@@ -203,9 +228,11 @@ const ViewDashboard = (() => {
     const totalSteps   = steps.length || 1;
     const stepPct      = Math.round((passedSteps / totalSteps) * 100);
 
-    // My Tasks — WOs assigned to or created by the current user
+    // My Tasks — WOs assigned to the current user. The filter compared against
+    // assignedTo / createdBy / assignedUserId, none of which exist on a work
+    // order (the field is assignedToId), so the widget could never match one.
     const myTasks = workOrders.filter(w =>
-      (w.assignedTo === u.id || w.createdBy === u.id || w.assignedUserId === u.id) &&
+      w.assignedToId === u.id &&
       !['CLOSED','APPROVED'].includes(w.status)
     ).slice(0, 5);
 

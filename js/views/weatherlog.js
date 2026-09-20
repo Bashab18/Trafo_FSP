@@ -128,7 +128,7 @@ const ViewWeatherLog = (() => {
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
                         onclick="ViewWeatherLog.render('${p.id}')">${p.projectCode}</td>
-                    <td class="text-sm">${p.siteName || p.name || '—'}</td>
+                    <td class="text-sm">${p.substationName || p.title || '—'}</td>
                     <td>
                       ${latest
                         ? condBadge(latest.conditions)

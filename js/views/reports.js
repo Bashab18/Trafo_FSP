@@ -353,7 +353,7 @@ const ViewReports = (() => {
       return {
         id: w.id, workOrderCode: w.workOrderCode, type: w.type, status: w.status,
         transformerTag: t ? t.tagNumber : '', priority: w.priority,
-        assignedTo: w.assignedTo, createdAt: w.createdAt, dueDate: w.dueDate, closedAt: w.closedAt,
+        assignedTo: w.assignedToId, createdAt: w.createdAt, dueDate: w.dueDate, closedAt: w.completedDate,
       };
     });
     ExportUtils.csv(rows, ['id','workOrderCode','type','status','transformerTag','priority','assignedTo','createdAt','dueDate','closedAt'], 'workorders.csv');

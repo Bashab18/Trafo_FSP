@@ -576,7 +576,7 @@ const ViewInsulationAging = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
             <label class="form-label">Assessment Code</label>
-            <input class="form-control" value="${code}" disabled style="font-family:monospace">
+            <input class="form-control" value="${code}" disabled style="font-family:monospace" aria-label="Assessment Code">
           </div>
           <div class="form-group">
             <label for="ins-date" class="form-label">Assessment Date *</label>

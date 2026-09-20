@@ -293,6 +293,177 @@ function getStore() {
   return s;
 }
 
+/* ── Seed → view vocabulary aliases ─────────────────────────────────────────
+   About 35 stores were seeded in a different vocabulary from the one their view
+   writes and reads: defects seeded `reportedAt`/`reportedById` while the view
+   uses `foundAt`/`foundById`; punch items seeded `severity`/`dueDate` while the
+   view reads `priority`/`targetDate`; and so on. Records a user creates through
+   the forms were always correct (the forms write the view's names) — only the
+   seeded demo records, and devices that stored them, showed blanks, the text
+   "undefined", or crashed.
+
+   Each entry maps  viewField : seedField  (or a function of the record).
+   Strictly additive: the original field is never removed, a value is only
+   written when the view's field is absent, and a mapping is skipped when the
+   source is also absent. So it is idempotent and safe to run on every load. */
+const _SEED_ALIASES = (() => {
+  const byId = (s, table, id) => (s[table] || []).find(r => r.id === id) || null;
+  const level = n => n <= 4 ? 'LOW' : n <= 9 ? 'MEDIUM' : n <= 14 ? 'HIGH' : 'CRITICAL';   // = riskassessment.js riskLevel()
+  // Same PREFIX-NNN shape the views' own generators produce. A year segment here
+  // would make their parseInt(code.replace('PREFIX-','')) read the year as the sequence.
+  const codeFor = (prefix, rec, i) => `${prefix}-${String(i + 1).padStart(3, '0')}`;
+  return {
+    alarmEvents:     { raisedAt: 'triggeredAt' },
+    cableTests:      { testCode: (r, s, i) => codeFor('CBT', r, i), cableId: 'cableTag',
+                       voltage_kV: 'testVoltageKV', result: 'resultStatus',
+                       transformerId: (r, s) => (byId(s, 'workOrders', r.workOrderId) || {}).transformerId },
+    costActuals:     { transactionDate: 'billDate' },
+    costBudgets:     { budgetedAmount: 'budgetAmount' },
+    defects:         { foundAt: 'reportedAt', foundById: 'reportedById' },
+    dgaReadings:     { recordedAt: 'sampledAt' },
+    dielectricTests: { crestVoltage_kVp: 'crestVoltageKVp', shots: 'numberOfShots',
+                       testVoltage_kVrms: 'appliedVoltageKVrms', duration_s: 'testDurationS' },
+    documents:       { docType: 'category', revision: 'version', issueDate: 'uploadedAt' },
+    equipmentLog:    { timestamp: 'logDate', action: 'activityType', byId: 'operatedById',
+                       projectId: (r, s) => (byId(s, 'siteEquipment', r.equipmentId) || {}).projectId },
+    erectionLogs:    { logDate: 'activityDate' },
+    failureReports:  { reportedDate: 'failureDate', reportCode: 'reportNo', reportedById: 'detectedById' },
+    handoverReports: { generatedDate: 'createdAt' },
+    healthSnapshots: {
+      computedScore: 'overallScore', snapshotDate: 'calculatedAt',
+      riskLevel: r => ({ EXCELLENT: 'LOW', GOOD: 'LOW', FAIR: 'MEDIUM', POOR: 'HIGH', CRITICAL: 'CRITICAL' })[String(r.condition || '').toUpperCase()],
+      // The view renders { component: { score, weight, details } }, where "weight"
+      // is the maximum for that component (shown as "score / max").
+      scoreBreakdown: r => {
+        const c = { dissolvedGas: r.drScore, oil: r.oilScore, electrical: r.electricalScore,
+                    thermal: r.thermalScore, mechanical: r.mechanicalScore };
+        const out = {};
+        Object.entries(c).forEach(([k, v]) => { if (v != null) out[k] = { score: v, weight: 100, details: 'Recorded sub-score' }; });
+        return Object.keys(out).length ? out : undefined;
+      },
+    },
+    instruments:     { calibrationDueDate: 'calibrationDueAt', serialNumber: 'serialNo',
+                       lastCalibratedAt: 'calibratedAt', calibrationCertRef: 'calibrationCert' },
+    insulationAssessments: { assessedDate: 'assessmentDate', degreeOfPolymerization: 'dpValue',
+                       furanContentPpb: 'furanPpb', estimatedRemainingLifeYears: 'estimatedRlifeYrs',
+                       assessmentCode: (r, s, i) => codeFor('INS', r, i) },
+    loadReadings:    { recordedAt: 'readingTime', loadPercent: 'loadPct' },
+    loadingCalculations: { K: 'loadFactorPu', theta_a: 'ambientTempC', mvaRating: 'mva', hours: 'operatingHours',
+                       deltaTheta_or: 'ratedTopOilRiseDegC', deltaTheta_hr: 'ratedWindingGradientDegC',
+                       H: 'hotSpotFactor', R: 'ratioR', tauO: 'oilTimeconstantMin', calcDate: 'createdAt' },
+    lotoRecords:     { notes: 'description' },
+    meterReadings:   { activeEnergyKwh: 'kwhImport', reactiveEnergyKvar: 'kvarh', powerFactor: 'pf',
+                       voltageR: 'voltageL1', voltageY: 'voltageL2', voltageB: 'voltageL3', currentR: 'currentL1' },
+    milestones:      { completedAt: 'completedDate', actualDate: 'completedDate', plannedDate: 'dueDate' },
+    noiseVibRecords: { valueDb: 'noiseLevelDB' },
+    oilQualityTests: { bdvAvgKv: 'bdvAvgKV', waterPpm: 'waterContentPpm', tanMgkohG: 'tan_mgKOHg',
+                       tanDelta90: 'tanDelta90C', iftMnM: 'iftMNm', pcbMgkg: 'pcbMgKg' },
+    oilTreatmentLogs:{ finalBDV_kV: 'bdvAfterKV', finalMoisture_ppm: 'moistureAfterPpm',
+                       initialBDV_kV: 'bdvBeforeKV', initMois: 'moistureBeforePpm' },
+    oltcLog:         { tapPosition: 'toPosition', entryType: 'operationType', performedById: 'operatedById' },
+    oltcSettings:    { nominalTapPosition: 'nominalPosition', maintenanceIntervalOps: 'maxOpsBeforeService' },
+    pdTests:         { result: 'resultStatus', pdiv_kV: 'pdivKV', testVoltageUm_kV: 'umKV',
+                       pdAtUm_pC: 'pdAtUmSqrt3Pc', pdAt15Um_pC: 'pdAt15UmPc' },
+    performanceTests:{ result: 'resultStatus' },
+    permitsToWork:   { ptwNumber: 'permitNumber' },
+    protectionSettings: (() => {
+      const g  = (sec, k) => r => (r[sec] || {})[k];
+      const oc = (side, k) => r => ((r.overCurrent5051 || {})[side] || {})[k];
+      return {
+        regCode: 'regNo', approvedDate: 'approvedAt', datePrepared: 'createdAt',
+        ctRatioHV: g('differential87T', 'ctRatioHV'), ctRatioLV: g('differential87T', 'ctRatioLV'),
+        iNomA: g('differential87T', 'nominalCurrentA'), iDiffMinPct: g('differential87T', 'minPickupPct'),
+        slope1Pct: g('differential87T', 'slope1Pct'), slope2Pct: g('differential87T', 'slope2Pct'),
+        ibp1Pu: g('differential87T', 'bpI1Pu'), ibp2Pu: g('differential87T', 'bpI2Pu'),
+        inrush2ndHarmPct: g('differential87T', 'inrush2ndHarPct'), inrush5thHarmPct: g('differential87T', 'inrush5thHarPct'),
+        iDiffHsPu: g('differential87T', 'highSetPu'), tripTimeMs: g('differential87T', 'tripTimeMs'),
+        refCtRatio: g('ref64', 'ctRatio'), refPickupPct: g('ref64', 'pickupPct'),
+        refDelayMs: g('ref64', 'timeDelayMs'), refRstabOhm: g('ref64', 'stabResistOhm'),
+        hvCtRatio: oc('hv', 'ctRatio'), hvOcPickupA: oc('hv', 'phasePickupA'), hvTms: oc('hv', 'tms'),
+        hvCurveShape: oc('hv', 'curve'), hvInstPickupA: oc('hv', 'instantPickupA'), hvInstDelayMs: oc('hv', 'instantDelayMs'),
+        lvCtRatio: oc('lv', 'ctRatio'), lvOcPickupA: oc('lv', 'phasePickupA'), lvTms: oc('lv', 'tms'),
+        lvCurveShape: oc('lv', 'curve'), lvInstPickupA: oc('lv', 'instantPickupA'), lvInstDelayMs: oc('lv', 'instantDelayMs'),
+        otiAlarmC: g('tempAlarms', 'otiAlarmC'), otiTripC: g('tempAlarms', 'otiTripC'),
+        wtiAlarmC: g('tempAlarms', 'wtiAlarmC'), wtiTripC: g('tempAlarms', 'wtiTripC'),
+        buchholzSurgeMps: g('tempAlarms', 'buchholzSurgeMps'), prdTripKpa: g('tempAlarms', 'prdTripKPa'),
+        oilLevelAlarmPct: g('tempAlarms', 'oilLevelAlarmPct'),
+        ov59PickupPct: g('voltageFrequency', 'ov59PickupPct'), ov59DelayS: g('voltageFrequency', 'ov59DelayS'),
+        uv27PickupPct: g('voltageFrequency', 'uv27PickupPct'), uv27DelayS: g('voltageFrequency', 'uv27DelayS'),
+        of81oPickupHz: g('voltageFrequency', 'of81PickupHz'), of81oDelayS: g('voltageFrequency', 'of81DelayS'),
+        uf81uPickupHz: g('voltageFrequency', 'uf81PickupHz'), uf81uDelayS: g('voltageFrequency', 'uf81DelayS'),
+      };
+    })(),
+    // A punch item's title is the short heading before the first separator of its
+    // description; the seed stored only the description.
+    punchItems:      { priority: 'severity', targetDate: 'dueDate',
+                       title: r => r.description ? String(r.description).split(/ — |\. /)[0].slice(0, 80) : undefined },
+    relayTests:      { overallResult: 'testStatus' },
+    riskAssessments: { raCode: 'raNumber', conductedAt: 'createdAt',
+                       overallRiskLevel: r => (r.hazards && r.hazards.length)
+                         ? level(Math.max(...r.hazards.map(h => Number(h.riskRating) || 0))) : undefined },
+    spareParts:      { partNumber: 'partNo' },
+    sparePartsTransactions: { transactionDate: r => r.issuedAt || r.receivedAt,
+                       referenceType: r => r.workOrderId ? 'WORK_ORDER' : (r.poRef ? 'PURCHASE_ORDER' : undefined),
+                       referenceId: r => r.workOrderId || r.poRef },
+    testRecords:     { workOrderId: (r, s) => (byId(s, 'commissioningSteps', r.stepId) || {}).workOrderId },
+    thermalRecords:  { hotspotTempC: 'maxHotspotC', deltaTempC: 'deltaT', inspectedById: 'performedById',
+                       component: 'hotspotLocation', recCode: (r, s, i) => codeFor('THR', r, i) },
+    toolboxTalks:    { talkDate: 'date' },
+    trainingCourses: { name: 'title', validityMonths: 'expiryMonths' },
+    trainingRecords: { expiresAt: 'expiryDate', completedAt: 'trainingDate' },
+    visitors:        { checkOutAt: 'exitTime' },
+    warrantyClaims:  { claimCode: 'claimNo', raisedDate: 'claimDate', defectDescription: 'description', defectCategory: 'claimType',
+                       dlpEndDate: 'warrantyExpiryDate', estimatedCostINR: 'claimedAmount' },
+    weatherLogs:     { recordedAt: 'logDate' },
+    workCertificates:{ certCode: 'certNo', certType: 'type', issueDate: r => r.approvedAt || r.createdAt },
+    // Seeded work orders predate the completedDate stamp that workorders.js
+    // writes on completion; a finished order's last update is the best available.
+    workOrders:      { completedDate: r => ['COMPLETED', 'APPROVED', 'CLOSED'].includes(r.status) ? r.updatedAt : undefined },
+  };
+})();
+
+/* Signing-chain steps are nested inside each signature record, so the flat
+   table above cannot express them. The view's step model is
+   { role, label, icon, status, signedAt, signedById, method }; the seeded steps
+   carried { role, userId, name, status, signedAt, otp }. */
+const _CHAIN_ROLE_META = {
+  MANUFACTURER_ENGINEER: { label: 'Manufacturer Engineer',    icon: '🔧' },
+  QA_INSPECTOR:          { label: 'QA Inspector',             icon: '🔍' },
+  CUSTOMER_REP:          { label: 'Customer Representative',  icon: '🏢' },
+  THIRD_PARTY_INSPECTOR: { label: 'Third-Party Inspector',    icon: '⚖️' },
+};
+function _aliasSigningChains(s) {
+  let changed = false;
+  (s.signatures || []).forEach(sig => {
+    (sig.signingChain || []).forEach(step => {
+      const meta = _CHAIN_ROLE_META[step.role] || {};
+      const put = (k, v) => { if (step[k] === undefined && v !== undefined) { step[k] = v; changed = true; } };
+      put('label', meta.label || step.name);
+      put('icon', meta.icon);
+      put('signedById', step.userId !== undefined ? step.userId : undefined);
+      put('method', step.status === 'SIGNED' ? (step.otp ? 'OTP' : 'SIGNATURE') : undefined);
+    });
+  });
+  return changed;
+}
+
+function _applySeedAliases(s) {
+  let changed = _aliasSigningChains(s);
+  Object.entries(_SEED_ALIASES).forEach(([table, map]) => {
+    (s[table] || []).forEach((rec, i) => {
+      if (!rec || typeof rec !== 'object') return;
+      Object.entries(map).forEach(([dst, src]) => {
+        if (rec[dst] !== undefined) return;                       // never overwrite
+        let v;
+        try { v = typeof src === 'function' ? src(rec, s, i) : rec[src]; } catch (e) { v = undefined; }
+        if (v === undefined) return;                              // nothing to copy from
+        rec[dst] = v; changed = true;
+      });
+    });
+  });
+  return changed;
+}
+
 /* Returns true when anything changed. Every step is idempotent. */
 function _reconcileSchema(s) {
   let changed = false;
@@ -340,6 +511,27 @@ function _reconcileSchema(s) {
     put(sp, 'name', sp.description || sp.partCode || '');
     put(sp, 'unit', 'nos');
   });
+
+  // Oil log: the seed used a different vocabulary (logType / performedAt /
+  // quantity / reason / performedById) from the four modules that read the
+  // store and the create form that writes it (entryType / recordedAt /
+  // volumeLitres / notes / operatorId). Records the user creates were always
+  // correct; only the seeded demo entries were off, and opening a transformer's
+  // oil log crashed on them. Idempotent: skips anything already migrated.
+  const OIL_TYPE = { TOPPING_UP: 'TOP_UP', TOP_UP: 'TOP_UP' };
+  (s.oilLog || []).forEach(o => {
+    if (o.entryType === undefined && o.logType !== undefined) {
+      o.entryType = OIL_TYPE[o.logType] || o.logType; changed = true;
+    }
+    if (o.recordedAt === undefined) { o.recordedAt = o.performedAt || o.createdAt || null; changed = true; }
+    if (o.volumeLitres === undefined) {
+      o.volumeLitres = (o.quantity != null && /^l/i.test(o.unit || '')) ? o.quantity : null; changed = true;
+    }
+    if (o.operatorId === undefined) { o.operatorId = o.performedById || null; changed = true; }
+    if (o.notes === undefined)      { o.notes      = o.reason || null;        changed = true; }
+  });
+
+  if (_applySeedAliases(s)) changed = true;
 
   // Incidents: the view records a location, the injured person's name and a
   // closure timestamp; the seed carried none of them.
@@ -914,8 +1106,8 @@ function buildInitialStore() {
 
     /* ── Oil Log ────────────────────────────────────────────── */
     oilLog: [
-      { id:uid(), transformerId:t1Id, workOrderId:wo1Id, logType:'TOPPING_UP',  quantity:350,  unit:'litres', oilGrade:'IEC 60296 Class II', reason:'Post-assembly oil settling loss', performedById:engId, performedAt:d(2025,3,30), bdvBeforeKV:null, bdvAfterKV:74, createdAt:d(2025,3,30), updatedAt:d(2025,3,30) },
-      { id:uid(), transformerId:t2Id, workOrderId:wo2Id, logType:'FILTRATION',  quantity:52000,unit:'litres', oilGrade:'IEC 60296 Class II', reason:'Pre-commissioning oil purification run', performedById:engId, performedAt:d(2025,4,8), bdvBeforeKV:58, bdvAfterKV:76, createdAt:d(2025,4,8), updatedAt:d(2025,4,8) },
+      { id:uid(), transformerId:t1Id, workOrderId:wo1Id, entryType:'TOP_UP',     volumeLitres:350,   oilGrade:'IEC 60296 Class II', notes:'Post-assembly oil settling loss', operatorId:engId, recordedAt:d(2025,3,30), bdvBeforeKV:null, bdvAfterKV:74, createdAt:d(2025,3,30), updatedAt:d(2025,3,30) },
+      { id:uid(), transformerId:t2Id, workOrderId:wo2Id, entryType:'FILTRATION', volumeLitres:52000, oilGrade:'IEC 60296 Class II', notes:'Pre-commissioning oil purification run', operatorId:engId, recordedAt:d(2025,4,8), bdvBeforeKV:58, bdvAfterKV:76, createdAt:d(2025,4,8), updatedAt:d(2025,4,8) },
     ],
 
     /* ── Instruments / Calibration ──────────────────────────── */
