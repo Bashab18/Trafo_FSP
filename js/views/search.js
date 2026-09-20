@@ -1,14 +1,34 @@
 /**
- * search.js — Global search across all entities (Ctrl+K to open)
+ * search.js — Global search (Ctrl+K)
+ * Features: grouped results · recent searches · quick links · keyboard nav · scoring
  */
 
 const GlobalSearch = (() => {
-  let open = false;
+  let open  = false;
+  let _debounceTimer = null;
+  const RECENT_KEY  = 'tfsp_recent_searches';
+  const RECENT_MAX  = 6;
 
+  /* ── Recent searches ──────────────────────────────────────────────────── */
+  function getRecent() {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; }
+  }
+  function addRecent(query) {
+    if (!query || query.length < 2) return;
+    let r = getRecent().filter(q => q !== query);
+    r.unshift(query);
+    r = r.slice(0, RECENT_MAX);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(r)); } catch {}
+  }
+  function clearRecent() {
+    try { localStorage.removeItem(RECENT_KEY); } catch {}
+    renderResults('');
+  }
+
+  /* ── Init ─────────────────────────────────────────────────────────────── */
   function init() {
-    // Create overlay DOM
     const overlay = document.createElement('div');
-    overlay.id = 'search-overlay';
+    overlay.id        = 'search-overlay';
     overlay.className = 'search-overlay hidden';
     overlay.innerHTML = `
       <div class="search-box">
@@ -16,19 +36,26 @@ const GlobalSearch = (() => {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--gray-400);flex-shrink:0">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <input type="text" id="search-input" placeholder="Search projects, transformers, work orders…" autocomplete="off" />
+          <input type="text" id="search-input" placeholder="Search projects, transformers, work orders…" autocomplete="off" spellcheck="false" />
           <kbd class="search-esc">Esc</kbd>
         </div>
         <div id="search-results" class="search-results"></div>
         <div class="search-footer">
-          <span>↑↓ Navigate</span><span>↵ Open</span><span>Esc Close</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+          <span><kbd>↵</kbd> Open</span>
+          <span><kbd>Esc</kbd> Close</span>
         </div>
       </div>`;
     document.body.appendChild(overlay);
 
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-    document.getElementById('search-input').addEventListener('input', e => search(e.target.value));
-    document.getElementById('search-input').addEventListener('keydown', handleKey);
+
+    const inp = document.getElementById('search-input');
+    inp.addEventListener('input', e => {
+      clearTimeout(_debounceTimer);
+      _debounceTimer = setTimeout(() => renderResults(e.target.value), 120);
+    });
+    inp.addEventListener('keydown', handleKey);
 
     document.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); toggle(); }
@@ -36,131 +63,262 @@ const GlobalSearch = (() => {
     });
   }
 
-  function toggle() { open ? close() : openSearch(); }
-
+  /* ── Open / Close ────────────────────────────────────────────────────── */
+  function toggle()     { open ? close() : openSearch(); }
   function openSearch() {
     document.getElementById('search-overlay').classList.remove('hidden');
-    setTimeout(() => document.getElementById('search-input')?.focus(), 50);
+    setTimeout(() => { document.getElementById('search-input')?.focus(); }, 40);
     open = true;
-    search('');
+    renderResults('');
   }
-
   function close() {
     document.getElementById('search-overlay').classList.add('hidden');
+    const inp = document.getElementById('search-input');
+    if (inp) inp.value = '';
     open = false;
   }
 
-  function search(query) {
-    const q = query.toLowerCase().trim();
+  /* ── Score a result (higher = better match) ──────────────────────────── */
+  function score(text, query) {
+    if (!query) return 0;
+    const t = text.toLowerCase(), q = query.toLowerCase();
+    if (t === q)           return 100;
+    if (t.startsWith(q))   return 80;
+    if (t.includes(q))     return 60;
+    return 0;
+  }
+
+  /* ── Highlight query in text ─────────────────────────────────────────── */
+  function hl(text, query) {
+    if (!query || !text) return text || '';
+    const i = text.toLowerCase().indexOf(query.toLowerCase());
+    if (i === -1) return text;
+    return `${text.slice(0, i)}<mark class="search-hl">${text.slice(i, i + query.length)}</mark>${text.slice(i + query.length)}`;
+  }
+
+  /* ── Build result set ────────────────────────────────────────────────── */
+  function buildResults(q) {
     const results = [];
+    const qq = q.toLowerCase().trim();
+    const addIf = (cond, item) => { if (cond) results.push(item); };
 
+    /* Projects */
     Projects.all().forEach(p => {
-      const match = !q || [p.title, p.projectCode, p.clientName, p.location || ''].some(f => f.toLowerCase().includes(q));
-      if (match) results.push({ icon: '🏗️', label: p.title, sub: `Project · ${p.projectCode} · ${p.clientName}`, href: `/projects/${p.id}`, type: 'Project' });
+      const s = score(p.title, qq) || score(p.projectCode, qq) || (qq && [p.clientName||'',p.location||''].some(f=>f.toLowerCase().includes(qq)) ? 40 : 0);
+      if (!qq || s > 0) results.push({
+        group: 'Projects', icon: '🏗️', label: p.title,
+        sub: `${p.projectCode} · ${p.clientName||'—'} · ${p.location||'—'}`,
+        href: `/projects/${p.id}`, score: s,
+      });
     });
+
+    /* Transformers */
     Transformers.all().forEach(t => {
-      const match = !q || [t.tagNumber, t.serialNumber, t.manufacturer || '', t.rating || ''].some(f => String(f).toLowerCase().includes(q));
-      if (match) {
+      const s = score(t.tagNumber, qq) || score(t.serialNumber||'', qq) ||
+        (qq && [t.manufacturer||'',String(t.rating||'')].some(f=>f.toLowerCase().includes(qq)) ? 40 : 0);
+      if (!qq || s > 0) {
         const p = Projects.find(t.projectId);
-        results.push({ icon: '⚡', label: t.tagNumber, sub: `Transformer · ${t.serialNumber} · ${p?.title??''}`, href: `/transformers/${t.id}`, type: 'Transformer' });
+        results.push({
+          group: 'Transformers', icon: '⚡', label: t.tagNumber,
+          sub: `${t.serialNumber||'—'} · ${t.manufacturer||'—'} · ${p?.title||'—'}`,
+          href: `/transformers/${t.id}`, score: s,
+        });
       }
     });
+
+    /* Work Orders */
     WorkOrders.all().forEach(w => {
-      const match = !q || [w.workOrderCode, w.type, w.description || ''].some(f => f.toLowerCase().includes(q));
-      if (match) results.push({ icon: '📋', label: w.workOrderCode, sub: `Work Order · ${w.type.replace(/_/g,' ')} · ${w.status}`, href: `/workorders/${w.id}`, type: 'Work Order' });
+      const s = score(w.workOrderCode, qq) ||
+        (qq && [w.type||'',w.description||'',w.status||''].some(f=>f.toLowerCase().includes(qq)) ? 40 : 0);
+      if (!qq || s > 0) results.push({
+        group: 'Work Orders', icon: '📋', label: w.workOrderCode,
+        sub: `${(w.type||'').replace(/_/g,' ')} · ${w.status} · ${w.dueDate ? Fmt.date(w.dueDate) : '—'}`,
+        href: `/workorders/${w.id}`, score: s,
+      });
     });
-    CommissioningSteps.all().forEach(s => {
-      if (q && [s.title, s.stepCode, s.description || ''].some(f => f.toLowerCase().includes(q))) {
+
+    /* Commissioning Steps — only when searching */
+    if (qq) CommissioningSteps.all().forEach(s => {
+      if ([s.title||'',s.stepCode||'',s.description||''].some(f=>f.toLowerCase().includes(qq))) {
         const wo = WorkOrders.find(s.workOrderId);
-        results.push({ icon: '🔧', label: s.title, sub: `Step · ${s.stepCode} · ${wo?.workOrderCode??''}`, href: `/workorders/${s.workOrderId}/steps/${s.id}`, type: 'Step' });
+        results.push({
+          group: 'Steps', icon: '🔧', label: s.title,
+          sub: `${s.stepCode} · ${wo?.workOrderCode||'—'} · ${s.status}`,
+          href: `/workorders/${s.workOrderId}`, score: 40,
+        });
       }
     });
-    Users.all().forEach(u => {
-      if (q && [u.fullName, u.email, u.role || ''].some(f => f.toLowerCase().includes(q))) {
-        results.push({ icon: '👤', label: u.fullName, sub: `User · ${u.email} · ${roleLabel(u.role)}`, href: `/users`, type: 'User' });
-      }
+
+    /* Defects */
+    if (qq) DB.all('defects').forEach(d => {
+      if ([d.title||'',d.description||'',d.defectCode||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'Defects', icon: '⚠️', label: d.title||d.defectCode||'Defect',
+          sub: `${d.severity||'—'} · ${d.status||'—'}`, href: `/defects`, score: 40 });
     });
-    // Permits to Work
-    if (q) PermitsToWork.all().forEach(p => {
-      if ([p.ptwNumber || '', p.status, p.workType || ''].some(f => f.toLowerCase().includes(q))) {
-        results.push({ icon: '🦺', label: p.ptwNumber || 'PTW', sub: `Permit · ${p.status} · ${p.workType||''}`, href: `/ptw/${p.workOrderId}`, type: 'PTW' });
-      }
+
+    /* Incidents */
+    if (qq) DB.all('incidents').forEach(i => {
+      if ([i.title||'',i.description||'',i.incidentNumber||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'Incidents', icon: '🚨', label: i.title||i.incidentNumber||'Incident',
+          sub: `${i.severity||'—'} · ${i.status||'—'}`, href: `/incidents`, score: 40 });
     });
-    // Incidents
-    if (q) DB.all('incidents').forEach(i => {
-      if ([i.title || '', i.description || '', i.incidentNumber || ''].some(f => f.toLowerCase().includes(q))) {
-        results.push({ icon: '🚨', label: i.title || i.incidentNumber || 'Incident', sub: `Incident · ${i.severity || ''} · ${i.status || ''}`, href: `/incidents`, type: 'Incident' });
-      }
+
+    /* Permits to Work */
+    if (qq) PermitsToWork.all().forEach(p => {
+      if ([p.ptwNumber||'',p.status||'',p.workType||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'PTW', icon: '🦺', label: p.ptwNumber||'PTW',
+          sub: `${p.status} · ${p.workType||'—'}`, href: `/ptw/${p.workOrderId}`, score: 40 });
     });
-    // DGA Readings
-    if (q) DGAReadings.all().forEach(r => {
+
+    /* DGA Readings */
+    if (qq) DGAReadings.all().forEach(r => {
       const t = Transformers.find(r.transformerId);
-      if (t && [t.tagNumber, r.sampleDate || ''].some(f => f.toLowerCase().includes(q))) {
-        results.push({ icon: '🔬', label: `DGA – ${t.tagNumber}`, sub: `DGA · ${Fmt.date(r.sampleDate)} · TDCG ${r.tdcg ?? '—'} ppm`, href: `/dga/${r.transformerId}`, type: 'DGA' });
-      }
-    });
-    // Defects
-    if (q) DB.all('defects').forEach(d => {
-      if ([d.title || '', d.description || '', d.defectCode || ''].some(f => f.toLowerCase().includes(q))) {
-        results.push({ icon: '⚠️', label: d.title || d.defectCode || 'Defect', sub: `Defect · ${d.severity || ''} · ${d.status || ''}`, href: `/defects`, type: 'Defect' });
-      }
-    });
-    // Contacts
-    if (q) DB.all('contacts').forEach(c => {
-      if ([c.name || '', c.email || '', c.company || '', c.phone || ''].some(f => f.toLowerCase().includes(q))) {
-        results.push({ icon: '📇', label: c.name || 'Contact', sub: `Contact · ${c.company || ''} · ${c.email || ''}`, href: `/contacts`, type: 'Contact' });
-      }
-    });
-    // Documents
-    if (q) DB.all('documents').forEach(d => {
-      if ([d.title || '', d.documentNumber || '', d.tags || ''].some(f => f.toLowerCase().includes(q))) {
-        results.push({ icon: '📄', label: d.title || d.documentNumber || 'Document', sub: `Document · ${d.category || ''} · ${d.status || ''}`, href: `/documents`, type: 'Document' });
-      }
+      if (t && [t.tagNumber, r.sampleDate||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'DGA', icon: '🔬', label: `DGA – ${t.tagNumber}`,
+          sub: `${Fmt.date(r.sampleDate)} · TDCG ${r.tdcg ?? '—'} ppm`, href: `/dga/${r.transformerId}`, score: 40 });
     });
 
-    const limited = results.slice(0, 12);
-    const container = document.getElementById('search-results');
-    if (!container) return;
+    /* Documents */
+    if (qq) DB.all('documents').forEach(d => {
+      if ([d.title||'',d.documentNumber||'',d.tags||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'Documents', icon: '📄', label: d.title||d.documentNumber||'Document',
+          sub: `${d.category||'—'} · ${d.status||'—'}`, href: `/documents`, score: 40 });
+    });
 
-    if (limited.length === 0) {
-      container.innerHTML = `<div class="search-empty">${q ? `No results for "${q}"` : 'Start typing to search…'}</div>`;
+    /* Contacts */
+    if (qq) DB.all('contacts').forEach(c => {
+      if ([c.name||'',c.email||'',c.company||'',c.phone||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'Contacts', icon: '📇', label: c.name||'Contact',
+          sub: `${c.company||'—'} · ${c.email||'—'}`, href: `/contacts`, score: 40 });
+    });
+
+    /* Users */
+    if (qq) Users.all().forEach(u => {
+      if ([u.fullName||'',u.email||'',u.role||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'Users', icon: '👤', label: u.fullName,
+          sub: `${u.email} · ${roleLabel(u.role)}`, href: `/users`, score: 40 });
+    });
+
+    /* Sort within each group: by score descending, then alpha */
+    results.sort((a, b) => (b.score - a.score) || String(a.label || '').localeCompare(String(b.label || '')));
+    return results;
+  }
+
+  /* ── Render ──────────────────────────────────────────────────────────── */
+  function renderResults(query) {
+    const q   = (query || '').trim();
+    const el  = document.getElementById('search-results');
+    if (!el) return;
+
+    /* Empty query: show recent searches + quick links */
+    if (!q) {
+      const recent = getRecent();
+      let html = '';
+
+      if (recent.length > 0) {
+        html += `<div class="search-section-header">
+          <span>Recent</span>
+          <button class="search-clear-recent" onclick="GlobalSearch.clearRecent()">Clear</button>
+        </div>`;
+        html += recent.map(r => `
+          <div class="search-result-item search-recent-item" data-href="" tabindex="0"
+               onclick="document.getElementById('search-input').value='${r.replace(/'/g,'\\\'')
+               }';GlobalSearch._triggerSearch('${r.replace(/'/g,'\\\'')}')"
+               onkeydown="if(event.key==='Enter'){document.getElementById('search-input').value='${r.replace(/'/g,'\\\'')
+               }';GlobalSearch._triggerSearch('${r.replace(/'/g,'\\\'')}');}">
+            <span class="search-result-icon" style="opacity:.5">🕐</span>
+            <div class="search-result-body">
+              <div class="search-result-label">${r}</div>
+            </div>
+          </div>`).join('');
+      }
+
+      html += `<div class="search-section-header" style="margin-top:${recent.length?'.5rem':'0'}">Quick Links</div>`;
+      const quickLinks = [
+        { icon:'📊', label:'Dashboard',    href:'/dashboard' },
+        { icon:'🏗️', label:'Projects',     href:'/projects' },
+        { icon:'⚡', label:'Transformers', href:'/transformers' },
+        { icon:'📋', label:'Work Orders',  href:'/workorders' },
+        { icon:'🔬', label:'DGA',          href:'/dga' },
+        { icon:'🦺', label:'PTW',          href:'/ptw' },
+        { icon:'⚠️', label:'Defects',      href:'/defects' },
+        { icon:'📄', label:'Reports',      href:'/reports' },
+      ];
+      html += `<div class="search-quick-grid">` +
+        quickLinks.map(l => `
+          <div class="search-quick-item" onclick="GlobalSearch.navigate('${l.href}')">
+            <span>${l.icon}</span><span>${l.label}</span>
+          </div>`).join('') +
+        `</div>`;
+
+      el.innerHTML = html;
       return;
     }
 
-    container.innerHTML = limited.map((r, i) => `
-      <div class="search-result-item" data-href="${r.href}" tabindex="0" onclick="GlobalSearch.navigate('${r.href}')">
-        <span class="search-result-icon">${r.icon}</span>
-        <div class="search-result-body">
-          <div class="search-result-label">${highlight(r.label, q)}</div>
-          <div class="search-result-sub">${r.sub}</div>
-        </div>
-        <span class="search-result-type">${r.type}</span>
-      </div>`).join('');
+    const allResults = buildResults(q);
+    if (allResults.length === 0) {
+      el.innerHTML = `<div class="search-empty">No results for <strong>"${q}"</strong></div>`;
+      return;
+    }
+
+    /* Group by type and cap total at 24 */
+    const grouped = {};
+    allResults.slice(0, 24).forEach(r => {
+      if (!grouped[r.group]) grouped[r.group] = [];
+      grouped[r.group].push(r);
+    });
+
+    let html = '';
+    let idx  = 0;
+    Object.entries(grouped).forEach(([group, items]) => {
+      html += `<div class="search-section-header">${group} <span class="search-section-count">${items.length}</span></div>`;
+      items.slice(0, 5).forEach(r => {
+        html += `
+        <div class="search-result-item" data-href="${r.href}" tabindex="0"
+             data-idx="${idx++}"
+             onclick="GlobalSearch.navigate('${r.href}','${q.replace(/'/g,'\\\'')}')"
+             onkeydown="if(event.key==='Enter')GlobalSearch.navigate('${r.href}','${q.replace(/'/g,'\\\'')}')"
+        >
+          <span class="search-result-icon">${r.icon}</span>
+          <div class="search-result-body">
+            <div class="search-result-label">${hl(r.label, q)}</div>
+            <div class="search-result-sub">${r.sub}</div>
+          </div>
+          <span class="search-result-type">${group}</span>
+        </div>`;
+      });
+    });
+
+    el.innerHTML = html;
   }
 
-  function highlight(text, query) {
-    if (!query) return text;
-    const idx = text.toLowerCase().indexOf(query.toLowerCase());
-    if (idx === -1) return text;
-    return text.slice(0, idx) + `<mark style="background:#fef08a;border-radius:2px">${text.slice(idx, idx + query.length)}</mark>` + text.slice(idx + query.length);
+  function _triggerSearch(q) {
+    clearTimeout(_debounceTimer);
+    renderResults(q);
   }
 
-  function navigate(href) {
+  /* ── Navigate ────────────────────────────────────────────────────────── */
+  function navigate(href, query) {
+    if (query) addRecent(query);
     close();
     Router.navigate(href);
   }
 
+  /* ── Keyboard navigation ─────────────────────────────────────────────── */
   function handleKey(e) {
-    const items = document.querySelectorAll('.search-result-item');
-    const active = document.querySelector('.search-result-item.active');
-    let idx = active ? Array.from(items).indexOf(active) : -1;
-    if (e.key === 'ArrowDown') { e.preventDefault(); idx = Math.min(idx + 1, items.length - 1); }
+    const items   = document.querySelectorAll('.search-result-item');
+    const active  = document.querySelector('.search-result-item.active');
+    let   idx     = active ? Array.from(items).indexOf(active) : -1;
+    if (e.key === 'ArrowDown')  { e.preventDefault(); idx = Math.min(idx + 1, items.length - 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(idx - 1, 0); }
-    else if (e.key === 'Enter' && active) { navigate(active.dataset.href); return; }
-    else return;
+    else if (e.key === 'Enter' && active) {
+      const q = document.getElementById('search-input')?.value;
+      navigate(active.dataset.href, q);
+      return;
+    } else { return; }
     items.forEach(el => el.classList.remove('active'));
     if (items[idx]) { items[idx].classList.add('active'); items[idx].scrollIntoView({ block: 'nearest' }); }
   }
 
-  return { init, toggle, openSearch, close, navigate, search };
+  return { init, toggle, openSearch, close, navigate, clearRecent, _triggerSearch };
 })();

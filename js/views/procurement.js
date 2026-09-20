@@ -101,14 +101,14 @@ const ViewProcurement = (() => {
 
   function allOrders() {
     return DB.all('procurementOrders').sort((a, b) =>
-      b.raisedDate.localeCompare(a.raisedDate)
+      String(b.orderDate || '').localeCompare(String(a.orderDate || ''))
     );
   }
 
   function projectName(projectId) {
     if (!projectId) return '—';
     const p = Projects.all().find(x => x.id === projectId);
-    return p ? p.name : projectId;
+    return p ? (p.title || p.projectCode || projectId) : projectId;
   }
 
   function userName(userId) {
@@ -144,13 +144,13 @@ const ViewProcurement = (() => {
 
     const totalValue    = orders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
     const pending       = orders.filter(o => ['APPROVED', 'ORDERED'].includes(o.status)).length;
-    const thisMonth     = orders.filter(o => isThisMonth(o.raisedDate)).length;
+    const thisMonth     = orders.filter(o => isThisMonth(o.orderDate)).length;
 
     const projects   = Projects.all();
     const projFilter = _activeProject ? '' : `
       <select class="form-control" style="max-width:220px" onchange="ViewProcurement.setProjectFilter(this.value)">
         <option value="">All Projects</option>
-        ${projects.map(p => `<option value="${p.id}" ${_activeProject === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+        ${projects.map(p => `<option value="${p.id}" ${_activeProject === p.id ? 'selected' : ''}>${esc(p.title || p.projectCode || "Project")}</option>`).join('')}
       </select>`;
 
     renderMain(`
@@ -200,7 +200,7 @@ const ViewProcurement = (() => {
           : ''}
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -232,18 +232,18 @@ const ViewProcurement = (() => {
       const nexts = STATUS_FLOW[po.status] || [];
       const progressNext = nexts.find(s => s !== 'CANCELLED');
       const canCancel    = nexts.includes('CANCELLED') && canManage;
-      const isOverdue    = po.status === 'ORDERED' && po.expectedDelivery && new Date(po.expectedDelivery) < new Date();
+      const isOverdue    = po.status === 'ORDERED' && po.requiredDate && new Date(po.requiredDate) < new Date();
 
       return `<tr ${isOverdue ? 'style="background:rgba(239,68,68,0.05)"' : ''}>
         <td class="font-mono" style="font-size:.8rem;white-space:nowrap">${po.poNumber}</td>
         <td>
-          <strong>${po.description}</strong>
+          <strong>${po.title}</strong>
           ${po.invoiceRef ? `<div style="font-size:.75rem;color:var(--color-text-muted)">Inv: ${po.invoiceRef}</div>` : ''}
         </td>
         <td style="font-size:.8rem">${projectName(po.projectId)}</td>
         <td style="font-size:.8rem">${CATEGORY_LABELS[po.category] || po.category}</td>
-        <td style="font-size:.8rem">${po.vendor || '—'}</td>
-        <td style="text-align:right;font-size:.8rem">${po.quantity ? `${Number(po.quantity).toLocaleString('en-IN')} ${po.unit || ''}` : '—'}</td>
+        <td style="font-size:.8rem">${po.supplierName || '—'}</td>
+        <td style="text-align:right;font-size:.8rem">${po.qty ? `${Number(po.qty).toLocaleString('en-IN')} ${po.unit || ''}` : '—'}</td>
         <td style="text-align:right;font-weight:600;white-space:nowrap">${po.totalAmount ? formatINR(po.totalAmount) : '—'}</td>
         <td>
           <span class="badge ${STATUS_BADGE[po.status] || 'badge-secondary'}" style="font-size:.7rem">
@@ -251,7 +251,7 @@ const ViewProcurement = (() => {
           </span>
         </td>
         <td style="font-size:.8rem;white-space:nowrap${isOverdue ? ';color:#ef4444;font-weight:600' : ''}">
-          ${localFmtDate(po.expectedDelivery)}
+          ${localFmtDate(po.requiredDate)}
           ${isOverdue ? ' <span title="Overdue">&#9888;</span>' : ''}
         </td>
         <td>
@@ -341,62 +341,62 @@ const ViewProcurement = (() => {
       `<option value="${u}" ${po?.unit === u ? 'selected' : ''}>${u}</option>`
     ).join('');
     const projOptions = projects.map(p =>
-      `<option value="${p.id}" ${(po?.projectId || _activeProject) === p.id ? 'selected' : ''}>${p.name}</option>`
+      `<option value="${p.id}" ${(po?.projectId || _activeProject) === p.id ? 'selected' : ''}>${esc(p.title || p.projectCode || "Project")}</option>`
     ).join('');
 
     Modal.open(isEdit ? `Edit PO — ${po.poNumber}` : 'Raise New Purchase Order', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Description *</label>
+          <label for="po-desc" class="form-label">Description *</label>
           <input id="po-desc" class="form-control" value="${po?.description || ''}" placeholder="e.g. Transformer Oil — Diala S4 ZX-I">
         </div>
         <div class="form-group">
-          <label class="form-label">Project *</label>
+          <label for="po-project" class="form-label">Project *</label>
           <select id="po-project" class="form-control">
             <option value="">— Select Project —</option>
             ${projOptions}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Category *</label>
+          <label for="po-category" class="form-label">Category *</label>
           <select id="po-category" class="form-control">${catOptions}</select>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Vendor</label>
-          <input id="po-vendor" class="form-control" value="${po?.vendor || ''}" placeholder="Vendor / supplier name">
+          <label for="po-supplierName" class="form-label">Vendor</label>
+          <input id="po-supplierName" class="form-control" value="${po?.supplierName || ''}" placeholder="Vendor / supplier name">
         </div>
         <div class="form-group">
-          <label class="form-label">Quantity</label>
-          <input id="po-qty" type="number" min="0" step="any" class="form-control" value="${po?.quantity || ''}">
+          <label for="po-qty" class="form-label">Quantity</label>
+          <input id="po-qty" type="number" min="0" step="any" class="form-control" value="${po?.qty || ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Unit</label>
+          <label for="po-unit" class="form-label">Unit</label>
           <select id="po-unit" class="form-control">${unitOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Unit Rate (₹)</label>
+          <label for="po-unit-rate" class="form-label">Unit Rate (₹)</label>
           <input id="po-unit-rate" type="number" min="0" step="any" class="form-control"
             value="${po?.unitRate || ''}"
             oninput="ViewProcurement.updateTotal()">
         </div>
         <div class="form-group">
-          <label class="form-label">Total Amount (₹)</label>
+          <label for="po-total" class="form-label">Total Amount (₹)</label>
           <input id="po-total" type="number" min="0" step="any" class="form-control" value="${po?.totalAmount || ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Raised Date</label>
-          <input id="po-raised-date" type="date" class="form-control" value="${po?.raisedDate || todayStr()}">
+          <label for="po-raised-date" class="form-label">Raised Date</label>
+          <input id="po-raised-date" type="date" class="form-control" value="${po?.orderDate || todayStr()}">
         </div>
         <div class="form-group">
-          <label class="form-label">Expected Delivery</label>
-          <input id="po-exp-delivery" type="date" class="form-control" value="${po?.expectedDelivery || ''}">
+          <label for="po-exp-delivery" class="form-label">Expected Delivery</label>
+          <input id="po-exp-delivery" type="date" class="form-control" value="${po?.requiredDate || ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Invoice Ref</label>
+          <label for="po-invoice" class="form-label">Invoice Ref</label>
           <input id="po-invoice" class="form-control" value="${po?.invoiceRef || ''}" placeholder="Invoice number">
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Notes</label>
+          <label for="po-notes" class="form-label">Notes</label>
           <textarea id="po-notes" class="form-control" rows="2">${po?.notes || ''}</textarea>
         </div>
       </div>
@@ -426,17 +426,17 @@ const ViewProcurement = (() => {
     const isEdit = !!poId;
 
     const data = {
-      description:      desc,
+      title:      desc,
       projectId:        proj,
       category:         document.getElementById('po-category')?.value || 'CONSUMABLES',
-      vendor:           document.getElementById('po-vendor')?.value.trim() || '',
-      quantity:         parseFloat(document.getElementById('po-qty')?.value) || null,
+      supplierName:           document.getElementById('po-supplierName')?.value.trim() || '',
+      qty:         parseFloat(document.getElementById('po-qty')?.value) || null,
       unit:             document.getElementById('po-unit')?.value || 'nos',
       unitRate:         parseFloat(document.getElementById('po-unit-rate')?.value) || null,
       totalAmount:      parseFloat(document.getElementById('po-total')?.value) || null,
       currency:         'INR',
-      raisedDate:       document.getElementById('po-raised-date')?.value || todayStr(),
-      expectedDelivery: document.getElementById('po-exp-delivery')?.value || '',
+      orderDate:       document.getElementById('po-raised-date')?.value || todayStr(),
+      requiredDate: document.getElementById('po-exp-delivery')?.value || '',
       invoiceRef:       document.getElementById('po-invoice')?.value.trim() || '',
       notes:            document.getElementById('po-notes')?.value.trim() || '',
     };

@@ -80,7 +80,7 @@ const ViewToolboxTalk = (() => {
 
   function tbtForProject(projectId) {
     return DB.filter('toolboxTalks', t => t.projectId === projectId)
-      .sort((a, b) => b.talkDate.localeCompare(a.talkDate));
+      .sort((a, b) => String(b.talkDate || '').localeCompare(String(a.talkDate || '')));
   }
 
   function nextTbtCode() {
@@ -232,7 +232,7 @@ const ViewToolboxTalk = (() => {
           <div class="page-sub">Daily safety briefings — select a project to view or add</div>
         </div>
       </div>
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>
@@ -277,7 +277,7 @@ const ViewToolboxTalk = (() => {
 
       ${renderWeekKPIs(projectId)}
 
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>
@@ -401,7 +401,7 @@ const ViewToolboxTalk = (() => {
         </div>
       </div>
 
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <div style="padding:.75rem 1rem; border-bottom:1px solid var(--color-border); background:var(--color-bg-alt); font-weight:600">
           Attendees — ${attendees.length} person(s)
         </div>
@@ -450,16 +450,16 @@ const ViewToolboxTalk = (() => {
       <form id="tbt-add-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Talk Date *</label>
+            <label for="tbt-date" class="form-label">Talk Date *</label>
             <input id="tbt-date" class="form-control" type="date" value="${todayStr()}" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Duration (minutes) *</label>
+            <label for="tbt-duration" class="form-label">Duration (minutes) *</label>
             <input id="tbt-duration" class="form-control" type="number" min="1" max="480" placeholder="e.g. 15" required>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Topic Category *</label>
+          <label for="tbt-category" class="form-label">Topic Category *</label>
           <select id="tbt-category" class="form-control" required>
             <option value="">Select category</option>
             ${CATEGORIES.map(c => `<option value="${c}">${categoryLabel(c)}</option>`).join('')}
@@ -472,11 +472,11 @@ const ViewToolboxTalk = (() => {
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Location *</label>
+            <label for="tbt-location" class="form-label">Location *</label>
             <input id="tbt-location" class="form-control" type="text" placeholder="e.g. Site gate / Main yard" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Conducted By *</label>
+            <label for="tbt-conductor" class="form-label">Conducted By *</label>
             <select id="tbt-conductor" class="form-control" required>
               <option value="">Select person</option>
               ${userOptions}
@@ -484,19 +484,19 @@ const ViewToolboxTalk = (() => {
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Work Order (optional)</label>
+          <label for="tbt-wo" class="form-label">Work Order (optional)</label>
           <select id="tbt-wo" class="form-control">${woOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Key Points Covered</label>
+          <label for="tbt-keypoints" class="form-label">Key Points Covered</label>
           <textarea id="tbt-keypoints" class="form-control" rows="4" placeholder="One point per line…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Action Items / Follow-up</label>
+          <label for="tbt-actions" class="form-label">Action Items / Follow-up</label>
           <textarea id="tbt-actions" class="form-control" rows="3" placeholder="One action per line…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Attachment Reference</label>
+          <label for="tbt-attachment" class="form-label">Attachment Reference</label>
           <input id="tbt-attachment" class="form-control" type="text" placeholder="Document name, drawing ref, etc.">
         </div>
 

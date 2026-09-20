@@ -17,9 +17,15 @@ const ViewEnvGates = (() => {
   function gateLabel(type) { return GATE_TYPES.find(g => g.type === type)?.label ?? type; }
   function gateUnit(type)  { return GATE_TYPES.find(g => g.type === type)?.unit ?? ''; }
   function gateDir(type)   { return GATE_TYPES.find(g => g.type === type)?.direction ?? 'lte'; }
+  /* The schema stores a min/max pair; a gate is one-sided, so pick the bound
+     that matches its direction. Older records carry a single thresholdValue. */
+  function gateThreshold(gate) {
+    if (gate.thresholdValue != null) return gate.thresholdValue;   // legacy records
+    return gateDir(gate.gateType) === 'lte' ? gate.thresholdMax : gate.thresholdMin;
+  }
 
   function isClearing(gate, value) {
-    return gateDir(gate.gateType) === 'lte' ? value <= gate.thresholdValue : value >= gate.thresholdValue;
+    return gateDir(gate.gateType) === 'lte' ? value <= gateThreshold(gate) : value >= gateThreshold(gate);
   }
 
   /* ── Domain helpers ───────────────────────────────────────────────── */
@@ -27,7 +33,7 @@ const ViewEnvGates = (() => {
   function gatesForStep(stepId)      { return DB.filter('envGates', g => g.stepId === stepId); }
   function latestReading(tid, type)  {
     return DB.filter('sensorReadings', r => r.transformerId === tid && r.sensorType === type)
-      .sort((a,b) => b.recordedAt.localeCompare(a.recordedAt))[0] || null;
+      .sort((a,b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')))[0] || null;
   }
 
   /* ── Render main list ─────────────────────────────────────────────── */
@@ -64,7 +70,7 @@ const ViewEnvGates = (() => {
               <div class="text-muted" style="font-size:.75rem">${step?.stepCode ?? '—'}: ${step?.title ?? '—'}</div>
             </td>
             <td>${wo?.workOrderCode ?? '—'}</td>
-            <td class="font-mono">${dir} ${g.thresholdValue} ${gateUnit(g.gateType)}</td>
+            <td class="font-mono">${dir} ${gateThreshold(g)} ${gateUnit(g.gateType)}</td>
             <td class="font-mono ${ok?'text-success':'text-danger'}">
               ${val !== null ? `${val.toFixed(1)} ${gateUnit(g.gateType)}` : '—'}
             </td>
@@ -95,7 +101,7 @@ const ViewEnvGates = (() => {
         <div class="stat-card"><div class="stat-value text-success">${clearedToday}</div><div class="stat-label">Cleared</div></div>
       </div>
 
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <div style="padding:.875rem 1.25rem; border-bottom:1px solid var(--gray-200); font-weight:600; font-size:.9375rem; display:flex; justify-content:space-between; align-items:center">
           All Gates
           <button class="btn btn-sm btn-primary" onclick="ViewEnvGates.openAddModal()">+ Add Gate</button>
@@ -136,22 +142,22 @@ const ViewEnvGates = (() => {
 
     Modal.open('Add Environment Gate', `
       <div class="form-group">
-        <label class="form-label">Commissioning Step</label>
+        <label for="gate-step" class="form-label">Commissioning Step</label>
         <select id="gate-step" class="form-control">${stepOptions}</select>
       </div>
       <div class="form-group">
-        <label class="form-label">Gate Type</label>
+        <label for="gate-type" class="form-label">Gate Type</label>
         <select id="gate-type" class="form-control" onchange="ViewEnvGates.updateDefaultThreshold()">${typeOptions}</select>
       </div>
       <div class="form-group">
-        <label class="form-label">Threshold Value</label>
+        <label for="gate-threshold" class="form-label">Threshold Value</label>
         <div style="display:flex; gap:.5rem; align-items:center">
           <input type="number" id="gate-threshold" class="form-control" step="0.1" value="${GATE_TYPES[0].defaultThreshold}" style="flex:1" />
           <span id="gate-unit" class="text-muted" style="white-space:nowrap">${GATE_TYPES[0].unit}</span>
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Direction</label>
+        <label for="gate-dir" class="form-label">Direction</label>
         <select id="gate-dir" class="form-control">
           <option value="lte">≤ (must be at or below threshold)</option>
           <option value="gte">≥ (must be at or above threshold)</option>
@@ -210,7 +216,7 @@ const ViewEnvGates = (() => {
 
     // Push a simulated sensor reading that satisfies the threshold
     const dir   = gateDir(gate.gateType);
-    const value = dir === 'lte' ? gate.thresholdValue - 1 : gate.thresholdValue + 1;
+    const value = dir === 'lte' ? gateThreshold(gate) - 1 : gateThreshold(gate) + 1;
     const wo    = WorkOrders.find(step.workOrderId);
     const t     = wo ? Transformers.find(wo.transformerId) : null;
     if (t) {
@@ -233,9 +239,13 @@ const ViewEnvGates = (() => {
   }
 
   function deleteGate(gateId) {
-    DB.delete('envGates', gateId);
-    toast('Gate removed', 'info');
-    render();
+    Modal.confirmDanger('Remove this gate?',
+      'The environmental gate and its threshold configuration are deleted.',
+      () => {
+        DB.delete('envGates', gateId);
+        toast('Gate removed', 'info');
+        render();
+      });
   }
 
   return { render, openAddModal, updateDefaultThreshold, createGate, simulateClear, deleteGate };

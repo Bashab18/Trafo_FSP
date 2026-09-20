@@ -91,7 +91,7 @@ const ViewWorkCertificate = (() => {
 
   function certsForWO(woId) {
     return DB.filter('workCertificates', c => c.workOrderId === woId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   /* ── Render entry point ─────────────────────────────────────────────── */
@@ -106,7 +106,7 @@ const ViewWorkCertificate = (() => {
   function renderPicker() {
     setBreadcrumb([{ label: 'Work Certificates' }]);
 
-    const workOrders = WorkOrders.all().sort((a, b) => a.workOrderCode.localeCompare(b.workOrderCode));
+    const workOrders = WorkOrders.all().sort((a, b) => String(a.workOrderCode || '').localeCompare(String(b.workOrderCode || '')));
 
     const rows = workOrders.length === 0
       ? `<tr><td colspan="6"><div class="empty-state"><p>No work orders found. Create a work order first.</p></div></td></tr>`
@@ -142,7 +142,7 @@ const ViewWorkCertificate = (() => {
           <div class="page-sub">Formal acceptance certificates for field work orders</div>
         </div>
       </div>
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead><tr>
             <th>Work Order</th>
@@ -298,14 +298,14 @@ const ViewWorkCertificate = (() => {
       <form id="wcc-create-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Certificate Type *</label>
+            <label for="wcc-cert-type" class="form-label">Certificate Type *</label>
             <select id="wcc-cert-type" class="form-control" required>
               <option value="">Select type…</option>
               ${CERT_TYPES.map(t => `<option value="${t}">${CERT_TYPE_LABELS[t]}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Issue Date *</label>
+            <label for="wcc-issue-date" class="form-label">Issue Date *</label>
             <input id="wcc-issue-date" class="form-control" type="date" required value="${todayValue()}">
           </div>
         </div>
@@ -314,15 +314,15 @@ const ViewWorkCertificate = (() => {
           <div style="font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.6rem">Issued By</div>
           <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem">
             <div class="form-group">
-              <label class="form-label">Full Name *</label>
+              <label for="wcc-issuer-name" class="form-label">Full Name *</label>
               <input id="wcc-issuer-name" class="form-control" type="text" placeholder="Name of issuing authority" required value="${u ? u.fullName : ''}">
             </div>
             <div class="form-group">
-              <label class="form-label">Designation</label>
+              <label for="wcc-issuer-desig" class="form-label">Designation</label>
               <input id="wcc-issuer-desig" class="form-control" type="text" placeholder="e.g. Project Manager">
             </div>
             <div class="form-group">
-              <label class="form-label">Organisation</label>
+              <label for="wcc-issuer-org" class="form-label">Organisation</label>
               <input id="wcc-issuer-org" class="form-control" type="text" placeholder="e.g. ABB Ltd.">
             </div>
           </div>
@@ -332,30 +332,30 @@ const ViewWorkCertificate = (() => {
           <div style="font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.6rem">Received By (Customer Representative)</div>
           <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem">
             <div class="form-group">
-              <label class="form-label">Full Name *</label>
+              <label for="wcc-receiver-name" class="form-label">Full Name *</label>
               <input id="wcc-receiver-name" class="form-control" type="text" placeholder="Customer representative name" required>
             </div>
             <div class="form-group">
-              <label class="form-label">Designation</label>
+              <label for="wcc-receiver-desig" class="form-label">Designation</label>
               <input id="wcc-receiver-desig" class="form-control" type="text" placeholder="e.g. Site Engineer">
             </div>
             <div class="form-group">
-              <label class="form-label">Organisation</label>
+              <label for="wcc-receiver-org" class="form-label">Organisation</label>
               <input id="wcc-receiver-org" class="form-control" type="text" placeholder="e.g. State Electricity Board">
             </div>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Scope Summary *</label>
+          <label for="wcc-scope" class="form-label">Scope Summary *</label>
           <textarea id="wcc-scope" class="form-control" rows="3" required>${autoScope}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Exceptions Noted <span style="color:var(--color-text-muted); font-size:.8rem">(leave blank if none)</span></label>
+          <label for="wcc-exceptions" class="form-label">Exceptions Noted <span style="color:var(--color-text-muted); font-size:.8rem">(leave blank if none)</span></label>
           <textarea id="wcc-exceptions" class="form-control" rows="2" placeholder="List any deviations, exceptions or outstanding items…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Conditions of Acceptance <span style="color:var(--color-text-muted); font-size:.8rem">(optional)</span></label>
+          <label for="wcc-conditions" class="form-label">Conditions of Acceptance <span style="color:var(--color-text-muted); font-size:.8rem">(optional)</span></label>
           <textarea id="wcc-conditions" class="form-control" rows="2" placeholder="Any conditions attached to this acceptance…"></textarea>
         </div>
 
@@ -460,7 +460,7 @@ const ViewWorkCertificate = (() => {
         Certificate: <strong>${c.certCode}</strong> — ${CERT_TYPE_LABELS[c.certType] || c.certType}
       </div>
       <div class="form-group">
-        <label class="form-label">Reason for Rejection *</label>
+        <label for="wcc-reject-reason" class="form-label">Reason for Rejection *</label>
         <textarea id="wcc-reject-reason" class="form-control" rows="4"
                   placeholder="Describe why this certificate is being rejected…" required></textarea>
       </div>
@@ -495,13 +495,13 @@ const ViewWorkCertificate = (() => {
     const c = DB.find('workCertificates', id);
     if (!c) { toast('Certificate not found', 'danger'); return; }
     if (c.status !== 'DRAFT') { toast('Only DRAFT certificates can be deleted', 'danger'); return; }
-    if (!confirm(`Delete certificate ${c.certCode}? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'WorkCertificate', id, 'DELETE', c, null);
-    DB.delete('workCertificates', id);
-    toast('Certificate deleted', 'success');
-    renderForWorkOrder(c.workOrderId);
+    Modal.confirmDanger('Delete Certificate', `Delete certificate ${c.certCode}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'WorkCertificate', id, 'DELETE', c, null);
+      DB.delete('workCertificates', id);
+      toast('Certificate deleted', 'success');
+      renderForWorkOrder(c.workOrderId);
+    });
   }
 
   /* ── Print certificate ──────────────────────────────────────────────── */

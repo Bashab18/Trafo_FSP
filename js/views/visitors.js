@@ -65,7 +65,7 @@ const ViewVisitors = (() => {
 
   function visitorsForProject(projectId) {
     return DB.filter('visitors', v => v.projectId === projectId)
-      .sort((a, b) => b.checkInAt.localeCompare(a.checkInAt));
+      .sort((a, b) => String(b.checkInAt || '').localeCompare(String(a.checkInAt || '')));
   }
 
   function onSiteVisitors(projectId) {
@@ -209,7 +209,7 @@ const ViewVisitors = (() => {
         </div>
       </div>
       <style>@keyframes vis-pulse { 0%,100%{opacity:1}50%{opacity:.55} }</style>
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>
@@ -256,7 +256,7 @@ const ViewVisitors = (() => {
 
       ${renderOnSiteCard(projectId)}
 
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>
@@ -299,21 +299,21 @@ const ViewVisitors = (() => {
       <form id="vis-add-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Visitor Name *</label>
+            <label for="vis-name" class="form-label">Visitor Name *</label>
             <input id="vis-name" class="form-control" type="text" placeholder="Full name" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Organisation *</label>
+            <label for="vis-org" class="form-label">Organisation *</label>
             <input id="vis-org" class="form-control" type="text" placeholder="Company or organisation" required>
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Designation</label>
+            <label for="vis-desig" class="form-label">Designation</label>
             <input id="vis-desig" class="form-control" type="text" placeholder="Job title / designation">
           </div>
           <div class="form-group">
-            <label class="form-label">Purpose of Visit *</label>
+            <label for="vis-purpose" class="form-label">Purpose of Visit *</label>
             <select id="vis-purpose" class="form-control" required>
               <option value="">Select purpose</option>
               ${PURPOSES.map(p => `<option value="${p}">${purposeLabel(p)}</option>`).join('')}
@@ -322,11 +322,11 @@ const ViewVisitors = (() => {
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Vehicle Number</label>
+            <label for="vis-vehicle" class="form-label">Vehicle Number</label>
             <input id="vis-vehicle" class="form-control" type="text" placeholder="e.g. MH12AB1234">
           </div>
           <div class="form-group">
-            <label class="form-label">Host / Responsible Person *</label>
+            <label for="vis-host" class="form-label">Host / Responsible Person *</label>
             <select id="vis-host" class="form-control" required>
               <option value="">Select host</option>
               ${userOptions}
@@ -334,7 +334,7 @@ const ViewVisitors = (() => {
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Check-In Date &amp; Time *</label>
+          <label for="vis-checkin" class="form-label">Check-In Date &amp; Time *</label>
           <input id="vis-checkin" class="form-control" type="datetime-local" value="${nowLocalDT()}" required>
         </div>
 
@@ -346,7 +346,7 @@ const ViewVisitors = (() => {
             </label>
           </div>
           <div id="vis-induction-group" style="display:none" class="form-group" style="margin-bottom:0">
-            <label class="form-label">Induction Conducted By</label>
+            <label for="vis-induction-by" class="form-label">Induction Conducted By</label>
             <select id="vis-induction-by" class="form-control">
               <option value="">Select person</option>
               ${userOptions}
@@ -362,37 +362,37 @@ const ViewVisitors = (() => {
             </label>
           </div>
           <div id="vis-ppe-group" style="display:none" class="form-group" style="margin-bottom:0">
-            <label class="form-label">PPE Details</label>
+            <label for="vis-ppe-details" class="form-label">PPE Details</label>
             <input id="vis-ppe-details" class="form-control" type="text" placeholder="e.g. Hard hat, safety boots, vest">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Access Areas Allowed</label>
+          <label for="vis-access" class="form-label">Access Areas Allowed</label>
           <input id="vis-access" class="form-control" type="text" placeholder="e.g. Control room, switchyard — no transformer bay">
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">ID Proof Type</label>
+            <label for="vis-id-type" class="form-label">ID Proof Type</label>
             <select id="vis-id-type" class="form-control">
               <option value="">— Not captured —</option>
               ${ID_PROOF_TYPES.map(t => `<option value="${t}">${t.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">ID Proof Reference</label>
+            <label for="vis-id-ref" class="form-label">ID Proof Reference</label>
             <input id="vis-id-ref" class="form-control" type="text" placeholder="ID number or reference">
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Security Badge Number</label>
+            <label for="vis-badge" class="form-label">Security Badge Number</label>
             <input id="vis-badge" class="form-control" type="text" placeholder="Issued badge number">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Notes</label>
+          <label for="vis-notes" class="form-label">Notes</label>
           <textarea id="vis-notes" class="form-control" rows="2" placeholder="Any additional notes…"></textarea>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">

@@ -47,21 +47,16 @@ const ViewIncidents = (() => {
   }
 
   function typeLbl(t) {
-    return (INCIDENT_TYPE_ICONS[t] || '') + ' ' + t.replace(/_/g, ' ');
+    return (INCIDENT_TYPE_ICONS[t] || '') + ' ' + String(t || '—').replace(/_/g, ' ');
   }
 
   /* ── Data helpers ───────────────────────────────────────────────────── */
   function allIncidents() {
-    return DB.all('incidents').sort((a, b) => b.incidentDate.localeCompare(a.incidentDate));
+    return DB.all('incidents').sort((a, b) => String(b.reportedAt || '').localeCompare(String(a.reportedAt || '')));
   }
 
   function nextCode() {
-    const existing = DB.all('incidents');
-    const nums = existing
-      .map(i => parseInt((i.incidentCode || '').replace('INC-', ''), 10))
-      .filter(n => !isNaN(n));
-    const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return 'INC-' + String(next).padStart(3, '0');
+    return CodeSeq.next(DB.all('incidents'), 'incidentNo', 'INC');
   }
 
   function fmtD(dateStr) {
@@ -86,15 +81,15 @@ const ViewIncidents = (() => {
           <div style="font-size:1.75rem; font-weight:700; color:var(--color-primary)">${total}</div>
           <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Total Incidents</div>
         </div>
-        <div class="card" style="padding:1rem; text-align:center">
+        <div class="card card-accent-red" style="padding:1rem; text-align:center">
           <div style="font-size:1.75rem; font-weight:700; color:var(--color-danger)">${open}</div>
           <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Open</div>
         </div>
-        <div class="card" style="padding:1rem; text-align:center">
+        <div class="card card-accent-red" style="padding:1rem; text-align:center">
           <div style="font-size:1.75rem; font-weight:700; color:#b91c1c">${critical}</div>
           <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Critical</div>
         </div>
-        <div class="card" style="padding:1rem; text-align:center">
+        <div class="card card-accent-green" style="padding:1rem; text-align:center">
           <div style="font-size:1.75rem; font-weight:700; color:var(--color-success)">${closedMonth}</div>
           <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Closed This Month</div>
         </div>
@@ -103,9 +98,9 @@ const ViewIncidents = (() => {
 
   /* ── Safety stats banner ────────────────────────────────────────────── */
   function renderStatsBanner(incidents) {
-    const lostTime   = incidents.filter(i => i.incidentType === 'LOST_TIME').length;
-    const nearMiss   = incidents.filter(i => i.incidentType === 'NEAR_MISS').length;
-    const hazardObs  = incidents.filter(i => i.incidentType === 'HAZARD_OBSERVATION').length;
+    const lostTime   = incidents.filter(i => i.type === 'LOST_TIME').length;
+    const nearMiss   = incidents.filter(i => i.type === 'NEAR_MISS').length;
+    const hazardObs  = incidents.filter(i => i.type === 'HAZARD_OBSERVATION').length;
     return `
       <div class="alert alert-info" style="margin-bottom:1.25rem; display:flex; flex-wrap:wrap; gap:1.25rem; align-items:center">
         <span style="font-weight:600">Safety Stats:</span>
@@ -125,11 +120,11 @@ const ViewIncidents = (() => {
     const canDelete = Auth.can(['ADMIN']);
     return list.map(inc => `
       <tr>
-        <td><span class="font-mono" style="font-size:.82rem">${inc.incidentCode}</span></td>
-        <td style="font-size:.85rem; white-space:nowrap">${typeLbl(inc.incidentType)}</td>
+        <td><span class="font-mono" style="font-size:.82rem">${inc.incidentNo}</span></td>
+        <td style="font-size:.85rem; white-space:nowrap">${typeLbl(inc.type)}</td>
         <td style="font-weight:500; max-width:220px">${inc.title}</td>
         <td>${severityBadge(inc.severity)}</td>
-        <td style="font-size:.85rem">${fmtD(inc.incidentDate)}</td>
+        <td style="font-size:.85rem">${fmtD(inc.reportedAt)}</td>
         <td>${statusBadge(inc.status)}</td>
         <td>
           <div style="display:flex; gap:.4rem; flex-wrap:wrap">
@@ -226,47 +221,47 @@ const ViewIncidents = (() => {
     Modal.open('Log Safety Incident', `
       <form id="inc-add-form">
         <div class="form-group">
-          <label class="form-label">Incident Type *</label>
+          <label for="inc-type" class="form-label">Incident Type *</label>
           <select id="inc-type" class="form-control" required onchange="ViewIncidents._toggleInjured()">
             <option value="">Select type</option>
             ${INCIDENT_TYPES.map(t => `<option value="${t}">${typeLbl(t)}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Title *</label>
+          <label for="inc-title" class="form-label">Title *</label>
           <input id="inc-title" class="form-control" type="text" placeholder="Brief description of the incident" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Description *</label>
+          <label for="inc-desc" class="form-label">Description *</label>
           <textarea id="inc-desc" class="form-control" rows="3" placeholder="Detailed account of what happened…" required></textarea>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Severity *</label>
+            <label for="inc-severity" class="form-label">Severity *</label>
             <select id="inc-severity" class="form-control" required>
               <option value="">Select severity</option>
               ${SEVERITIES.map(s => `<option value="${s}">${s}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Incident Date *</label>
+            <label for="inc-date" class="form-label">Incident Date *</label>
             <input id="inc-date" class="form-control" type="date" value="${today}" required>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Location</label>
+          <label for="inc-location" class="form-label">Location</label>
           <input id="inc-location" class="form-control" type="text" placeholder="Site area or location description">
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
+            <label for="inc-wo" class="form-label">Work Order (optional)</label>
             <select id="inc-wo" class="form-control">
               <option value="">— None —</option>
               ${woOptions}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Project (optional)</label>
+            <label for="inc-proj" class="form-label">Project (optional)</label>
             <select id="inc-proj" class="form-control">
               <option value="">— None —</option>
               ${projOptions}
@@ -274,32 +269,32 @@ const ViewIncidents = (() => {
           </div>
         </div>
         <div class="form-group" id="inc-injured-group" style="display:none">
-          <label class="form-label">Injured Person Name</label>
+          <label for="inc-injured" class="form-label">Injured Person Name</label>
           <input id="inc-injured" class="form-control" type="text" placeholder="Full name of injured person">
         </div>
         <div class="form-group">
-          <label class="form-label">Immediate Action Taken</label>
+          <label for="inc-immediate" class="form-label">Immediate Action Taken</label>
           <textarea id="inc-immediate" class="form-control" rows="2" placeholder="First response actions, evacuation, first aid administered…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Root Cause (Preliminary)</label>
+          <label for="inc-rootcause" class="form-label">Root Cause (Preliminary)</label>
           <textarea id="inc-rootcause" class="form-control" rows="2" placeholder="Initial assessment of root cause…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Corrective Actions Required</label>
+          <label for="inc-corrective" class="form-label">Corrective Actions Required</label>
           <textarea id="inc-corrective" class="form-control" rows="2" placeholder="Actions to prevent recurrence…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Witnesses (names)</label>
+          <label for="inc-witnesses" class="form-label">Witnesses (names)</label>
           <input id="inc-witnesses" class="form-control" type="text" placeholder="Comma-separated list of witness names">
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Investigation Target Date</label>
+            <label for="inc-inv-date" class="form-label">Investigation Target Date</label>
             <input id="inc-inv-date" class="form-control" type="date">
           </div>
           <div class="form-group">
-            <label class="form-label">Lost Time (days)</label>
+            <label for="inc-losttime" class="form-label">Lost Time (days)</label>
             <input id="inc-losttime" class="form-control" type="number" min="0" step="0.5" placeholder="0">
           </div>
         </div>
@@ -312,7 +307,7 @@ const ViewIncidents = (() => {
           </label>
         </div>
         <div class="form-group" id="inc-propdamage-val" style="display:none">
-          <label class="form-label">Property Damage Estimate (₹)</label>
+          <label for="inc-damage-val" class="form-label">Property Damage Estimate (₹)</label>
           <input id="inc-damage-val" class="form-control" type="number" min="0" placeholder="e.g. 50000">
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
@@ -354,20 +349,20 @@ const ViewIncidents = (() => {
     const u   = Auth.currentUser();
     const now = new Date().toISOString();
     const data = {
-      incidentCode:        nextCode(),
-      incidentType:        type,
+      incidentNo:        nextCode(),
+      type:        type,
       title,
       description:         desc,
       projectId:           projId,
       workOrderId:         woId,
       location:            location || null,
-      incidentDate:        new Date(date).toISOString(),
+      reportedAt:        new Date(date).toISOString(),
       reportedById:        u.id,
       injuredPersonName:   INJURED_TYPES.includes(type) ? injured : null,
       severity,
       status:              'OPEN',
-      rootCauseSummary:    null,
-      correctiveActions:   null,
+      rootCause:    null,
+      correctionAction:   null,
       closedAt:            null,
       createdAt:           now,
       updatedAt:           now,
@@ -394,32 +389,32 @@ const ViewIncidents = (() => {
     const inc = DB.find('incidents', id);
     if (!inc) { toast('Incident not found', 'error'); return; }
 
-    Modal.open(`Update Incident — ${inc.incidentCode}`, `
+    Modal.open(`Update Incident — ${inc.incidentNo}`, `
       <div class="alert alert-info" style="margin-bottom:1rem">
-        <strong>${typeLbl(inc.incidentType)}</strong> — ${inc.title}
+        <strong>${typeLbl(inc.type)}</strong> — ${inc.title}
       </div>
       <form id="inc-update-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Status *</label>
+            <label for="upd-status" class="form-label">Status *</label>
             <select id="upd-status" class="form-control" required>
               ${STATUSES.map(s => `<option value="${s}" ${inc.status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Severity *</label>
+            <label for="upd-severity" class="form-label">Severity *</label>
             <select id="upd-severity" class="form-control" required>
               ${SEVERITIES.map(s => `<option value="${s}" ${inc.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Root Cause Summary</label>
-          <textarea id="upd-root" class="form-control" rows="3" placeholder="Root cause analysis findings…">${inc.rootCauseSummary || ''}</textarea>
+          <label for="upd-root" class="form-label">Root Cause Summary</label>
+          <textarea id="upd-root" class="form-control" rows="3" placeholder="Root cause analysis findings…">${inc.rootCause || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Corrective Actions</label>
-          <textarea id="upd-actions" class="form-control" rows="4" placeholder="Corrective and preventive actions taken or planned…">${inc.correctiveActions || ''}</textarea>
+          <label for="upd-actions" class="form-label">Corrective Actions</label>
+          <textarea id="upd-actions" class="form-control" rows="4" placeholder="Corrective and preventive actions taken or planned…">${inc.correctionAction || ''}</textarea>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
           <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
@@ -447,8 +442,8 @@ const ViewIncidents = (() => {
     const patch = {
       status,
       severity,
-      rootCauseSummary:  root    || null,
-      correctiveActions: actions || null,
+      rootCause:  root    || null,
+      correctionAction: actions || null,
       closedAt:          status === 'CLOSED' ? (inc.closedAt || now) : null,
       updatedAt:         now,
     };
@@ -473,7 +468,7 @@ const ViewIncidents = (() => {
       <div class="alert alert-danger" style="margin-bottom:1rem">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
-      <p>Delete incident <strong>${inc.incidentCode} — ${inc.title}</strong>?</p>
+      <p>Delete incident <strong>${inc.incidentNo} — ${inc.title}</strong>?</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
         <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" onclick="ViewIncidents._confirmDelete('${id}')">Delete</button>

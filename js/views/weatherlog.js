@@ -440,36 +440,36 @@ const ViewWeatherLog = (() => {
       <form id="weather-add-form">
         <div class="form-row">
           <div class="form-group">
-            <label>Conditions *</label>
-            <select name="conditions" required>
+            <label for="weatherlog-conditions-1">Conditions *</label>
+            <select name="conditions" required id="weatherlog-conditions-1">
               ${CONDITIONS.map(c => `<option value="${c}">${CONDITION_ICONS[c]} ${CONDITION_LABEL[c]}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Recorded At *</label>
-            <input name="recordedAt" type="datetime-local" required value="${nowLocal}">
+            <label for="weatherlog-recordedAt-2">Recorded At *</label>
+            <input name="recordedAt" type="datetime-local" required value="${nowLocal}" id="weatherlog-recordedAt-2">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Temperature (°C) *</label>
-            <input name="tempC" type="number" step="0.1" required placeholder="e.g. 32.5">
+            <label for="weatherlog-tempC-3">Temperature (°C) *</label>
+            <input name="tempC" type="number" step="0.1" required placeholder="e.g. 32.5" id="weatherlog-tempC-3">
           </div>
           <div class="form-group">
-            <label>Humidity (%) *</label>
-            <input name="humidity" type="number" step="1" min="0" max="100" required placeholder="e.g. 75">
+            <label for="weatherlog-humidity-4">Humidity (%) *</label>
+            <input name="humidity" type="number" step="1" min="0" max="100" required placeholder="e.g. 75" id="weatherlog-humidity-4">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Wind Speed (km/h) *</label>
-            <input name="windSpeedKmh" type="number" step="1" min="0" required placeholder="e.g. 15">
+            <label for="weatherlog-windSpeedKmh-5">Wind Speed (km/h) *</label>
+            <input name="windSpeedKmh" type="number" step="1" min="0" required placeholder="e.g. 15" id="weatherlog-windSpeedKmh-5">
           </div>
           <div class="form-group">
-            <label>Wind Direction</label>
-            <select name="windDirection">
+            <label for="weatherlog-windDirection-6">Wind Direction</label>
+            <select name="windDirection" id="weatherlog-windDirection-6">
               <option value="">— Unknown —</option>
               ${WIND_DIRECTIONS.map(d => `<option value="${d}">${d}</option>`).join('')}
             </select>
@@ -478,18 +478,18 @@ const ViewWeatherLog = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Rainfall (mm)</label>
-            <input name="rainfall" type="number" step="0.1" min="0" placeholder="e.g. 0">
+            <label for="weatherlog-rainfall-7">Rainfall (mm)</label>
+            <input name="rainfall" type="number" step="0.1" min="0" placeholder="e.g. 0" id="weatherlog-rainfall-7">
           </div>
           <div class="form-group">
-            <label>Visibility (km)</label>
-            <input name="visibility" type="number" step="0.1" min="0" placeholder="e.g. 10">
+            <label for="weatherlog-visibility-8">Visibility (km)</label>
+            <input name="visibility" type="number" step="0.1" min="0" placeholder="e.g. 10" id="weatherlog-visibility-8">
           </div>
         </div>
 
         <div class="form-group">
-          <label>Notes</label>
-          <textarea name="notes" placeholder="Observations, remarks, site-specific conditions…"></textarea>
+          <label for="weatherlog-notes-9">Notes</label>
+          <textarea name="notes" placeholder="Observations, remarks, site-specific conditions…" id="weatherlog-notes-9"></textarea>
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
@@ -540,13 +540,13 @@ const ViewWeatherLog = (() => {
     const l = DB.find('weatherLogs', logId);
     if (!l) { toast('Log entry not found', 'danger'); return; }
 
-    if (!confirm(`Delete weather reading ${l.logCode} from ${fmtDate(l.recordedAt)}? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'WeatherLog', logId, 'DELETE', l, null);
-    DB.delete('weatherLogs', logId);
-    toast('Entry deleted', 'success');
-    renderForProject(projectId || l.projectId);
+    Modal.confirmDanger('Delete Weather Log', `Delete weather reading ${l.logCode} from ${fmtDate(l.recordedAt)}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'WeatherLog', logId, 'DELETE', l, null);
+      DB.delete('weatherLogs', logId);
+      toast('Entry deleted', 'success');
+      renderForProject(projectId || l.projectId);
+    });
   }
 
   return {

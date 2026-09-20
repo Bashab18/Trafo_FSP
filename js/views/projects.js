@@ -221,11 +221,14 @@ const ViewProjects = (() => {
     const over   = isOverdue(p.targetDate) && p.status !== 'CLOSED';
     const accent = statusAccentColor(p.status);
 
+    const _cardAccent = p.status === 'ACTIVE' ? 'card-accent-green'
+      : p.status === 'PLANNING' ? 'card-accent-brand'
+      : p.status === 'SUSPENDED' ? 'card-accent-yellow'
+      : p.status === 'CLOSED' ? 'card-accent-red'
+      : '';
     return `
-      <div class="card" style="cursor:pointer;transition:box-shadow .15s,transform .15s;overflow:hidden"
-        onclick="Router.navigate('/projects/${p.id}')"
-        onmouseenter="this.style.boxShadow='var(--shadow-lg,0 8px 30px rgba(0,0,0,.12))';this.style.transform='translateY(-2px)'"
-        onmouseleave="this.style.boxShadow='';this.style.transform=''">
+      <div class="card card-interactive ${_cardAccent}" style="cursor:pointer;overflow:hidden"
+        onclick="Router.navigate('/projects/${p.id}')">
 
         <!-- Accent bar -->
         <div style="height:3px;background:${accent};margin:-0px"></div>
@@ -289,8 +292,7 @@ const ViewProjects = (() => {
               <span>${over ? '<strong>Overdue</strong> · ' : ''}${fmtDate(p.targetDate)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:.375rem;font-size:.8125rem;color:var(--gray-500)">
-              <div style="width:22px;height:22px;border-radius:50%;background:var(--gray-200);
-                display:flex;align-items:center;justify-content:center;font-size:.625rem;font-weight:700;color:var(--gray-600)">
+              <div class="avatar avatar-sm">
                 ${mgr ? mgr.fullName.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase() : '?'}
               </div>
               <span>${mgr ? mgr.fullName.split(' ')[0] : '—'}</span>
@@ -428,10 +430,10 @@ const ViewProjects = (() => {
 
       <!-- Stats row -->
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
-        ${detailStatCard('Transformers', transformers.length, '#3b82f6', iconZap())}
-        ${detailStatCard('Work Orders', wos.length, 'var(--brand-500)', iconClipboard())}
-        ${detailStatCard('Steps Passed', prog.passed + ' / ' + prog.total, '#16a34a', '✓')}
-        ${detailStatCard('Open PTWs', ptws.length, ptws.length > 0 ? '#dc2626' : 'var(--gray-400)', iconAlertTriangle())}
+        ${detailStatCard('Transformers', transformers.length, '#3b82f6', iconZap(), 'stat-brand')}
+        ${detailStatCard('Work Orders', wos.length, 'var(--brand-500)', iconClipboard(), 'stat-brand')}
+        ${detailStatCard('Steps Passed', prog.passed + ' / ' + prog.total, '#16a34a', '✓', 'stat-green')}
+        ${detailStatCard('Open PTWs', ptws.length, ptws.length > 0 ? '#dc2626' : 'var(--gray-400)', iconAlertTriangle(), ptws.length > 0 ? 'stat-red' : '')}
       </div>
 
       <!-- Header info card -->
@@ -471,9 +473,9 @@ const ViewProjects = (() => {
     `);
   }
 
-  function detailStatCard(label, value, color, icon) {
+  function detailStatCard(label, value, color, icon, statCls) {
     return `
-      <div class="card" style="padding:1rem 1.25rem">
+      <div class="stat-card ${statCls || ''}" style="padding:1rem 1.25rem">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.375rem">
           <span style="font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-500)">${label}</span>
           <span style="color:${color};opacity:.7;font-size:1rem">${icon}</span>
@@ -493,9 +495,7 @@ const ViewProjects = (() => {
 
   function tabBtn(id, label, count, active) {
     const countHtml = count !== null
-      ? `<span style="font-size:.7rem;background:${active ? 'var(--brand-100,#dbeafe)' : 'var(--gray-100)'};
-           color:${active ? 'var(--brand-700,#1d4ed8)' : 'var(--gray-500)'};border-radius:10px;
-           padding:.05rem .45rem;font-weight:700;margin-left:.35rem">${count}</span>`
+      ? `<span class="tab-count">${count}</span>`
       : '';
     return `
       <button id="tbtn-${id}" onclick="ViewProjects._switchTab('${id}')"
@@ -517,12 +517,6 @@ const ViewProjects = (() => {
       if (btn) {
         btn.style.borderBottomColor = isActive ? 'var(--brand-500)' : 'transparent';
         btn.style.color = isActive ? 'var(--brand-600)' : 'var(--gray-500)';
-        // update count badge color
-        const badge = btn.querySelector('span');
-        if (badge) {
-          badge.style.background = isActive ? 'var(--brand-100,#dbeafe)' : 'var(--gray-100)';
-          badge.style.color = isActive ? 'var(--brand-700,#1d4ed8)' : 'var(--gray-500)';
-        }
       }
     });
   }
@@ -787,10 +781,11 @@ const ViewProjects = (() => {
   function confirmDelete(id) {
     const p = Projects.find(id);
     if (!p) return;
-    if (!confirm(`Delete project "${p.title}" (${p.projectCode})?\n\nThis cannot be undone.`)) return;
-    Projects.delete(id, Auth.currentUser().id);
-    toast('Project deleted', 'danger');
-    render();
+    Modal.confirmDanger('Delete Project', `Delete project "${p.title}" (${p.projectCode})?\n\nThis cannot be undone.`, () => {
+      Projects.delete(id, Auth.currentUser().id);
+      toast('Project deleted', 'danger');
+      render();
+    });
   }
 
   function formHtml(p, managers) {
@@ -803,127 +798,127 @@ const ViewProjects = (() => {
         <div class="form-section-title">Project Identity</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group">
-            <label>Project Code <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-projectCode-1">Project Code <span style="color:var(--red-500,#ef4444)">*</span></label>
             <input name="projectCode" required value="${v.projectCode || ''}"
-              placeholder="PRJ-2025-001" style="font-family:monospace">
+              placeholder="PRJ-2025-001" style="font-family:monospace" id="projects-projectCode-1">
           </div>
           <div class="form-group">
-            <label>Status</label>
-            <select name="status">
+            <label for="projects-status-2">Status</label>
+            <select name="status" id="projects-status-2">
               ${STATUSES.map(s => `<option ${v.status === s ? 'selected' : ''}>${s}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Contract Type</label>
-            <select name="contractType">
+            <label for="projects-contractType-3">Contract Type</label>
+            <select name="contractType" id="projects-contractType-3">
               ${CONTRACT_TYPES.map(c => `<option value="${c}" ${v.contractType === c ? 'selected' : ''}>${c.replace(/_/g,' ')}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label>Project Title <span style="color:var(--red-500,#ef4444)">*</span></label>
+          <label for="projects-title-4">Project Title <span style="color:var(--red-500,#ef4444)">*</span></label>
           <input name="title" required value="${v.title || ''}"
-            placeholder="e.g. Nashik 220kV Substation Transformer Commissioning">
+            placeholder="e.g. Nashik 220kV Substation Transformer Commissioning" id="projects-title-4">
         </div>
         <div class="form-group">
-          <label>Description</label>
-          <textarea name="description" rows="2" placeholder="Project scope and objectives…">${v.description || ''}</textarea>
+          <label for="projects-description-5">Description</label>
+          <textarea name="description" rows="2" placeholder="Project scope and objectives…" id="projects-description-5">${v.description || ''}</textarea>
         </div>
 
         <div class="form-section-title">Client &amp; Site</div>
         <div class="form-row">
           <div class="form-group">
-            <label>Client Name <span style="color:var(--red-500,#ef4444)">*</span></label>
-            <input name="clientName" required value="${v.clientName || ''}">
+            <label for="projects-clientName-6">Client Name <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <input name="clientName" required value="${v.clientName || ''}" id="projects-clientName-6">
           </div>
           <div class="form-group">
-            <label>Client Contact Person</label>
-            <input name="clientContactPerson" value="${v.clientContactPerson || ''}" placeholder="Name &amp; designation">
+            <label for="projects-clientContactPerson-7">Client Contact Person</label>
+            <input name="clientContactPerson" value="${v.clientContactPerson || ''}" placeholder="Name &amp; designation" id="projects-clientContactPerson-7">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Substation Name <span style="color:var(--red-500,#ef4444)">*</span></label>
-            <input name="substationName" required value="${v.substationName || ''}">
+            <label for="projects-substationName-8">Substation Name <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <input name="substationName" required value="${v.substationName || ''}" id="projects-substationName-8">
           </div>
           <div class="form-group">
-            <label>Voltage Class</label>
-            <select name="voltageClass">
+            <label for="projects-voltageClass-9">Voltage Class</label>
+            <select name="voltageClass" id="projects-voltageClass-9">
               ${VOLTAGE_CLASSES.map(c => `<option value="${c}" ${v.voltageClass === c ? 'selected' : ''}>${c || '— Select —'}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-row" style="grid-template-columns:120px 1fr 1fr">
           <div class="form-group">
-            <label>State Code</label>
+            <label for="projects-stateCode-10">State Code</label>
             <input name="stateCode" maxlength="3" value="${v.stateCode || ''}" placeholder="MH"
-              style="text-transform:uppercase">
+              style="text-transform:uppercase" id="projects-stateCode-10">
           </div>
           <div class="form-group">
-            <label>Region</label>
-            <select name="region">
+            <label for="projects-region-11">Region</label>
+            <select name="region" id="projects-region-11">
               ${REGIONS.map(r => `<option value="${r}" ${v.region === r ? 'selected' : ''}>${r || '— Select —'}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Site Address</label>
-            <input name="siteAddress" value="${v.siteAddress || ''}" placeholder="Village, Taluka, District">
+            <label for="projects-siteAddress-12">Site Address</label>
+            <input name="siteAddress" value="${v.siteAddress || ''}" placeholder="Village, Taluka, District" id="projects-siteAddress-12">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Latitude</label>
-            <input name="lat" type="number" step="any" value="${v.lat || ''}" placeholder="18.5204">
+            <label for="projects-lat-13">Latitude</label>
+            <input name="lat" type="number" step="any" value="${v.lat || ''}" placeholder="18.5204" id="projects-lat-13">
           </div>
           <div class="form-group">
-            <label>Longitude</label>
-            <input name="lng" type="number" step="any" value="${v.lng || ''}" placeholder="73.8567">
+            <label for="projects-lng-14">Longitude</label>
+            <input name="lng" type="number" step="any" value="${v.lng || ''}" placeholder="73.8567" id="projects-lng-14">
           </div>
         </div>
 
         <div class="form-section-title">Schedule &amp; Finance</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
           <div class="form-group">
-            <label>Contracted Date <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-contractedDate-15">Contracted Date <span style="color:var(--red-500,#ef4444)">*</span></label>
             <input name="contractedDate" type="date" required
-              value="${(v.contractedDate || '').slice(0, 10)}">
+              value="${(v.contractedDate || '').slice(0, 10)}" id="projects-contractedDate-15">
           </div>
           <div class="form-group">
-            <label>Mobilisation Date</label>
+            <label for="projects-mobilisationDate-16">Mobilisation Date</label>
             <input name="mobilisationDate" type="date"
-              value="${(v.mobilisationDate || '').slice(0, 10)}">
+              value="${(v.mobilisationDate || '').slice(0, 10)}" id="projects-mobilisationDate-16">
           </div>
           <div class="form-group">
-            <label>Target Date <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-targetDate-17">Target Date <span style="color:var(--red-500,#ef4444)">*</span></label>
             <input name="targetDate" type="date" required
-              value="${(v.targetDate || '').slice(0, 10)}">
+              value="${(v.targetDate || '').slice(0, 10)}" id="projects-targetDate-17">
           </div>
           <div class="form-group">
-            <label>Completion Date</label>
+            <label for="projects-completionDate-18">Completion Date</label>
             <input name="completionDate" type="date"
-              value="${(v.completionDate || '').slice(0, 10)}">
+              value="${(v.completionDate || '').slice(0, 10)}" id="projects-completionDate-18">
           </div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group">
-            <label>Contract Number</label>
-            <input name="contractNumber" value="${v.contractNumber || ''}" placeholder="CNT-2025-001" style="font-family:monospace">
+            <label for="projects-contractNumber-19">Contract Number</label>
+            <input name="contractNumber" value="${v.contractNumber || ''}" placeholder="CNT-2025-001" style="font-family:monospace" id="projects-contractNumber-19">
           </div>
           <div class="form-group">
-            <label>SAP Project ID</label>
-            <input name="sapProjectId" value="${v.sapProjectId || ''}" placeholder="SAP-PROJ-001" style="font-family:monospace">
+            <label for="projects-sapProjectId-20">SAP Project ID</label>
+            <input name="sapProjectId" value="${v.sapProjectId || ''}" placeholder="SAP-PROJ-001" style="font-family:monospace" id="projects-sapProjectId-20">
           </div>
           <div class="form-group">
-            <label>Budget (₹ Lakhs)</label>
-            <input name="budget" type="number" step="any" min="0" value="${v.budget || ''}" placeholder="e.g. 250.5">
+            <label for="projects-budget-21">Budget (₹ Lakhs)</label>
+            <input name="budget" type="number" step="any" min="0" value="${v.budget || ''}" placeholder="e.g. 250.5" id="projects-budget-21">
           </div>
         </div>
 
         <div class="form-section-title">Team</div>
         <div class="form-row">
           <div class="form-group">
-            <label>Project Manager <span style="color:var(--red-500,#ef4444)">*</span></label>
-            <select name="managerId" required>
+            <label for="projects-managerId-22">Project Manager <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <select name="managerId" required id="projects-managerId-22">
               <option value="">— Select manager —</option>
               ${managers.map(m => `
                 <option value="${m.id}" ${v.managerId === m.id ? 'selected' : ''}>
@@ -932,8 +927,8 @@ const ViewProjects = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label>Safety Officer</label>
-            <select name="safetyOfficerId">
+            <label for="projects-safetyOfficerId-23">Safety Officer</label>
+            <select name="safetyOfficerId" id="projects-safetyOfficerId-23">
               <option value="">— None assigned —</option>
               ${managers.map(m => `
                 <option value="${m.id}" ${v.safetyOfficerId === m.id ? 'selected' : ''}>
@@ -946,21 +941,21 @@ const ViewProjects = (() => {
         <div class="form-section-title">Additional Details</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group">
-            <label>Scope: No. of Transformers</label>
-            <input name="scopeTransformerCount" type="number" min="1" value="${v.scopeTransformerCount || ''}" placeholder="e.g. 4">
+            <label for="projects-scopeTransformerCount-24">Scope: No. of Transformers</label>
+            <input name="scopeTransformerCount" type="number" min="1" value="${v.scopeTransformerCount || ''}" placeholder="e.g. 4" id="projects-scopeTransformerCount-24">
           </div>
           <div class="form-group">
-            <label>Warranty (months)</label>
-            <input name="warrantyMonths" type="number" min="0" value="${v.warrantyMonths || ''}" placeholder="e.g. 24">
+            <label for="projects-warrantyMonths-25">Warranty (months)</label>
+            <input name="warrantyMonths" type="number" min="0" max="66" value="${v.warrantyMonths || ''}" placeholder="default 24, max 66" id="projects-warrantyMonths-25">
           </div>
           <div class="form-group">
-            <label>DLP (months)</label>
-            <input name="dlpMonths" type="number" min="0" value="${v.dlpMonths || ''}" placeholder="e.g. 12">
+            <label for="projects-dlpMonths-26">DLP (months)</label>
+            <input name="dlpMonths" type="number" min="0" value="${v.dlpMonths || ''}" placeholder="e.g. 12" id="projects-dlpMonths-26">
           </div>
         </div>
         <div class="form-group">
-          <label>Notes</label>
-          <textarea name="notes" rows="2" placeholder="Internal notes, special conditions…">${v.notes || ''}</textarea>
+          <label for="projects-notes-27">Notes</label>
+          <textarea name="notes" rows="2" placeholder="Internal notes, special conditions…" id="projects-notes-27">${v.notes || ''}</textarea>
         </div>
 
         <div class="form-actions">

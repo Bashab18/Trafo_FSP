@@ -226,31 +226,31 @@ const ViewPreCommTests = (() => {
     <div class="form-section-title">Test Identity</div>
     <div class="form-row">
       <div class="form-group">
-        <label>Transformer *</label>
+        <label for="pct-tx">Transformer *</label>
         <select id="pct-tx" required>${txOpts}</select>
       </div>
       <div class="form-group">
-        <label>Test Type *</label>
+        <label for="pct-type">Test Type *</label>
         <select id="pct-type" required onchange="ViewPreCommTests._onTypeChange(this.value)">${typeOpts}</select>
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Test Date *</label>
+        <label for="pct-date">Test Date *</label>
         <input type="date" id="pct-date" value="${new Date().toISOString().slice(0,10)}" required />
       </div>
       <div class="form-group">
-        <label>Test Engineer</label>
+        <label for="pct-engineer">Test Engineer</label>
         <input type="text" id="pct-engineer" placeholder="Name of test engineer" />
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Witnessed By</label>
+        <label for="pct-witness">Witnessed By</label>
         <input type="text" id="pct-witness" placeholder="Customer / OEM witness name" />
       </div>
       <div class="form-group">
-        <label>Overall Result *</label>
+        <label for="pct-result">Overall Result *</label>
         <select id="pct-result" required>
           ${RESULT_OPTIONS.map(r => `<option value="${r}">${r}</option>`).join('')}
         </select>
@@ -260,31 +260,31 @@ const ViewPreCommTests = (() => {
     <div class="form-section-title">Test Instrument & Conditions</div>
     <div class="form-row">
       <div class="form-group">
-        <label>Instrument Make</label>
+        <label for="pct-inst-make">Instrument Make</label>
         <input type="text" id="pct-inst-make" placeholder="e.g. Omicron, Megger, TTR-100" />
       </div>
       <div class="form-group">
-        <label>Instrument Model / Serial</label>
+        <label for="pct-inst-serial">Instrument Model / Serial</label>
         <input type="text" id="pct-inst-serial" placeholder="Model + Serial No." />
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Calibration Valid Until</label>
+        <label for="pct-cal-date">Calibration Valid Until</label>
         <input type="date" id="pct-cal-date" />
       </div>
       <div class="form-group">
-        <label>Ambient Temp (°C)</label>
+        <label for="pct-amb-temp">Ambient Temp (°C)</label>
         <input type="number" id="pct-amb-temp" placeholder="e.g. 32" step="0.1" />
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Humidity (%RH)</label>
+        <label for="pct-humidity">Humidity (%RH)</label>
         <input type="number" id="pct-humidity" placeholder="e.g. 55" min="0" max="100" />
       </div>
       <div class="form-group">
-        <label>Oil Temperature (°C)</label>
+        <label for="pct-oil-temp">Oil Temperature (°C)</label>
         <input type="number" id="pct-oil-temp" placeholder="e.g. 45" step="0.1" />
       </div>
     </div>
@@ -299,22 +299,22 @@ const ViewPreCommTests = (() => {
           <div class="form-row" style="margin-bottom:0">
             ${['2kV','5kV','10kV'].map(v => `
               <div class="form-group" style="min-width:0">
-                <label style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
+                <label for="pct-td-w-${pair.replace(/-/g,'_')}-${v}" style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
                 <input type="text" id="pct-td-w-${pair.replace(/-/g,'_')}-${v}" placeholder="0.0001 / 12500" />
               </div>`).join('')}
           </div>
         </div>`).join('')}
       <div class="form-row">
         <div class="form-group">
-          <label>Magnetizing Current (A) — R Phase</label>
+          <label for="pct-mag-r">Magnetizing Current (A) — R Phase</label>
           <input type="number" id="pct-mag-r" step="0.001" placeholder="0.123" />
         </div>
         <div class="form-group">
-          <label>Magnetizing Current (A) — Y Phase</label>
+          <label for="pct-mag-y">Magnetizing Current (A) — Y Phase</label>
           <input type="number" id="pct-mag-y" step="0.001" placeholder="0.120" />
         </div>
         <div class="form-group">
-          <label>Magnetizing Current (A) — B Phase</label>
+          <label for="pct-mag-b">Magnetizing Current (A) — B Phase</label>
           <input type="number" id="pct-mag-b" step="0.001" placeholder="0.125" />
         </div>
       </div>
@@ -329,7 +329,7 @@ const ViewPreCommTests = (() => {
       </p>
       <div class="form-row">
         <div class="form-group">
-          <label>Bushing Type</label>
+          <label for="pct-bush-type">Bushing Type</label>
           <select id="pct-bush-type">
             <option value="OIP">OIP (Oil Impregnated Paper)</option>
             <option value="RIP">RIP (Resin Impregnated Paper)</option>
@@ -337,17 +337,17 @@ const ViewPreCommTests = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Days in Storage at Site</label>
+          <label for="pct-bush-storage-days">Days in Storage at Site</label>
           <input type="number" id="pct-bush-storage-days" placeholder="e.g. 45" min="0" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Standing Time Given (hrs)</label>
+          <label for="pct-bush-stand-hrs">Standing Time Given (hrs)</label>
           <input type="number" id="pct-bush-stand-hrs" placeholder="Required if >180 days storage" step="0.5" />
         </div>
         <div class="form-group">
-          <label>Test Angle from Horizontal (°)</label>
+          <label for="pct-bush-angle">Test Angle from Horizontal (°)</label>
           <input type="number" id="pct-bush-angle" placeholder="30–40° for OIP" min="0" max="90" />
         </div>
       </div>
@@ -357,7 +357,7 @@ const ViewPreCommTests = (() => {
           <div class="form-row" style="margin-bottom:0">
             ${['2kV','5kV','10kV'].map(v => `
               <div class="form-group" style="min-width:0">
-                <label style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
+                <label for="pct-td-b-${b.replace(/-/g,'_')}-${v}" style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
                 <input type="text" id="pct-td-b-${b.replace(/-/g,'_')}-${v}" placeholder="0.0003 / 840" />
               </div>`).join('')}
           </div>
@@ -375,9 +375,9 @@ const ViewPreCommTests = (() => {
         <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
           <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${lbl}</div>
           <div class="form-row" style="margin-bottom:0">
-            <div class="form-group"><label>IR @ 1 min (MΩ)</label><input type="number" id="${id}-1min" step="0.1" placeholder="e.g. 20000" /></div>
-            <div class="form-group"><label>IR @ 10 min (MΩ)</label><input type="number" id="${id}-10min" step="0.1" placeholder="e.g. 180000" /></div>
-            <div class="form-group"><label>PI (10min / 1min)</label><input type="number" id="${id}-pi" step="0.01" placeholder="≥ 2.0 is good" /></div>
+            <div class="form-group"><label for="${id}-1min">IR @ 1 min (MΩ)</label><input type="number" id="${id}-1min" step="0.1" placeholder="e.g. 20000" /></div>
+            <div class="form-group"><label for="${id}-10min">IR @ 10 min (MΩ)</label><input type="number" id="${id}-10min" step="0.1" placeholder="e.g. 180000" /></div>
+            <div class="form-group"><label for="${id}-pi">PI (10min / 1min)</label><input type="number" id="${id}-pi" step="0.01" placeholder="≥ 2.0 is good" /></div>
           </div>
         </div>`).join('')}
     </div>
@@ -386,12 +386,12 @@ const ViewPreCommTests = (() => {
     <div id="pct-sec-core-ir" class="pct-section">
       <div class="form-section-title">Core / Frame Insulation Resistance (2.5 kV)</div>
       <div class="form-row">
-        <div class="form-group"><label>Core–Frame IR (MΩ)</label><input type="number" id="pct-core-ir" step="0.1" placeholder="e.g. 5000" /></div>
-        <div class="form-group"><label>Frame–Ground IR (MΩ)</label><input type="number" id="pct-frame-ir" step="0.1" placeholder="e.g. 8000" /></div>
+        <div class="form-group"><label for="pct-core-ir">Core–Frame IR (MΩ)</label><input type="number" id="pct-core-ir" step="0.1" placeholder="e.g. 5000" /></div>
+        <div class="form-group"><label for="pct-frame-ir">Frame–Ground IR (MΩ)</label><input type="number" id="pct-frame-ir" step="0.1" placeholder="e.g. 8000" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Clamping Structure IR (MΩ)</label><input type="number" id="pct-clamp-ir" step="0.1" /></div>
-        <div class="form-group"><label>Shield IR (MΩ)</label><input type="number" id="pct-shield-ir" step="0.1" /></div>
+        <div class="form-group"><label for="pct-clamp-ir">Clamping Structure IR (MΩ)</label><input type="number" id="pct-clamp-ir" step="0.1" /></div>
+        <div class="form-group"><label for="pct-shield-ir">Shield IR (MΩ)</label><input type="number" id="pct-shield-ir" step="0.1" /></div>
       </div>
     </div>
 
@@ -405,14 +405,14 @@ const ViewPreCommTests = (() => {
           <div class="form-row" style="margin-bottom:0">
             ${['R','Y','B'].map(ph => `
               <div class="form-group" style="min-width:0">
-                <label style="font-size:.75rem">${ph}-Phase (mΩ)</label>
+                <label for="pct-wr-${w}-${ph}" style="font-size:.75rem">${ph}-Phase (mΩ)</label>
                 <input type="number" id="pct-wr-${w}-${ph}" step="0.001" placeholder="e.g. 123.45" />
               </div>`).join('')}
           </div>
         </div>`).join('')}
       <div class="form-row">
-        <div class="form-group"><label>Winding Temp at Test (°C)</label><input type="number" id="pct-wr-temp" step="0.1" placeholder="e.g. 30" /></div>
-        <div class="form-group"><label>Max Deviation from Nameplate (%)</label><input type="number" id="pct-wr-dev" step="0.01" placeholder="≤ 2%" /></div>
+        <div class="form-group"><label for="pct-wr-temp">Winding Temp at Test (°C)</label><input type="number" id="pct-wr-temp" step="0.1" placeholder="e.g. 30" /></div>
+        <div class="form-group"><label for="pct-wr-dev">Max Deviation from Nameplate (%)</label><input type="number" id="pct-wr-dev" step="0.01" placeholder="≤ 2%" /></div>
       </div>
     </div>
 
@@ -420,22 +420,22 @@ const ViewPreCommTests = (() => {
     <div id="pct-sec-ttr" class="pct-section">
       <div class="form-section-title">Turn Ratio Test (TTR) — All Taps</div>
       <div class="form-row">
-        <div class="form-group"><label>First Tap — Measured Ratio</label><input type="number" id="pct-ttr-first" step="0.001" /></div>
-        <div class="form-group"><label>First Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-first-np" step="0.001" /></div>
-        <div class="form-group"><label>First Tap — Error (%)</label><input type="number" id="pct-ttr-first-err" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-first">First Tap — Measured Ratio</label><input type="number" id="pct-ttr-first" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-first-np">First Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-first-np" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-first-err">First Tap — Error (%)</label><input type="number" id="pct-ttr-first-err" step="0.001" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Middle Tap — Measured Ratio</label><input type="number" id="pct-ttr-mid" step="0.001" /></div>
-        <div class="form-group"><label>Middle Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-mid-np" step="0.001" /></div>
-        <div class="form-group"><label>Middle Tap — Error (%)</label><input type="number" id="pct-ttr-mid-err" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-mid">Middle Tap — Measured Ratio</label><input type="number" id="pct-ttr-mid" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-mid-np">Middle Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-mid-np" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-mid-err">Middle Tap — Error (%)</label><input type="number" id="pct-ttr-mid-err" step="0.001" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Last Tap — Measured Ratio</label><input type="number" id="pct-ttr-last" step="0.001" /></div>
-        <div class="form-group"><label>Last Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-last-np" step="0.001" /></div>
-        <div class="form-group"><label>Last Tap — Error (%)</label><input type="number" id="pct-ttr-last-err" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-last">Last Tap — Measured Ratio</label><input type="number" id="pct-ttr-last" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-last-np">Last Tap — Nameplate Ratio</label><input type="number" id="pct-ttr-last-np" step="0.001" /></div>
+        <div class="form-group"><label for="pct-ttr-last-err">Last Tap — Error (%)</label><input type="number" id="pct-ttr-last-err" step="0.001" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Max Error Across All Taps (%)</label><input type="number" id="pct-ttr-max-err" step="0.001" placeholder="≤ 0.5% acceptable" /></div>
+        <div class="form-group"><label for="pct-ttr-max-err">Max Error Across All Taps (%)</label><input type="number" id="pct-ttr-max-err" step="0.001" placeholder="≤ 0.5% acceptable" /></div>
       </div>
     </div>
 
@@ -444,8 +444,8 @@ const ViewPreCommTests = (() => {
       <div class="form-section-title">Magnetizing Current Test</div>
       <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Test at all taps with single-phase and three-phase supply.</p>
       <div class="form-row">
-        <div class="form-group"><label>Test Voltage Applied (V)</label><input type="number" id="pct-mc-volt" placeholder="e.g. 415" /></div>
-        <div class="form-group"><label>Supply Type</label>
+        <div class="form-group"><label for="pct-mc-volt">Test Voltage Applied (V)</label><input type="number" id="pct-mc-volt" placeholder="e.g. 415" /></div>
+        <div class="form-group"><label for="pct-mc-supply">Supply Type</label>
           <select id="pct-mc-supply">
             <option value="SINGLE_PHASE">Single Phase</option>
             <option value="THREE_PHASE">Three Phase</option>
@@ -457,9 +457,9 @@ const ViewPreCommTests = (() => {
         <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
           <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
           <div class="form-row" style="margin-bottom:0">
-            <div class="form-group"><label>I-R (mA)</label><input type="number" id="pct-mc-${tap}-r" step="0.01" /></div>
-            <div class="form-group"><label>I-Y (mA)</label><input type="number" id="pct-mc-${tap}-y" step="0.01" /></div>
-            <div class="form-group"><label>I-B (mA)</label><input type="number" id="pct-mc-${tap}-b" step="0.01" /></div>
+            <div class="form-group"><label for="pct-mc-${tap}-r">I-R (mA)</label><input type="number" id="pct-mc-${tap}-r" step="0.01" /></div>
+            <div class="form-group"><label for="pct-mc-${tap}-y">I-Y (mA)</label><input type="number" id="pct-mc-${tap}-y" step="0.01" /></div>
+            <div class="form-group"><label for="pct-mc-${tap}-b">I-B (mA)</label><input type="number" id="pct-mc-${tap}-b" step="0.01" /></div>
           </div>
         </div>`).join('')}
     </div>
@@ -474,7 +474,7 @@ const ViewPreCommTests = (() => {
           <div class="form-row" style="margin-bottom:0">
             ${['V-RY','V-YB','V-BR','V-RN','V-YN','V-BN'].map(meas => `
               <div class="form-group" style="min-width:0">
-                <label style="font-size:.75rem">${meas} (V)</label>
+                <label for="pct-mb-${tap}-${meas.replace('-','_')}" style="font-size:.75rem">${meas} (V)</label>
                 <input type="number" id="pct-mb-${tap}-${meas.replace('-','_')}" step="0.1" />
               </div>`).join('')}
           </div>
@@ -488,14 +488,14 @@ const ViewPreCommTests = (() => {
         <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
           <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
           <div class="form-row" style="margin-bottom:0">
-            <div class="form-group"><label>Measured Imp (%)</label><input type="number" id="pct-sci-${tap}-meas" step="0.001" /></div>
-            <div class="form-group"><label>Nameplate Imp (%)</label><input type="number" id="pct-sci-${tap}-np" step="0.001" /></div>
-            <div class="form-group"><label>Deviation (%)</label><input type="number" id="pct-sci-${tap}-dev" step="0.001" /></div>
+            <div class="form-group"><label for="pct-sci-${tap}-meas">Measured Imp (%)</label><input type="number" id="pct-sci-${tap}-meas" step="0.001" /></div>
+            <div class="form-group"><label for="pct-sci-${tap}-np">Nameplate Imp (%)</label><input type="number" id="pct-sci-${tap}-np" step="0.001" /></div>
+            <div class="form-group"><label for="pct-sci-${tap}-dev">Deviation (%)</label><input type="number" id="pct-sci-${tap}-dev" step="0.001" /></div>
           </div>
         </div>`).join('')}
       <div class="form-row">
-        <div class="form-group"><label>Load Loss Measured (kW)</label><input type="number" id="pct-sci-loadloss" step="0.1" /></div>
-        <div class="form-group"><label>Load Loss Nameplate (kW)</label><input type="number" id="pct-sci-loadloss-np" step="0.1" /></div>
+        <div class="form-group"><label for="pct-sci-loadloss">Load Loss Measured (kW)</label><input type="number" id="pct-sci-loadloss" step="0.1" /></div>
+        <div class="form-group"><label for="pct-sci-loadloss-np">Load Loss Nameplate (kW)</label><input type="number" id="pct-sci-loadloss-np" step="0.1" /></div>
       </div>
     </div>
 
@@ -503,18 +503,18 @@ const ViewPreCommTests = (() => {
     <div id="pct-sec-vg" class="pct-section">
       <div class="form-section-title">Vector Group Verification</div>
       <div class="form-row">
-        <div class="form-group"><label>Nameplate Vector Group</label><input type="text" id="pct-vg-np" placeholder="e.g. YNd11" /></div>
-        <div class="form-group"><label>Measured Vector Group</label><input type="text" id="pct-vg-meas" placeholder="e.g. YNd11" /></div>
+        <div class="form-group"><label for="pct-vg-np">Nameplate Vector Group</label><input type="text" id="pct-vg-np" placeholder="e.g. YNd11" /></div>
+        <div class="form-group"><label for="pct-vg-meas">Measured Vector Group</label><input type="text" id="pct-vg-meas" placeholder="e.g. YNd11" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Match</label>
+        <div class="form-group"><label for="pct-vg-match">Match</label>
           <select id="pct-vg-match">
             <option value="">Select</option>
             <option value="YES">Yes — Match</option>
             <option value="NO">No — Mismatch (FAIL)</option>
           </select>
         </div>
-        <div class="form-group"><label>Remarks</label><input type="text" id="pct-vg-remarks" /></div>
+        <div class="form-group"><label for="pct-vg-remarks">Remarks</label><input type="text" id="pct-vg-remarks" /></div>
       </div>
     </div>
 
@@ -525,8 +525,8 @@ const ViewPreCommTests = (() => {
         For CTs inside the tank: test with dry air flow in tank. Dew point of dry air generator ≤ −55 °C.
       </p>
       <div class="form-row">
-        <div class="form-group"><label>No. of CTs</label><input type="number" id="pct-ct-count" min="1" max="36" placeholder="e.g. 6" /></div>
-        <div class="form-group"><label>CT Location</label>
+        <div class="form-group"><label for="pct-ct-count">No. of CTs</label><input type="number" id="pct-ct-count" min="1" max="36" placeholder="e.g. 6" /></div>
+        <div class="form-group"><label for="pct-ct-location">CT Location</label>
           <select id="pct-ct-location">
             <option value="BUSHING">Bushing CT (External)</option>
             <option value="TANK">Inside Tank (Turret)</option>
@@ -538,11 +538,11 @@ const ViewPreCommTests = (() => {
         <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
           <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${ct}</div>
           <div class="form-row" style="margin-bottom:0">
-            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Ratio</label><input type="text" id="pct-ct-${ct}-ratio" placeholder="e.g. 400/1" /></div>
-            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">IR @ 500V (MΩ)</label><input type="number" id="pct-ct-${ct}-ir" step="0.1" /></div>
-            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Wdg Res (Ω)</label><input type="number" id="pct-ct-${ct}-res" step="0.001" /></div>
-            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Knee Pt (V)</label><input type="number" id="pct-ct-${ct}-knee" step="0.1" /></div>
-            <div class="form-group" style="min-width:0"><label style="font-size:.75rem">Polarity</label>
+            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-ratio" style="font-size:.75rem">Ratio</label><input type="text" id="pct-ct-${ct}-ratio" placeholder="e.g. 400/1" /></div>
+            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-ir" style="font-size:.75rem">IR @ 500V (MΩ)</label><input type="number" id="pct-ct-${ct}-ir" step="0.1" /></div>
+            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-res" style="font-size:.75rem">Wdg Res (Ω)</label><input type="number" id="pct-ct-${ct}-res" step="0.001" /></div>
+            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-knee" style="font-size:.75rem">Knee Pt (V)</label><input type="number" id="pct-ct-${ct}-knee" step="0.1" /></div>
+            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-pol" style="font-size:.75rem">Polarity</label>
               <select id="pct-ct-${ct}-pol">
                 <option value="">—</option>
                 <option value="CORRECT">Correct</option>
@@ -552,8 +552,8 @@ const ViewPreCommTests = (() => {
           </div>
         </div>`).join('')}
       <div class="form-row">
-        <div class="form-group"><label>IR Between CT Assemblies (MΩ)</label><input type="number" id="pct-ct-ir-between" step="0.1" /></div>
-        <div class="form-group"><label>IR CT Assembly–Turret Body (MΩ)</label><input type="number" id="pct-ct-ir-turret" step="0.1" /></div>
+        <div class="form-group"><label for="pct-ct-ir-between">IR Between CT Assemblies (MΩ)</label><input type="number" id="pct-ct-ir-between" step="0.1" /></div>
+        <div class="form-group"><label for="pct-ct-ir-turret">IR CT Assembly–Turret Body (MΩ)</label><input type="number" id="pct-ct-ir-turret" step="0.1" /></div>
       </div>
     </div>
 
@@ -562,8 +562,8 @@ const ViewPreCommTests = (() => {
       <div class="form-section-title">SFRA Test</div>
       <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Compare with Factory Acceptance Test (FAT) results. SFRA validates no winding deformation occurred during transport/erection.</p>
       <div class="form-row">
-        <div class="form-group"><label>SFRA Equipment Make/Model</label><input type="text" id="pct-sfra-equip" placeholder="e.g. Omicron FRAnalyzer" /></div>
-        <div class="form-group"><label>FAT Reference Available</label>
+        <div class="form-group"><label for="pct-sfra-equip">SFRA Equipment Make/Model</label><input type="text" id="pct-sfra-equip" placeholder="e.g. Omicron FRAnalyzer" /></div>
+        <div class="form-group"><label for="pct-sfra-fat-avail">FAT Reference Available</label>
           <select id="pct-sfra-fat-avail">
             <option value="YES">Yes</option>
             <option value="NO">No</option>
@@ -571,13 +571,13 @@ const ViewPreCommTests = (() => {
         </div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Correlation Factor HV (R²)</label><input type="number" id="pct-sfra-cf-hv" step="0.001" min="0" max="1" placeholder="≥ 0.95 acceptable" /></div>
-        <div class="form-group"><label>Correlation Factor LV (R²)</label><input type="number" id="pct-sfra-cf-lv" step="0.001" min="0" max="1" placeholder="≥ 0.95 acceptable" /></div>
-        <div class="form-group"><label>Correlation Factor TV (R²)</label><input type="number" id="pct-sfra-cf-tv" step="0.001" min="0" max="1" /></div>
+        <div class="form-group"><label for="pct-sfra-cf-hv">Correlation Factor HV (R²)</label><input type="number" id="pct-sfra-cf-hv" step="0.001" min="0" max="1" placeholder="≥ 0.95 acceptable" /></div>
+        <div class="form-group"><label for="pct-sfra-cf-lv">Correlation Factor LV (R²)</label><input type="number" id="pct-sfra-cf-lv" step="0.001" min="0" max="1" placeholder="≥ 0.95 acceptable" /></div>
+        <div class="form-group"><label for="pct-sfra-cf-tv">Correlation Factor TV (R²)</label><input type="number" id="pct-sfra-cf-tv" step="0.001" min="0" max="1" /></div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Deviations / Anomalies Noted</label>
+          <label for="pct-sfra-deviations">Deviations / Anomalies Noted</label>
           <textarea id="pct-sfra-deviations" rows="3" placeholder="Describe any deviations from FAT reference…"></textarea>
         </div>
       </div>
@@ -587,17 +587,17 @@ const ViewPreCommTests = (() => {
     <div class="form-section-title">General Remarks</div>
     <div class="form-row">
       <div class="form-group">
-        <label>Test Remarks / Observations</label>
+        <label for="pct-remarks">Test Remarks / Observations</label>
         <textarea id="pct-remarks" rows="3" placeholder="Any anomalies, conditions, or deviations noted…"></textarea>
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Reference Standard</label>
+        <label for="pct-standard">Reference Standard</label>
         <input type="text" id="pct-standard" placeholder="e.g. IEC 60076-1, IEEE C57.12, IS 2026" />
       </div>
       <div class="form-group">
-        <label>Factory Test Report Attached</label>
+        <label for="pct-fat-attached">Factory Test Report Attached</label>
         <select id="pct-fat-attached">
           <option value="NO">No</option>
           <option value="YES">Yes — Scan uploaded</option>

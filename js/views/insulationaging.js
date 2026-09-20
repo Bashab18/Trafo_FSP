@@ -370,7 +370,7 @@ const ViewInsulationAging = (() => {
       <!-- Fleet KPI strip -->
       ${renderFleetKPIs(transformers)}
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
           <h3 style="font-size:.9rem;margin:0">Fleet Insulation Status</h3>
         </div>
@@ -525,7 +525,7 @@ const ViewInsulationAging = (() => {
 
       <!-- Assessment history table -->
       ${assessments.length > 0 ? `
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
           <h3 style="font-size:.9rem;margin:0">Assessment History (${assessments.length})</h3>
         </div>
@@ -579,12 +579,12 @@ const ViewInsulationAging = (() => {
             <input class="form-control" value="${code}" disabled style="font-family:monospace">
           </div>
           <div class="form-group">
-            <label class="form-label">Assessment Date *</label>
+            <label for="ins-date" class="form-label">Assessment Date *</label>
             <input id="ins-date" name="assessedDate" class="form-control" type="date" required value="${todayIso()}">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Transformer *</label>
+          <label for="ins-transformer" class="form-label">Transformer *</label>
           <select id="ins-transformer" name="transformerId" class="form-control" required
                   onchange="ViewInsulationAging._updatePreview()">
             <option value="">Select transformer</option>
@@ -594,17 +594,17 @@ const ViewInsulationAging = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Commissioning Date</label>
+            <label for="ins-comm" class="form-label">Commissioning Date</label>
             <input id="ins-comm" name="commissioningDate" class="form-control" type="date" value="${defComm}"
                    oninput="ViewInsulationAging._updateAge();ViewInsulationAging._updatePreview()">
           </div>
           <div class="form-group">
-            <label class="form-label">Current Age (years)</label>
+            <label for="ins-age" class="form-label">Current Age (years)</label>
             <input id="ins-age" name="currentAgeYears" class="form-control" type="number" step="0.1" min="0"
                    value="${defAge}" oninput="ViewInsulationAging._updatePreview()" placeholder="Auto-calc">
           </div>
           <div class="form-group">
-            <label class="form-label">Design Life (years)</label>
+            <label for="ins-design" class="form-label">Design Life (years)</label>
             <input id="ins-design" name="designLifeYears" class="form-control" type="number" min="1" value="40"
                    oninput="ViewInsulationAging._updatePreview()">
           </div>
@@ -612,18 +612,18 @@ const ViewInsulationAging = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Degree of Polymerization (DP)</label>
+            <label for="ins-dp" class="form-label">Degree of Polymerization (DP)</label>
             <input id="ins-dp" name="degreeOfPolymerization" class="form-control" type="number" min="0" max="1200"
                    value="800" oninput="ViewInsulationAging._updatePreview()">
             <div style="font-size:.7rem;color:var(--color-text-muted);margin-top:.2rem">Fresh≈1000 · EOL≤200</div>
           </div>
           <div class="form-group">
-            <label class="form-label">Furan Content (ppb)</label>
+            <label for="ins-furan" class="form-label">Furan Content (ppb)</label>
             <input id="ins-furan" name="furanContentPpb" class="form-control" type="number" min="0" value="50"
                    oninput="ViewInsulationAging._updatePreview()">
           </div>
           <div class="form-group">
-            <label class="form-label">Moisture (%)</label>
+            <label for="ins-moisture" class="form-label">Moisture (%)</label>
             <input id="ins-moisture" name="moisturePercent" class="form-control" type="number" step="0.01"
                    min="0" max="10" value="0.5" oninput="ViewInsulationAging._updatePreview()">
           </div>
@@ -631,18 +631,18 @@ const ViewInsulationAging = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Rated Hotspot Temp (°C)</label>
+            <label for="ins-hs" class="form-label">Rated Hotspot Temp (°C)</label>
             <input id="ins-hs" name="hotspotTempC" class="form-control" type="number" value="98"
                    oninput="ViewInsulationAging._updatePreview()">
           </div>
           <div class="form-group">
-            <label class="form-label">Avg Load Factor (0–1)</label>
+            <label for="ins-load" class="form-label">Avg Load Factor (0–1)</label>
             <input id="ins-load" name="avgLoadFactor" class="form-control" type="number" step="0.01"
                    min="0" max="1.5" value="0.8" oninput="ViewInsulationAging._updatePreview()">
           </div>
           <div class="form-group">
-            <label class="form-label">Cooling Type</label>
-            <select name="coolingType" class="form-control">
+            <label for="insulationaging-coolingType-1" class="form-label">Cooling Type</label>
+            <select name="coolingType" class="form-control" id="insulationaging-coolingType-1">
               ${COOLING_TYPES.map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
           </div>
@@ -650,18 +650,18 @@ const ViewInsulationAging = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Oil Condition Score (1–10)</label>
-            <input name="oilConditionScore" class="form-control" type="number" min="1" max="10" value="8">
+            <label for="insulationaging-oilConditionScore-2" class="form-label">Oil Condition Score (1–10)</label>
+            <input name="oilConditionScore" class="form-control" type="number" min="1" max="10" value="8" id="insulationaging-oilConditionScore-2">
           </div>
           <div class="form-group">
-            <label class="form-label">Winding Condition Score (1–10)</label>
-            <input name="windingConditionScore" class="form-control" type="number" min="1" max="10" value="8">
+            <label for="insulationaging-windingConditionScore-3" class="form-label">Winding Condition Score (1–10)</label>
+            <input name="windingConditionScore" class="form-control" type="number" min="1" max="10" value="8" id="insulationaging-windingConditionScore-3">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Notes</label>
-          <textarea name="notes" class="form-control" rows="2" placeholder="Additional observations…"></textarea>
+          <label for="insulationaging-notes-4" class="form-label">Notes</label>
+          <textarea name="notes" class="form-control" rows="2" placeholder="Additional observations…" id="insulationaging-notes-4"></textarea>
         </div>
 
         <!-- Live calculation preview -->
@@ -798,12 +798,13 @@ const ViewInsulationAging = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete assessments', 'danger'); return; }
     const a = allAssessments().find(x => x.id === assessmentId);
     if (!a) { toast('Assessment not found', 'danger'); return; }
-    if (!confirm(`Delete insulation assessment ${a.assessmentCode}? This cannot be undone.`)) return;
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'InsulationAssessment', assessmentId, 'DELETE', a, null);
-    DB.delete('insulationAssessments', assessmentId);
-    toast(`Assessment ${a.assessmentCode} deleted`, 'success');
-    render(transformerId || a.transformerId);
+    Modal.confirmDanger('Delete Insulation Assessment', `Delete insulation assessment ${a.assessmentCode}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'InsulationAssessment', assessmentId, 'DELETE', a, null);
+      DB.delete('insulationAssessments', assessmentId);
+      toast(`Assessment ${a.assessmentCode} deleted`, 'success');
+      render(transformerId || a.transformerId);
+    });
   }
 
   /* ── Public API ──────────────────────────────────────────────────────── */

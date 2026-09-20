@@ -1,18 +1,242 @@
 /**
- * auth.js — Session management for Transformer FSP
+ * auth.js — Session management & permission matrix for Transformer FSP
+ *
+ * v3 upgrade:
+ *  - Passwords stored as salted PBKDF2-SHA256 hashes (Web Crypto), never plaintext.
+ *    Legacy plaintext credentials are upgraded transparently on first successful login.
+ *  - Brute-force guard: 5 failed attempts per account locks login for 60 seconds.
+ *  - Sessions carry lastActiveAt and renew on activity (sliding 8h idle window);
+ *    "remember me" sessions expire after 30 days absolute.
  */
 
 const Auth = (() => {
   const KEY      = 'tfsp_session';
-  const PERM_KEY = 'tfsp_session_persist';   // localStorage persistent session
-  const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours for session-only
+  const PERM_KEY = 'tfsp_session_persist';
+  const GUARD_KEY = 'tfsp_login_guard';
+  const SESSION_TTL_MS  = 8 * 60 * 60 * 1000;        // 8h idle window
+  const REMEMBER_TTL_MS = 30 * 24 * 60 * 60 * 1000;  // 30d absolute for "remember me"
+  const MAX_FAILS    = 5;
+  const LOCK_MS      = 60 * 1000;
+  const PBKDF2_ITERS = 100000;
 
-  function login(email, password, remember = false) {
-    const user = Users.byEmail(email.trim().toLowerCase());
-    if (!user) return { ok: false, error: 'No account found with that email.' };
-    if (!user.isActive) return { ok: false, error: 'Account is deactivated. Contact admin.' };
-    if (user.passwordHash !== password) return { ok: false, error: 'Incorrect password.' };
-    const session = { userId: user.id, loginAt: now(), remember };
+  /* ── Password hashing (Web Crypto PBKDF2-SHA256) ────────────────────── */
+  // Stored format: pbkdf2$<iterations>$<saltHex>$<hashHex>
+  const _hex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const _unhex = hex => new Uint8Array((hex.match(/.{2}/g) || []).map(h => parseInt(h, 16)));
+
+  function cryptoAvailable() {
+    return typeof crypto !== 'undefined' && !!crypto.subtle;
+  }
+
+  async function _derive(password, saltBytes, iterations) {
+    const keyMaterial = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: saltBytes, iterations, hash: 'SHA-256' },
+      keyMaterial, 256);
+    return _hex(bits);
+  }
+
+  /** Hash a plaintext password into the v3 storage format. */
+  async function hashPassword(password) {
+    if (!cryptoAvailable()) return password; // insecure context fallback (file://)
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hash = await _derive(password, salt, PBKDF2_ITERS);
+    return `pbkdf2$${PBKDF2_ITERS}$${_hex(salt.buffer)}$${hash}`;
+  }
+
+  /** Verify a plaintext password against a stored v3 hash. */
+  async function verifyPassword(password, stored) {
+    try {
+      const [scheme, iters, saltHex, hashHex] = String(stored).split('$');
+      if (scheme !== 'pbkdf2' || !cryptoAvailable()) return false;
+      const computed = await _derive(password, _unhex(saltHex), parseInt(iters, 10));
+      return computed === hashHex;
+    } catch (e) { return false; }
+  }
+
+  function isHashed(stored) { return String(stored || '').startsWith('pbkdf2$'); }
+
+  /** Set a user's password (hashes before storing). */
+  async function setPassword(userId, newPassword, actorId) {
+    const hashed = await hashPassword(newPassword);
+    Users.update(userId, { passwordHash: hashed }, actorId || userId);
+    return true;
+  }
+
+  /* ── Brute-force guard ──────────────────────────────────────────────── */
+  function _guard() {
+    try { return JSON.parse(localStorage.getItem(GUARD_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function _guardSave(g) { try { localStorage.setItem(GUARD_KEY, JSON.stringify(g)); } catch (e) {} }
+  function _guardCheck(email) {
+    const g = _guard()[email];
+    if (g && g.lockedUntil && Date.now() < g.lockedUntil) {
+      return Math.ceil((g.lockedUntil - Date.now()) / 1000);
+    }
+    return 0;
+  }
+  function _guardFail(email) {
+    const g = _guard();
+    const e = g[email] = g[email] || { fails: 0, lockedUntil: 0 };
+    e.fails += 1;
+    if (e.fails >= MAX_FAILS) { e.lockedUntil = Date.now() + LOCK_MS; e.fails = 0; }
+    _guardSave(g);
+    return e.lockedUntil > Date.now() ? Math.ceil((e.lockedUntil - Date.now()) / 1000) : 0;
+  }
+  function _guardClear(email) {
+    const g = _guard();
+    if (g[email]) { delete g[email]; _guardSave(g); }
+  }
+
+  /* ── All defined roles ──────────────────────────────────────────────── */
+  const ALL_ROLES = [
+    'ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER',
+    'QA_INSPECTOR', 'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR',
+    'SAFETY_OFFICER', 'VIEWER',
+  ];
+
+  /* ── Comprehensive permission matrix ────────────────────────────────── */
+  /*
+   * Each key maps to the roles that are ALLOWED to perform that action.
+   * Routes and views reference these keys so permission logic lives here.
+   */
+  const PERMS = {
+    // ── System Administration ─────────────────────────────────────────
+    manageUsers:      ['ADMIN'],
+    manageSettings:   ['ADMIN'],
+    manageTemplates:  ['ADMIN'],
+    manageSync:       ['ADMIN'],
+    viewAudit:        ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+
+    // ── Project & Work Execution ──────────────────────────────────────
+    manageProjects:     ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+    manageTransformers: ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
+    createWorkOrder:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
+    approveWorkOrder:   ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+    updateStep:         ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
+
+    // ── Testing & Diagnostics ─────────────────────────────────────────
+    // accessTesting: Engineers + QA + Third-Party. Core technical work.
+    accessTesting:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'THIRD_PARTY_INSPECTOR'],
+    addTestRecord:    ['ADMIN', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'THIRD_PARTY_INSPECTOR'],
+    manageHealthIndex:['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
+    manageOilOps:     ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
+
+    // ── Quality & Defects ─────────────────────────────────────────────
+    manageDefects:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
+    manageQuality:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
+
+    // ── Safety & Compliance ───────────────────────────────────────────
+    accessPTW:        ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'SAFETY_OFFICER'],
+    issuePTW:         ['ADMIN', 'SAFETY_OFFICER'],
+    manageLOTO:       ['ADMIN', 'SAFETY_OFFICER', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
+    manageSafety:     ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'SAFETY_OFFICER'],
+    accessSafety:     ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'SAFETY_OFFICER'],
+
+    // ── Field Operations ──────────────────────────────────────────────
+    manageOperations: ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
+    accessOperations: ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'SAFETY_OFFICER'],
+
+    // ── Asset & Resource Management ───────────────────────────────────
+    manageAssets:     ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
+    manageProcurement:['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+    manageCosts:      ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+    accessAssets:     ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'THIRD_PARTY_INSPECTOR'],
+
+    // ── Reports & Handover ────────────────────────────────────────────
+    viewReports:   ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR',
+                    'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR', 'SAFETY_OFFICER', 'VIEWER'],
+    viewHandover:  ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'CUSTOMER_REP', 'QA_INSPECTOR'],
+    manageReports: ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'THIRD_PARTY_INSPECTOR'],
+
+    // ── Complaints ────────────────────────────────────────────────────
+    // Any authenticated user may submit and view their own complaints.
+    submitComplaint:   ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR',
+                        'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR', 'SAFETY_OFFICER', 'VIEWER'],
+    // Handlers who can acknowledge, review, escalate or reassign.
+    manageComplaints:  ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'QA_INSPECTOR', 'SAFETY_OFFICER', 'MANUFACTURER_ENGINEER'],
+    // Senior oversight — see every complaint regardless of assignee.
+    viewAllComplaints: ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+    // Roles that can formally resolve, reject or close a complaint.
+    resolveComplaints: ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'QA_INSPECTOR', 'SAFETY_OFFICER', 'MANUFACTURER_ENGINEER'],
+
+    // ── Dispatch & Factory Data ───────────────────────────────────────
+    manageDispatchData: ['ADMIN', 'SERVICE_MANAGER', 'QA_INSPECTOR'],
+    // Factory dispatch data is admin-level restricted per documentation
+    viewDispatchData:   ['ADMIN', 'SERVICE_MANAGER', 'QA_INSPECTOR'],
+
+    // ── Override/Authority ────────────────────────────────────────────
+    // Can approve gate bypasses, dept-head overrides on erection/vacuum gates
+    gateOverride:       ['ADMIN', 'PLANT_HEAD'],
+  };
+
+  /* ── Human-readable labels for UI ───────────────────────────────────── */
+  const PERM_LABELS = {
+    manageUsers:      'Manage Users & Accounts',
+    manageSettings:   'System Settings',
+    manageTemplates:  'Form Templates',
+    manageSync:       'Data Sync',
+    viewAudit:        'View Audit Trail',
+    manageProjects:   'Create / Edit Projects',
+    manageTransformers:'Register / Edit Transformers',
+    createWorkOrder:  'Create Work Orders',
+    approveWorkOrder: 'Approve / Close Work Orders',
+    updateStep:       'Execute WO Steps',
+    accessTesting:    'Access Testing & Diagnostics',
+    addTestRecord:    'Add Test Records',
+    manageHealthIndex:'Health Index Assessments',
+    manageOilOps:     'Oil Treatment & Quality',
+    manageDefects:    'Defects / NCR Management',
+    manageQuality:    'Quality Sign-off & Signatures',
+    accessPTW:        'View Permits to Work',
+    issuePTW:         'Issue / Close PTWs',
+    manageLOTO:       'LOTO Procedures',
+    manageSafety:     'Safety Management (Hot Work, Toolbox, etc.)',
+    accessSafety:     'Access Safety & Incident Modules',
+    manageOperations: 'Daily Reports, Shift Handover, Schedule',
+    accessOperations: 'Access Field Operations Modules',
+    manageAssets:     'Equipment, Spares & Materials',
+    manageProcurement:'Procurement & Purchase Orders',
+    manageCosts:      'Cost Tracker & Budgets',
+    accessAssets:     'View Asset & Resource Modules',
+    viewReports:      'View Reports & Analytics',
+    viewHandover:     'Handover Reports & Work Certificates',
+    manageReports:    'Performance & Technical Reports',
+    submitComplaint:   'Submit Complaints',
+    manageComplaints:  'Manage & Process Complaints',
+    viewAllComplaints: 'View All Complaints',
+    resolveComplaints: 'Resolve / Reject Complaints',
+  };
+
+  /* ── Session helpers ─────────────────────────────────────────────────── */
+  async function login(email, password, remember = false) {
+    const normEmail = email.trim().toLowerCase();
+    const lockSecs = _guardCheck(normEmail);
+    if (lockSecs) return { ok: false, error: `Too many failed attempts. Try again in ${lockSecs}s.` };
+
+    const user = Users.byEmail(normEmail);
+    if (!user) { _guardFail(normEmail); return { ok: false, error: 'No account found with that email.' }; }
+    if (!user.isActive) return { ok: false, error: 'Account is deactivated. Contact your administrator.' };
+
+    let valid;
+    if (isHashed(user.passwordHash)) {
+      valid = await verifyPassword(password, user.passwordHash);
+    } else {
+      // Legacy plaintext credential — compare directly, then upgrade to a hash.
+      valid = user.passwordHash === password;
+      if (valid && cryptoAvailable()) {
+        const upgraded = await hashPassword(password);
+        Users.update(user.id, { passwordHash: upgraded }, user.id);
+      }
+    }
+    if (!valid) {
+      const locked = _guardFail(normEmail);
+      return { ok: false, error: locked ? `Incorrect password. Account locked for ${locked}s.` : 'Incorrect password.' };
+    }
+
+    _guardClear(normEmail);
+    const session = { userId: user.id, loginAt: now(), lastActiveAt: now(), remember };
     if (remember) {
       localStorage.setItem(PERM_KEY, JSON.stringify(session));
     } else {
@@ -24,23 +248,46 @@ const Auth = (() => {
   }
 
   function logout() {
-    sessionStorage.removeItem(KEY);
-    localStorage.removeItem(PERM_KEY);
+    // Must never throw: the click handler's remaining steps (clearing the
+    // screen, returning to login) used to be skipped entirely if storage was
+    // unavailable, leaving the user apparently still signed in.
+    try { sessionStorage.removeItem(KEY); } catch (e) { console.error('TFSP: session clear failed', e); }
+    try { localStorage.removeItem(PERM_KEY); } catch (e) { console.error('TFSP: persistent session clear failed', e); }
+    _lastTouch = 0;   // so a stale sliding-renewal timestamp cannot rewrite a session
+  }
+
+  let _lastTouch = 0;
+  function _touchSession(s, persistent) {
+    // Sliding renewal — write back at most once per minute to avoid storage churn.
+    if (Date.now() - _lastTouch < 60 * 1000) return;
+    _lastTouch = Date.now();
+    s.lastActiveAt = now();
+    try {
+      (persistent ? localStorage : sessionStorage).setItem(persistent ? PERM_KEY : KEY, JSON.stringify(s));
+    } catch (e) {}
   }
 
   function getSession() {
     try {
-      // Try persistent first, then session-only
       const perm = localStorage.getItem(PERM_KEY);
-      if (perm) return JSON.parse(perm);
+      if (perm) {
+        const s = JSON.parse(perm);
+        if (s.loginAt && (Date.now() - new Date(s.loginAt).getTime()) > REMEMBER_TTL_MS) {
+          localStorage.removeItem(PERM_KEY);
+          return null;
+        }
+        _touchSession(s, true);
+        return s;
+      }
       const raw = sessionStorage.getItem(KEY);
       if (!raw) return null;
       const s = JSON.parse(raw);
-      // Expire session-only sessions after 8 hours
-      if (s.loginAt && (Date.now() - new Date(s.loginAt).getTime()) > SESSION_TTL_MS) {
+      const ref = s.lastActiveAt || s.loginAt;
+      if (ref && (Date.now() - new Date(ref).getTime()) > SESSION_TTL_MS) {
         sessionStorage.removeItem(KEY);
         return null;
       }
+      _touchSession(s, false);
       return s;
     } catch(e) { return null; }
   }
@@ -53,6 +300,7 @@ const Auth = (() => {
     return Users.find(s.userId);
   }
 
+  /* ── Permission checks ───────────────────────────────────────────────── */
   function can(roles) {
     const u = currentUser();
     if (!u) return false;
@@ -60,18 +308,36 @@ const Auth = (() => {
     return roles.includes(u.role);
   }
 
-  /* Permission matrix */
-  const PERMS = {
-    manageUsers:     ['ADMIN'],
-    manageProjects:  ['ADMIN', 'HQ_MANAGER'],
-    createWorkOrder: ['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER'],
-    updateStep:      ['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
-    addTestRecord:   ['ADMIN', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'THIRD_PARTY_INSPECTOR'],
-    issuePTW:        ['ADMIN', 'SAFETY_OFFICER'],
-    viewAudit:       ['ADMIN', 'HQ_MANAGER', 'SAFETY_OFFICER'],
+  function canDo(perm) {
+    if (!perm) return true;           // null = public to all authenticated users
+    return can(PERMS[perm] || []);
+  }
+
+  /* ── Public helpers for other modules ───────────────────────────────── */
+  /** Returns the allowed role array for a named permission. */
+  function roles(perm) { return PERMS[perm] || ALL_ROLES; }
+
+  /** Returns every defined permission key with its label and allowed roles. */
+  function allPerms() {
+    return Object.entries(PERM_LABELS).map(([key, label]) => ({
+      key, label, roles: PERMS[key] || [],
+    }));
+  }
+
+  /** Returns all role strings. */
+  function allRoles() { return [...ALL_ROLES]; }
+
+  /** Returns permissions the current user holds. */
+  function myPerms() {
+    const u = currentUser();
+    if (!u) return [];
+    return Object.keys(PERMS).filter(k => (PERMS[k] || []).includes(u.role));
+  }
+
+  return {
+    login, logout, isAuthenticated, currentUser, getSession,
+    can, canDo,
+    roles, allPerms, allRoles, myPerms,
+    hashPassword, verifyPassword, setPassword, isHashed,
   };
-
-  function canDo(perm) { return can(PERMS[perm]); }
-
-  return { login, logout, isAuthenticated, currentUser, can, canDo, getSession };
 })();

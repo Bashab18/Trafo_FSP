@@ -196,7 +196,7 @@ const ViewWorkOrders = (() => {
       </div>
 
       <!-- ── Table ─────────────────────────────────────────────────── -->
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead>
@@ -308,7 +308,7 @@ const ViewWorkOrders = (() => {
       tbody.innerHTML = `
         <tr>
           <td colspan="10">
-            <div class="empty-state" style="padding:3rem 2rem">
+            <div class="empty-state empty-state-lg">
               ${emptyStateSvg()}
               <p style="margin-top:1rem;font-weight:500;color:var(--gray-600)">No work orders found</p>
               <p style="font-size:.85rem;color:var(--gray-400);margin-top:.25rem">Try adjusting your filters or create a new work order</p>
@@ -589,7 +589,7 @@ const ViewWorkOrders = (() => {
                   <span style="font-size:.7rem">Relay Test</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/loto/${wo.projectId || \\'\\'}')">
+                  onclick="Router.navigate('/loto/${wo.projectId || ''}')">
                   <span style="font-size:1.1rem">🔒</span>
                   <span style="font-size:.7rem">LOTO</span>
                 </button>
@@ -604,7 +604,13 @@ const ViewWorkOrders = (() => {
       <div class="card" style="padding:0;overflow:hidden">
         <div style="display:flex;border-bottom:1px solid var(--gray-200)">
           ${['steps','testrecords','ptw','signatures'].map((tab, i) => {
-            const labels = { steps: `Steps (${steps.length})`, testrecords: 'Test Records', ptw: 'PTW', signatures: 'Signatures' };
+            const stepsDone  = steps.filter(s => s.status === 'PASSED').length;
+            const labels = {
+              steps:       `Steps <span class="tab-count">${steps.length}</span>`,
+              testrecords: 'Test Records',
+              ptw:         'PTW',
+              signatures:  'Signatures',
+            };
             return `<button id="wo-tab-${tab}"
               class="btn btn-ghost"
               style="border-radius:0;border-bottom:2px solid ${i === 0 ? 'var(--brand-600)' : 'transparent'};
@@ -661,7 +667,7 @@ const ViewWorkOrders = (() => {
   function renderStepsTab(steps, wo, canCreate) {
     if (steps.length === 0) {
       return `
-        <div class="empty-state" style="padding:3rem 2rem">
+        <div class="empty-state empty-state-lg">
           ${emptyStateSvg()}
           <p style="margin-top:1rem;font-weight:500;color:var(--gray-600)">No commissioning steps defined</p>
           ${canCreate ? `
@@ -681,7 +687,7 @@ const ViewWorkOrders = (() => {
               ${iconPlus()} Add Step
             </button>
           </div>` : ''}
-        <div style="display:flex;flex-direction:column;gap:.5rem">
+        <div class="timeline">
           ${steps.map(s => renderStepRow(s, wo)).join('')}
         </div>
       </div>`;
@@ -691,57 +697,43 @@ const ViewWorkOrders = (() => {
     const asgn = s.assignedToId ? Users.find(s.assignedToId) : null;
     const canUpdate = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
 
-    const seqBg = s.status === 'PASSED'
-      ? 'var(--green-500,#22c55e)'
-      : s.status === 'FAILED'
-        ? 'var(--red-500,#ef4444)'
-        : s.status === 'IN_PROGRESS'
-          ? 'var(--blue-500,#3b82f6)'
-          : s.status === 'WAIVED'
-            ? 'var(--gray-400)'
-            : 'var(--gray-200)';
-    const seqColor = ['PASSED','FAILED','IN_PROGRESS'].includes(s.status) ? '#fff' : 'var(--gray-600)';
+    const _dotCls = s.status === 'PASSED'   ? 'done'
+      : s.status === 'FAILED'      ? 'danger'
+      : s.status === 'IN_PROGRESS' ? 'active'
+      : s.status === 'WAIVED'      ? 'warning'
+      : '';
 
     return `
-      <div style="display:flex;align-items:center;gap:.875rem;padding:.75rem 1rem;
-        border:1px solid var(--gray-200);border-radius:var(--radius-md);
-        background:var(--gray-50);transition:box-shadow .15s"
-        onmouseover="this.style.boxShadow='var(--shadow-sm)'" onmouseout="this.style.boxShadow='none'">
-
-        <!-- Sequence number bubble -->
-        <div style="width:32px;height:32px;border-radius:50%;background:${seqBg};color:${seqColor};
-          display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;
-          flex-shrink:0">
-          ${s.status === 'PASSED' ? '✓' : s.sequence}
+      <div class="timeline-item">
+        <div class="timeline-left">
+          <div class="timeline-dot ${_dotCls}">
+            ${s.status === 'PASSED' ? '✓' : s.sequence}
+          </div>
+          <div class="timeline-line"></div>
         </div>
-
-        <!-- Step info -->
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
-            <span class="font-medium" style="font-size:.9rem">${s.stepCode || `Step ${s.sequence}`}</span>
-            <span style="color:var(--gray-400);font-size:.8rem">—</span>
-            <span style="font-size:.875rem;color:var(--gray-700)">${s.title}</span>
+        <div class="timeline-content" style="padding-bottom:.75rem">
+          <div class="timeline-header">
+            <span class="timeline-action">${s.stepCode || `Step ${s.sequence}`}</span>
+            <span class="timeline-actor">${s.title}</span>
             ${!s.isMandatory ? `<span class="badge badge-gray" style="font-size:.65rem">Optional</span>` : ''}
           </div>
-          <div style="display:flex;align-items:center;gap:.75rem;margin-top:.3rem;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
             ${badge(s.status)}
             ${asgn ? `<span style="font-size:.75rem;color:var(--gray-500)">${asgn.fullName}</span>` : ''}
             ${s.standardRef ? `<span style="font-size:.75rem;color:var(--gray-400)">Std: ${s.standardRef}</span>` : ''}
             ${s.scheduledDate ? `<span style="font-size:.75rem;color:var(--gray-400)">${fmtDate(s.scheduledDate)}</span>` : ''}
           </div>
-        </div>
-
-        <!-- Actions -->
-        <div class="table-action-cell" style="flex-shrink:0">
-          <button class="btn btn-secondary btn-sm"
-            onclick="Router.navigate('/workorders/${wo.id}/steps/${s.id}')">
-            ${iconEye()} Detail
-          </button>
-          ${canUpdate ? `
-            <button class="btn btn-ghost btn-icon btn-sm" title="Update status"
-              onclick="ViewCommissioning.openStatusUpdate('${s.id}','${wo.id}')">
-              ${iconEdit()}
-            </button>` : ''}
+          <div class="table-action-cell" style="margin-top:.4rem">
+            <button class="btn btn-secondary btn-sm"
+              onclick="Router.navigate('/workorders/${wo.id}/steps/${s.id}')">
+              ${iconEye()} Detail
+            </button>
+            ${canUpdate ? `
+              <button class="btn btn-ghost btn-icon btn-sm" title="Update status"
+                onclick="ViewCommissioning.openStatusUpdate('${s.id}','${wo.id}')">
+                ${iconEdit()}
+              </button>` : ''}
+          </div>
         </div>
       </div>`;
   }
@@ -941,12 +933,12 @@ const ViewWorkOrders = (() => {
     <div class="form-section-title">Work Order Details</div>
     <div class="form-row">
       <div class="form-group">
-        <label>Work Order Code *</label>
-        <input name="workOrderCode" required value="${autoCode}" placeholder="WO-2025-001" style="font-family:monospace">
+        <label for="workorders-workOrderCode-1">Work Order Code *</label>
+        <input name="workOrderCode" required value="${autoCode}" placeholder="WO-2025-001" style="font-family:monospace" id="workorders-workOrderCode-1">
       </div>
       <div class="form-group">
-        <label>Type *</label>
-        <select name="type" required>
+        <label for="workorders-type-2">Type *</label>
+        <select name="type" required id="workorders-type-2">
           ${WO_TYPES.map(t => `<option value="${t}" ${v.type === t ? 'selected' : ''}>${typeLabel(t)}</option>`).join('')}
         </select>
       </div>
@@ -954,7 +946,7 @@ const ViewWorkOrders = (() => {
 
     <div class="form-row">
       <div class="form-group">
-        <label>Project *</label>
+        <label for="wo-form-project">Project *</label>
         <select name="projectId" id="wo-form-project" required onchange="ViewWorkOrders._onProjectChange(this.value)"
           ${wo ? 'disabled' : ''}>
           <option value="">Select project…</option>
@@ -962,7 +954,7 @@ const ViewWorkOrders = (() => {
         </select>
       </div>
       <div class="form-group">
-        <label>Transformer *</label>
+        <label for="wo-form-transformer">Transformer *</label>
         <select name="transformerId" id="wo-form-transformer" required ${wo ? 'disabled' : ''}>
           <option value="">Select transformer…</option>
           ${transformers.map(t => `<option value="${t.id}" ${(preTransformerId || v.transformerId) === t.id ? 'selected' : ''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
@@ -973,15 +965,15 @@ const ViewWorkOrders = (() => {
     <div class="form-section-title">Assignment &amp; Schedule</div>
     <div class="form-row">
       <div class="form-group">
-        <label>Assign To</label>
-        <select name="assignedToId">
+        <label for="workorders-assignedToId-3">Assign To</label>
+        <select name="assignedToId" id="workorders-assignedToId-3">
           <option value="">Select engineer…</option>
           ${engineers.map(e => `<option value="${e.id}" ${v.assignedToId === e.id ? 'selected' : ''}>${e.fullName} (${roleLabel ? roleLabel(e.role) : e.role})</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label>Priority</label>
-        <select name="priority">
+        <label for="workorders-priority-4">Priority</label>
+        <select name="priority" id="workorders-priority-4">
           <option value="MEDIUM" ${(v.priority||'MEDIUM')==='MEDIUM'?'selected':''}>Medium</option>
           <option value="LOW" ${v.priority==='LOW'?'selected':''}>Low</option>
           <option value="HIGH" ${v.priority==='HIGH'?'selected':''}>High</option>
@@ -991,26 +983,26 @@ const ViewWorkOrders = (() => {
     </div>
     <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
       <div class="form-group">
-        <label>Planned Start Date</label>
-        <input name="plannedStartDate" type="date" value="${(v.plannedStartDate || '').slice(0, 10)}">
+        <label for="workorders-plannedStartDate-5">Planned Start Date</label>
+        <input name="plannedStartDate" type="date" value="${(v.plannedStartDate || '').slice(0, 10)}" id="workorders-plannedStartDate-5">
       </div>
       <div class="form-group">
-        <label>Scheduled Date *</label>
-        <input name="scheduledDate" type="date" required value="${(v.scheduledDate || '').slice(0, 10)}">
+        <label for="workorders-scheduledDate-6">Scheduled Date *</label>
+        <input name="scheduledDate" type="date" required value="${(v.scheduledDate || '').slice(0, 10)}" id="workorders-scheduledDate-6">
       </div>
       <div class="form-group">
-        <label>Due Date</label>
-        <input name="dueDate" type="date" value="${(v.dueDate || '').slice(0, 10)}">
+        <label for="workorders-dueDate-7">Due Date</label>
+        <input name="dueDate" type="date" value="${(v.dueDate || '').slice(0, 10)}" id="workorders-dueDate-7">
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label>Estimated Hours</label>
-        <input name="estimatedHours" type="number" step="0.5" min="0" value="${v.estimatedHours || ''}" placeholder="e.g. 16">
+        <label for="workorders-estimatedHours-8">Estimated Hours</label>
+        <input name="estimatedHours" type="number" step="0.5" min="0" value="${v.estimatedHours || ''}" placeholder="e.g. 16" id="workorders-estimatedHours-8">
       </div>
       <div class="form-group">
-        <label>Risk Level</label>
-        <select name="riskLevel">
+        <label for="workorders-riskLevel-9">Risk Level</label>
+        <select name="riskLevel" id="workorders-riskLevel-9">
           <option value="LOW" ${(v.riskLevel||'LOW')==='LOW'?'selected':''}>Low</option>
           <option value="MEDIUM" ${v.riskLevel==='MEDIUM'?'selected':''}>Medium</option>
           <option value="HIGH" ${v.riskLevel==='HIGH'?'selected':''}>High</option>
@@ -1018,19 +1010,31 @@ const ViewWorkOrders = (() => {
         </select>
       </div>
     </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="workorders-standardDurationDays-10">Standard Duration (days)</label>
+        <input name="standardDurationDays" type="number" step="0.5" min="0" value="${v.standardDurationDays || ''}"
+               placeholder="Approx. standard time for this activity type" id="workorders-standardDurationDays-10">
+      </div>
+      <div class="form-group">
+        <label for="workorders-varianceReason-11">Variance / Delay Reason</label>
+        <input name="varianceReason" value="${v.varianceReason || ''}"
+               placeholder="If actual time deviates from plan, record why" id="workorders-varianceReason-11">
+      </div>
+    </div>
 
     <div class="form-section-title">Reference &amp; Instructions</div>
     <div class="form-group">
-      <label>SAP Order ID</label>
-      <input name="sapOrderId" value="${v.sapOrderId || ''}" placeholder="SAPO-XXXXX" style="font-family:monospace">
+      <label for="workorders-sapOrderId-12">SAP Order ID</label>
+      <input name="sapOrderId" value="${v.sapOrderId || ''}" placeholder="SAPO-XXXXX" style="font-family:monospace" id="workorders-sapOrderId-12">
     </div>
     <div class="form-group">
-      <label>Work Instructions</label>
-      <textarea name="workInstructions" rows="3" placeholder="Specific instructions, method statement reference, scope of work…">${v.workInstructions || ''}</textarea>
+      <label for="workorders-workInstructions-13">Work Instructions</label>
+      <textarea name="workInstructions" rows="3" placeholder="Specific instructions, method statement reference, scope of work…" id="workorders-workInstructions-13">${v.workInstructions || ''}</textarea>
     </div>
     <div class="form-group">
-      <label>Notes</label>
-      <textarea name="notes" rows="2" placeholder="Additional notes…">${v.notes || ''}</textarea>
+      <label for="workorders-notes-14">Notes</label>
+      <textarea name="notes" rows="2" placeholder="Additional notes…" id="workorders-notes-14">${v.notes || ''}</textarea>
     </div>
 
     <div class="form-actions">
@@ -1077,6 +1081,8 @@ const ViewWorkOrders = (() => {
         scheduledDate:    fd.get('scheduledDate') ? new Date(fd.get('scheduledDate')).toISOString() : null,
         dueDate:          fd.get('dueDate') ? new Date(fd.get('dueDate')).toISOString() : null,
         estimatedHours:   parseFloat(fd.get('estimatedHours')) || null,
+        standardDurationDays: parseFloat(fd.get('standardDurationDays')) || null,   // R1 review
+        varianceReason:   (fd.get('varianceReason') || '').trim() || null,          // R1 review
         riskLevel:        fd.get('riskLevel') || 'LOW',
         sapOrderId:       fd.get('sapOrderId') || null,
         workInstructions: fd.get('workInstructions') || null,
@@ -1108,13 +1114,13 @@ const ViewWorkOrders = (() => {
   function confirmDelete(id) {
     const wo = WorkOrders.find(id);
     if (!wo) return;
-    if (!confirm(`Delete work order "${wo.workOrderCode}"? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'WorkOrder', id, 'DELETE', { ...wo }, null);
-    DB.delete('workOrders', id);
-    toast('Work order deleted', 'success');
-    Router.navigate('/workorders');
+    Modal.confirmDanger('Delete Work Order', `Delete work order "${wo.workOrderCode}"? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'WorkOrder', id, 'DELETE', { ...wo }, null);
+      DB.delete('workOrders', id);
+      toast('Work order deleted', 'success');
+      Router.navigate('/workorders');
+    });
   }
 
   /* ── Public API ─────────────────────────────────────────────────── */

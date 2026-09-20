@@ -7,16 +7,30 @@
 
 const ViewTandPInventory = (() => {
 
-  const CATEGORIES = [
-    { value: 'MEASURING_INSTRUMENT', label: 'Measuring Instrument' },
-    { value: 'SAFETY_EQUIPMENT',     label: 'Safety Equipment'     },
-    { value: 'HAND_TOOL',            label: 'Hand Tool'            },
-    { value: 'POWER_TOOL',           label: 'Power Tool'           },
-    { value: 'LIFTING_EQUIPMENT',    label: 'Lifting Equipment'    },
-    { value: 'ELECTRICAL_TEST_KIT',  label: 'Electrical Test Kit'  },
-    { value: 'COMMUNICATION',        label: 'Communication Device' },
-    { value: 'OTHER',                label: 'Other'                },
+  /* R1 review (Section 07): T&P is grouped into three functional categories —
+     mechanical (lifting & fixing), oil storage & processing, and electrical
+     testing — so tools can be assessed for suitability by type, adequate
+     quantity, and safety requirements. */
+  const CATEGORY_GROUPS = [
+    { value: 'MECHANICAL_LIFTING',      label: 'Mechanical — Lifting & Fixing' },
+    { value: 'OIL_STORAGE_PROCESSING',  label: 'Oil Storage & Processing'      },
+    { value: 'ELECTRICAL_TESTING',      label: 'Electrical Testing Equipment'  },
   ];
+
+  const CATEGORIES = [
+    { value: 'MEASURING_INSTRUMENT', label: 'Measuring Instrument', group: 'ELECTRICAL_TESTING' },
+    { value: 'SAFETY_EQUIPMENT',     label: 'Safety Equipment',     group: 'MECHANICAL_LIFTING' },
+    { value: 'HAND_TOOL',            label: 'Hand Tool',            group: 'MECHANICAL_LIFTING' },
+    { value: 'POWER_TOOL',           label: 'Power Tool',           group: 'MECHANICAL_LIFTING' },
+    { value: 'LIFTING_EQUIPMENT',    label: 'Lifting Equipment',    group: 'MECHANICAL_LIFTING' },
+    { value: 'OIL_PROCESSING',       label: 'Oil Storage / Processing Plant', group: 'OIL_STORAGE_PROCESSING' },
+    { value: 'ELECTRICAL_TEST_KIT',  label: 'Electrical Test Kit',  group: 'ELECTRICAL_TESTING' },
+    { value: 'COMMUNICATION',        label: 'Communication Device', group: 'MECHANICAL_LIFTING' },
+    { value: 'OTHER',                label: 'Other',                group: 'MECHANICAL_LIFTING' },
+  ];
+
+  function groupLabel(v) { return CATEGORY_GROUPS.find(g => g.value === v)?.label || v || '—'; }
+  function groupOfCategory(cat) { return CATEGORIES.find(c => c.value === cat)?.group || null; }
 
   const STATUS_MAP = {
     AVAILABLE:  'badge-green',
@@ -132,7 +146,7 @@ const ViewTandPInventory = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -181,6 +195,7 @@ const ViewTandPInventory = (() => {
             ${kv('Item Code',      item.itemCode || '—')}
             ${kv('Name',           item.itemName)}
             ${kv('Category',       catLabel(item.category))}
+            ${kv('Category Group', groupLabel(item.categoryGroup || groupOfCategory(item.category)))}
             ${kv('Make / Model',   item.makeModel || '—')}
             ${kv('Serial Number',  item.serialNumber || '—')}
             ${kv('Status',         statusBadge(item.status))}
@@ -220,29 +235,36 @@ const ViewTandPInventory = (() => {
     Modal.open('Add T&P Item', `
       <form id="tp-form" onsubmit="ViewTandPInventory.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
         <div class="form-group">
-          <label>Item Code</label>
+          <label for="tp-itemCode">Item Code</label>
           <input type="text" id="tp-itemCode" placeholder="e.g. MEAS-001">
         </div>
         <div class="form-group">
-          <label>Item Name *</label>
+          <label for="tp-itemName">Item Name *</label>
           <input type="text" id="tp-itemName" required placeholder="e.g. Tan Delta Test Kit">
         </div>
         <div class="form-group">
-          <label>Category *</label>
+          <label for="tp-cat">Category *</label>
           <select id="tp-cat" required>
-            ${CATEGORIES.map(c=>`<option value="${c.value}">${c.label}</option>`).join('')}
+            ${CATEGORY_GROUPS.map(g => `
+              <optgroup label="${g.label}">
+                ${CATEGORIES.filter(c => c.group === g.value).map(c=>`<option value="${c.value}">${c.label}</option>`).join('')}
+              </optgroup>`).join('')}
           </select>
+          <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">
+            Grouped by function: mechanical (lifting &amp; fixing) · oil storage &amp; processing · electrical testing.
+            Mainly used when the OEM is responsible for ETC completion and provides the complete T&amp;P for the project duration.
+          </div>
         </div>
         <div class="form-group">
-          <label>Make / Model</label>
+          <label for="tp-makeModel">Make / Model</label>
           <input type="text" id="tp-makeModel" placeholder="Manufacturer and model">
         </div>
         <div class="form-group">
-          <label>Serial Number</label>
+          <label for="tp-serialNumber">Serial Number</label>
           <input type="text" id="tp-serialNumber">
         </div>
         <div class="form-group">
-          <label>Status</label>
+          <label for="tp-status">Status</label>
           <select id="tp-status">
             <option value="AVAILABLE">Available</option>
             <option value="IN_USE">In Use</option>
@@ -252,11 +274,11 @@ const ViewTandPInventory = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Location</label>
+          <label for="tp-location">Location</label>
           <input type="text" id="tp-location" placeholder="Site storage area">
         </div>
         <div class="form-group">
-          <label>Assigned To</label>
+          <label for="tp-assignedTo">Assigned To</label>
           <input type="text" id="tp-assignedTo" placeholder="Engineer name">
         </div>
 
@@ -269,25 +291,25 @@ const ViewTandPInventory = (() => {
 
         <div id="tp-cal-fields" style="grid-column:1/-1;display:none;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Calibration Agency</label>
+            <label for="tp-calibrationAgency">Calibration Agency</label>
             <input type="text" id="tp-calibrationAgency">
           </div>
           <div class="form-group">
-            <label>Certificate Number</label>
+            <label for="tp-calibrationCertNumber">Certificate Number</label>
             <input type="text" id="tp-calibrationCertNumber">
           </div>
           <div class="form-group">
-            <label>Last Calibrated Date</label>
+            <label for="tp-lastCalibratedDate">Last Calibrated Date</label>
             <input type="date" id="tp-lastCalibratedDate">
           </div>
           <div class="form-group">
-            <label>Calibration Expiry Date</label>
+            <label for="tp-calibrationExpiryDate">Calibration Expiry Date</label>
             <input type="date" id="tp-calibrationExpiryDate">
           </div>
         </div>
 
         <div class="form-group" style="grid-column:1/-1">
-          <label>Notes</label>
+          <label for="tp-notes">Notes</label>
           <textarea id="tp-notes" rows="2" placeholder="Additional notes…"></textarea>
         </div>
 
@@ -333,6 +355,7 @@ const ViewTandPInventory = (() => {
       itemCode:              document.getElementById('tp-itemCode')?.value.trim() || null,
       itemName:              document.getElementById('tp-itemName')?.value.trim(),
       category:              document.getElementById('tp-cat')?.value,
+      categoryGroup:         groupOfCategory(document.getElementById('tp-cat')?.value),   // R1 review
       makeModel:             document.getElementById('tp-makeModel')?.value.trim() || null,
       serialNumber:          document.getElementById('tp-serialNumber')?.value.trim() || null,
       status:                document.getElementById('tp-status')?.value || 'AVAILABLE',

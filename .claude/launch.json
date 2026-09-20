@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "Static HTML — Dev Server",
-      "runtimeExecutable": "npx",
-      "runtimeArgs": ["serve", ".", "--listen", "5500", "--no-clipboard"],
-      "port": 5500
+      "name": "tfsp",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "7788"],
+      "port": 7788
     }
   ]
 }

@@ -30,7 +30,7 @@ const ViewDeviation = (() => {
 
   /* ── Domain helpers ──────────────────────────────────────────── */
   const Deviations = {
-    all()             { return DB.all('deviations').sort((a,b) => b.reportedAt.localeCompare(a.reportedAt)); },
+    all()             { return DB.all('deviations').sort((a,b) => String(b.reportedAt || '').localeCompare(String(a.reportedAt || ''))); },
     find(id)          { return DB.find('deviations', id); },
     byWorkOrder(woid) { return DB.filter('deviations', d => d.workOrderId === woid); },
     byTransformer(tid){ return DB.filter('deviations', d => d.transformerId === tid); },
@@ -109,7 +109,7 @@ const ViewDeviation = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -143,7 +143,7 @@ const ViewDeviation = (() => {
           <button class="btn btn-primary" onclick="ViewDeviation.openAdd('${woid}')">+ Log Deviation</button>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr><th>Dev #</th><th>Severity</th><th>Status</th><th>Description</th><th>Reported</th><th></th></tr></thead>
@@ -250,43 +250,43 @@ const ViewDeviation = (() => {
     Modal.open('Log Deviation', `
       <form id="dv-form" onsubmit="ViewDeviation.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
         <div class="form-group">
-          <label>Deviation Number</label>
+          <label for="dv-deviationNumber">Deviation Number</label>
           <input type="text" id="dv-deviationNumber" value="${nextDevNum()}" placeholder="Auto-generated">
         </div>
         <div class="form-group">
-          <label>Severity *</label>
+          <label for="dv-severity">Severity *</label>
           <select id="dv-severity" required>
             ${SEVERITY_LEVELS.map(l=>`<option value="${l.value}">${l.label}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Transformer</label>
+          <label for="dv-transformerId">Transformer</label>
           <select id="dv-transformerId"><option value="">— select —</option>${tOpts}</select>
         </div>
         <div class="form-group">
-          <label>Work Order</label>
+          <label for="dv-workOrderId">Work Order</label>
           <select id="dv-workOrderId"><option value="">— none —</option>${woOpts}</select>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label>Commissioning Step Reference</label>
+          <label for="dv-commissioningStepRef">Commissioning Step Reference</label>
           <input type="text" id="dv-commissioningStepRef" placeholder="e.g. Step 3.4.2 — Insulation Resistance Test">
         </div>
         <div class="form-group">
-          <label>Reported By *</label>
+          <label for="dv-reportedBy">Reported By *</label>
           <input type="text" id="dv-reportedBy" required value="${Auth.currentUser()?.fullName||''}">
         </div>
         <div class="form-group"></div>
 
         <div class="form-group" style="grid-column:1/-1">
-          <label>Description *</label>
+          <label for="dv-description">Description *</label>
           <textarea id="dv-description" rows="3" required placeholder="What deviated from the procedure and how…"></textarea>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label>Root Cause</label>
+          <label for="dv-rootCause">Root Cause</label>
           <textarea id="dv-rootCause" rows="2" placeholder="Why did this deviation occur?"></textarea>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label>Corrective Action</label>
+          <label for="dv-correctiveAction">Corrective Action</label>
           <textarea id="dv-correctiveAction" rows="2" placeholder="Steps taken or planned to correct…"></textarea>
         </div>
 
@@ -353,7 +353,7 @@ const ViewDeviation = (() => {
   function _approveModal(id) {
     Modal.open('Approve Deviation', `
       <div class="form-group">
-        <label>Approval Remarks</label>
+        <label for="ap-remarks">Approval Remarks</label>
         <textarea id="ap-remarks" rows="3" placeholder="Optional remarks…"></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
@@ -374,7 +374,7 @@ const ViewDeviation = (() => {
   function _rejectModal(id) {
     Modal.open('Reject Deviation', `
       <div class="form-group">
-        <label>Rejection Reason *</label>
+        <label for="rj-remarks">Rejection Reason *</label>
         <textarea id="rj-remarks" rows="3" required placeholder="Reason for rejection…"></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
@@ -411,7 +411,7 @@ const ViewDeviation = (() => {
     if (sev) list = list.filter(d => d.severity === sev);
     if (sta) list = list.filter(d => d.status === sta);
 
-    list = list.sort((a,b) => b.reportedAt.localeCompare(a.reportedAt));
+    list = list.sort((a,b) => String(b.reportedAt || '').localeCompare(String(a.reportedAt || '')));
     const page = Paginator.paginate(list, 'deviation');
 
     const tbody = document.getElementById('dv-tbody');

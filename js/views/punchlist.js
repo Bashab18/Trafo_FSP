@@ -57,7 +57,7 @@ const ViewPunchList = (() => {
   }
 
   function allItems() {
-    return DB.all('punchItems').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return DB.all('punchItems').sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   function itemsForWO(woId) {
@@ -65,7 +65,7 @@ const ViewPunchList = (() => {
       .sort((a, b) => {
         const priOrder = { HIGH: 0, MEDIUM: 1, LOW: 2 };
         return (priOrder[a.priority] ?? 3) - (priOrder[b.priority] ?? 3)
-          || b.createdAt.localeCompare(a.createdAt);
+          || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
       });
   }
 
@@ -147,7 +147,7 @@ const ViewPunchList = (() => {
 
       ${workOrders.length === 0
         ? `<div class="empty-state"><p>No work orders found. Create a work order first.</p></div>`
-        : `<div class="card" style="padding:0; overflow:hidden">
+        : `<div class="card" style="padding:0; overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Work Order</th>
@@ -261,7 +261,7 @@ const ViewPunchList = (() => {
              <p>No punch items yet for this work order.</p>
              <button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewPunchList.openAddModal('${woId}')">+ Add First Item</button>
            </div>`
-        : `<div class="card" style="padding:0; overflow:hidden">
+        : `<div class="card" style="padding:0; overflow-x:auto">
              <table class="data-table">
                <thead><tr>
                  <th>Code</th>
@@ -335,14 +335,14 @@ const ViewPunchList = (() => {
       <form id="pl-add-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Category *</label>
+            <label for="pl-cat" class="form-label">Category *</label>
             <select id="pl-cat" class="form-control" required>
               <option value="">Select category…</option>
               ${CATEGORIES.map(c => `<option value="${c}">${categoryLabel(c)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Priority *</label>
+            <label for="pl-priority" class="form-label">Priority *</label>
             <select id="pl-priority" class="form-control" required>
               <option value="">Select priority…</option>
               ${PRIORITIES.map(p => `<option value="${p}">${p}</option>`).join('')}
@@ -351,23 +351,23 @@ const ViewPunchList = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Title *</label>
+          <label for="pl-title" class="form-label">Title *</label>
           <input id="pl-title" class="form-control" type="text" placeholder="Brief description of the snag item" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Description</label>
+          <label for="pl-desc" class="form-label">Description</label>
           <textarea id="pl-desc" class="form-control" rows="3" placeholder="Detailed description of the issue, location, specification reference…"></textarea>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Assigned To</label>
+            <label for="pl-assign" class="form-label">Assigned To</label>
             <select id="pl-assign" class="form-control">
               ${userOptions(null)}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Target Date</label>
+            <label for="pl-target" class="form-label">Target Date</label>
             <input id="pl-target" class="form-control" type="date">
           </div>
         </div>
@@ -440,14 +440,14 @@ const ViewPunchList = (() => {
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
         <div class="form-group">
-          <label class="form-label">Status *</label>
+          <label for="pl-upd-status" class="form-label">Status *</label>
           <select id="pl-upd-status" class="form-control"
                   onchange="ViewPunchList._toggleResolutionNote()">
             ${STATUSES.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Priority *</label>
+          <label for="pl-upd-priority" class="form-label">Priority *</label>
           <select id="pl-upd-priority" class="form-control">
             ${PRIORITIES.map(pr => `<option value="${pr}" ${p.priority === pr ? 'selected' : ''}>${pr}</option>`).join('')}
           </select>
@@ -456,20 +456,20 @@ const ViewPunchList = (() => {
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
         <div class="form-group">
-          <label class="form-label">Assigned To</label>
+          <label for="pl-upd-assign" class="form-label">Assigned To</label>
           <select id="pl-upd-assign" class="form-control">
             ${userOptions(p.assignedToId)}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Target Date</label>
+          <label for="pl-upd-target" class="form-label">Target Date</label>
           <input id="pl-upd-target" class="form-control" type="date" value="${p.targetDate || ''}">
         </div>
       </div>
 
       <div class="form-group" id="pl-upd-res-group"
            style="display:${p.status === 'RESOLVED' ? '' : 'none'}">
-        <label class="form-label">Resolution Note <span id="pl-upd-res-required">${p.status === 'RESOLVED' ? '*' : ''}</span></label>
+        <label for="pl-upd-resolution" class="form-label">Resolution Note <span id="pl-upd-res-required">${p.status === 'RESOLVED' ? '*' : ''}</span></label>
         <textarea id="pl-upd-resolution" class="form-control" rows="3"
                   placeholder="Describe how this item was resolved…">${p.resolutionNote || ''}</textarea>
       </div>
@@ -550,13 +550,13 @@ const ViewPunchList = (() => {
     if (!p) { toast('Item not found', 'danger'); return; }
     if (p.status !== 'OPEN') { toast('Only OPEN items can be deleted', 'danger'); return; }
 
-    if (!confirm(`Delete punch item ${p.punchCode} — "${p.title}"? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'PunchList', itemId, 'DELETE', p, null);
-    DB.delete('punchItems', itemId);
-    toast('Punch item deleted', 'success');
-    renderForWorkOrder(p.workOrderId);
+    Modal.confirmDanger('Delete Punch Item', `Delete punch item ${p.punchCode} — "${p.title}"? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'PunchList', itemId, 'DELETE', p, null);
+      DB.delete('punchItems', itemId);
+      toast('Punch item deleted', 'success');
+      renderForWorkOrder(p.workOrderId);
+    });
   }
 
   /* ── Print punch list ────────────────────────────────────────────────── */

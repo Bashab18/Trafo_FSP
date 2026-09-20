@@ -193,7 +193,7 @@ const ViewTPChecks = (() => {
           <button class="btn btn-primary" onclick="ViewTPChecks.openForm('${tx.id}')">+ New Check</button>
         </div>
       </div>
-      <div class="card" style="overflow:hidden">
+      <div class="card" style="overflow-x:auto">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Checklist %</th><th>T&P Available %</th><th>Checked By</th><th></th></tr></thead>
           <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-400)">No checks yet</td></tr>'}</tbody>
@@ -286,12 +286,12 @@ const ViewTPChecks = (() => {
       <div style="margin-bottom:1.25rem">
         <div class="form-section-title" style="margin-bottom:.6rem">Oil Transfer — Drums to Storage Tanks</div>
         <div class="form-row">
-          <div class="form-group"><label>Oil Make</label><input type="text" id="ot-oil-make" value="${existing?.oilMake||''}" placeholder="e.g. AGIP Nytro 10X" /></div>
-          <div class="form-group"><label>Oil Type / Grade</label><input type="text" id="ot-oil-type" value="${existing?.oilType||''}" placeholder="e.g. IEC 60296 Class II" /></div>
+          <div class="form-group"><label for="ot-oil-make">Oil Make</label><input type="text" id="ot-oil-make" value="${existing?.oilMake||''}" placeholder="e.g. AGIP Nytro 10X" /></div>
+          <div class="form-group"><label for="ot-oil-type">Oil Type / Grade</label><input type="text" id="ot-oil-type" value="${existing?.oilType||''}" placeholder="e.g. IEC 60296 Class II" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>Batch No. on Drums</label><input type="text" id="ot-batch" value="${existing?.oilBatchNo||''}" /></div>
-          <div class="form-group"><label>Drum Moisture Check</label>
+          <div class="form-group"><label for="ot-batch">Batch No. on Drums</label><input type="text" id="ot-batch" value="${existing?.oilBatchNo||''}" /></div>
+          <div class="form-group"><label for="ot-drum-check">Drum Moisture Check</label>
             <select id="ot-drum-check">
               <option value="">Select</option>
               <option value="ALL_OK" ${existing?.drumMoistureCheck==='ALL_OK'?'selected':''}>All drums checked — free of moisture</option>
@@ -320,28 +320,28 @@ const ViewTPChecks = (() => {
     const bodyHtml = `
       <div class="form-section-title">Check Header</div>
       <div class="form-row">
-        <div class="form-group"><label>Transformer *</label><select id="tpc-tx">${txOpts}</select></div>
-        <div class="form-group"><label>Check Date *</label><input type="date" id="tpc-date" value="${existing?.checkDate||new Date().toISOString().slice(0,10)}" required /></div>
+        <div class="form-group"><label for="tpc-tx">Transformer *</label><select id="tpc-tx">${txOpts}</select></div>
+        <div class="form-group"><label for="tpc-date">Check Date *</label><input type="date" id="tpc-date" value="${existing?.checkDate||new Date().toISOString().slice(0,10)}" required /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Checked By</label><input type="text" id="tpc-by" value="${existing?.checkedBy||''}" placeholder="Name" /></div>
-        <div class="form-group"><label>Oil Tank Make</label><input type="text" id="tpc-tank-make" value="${existing?.oilTankMake||''}" placeholder="e.g. MS welded tank" /></div>
+        <div class="form-group"><label for="tpc-by">Checked By</label><input type="text" id="tpc-by" value="${existing?.checkedBy||''}" placeholder="Name" /></div>
+        <div class="form-group"><label for="tpc-tank-make">Oil Tank Make</label><input type="text" id="tpc-tank-make" value="${existing?.oilTankMake||''}" placeholder="e.g. MS welded tank" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Oil Tank Capacity (kL)</label><input type="number" id="tpc-tank-cap" value="${existing?.oilTankCapacity||''}" step="0.1" /></div>
-        <div class="form-group"><label>Filter Machine Make</label><input type="text" id="tpc-fm-make" value="${existing?.filterMachineMake||''}" placeholder="e.g. GlobeCore CMM-2.2" /></div>
+        <div class="form-group"><label for="tpc-tank-cap">Oil Tank Capacity (kL)</label><input type="number" id="tpc-tank-cap" value="${existing?.oilTankCapacity||''}" step="0.1" /></div>
+        <div class="form-group"><label for="tpc-fm-make">Filter Machine Make</label><input type="text" id="tpc-fm-make" value="${existing?.filterMachineMake||''}" placeholder="e.g. GlobeCore CMM-2.2" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Filter Machine Capacity (L/hr)</label><input type="number" id="tpc-fm-cap" value="${existing?.filterMachineCapacity||''}" placeholder="≥6000" /></div>
-        <div class="form-group"><label>Dry Air Generator Make</label><input type="text" id="tpc-dag-make" value="${existing?.dryAirGenMake||''}" /></div>
+        <div class="form-group"><label for="tpc-fm-cap">Filter Machine Capacity (L/hr)</label><input type="number" id="tpc-fm-cap" value="${existing?.filterMachineCapacity||''}" placeholder="≥6000" /></div>
+        <div class="form-group"><label for="tpc-dag-make">Dry Air Generator Make</label><input type="text" id="tpc-dag-make" value="${existing?.dryAirGenMake||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Dry Air Generator Capacity (CFM)</label><input type="number" id="tpc-dag-cap" value="${existing?.dryAirGenCapacity||''}" placeholder="60–100 CFM" /></div>
-        <div class="form-group"><label>Particle Filter Machine Make</label><input type="text" id="tpc-pf-make" value="${existing?.particleFilterMake||''}" /></div>
+        <div class="form-group"><label for="tpc-dag-cap">Dry Air Generator Capacity (CFM)</label><input type="number" id="tpc-dag-cap" value="${existing?.dryAirGenCapacity||''}" placeholder="60–100 CFM" /></div>
+        <div class="form-group"><label for="tpc-pf-make">Particle Filter Machine Make</label><input type="text" id="tpc-pf-make" value="${existing?.particleFilterMake||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Vacuum Obtained without Load (mbar)</label><input type="number" id="tpc-vac-unloaded" value="${existing?.vacuumUnloadedMbar||''}" step="0.01" /></div>
-        <div class="form-group"><label>General Remarks</label><input type="text" id="tpc-remarks" value="${existing?.remarks||''}" /></div>
+        <div class="form-group"><label for="tpc-vac-unloaded">Vacuum Obtained without Load (mbar)</label><input type="number" id="tpc-vac-unloaded" value="${existing?.vacuumUnloadedMbar||''}" step="0.01" /></div>
+        <div class="form-group"><label for="tpc-remarks">General Remarks</label><input type="text" id="tpc-remarks" value="${existing?.remarks||''}" /></div>
       </div>
 
       ${_checklistSection('Oil Storage Tank Checks', TANK_ITEMS, 'tank', existing?.checks)}

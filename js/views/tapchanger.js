@@ -97,7 +97,7 @@ const ViewTapChanger = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -482,45 +482,45 @@ const ViewTapChanger = (() => {
       <form id="oltc-settings-form">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Make</label>
+            <label for="os-make" class="form-label">Make</label>
             <input id="os-make" class="form-control" type="text" placeholder="e.g. Maschinenfabrik Reinhausen" value="${s.make || ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Model</label>
+            <label for="os-model" class="form-label">Model</label>
             <input id="os-model" class="form-control" type="text" placeholder="e.g. OILTAP M" value="${s.model || ''}">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Voltage Reg. Range (%)</label>
+            <label for="os-reg-range" class="form-label">Voltage Reg. Range (%)</label>
             <input id="os-reg-range" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 10" value="${s.voltageRegRange != null ? s.voltageRegRange : ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Number of Taps</label>
+            <label for="os-num-taps" class="form-label">Number of Taps</label>
             <input id="os-num-taps" class="form-control" type="number" min="2" max="33" placeholder="e.g. 17" value="${s.numTaps != null ? s.numTaps : ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Nominal Tap Position</label>
+            <label for="os-nominal-tap" class="form-label">Nominal Tap Position</label>
             <input id="os-nominal-tap" class="form-control" type="number" min="1" max="33" placeholder="e.g. 9" value="${s.nominalTapPosition != null ? s.nominalTapPosition : ''}">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Maintenance Interval (ops)</label>
+            <label for="os-maint-interval" class="form-label">Maintenance Interval (ops)</label>
             <input id="os-maint-interval" class="form-control" type="number" min="1" placeholder="e.g. 50000" value="${s.maintenanceIntervalOps != null ? s.maintenanceIntervalOps : ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Wear Alert Threshold (%)</label>
+            <label for="os-alert-threshold" class="form-label">Wear Alert Threshold (%)</label>
             <input id="os-alert-threshold" class="form-control" type="number" min="0" max="100" step="1" placeholder="80" value="${s.alertThresholdPct != null ? s.alertThresholdPct : 80}">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Last Maintenance Date</label>
+            <label for="os-last-maint-date" class="form-label">Last Maintenance Date</label>
             <input id="os-last-maint-date" class="form-control" type="date" value="${s.lastMaintenanceAt ? s.lastMaintenanceAt.slice(0, 10) : ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Op Count at Last Maintenance</label>
+            <label for="os-last-maint-count" class="form-label">Op Count at Last Maintenance</label>
             <input id="os-last-maint-count" class="form-control" type="number" min="0" placeholder="e.g. 120000" value="${s.lastMaintenanceCount != null ? s.lastMaintenanceCount : ''}">
           </div>
         </div>
@@ -585,24 +585,24 @@ const ViewTapChanger = (() => {
       <form id="oltc-add-form">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Entry Type *</label>
+            <label for="oe-type" class="form-label">Entry Type *</label>
             <select id="oe-type" class="form-control" required onchange="ViewTapChanger._onEntryTypeChange()">
               ${ENTRY_TYPES.map(et => `<option value="${et}">${ENTRY_ICONS[et]} ${et.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Log Date *</label>
+            <label for="oe-date" class="form-label">Log Date *</label>
             <input id="oe-date" class="form-control" type="date" required value="${_today()}">
           </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Tap Position</label>
+            <label for="oe-tap-position" class="form-label">Tap Position</label>
             <input id="oe-tap-position" class="form-control" type="number" min="1" max="21" placeholder="e.g. 9">
           </div>
           <div class="form-group">
-            <label class="form-label">Operation Count (cumulative)</label>
+            <label for="oe-op-count" class="form-label">Operation Count (cumulative)</label>
             <input id="oe-op-count" class="form-control" type="number" min="0" placeholder="e.g. 132500">
           </div>
         </div>
@@ -610,7 +610,7 @@ const ViewTapChanger = (() => {
         <!-- CONTACT_WEAR_CHECK fields -->
         <div id="oe-wear-fields" style="display:none">
           <div class="form-group">
-            <label class="form-label">Contact Wear (%)</label>
+            <label for="oe-contact-wear" class="form-label">Contact Wear (%)</label>
             <input id="oe-contact-wear" class="form-control" type="number" min="0" max="100" step="0.1" placeholder="e.g. 42.5">
           </div>
         </div>
@@ -619,11 +619,11 @@ const ViewTapChanger = (() => {
         <div id="oe-oil-fields" style="display:none">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
             <div class="form-group">
-              <label class="form-label">Oil BDV (kV)</label>
+              <label for="oe-bdv" class="form-label">Oil BDV (kV)</label>
               <input id="oe-bdv" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 45">
             </div>
             <div class="form-group">
-              <label class="form-label">Dielectric Strength (kV)</label>
+              <label for="oe-dielec" class="form-label">Dielectric Strength (kV)</label>
               <input id="oe-dielec" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 40">
             </div>
           </div>
@@ -633,36 +633,36 @@ const ViewTapChanger = (() => {
         <div id="oe-maint-fields" style="display:none">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
             <div class="form-group">
-              <label class="form-label">Motor Current (A)</label>
+              <label for="oe-motor-current" class="form-label">Motor Current (A)</label>
               <input id="oe-motor-current" class="form-control" type="number" step="0.01" min="0" placeholder="e.g. 3.2">
             </div>
             <div class="form-group">
-              <label class="form-label">Transition Resistance (Ω)</label>
+              <label for="oe-trans-res" class="form-label">Transition Resistance (Ω)</label>
               <input id="oe-trans-res" class="form-control" type="number" step="0.001" min="0" placeholder="e.g. 0.025">
             </div>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Finding</label>
+          <label for="oe-finding" class="form-label">Finding</label>
           <textarea id="oe-finding" class="form-control" rows="2" placeholder="Observations, anomalies, condition notes…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Action Taken</label>
+          <label for="oe-action-taken" class="form-label">Action Taken</label>
           <textarea id="oe-action-taken" class="form-control" rows="2" placeholder="Corrective or preventive actions performed…"></textarea>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Performed By *</label>
+            <label for="oe-performer" class="form-label">Performed By *</label>
             <select id="oe-performer" class="form-control" required>
               <option value="">Select person</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
+            <label for="oe-wo" class="form-label">Work Order (optional)</label>
             <select id="oe-wo" class="form-control">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode}${wo.type ? ' — ' + wo.type.replace(/_/g, ' ') : ''}</option>`).join('')}
@@ -764,13 +764,13 @@ const ViewTapChanger = (() => {
     const e = DB.find('oltcLog', id);
     if (!e) { toast('Entry not found', 'danger'); return; }
 
-    if (!confirm(`Delete this ${(e.entryType || '').replace(/_/g, ' ')} entry from ${_fmtDate(e.logDate)}? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'OLTCLog', id, 'DELETE', e, null);
-    DB.delete('oltcLog', id);
-    toast('OLTC entry deleted', 'success');
-    _renderForTransformer(e.transformerId);
+    Modal.confirmDanger('Delete OLTC Entry', `Delete this ${(e.entryType || '').replace(/_/g, ' ')} entry from ${_fmtDate(e.logDate)}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'OLTCLog', id, 'DELETE', e, null);
+      DB.delete('oltcLog', id);
+      toast('OLTC entry deleted', 'success');
+      _renderForTransformer(e.transformerId);
+    });
   }
 
   /* ── Public API ──────────────────────────────────────────────────────── */

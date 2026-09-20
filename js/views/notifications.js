@@ -1,23 +1,36 @@
 /**
  * notifications.js — In-app notification system
- * Generates notifications from: step status changes, PTW approvals,
- * gate clearances, DGA alarms, signature requests.
+ * Features: auto-seed, category filter, mark-all-read, badge auto-update,
+ * new types: OVERDUE, DEFECT_CRITICAL, MATERIAL_LOW, CALIBRATION_DUE
  */
 
 const Notifications = (() => {
   const TYPES = {
-    STEP_BLOCKED:   { icon: '🚧', color: 'var(--color-warning)',  label: 'Step Blocked'    },
-    STEP_PASSED:    { icon: '✅', color: 'var(--color-success)',  label: 'Step Passed'     },
-    STEP_FAILED:    { icon: '❌', color: 'var(--color-danger)',   label: 'Step Failed'     },
-    PTW_ISSUED:     { icon: '🦺', color: 'var(--cyan-600)',       label: 'PTW Issued'      },
-    GATE_CLEARED:   { icon: '🔓', color: 'var(--color-success)',  label: 'Gate Cleared'    },
-    DGA_ALARM:      { icon: '⚠️', color: 'var(--color-danger)',   label: 'DGA Alarm'       },
-    SIGNATURE_REQ:  { icon: '✍', color: 'var(--blue-600)',        label: 'Signature Needed'},
-    WO_COMPLETED:   { icon: '🏁', color: 'var(--color-success)',  label: 'WO Completed'    },
-    INFO:           { icon: 'ℹ️', color: 'var(--blue-600)',        label: 'Info'            },
+    STEP_BLOCKED:       { icon: '🚧', color: 'var(--color-warning)',  label: 'Step Blocked'        },
+    STEP_PASSED:        { icon: '✅', color: 'var(--color-success)',  label: 'Step Passed'         },
+    STEP_FAILED:        { icon: '❌', color: 'var(--color-danger)',   label: 'Step Failed'         },
+    PTW_ISSUED:         { icon: '🦺', color: 'var(--cyan-600)',       label: 'PTW Issued'          },
+    GATE_CLEARED:       { icon: '🔓', color: 'var(--color-success)',  label: 'Gate Cleared'        },
+    DGA_ALARM:          { icon: '⚠️', color: 'var(--color-danger)',   label: 'DGA Alarm'           },
+    SIGNATURE_REQ:      { icon: '✍',  color: 'var(--blue-600)',       label: 'Signature Needed'    },
+    WO_COMPLETED:       { icon: '🏁', color: 'var(--color-success)',  label: 'WO Completed'        },
+    OVERDUE:            { icon: '⏰', color: 'var(--color-danger)',   label: 'Overdue'             },
+    DEFECT_CRITICAL:    { icon: '🔴', color: 'var(--color-danger)',   label: 'Critical Defect'     },
+    MATERIAL_LOW:       { icon: '📦', color: 'var(--color-warning)',  label: 'Low Stock'           },
+    CALIBRATION_DUE:    { icon: '🔬', color: 'var(--purple-500)',     label: 'Calibration Due'     },
+    INFO:               { icon: 'ℹ️', color: 'var(--blue-600)',       label: 'Info'                },
   };
 
-  function all()    { return (DB.all('notifications') || []).sort((a,b) => b.createdAt.localeCompare(a.createdAt)); }
+  const CATEGORIES = ['ALL', 'SAFETY', 'QUALITY', 'OPERATIONS', 'SYSTEM'];
+  const CAT_MAP = {
+    STEP_BLOCKED: 'OPERATIONS', STEP_PASSED: 'QUALITY', STEP_FAILED: 'QUALITY',
+    PTW_ISSUED: 'SAFETY', GATE_CLEARED: 'SAFETY', DGA_ALARM: 'QUALITY',
+    SIGNATURE_REQ: 'OPERATIONS', WO_COMPLETED: 'OPERATIONS',
+    OVERDUE: 'OPERATIONS', DEFECT_CRITICAL: 'QUALITY',
+    MATERIAL_LOW: 'OPERATIONS', CALIBRATION_DUE: 'QUALITY', INFO: 'SYSTEM',
+  };
+
+  function all()    { return (DB.all('notifications') || []).sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
   function unread() { return all().filter(n => !n.readAt); }
 
   function add(type, message, entityId, entityType, link) {
@@ -30,88 +43,142 @@ const Notifications = (() => {
     });
   }
 
-  function markRead(id) { DB.update('notifications', id, { readAt: new Date().toISOString() }); }
-  function markAllRead() { all().filter(n => !n.readAt).forEach(n => markRead(n.id)); }
-  function deleteNotif(id) { DB.delete('notifications', id); }
-  function clearAll() { all().forEach(n => DB.delete('notifications', n.id)); }
+  function markRead(id)    { DB.update('notifications', id, { readAt: new Date().toISOString() }); updateBadge(); }
+  function markAllRead()   { all().filter(n => !n.readAt).forEach(n => markRead(n.id)); updateBadge(); }
+  function deleteNotif(id) { DB.delete('notifications', id); updateBadge(); }
+  function clearAll() {
+    const n = all().length;
+    if (!n) return;
+    Modal.confirmDanger('Clear all notifications?',
+      `All ${n} notification${n > 1 ? 's' : ''} will be removed. This cannot be undone.`,
+      () => {
+        all().forEach(x => DB.delete('notifications', x.id));
+        updateBadge();
+        // Only redraw when the user is actually looking at the page.
+        if (location.hash === '#/notifications' && typeof renderPage === 'function') renderPage();
+        toast('Notifications cleared', 'success');
+      });
+  }
 
   /* ── Auto-generate notifications from current data state ─────────── */
   function seedFromState() {
-    if (all().length > 0) return; // already seeded
+    if (all().length > 0) return;
 
+    // Failed / blocked commissioning steps
     const steps = CommissioningSteps.all();
     steps.filter(s => s.status === 'FAILED').forEach(s => {
       const wo = WorkOrders.find(s.workOrderId);
-      add('STEP_FAILED', `Step "${s.title}" failed in ${wo?.workOrderCode ?? ''}`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}/steps/${s.id}`);
+      add('STEP_FAILED', `Step "${s.title}" failed in ${wo?.workOrderCode ?? ''}`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}`);
     });
     steps.filter(s => s.status === 'BLOCKED_BY_ENV').forEach(s => {
       const wo = WorkOrders.find(s.workOrderId);
-      add('STEP_BLOCKED', `Step "${s.title}" blocked by environment gate`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}/steps/${s.id}`);
+      add('STEP_BLOCKED', `Step "${s.title}" blocked by environment gate`, s.id, 'CommissioningStep', `/workorders/${s.workOrderId}`);
     });
 
-    const ptws = PermitsToWork.all();
-    ptws.filter(p => p.status === 'ISSUED').forEach(p => {
-      add('PTW_ISSUED', `PTW "${p.ptwNumber}" has been issued`, p.id, 'PermitToWork', `/ptw/${p.workOrderId}`);
+    // Issued PTWs
+    PermitsToWork.all().filter(p => p.status === 'ISSUED').forEach(p => {
+      add('PTW_ISSUED', `PTW "${p.permitNumber}" has been issued`, p.id, 'PermitToWork', `/ptw/${p.workOrderId}`);
     });
 
-    const sigs = DB.all('signatures');
-    sigs.filter(s => s.status === 'PENDING').forEach(s => {
+    // Pending signatures
+    DB.all('signatures').filter(s => s.status === 'PENDING').forEach(s => {
       const wo = WorkOrders.find(s.workOrderId);
       add('SIGNATURE_REQ', `Signature required for ${wo?.workOrderCode ?? 'work order'}`, s.id, 'Signature', `/signatures/${s.workOrderId}`);
     });
 
-    const dgas = DGAReadings.all();
-    dgas.forEach(r => {
-      if (r.tdcg > 1000) {
+    // DGA alarms
+    DGAReadings.all().forEach(r => {
+      if ((r.tdcg || 0) > 1000) {
         const t = Transformers.find(r.transformerId);
-        add('DGA_ALARM', `High TDCG (${r.tdcg} ppm) detected on ${t?.tagNumber ?? 'transformer'}`, r.id, 'DGAReading', `/dga/${r.transformerId}`);
+        add('DGA_ALARM', `High TDCG (${r.tdcg} ppm) on ${t?.tagNumber ?? 'transformer'}`, r.id, 'DGAReading', `/dga/${r.transformerId}`);
       }
     });
+
+    // Overdue work orders
+    WorkOrders.all().filter(w => w.dueDate && new Date(w.dueDate) < new Date() && !['COMPLETED','APPROVED','CLOSED'].includes(w.status)).forEach(w => {
+      add('OVERDUE', `Work Order "${w.workOrderCode}" is past its due date`, w.id, 'WorkOrder', `/workorders/${w.id}`);
+    });
+
+    // Critical open defects
+    DB.all('defects').filter(d => d.severity === 'CRITICAL' && d.status === 'OPEN').forEach(d => {
+      add('DEFECT_CRITICAL', `Critical defect "${d.title}" (${d.defectCode}) is open`, d.id, 'Defect', `/defects/${d.workOrderId}`);
+    });
+
+    updateBadge();
   }
 
-  /* ── Bell icon badge ──────────────────────────────────────────────── */
+  /* ── Badge ────────────────────────────────────────────────────────── */
   function updateBadge() {
     const count = unread().length;
     const badge = document.getElementById('notif-badge');
     if (!badge) return;
-    badge.textContent = count;
+    badge.textContent = count > 99 ? '99+' : count;
     badge.style.display = count > 0 ? 'flex' : 'none';
   }
 
-  /* ── View: notification center page ──────────────────────────────── */
+  /* ── Page render ──────────────────────────────────────────────────── */
   function renderPage() {
     setBreadcrumb([{ label: 'Notifications' }]);
     markAllRead();
     updateBadge();
-    drawPage();
+    drawPage('ALL');
   }
 
-  function drawPage() {
-    const notifs = all();
+  function drawPage(filterCat) {
+    filterCat = filterCat || 'ALL';
+    let notifs = all();
+    if (filterCat !== 'ALL') notifs = notifs.filter(n => (CAT_MAP[n.type] || 'SYSTEM') === filterCat);
+
+    const totalUnread = all().filter(n => !n.readAt).length;
 
     const rows = notifs.length === 0
-      ? `<div class="empty-state" style="padding:3rem"><p>No notifications</p></div>`
+      ? `<div class="empty-state" style="padding:3rem"><p>No notifications${filterCat!=='ALL' ? ' in this category' : ''}</p></div>`
       : notifs.map(n => {
           const meta = TYPES[n.type] || TYPES.INFO;
+          const cat  = CAT_MAP[n.type] || 'SYSTEM';
           return `<div class="notif-item ${n.readAt ? '' : 'notif-unread'}" onclick="${n.link ? `Router.navigate('${n.link}')` : ''}">
             <div class="notif-icon" style="color:${meta.color}">${meta.icon}</div>
             <div class="notif-body">
-              <div class="notif-label">${meta.label}</div>
+              <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+                <span class="notif-label">${meta.label}</span>
+                <span style="font-size:.7rem;background:var(--gray-100);color:var(--gray-500);padding:.1rem .4rem;border-radius:99px">${cat}</span>
+                ${!n.readAt ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--blue-500);flex-shrink:0"></span>' : ''}
+              </div>
               <div class="notif-message">${n.message}</div>
               <div class="notif-time">${fmtDateTime(n.createdAt)}</div>
             </div>
-            <button class="notif-close" onclick="event.stopPropagation(); Notifications.deleteNotif('${n.id}'); ViewNotifications.refresh()">&times;</button>
+            <button class="notif-close" onclick="event.stopPropagation(); Notifications.deleteNotif('${n.id}'); ViewNotifications.refresh('${filterCat}')">&times;</button>
           </div>`;
         }).join('');
 
+    const catCounts = {};
+    all().forEach(n => {
+      const c = CAT_MAP[n.type] || 'SYSTEM';
+      catCounts[c] = (catCounts[c] || 0) + 1;
+    });
+
     renderMain(`
       <div class="page-header">
-        <div><h2 class="page-title">Notifications</h2></div>
+        <div>
+          <h2 class="page-title">Notifications</h2>
+          <p class="page-sub">${totalUnread > 0 ? `${totalUnread} unread` : 'All caught up'}</p>
+        </div>
         <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="Notifications.clearAll(); ViewNotifications.refresh()">Clear All</button>
-          <button class="btn btn-primary" onclick="Notifications.add('INFO','Test notification','','',''); ViewNotifications.refresh()">+ Test</button>
+          <button class="btn btn-outline" onclick="Notifications.markAllRead(); ViewNotifications.refresh('${filterCat}')">✓ Mark All Read</button>
+          <button class="btn btn-outline" onclick="Notifications.clearAll(); ViewNotifications.refresh('${filterCat}')">🗑 Clear All</button>
+          <button class="btn btn-primary" onclick="Notifications.seedFromState = function(){}; Notifications.add('INFO','Manual test notification ${new Date().toLocaleTimeString()}','','',''); ViewNotifications.refresh('${filterCat}')">+ Test</button>
         </div>
       </div>
+
+      <!-- Category tabs -->
+      <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:1rem">
+        ${['ALL',...CATEGORIES.filter(c=>c!=='ALL')].map(c => `
+          <button class="btn btn-sm ${filterCat===c?'btn-primary':'btn-outline'}"
+            onclick="ViewNotifications.refresh('${c}')">
+            ${c} ${c==='ALL' ? `(${all().length})` : catCounts[c] ? `(${catCounts[c]})` : ''}
+          </button>`).join('')}
+      </div>
+
       <div class="notif-list">${rows}</div>
     `);
   }
@@ -120,6 +187,6 @@ const Notifications = (() => {
 })();
 
 const ViewNotifications = {
-  render() { Notifications.seedFromState(); Notifications.renderPage(); },
-  refresh() { Notifications.drawPage(); },
+  render()          { Notifications.seedFromState(); Notifications.renderPage(); },
+  refresh(cat)      { Notifications.drawPage(cat || 'ALL'); },
 };

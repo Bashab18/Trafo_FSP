@@ -58,7 +58,7 @@ const ViewPDTest = (() => {
 
   function _workOrderCode(woid) {
     if (!woid) return '—';
-    const wo = DB.find('workorders', woid);
+    const wo = DB.find('workOrders', woid);
     return wo ? wo.workOrderCode || wo.code || wo.id : woid;
   }
 
@@ -149,7 +149,7 @@ const ViewPDTest = (() => {
       </div>
 
       <!-- Table -->
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         ${tests.length === 0
           ? `<div class="card-body">
                <div class="empty-state">
@@ -475,7 +475,7 @@ const ViewPDTest = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Transformer *</label>
+            <label for="pdt-tf-sel">Transformer *</label>
             <select name="transformerId" id="pdt-tf-sel" required
               onchange="ViewPDTest._onTfChange(this.value)">
               ${transformers.map(t =>
@@ -485,86 +485,86 @@ const ViewPDTest = (() => {
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Work Order</label>
+            <label for="pdt-wo-sel">Work Order</label>
             <select name="workOrderId" id="pdt-wo-sel">
               <option value="">— Select Work Order —</option>
-              ${firstTf ? (DB.filter('workorders', w => w.transformerId === firstTf.id) || []).map(wo =>
+              ${firstTf ? (DB.filter('workOrders', w => w.transformerId === firstTf.id) || []).map(wo =>
                 `<option value="${wo.id}">${wo.workOrderCode || wo.id}</option>`
               ).join('') : ''}
             </select>
           </div>
 
           <div class="form-group">
-            <label>Test Date *</label>
-            <input name="testDate" type="date" required value="${_today()}">
+            <label for="pdtest-testDate-1">Test Date *</label>
+            <input name="testDate" type="date" required value="${_today()}" id="pdtest-testDate-1">
           </div>
 
           <div class="form-group">
-            <label>Test Standard *</label>
-            <select name="standard" required>
+            <label for="pdtest-standard-2">Test Standard *</label>
+            <select name="standard" required id="pdtest-standard-2">
               ${STANDARDS.map(s => `<option value="${s}">${s}</option>`).join('')}
             </select>
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Instrument / Make-Model</label>
-            <input name="instrument" type="text" placeholder="e.g. HAEFELY MIAS 500">
+            <label for="pdtest-instrument-3">Instrument / Make-Model</label>
+            <input name="instrument" type="text" placeholder="e.g. HAEFELY MIAS 500" id="pdtest-instrument-3">
           </div>
 
           <div class="form-group">
-            <label>Test Circuit</label>
-            <select name="testCircuit">
+            <label for="pdtest-testCircuit-4">Test Circuit</label>
+            <select name="testCircuit" id="pdtest-testCircuit-4">
               ${TEST_CIRCUITS.map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
           </div>
 
           <div class="form-group">
-            <label>Background Noise Level (pC)</label>
-            <input name="backgroundNoise_pC" type="number" min="0" step="0.1" placeholder="e.g. 5">
+            <label for="pdtest-backgroundNoise_pC-5">Background Noise Level (pC)</label>
+            <input name="backgroundNoise_pC" type="number" min="0" step="0.1" placeholder="e.g. 5" id="pdtest-backgroundNoise_pC-5">
           </div>
 
           <div class="form-group">
-            <label>Test Voltage Um/√3 (kV)</label>
+            <label for="pdt-umv">Test Voltage Um/√3 (kV)</label>
             <input name="testVoltageUm_kV" id="pdt-umv" type="number" step="0.01"
               value="${umSqrt3}" placeholder="Auto-calculated">
           </div>
 
           <div class="form-group">
-            <label>PD Level at Um/√3 (pC) — limit ≤ ${PD_LIMIT_UM} pC</label>
+            <label for="pdtest-pdAtUm_pC-6">PD Level at Um/√3 (pC) — limit ≤ ${PD_LIMIT_UM} pC</label>
             <input name="pdAtUm_pC" type="number" min="0" step="0.1" placeholder="e.g. 50"
-              oninput="ViewPDTest._evalResult()">
+              oninput="ViewPDTest._evalResult()" id="pdtest-pdAtUm_pC-6">
           </div>
 
           <div class="form-group">
-            <label>Test Voltage 1.5×Um/√3 (kV)</label>
+            <label for="pdt-15umv">Test Voltage 1.5×Um/√3 (kV)</label>
             <input name="testVoltage15Um_kV" id="pdt-15umv" type="number" step="0.01"
               value="${um15Sqrt3}" placeholder="Auto-calculated">
           </div>
 
           <div class="form-group">
-            <label>PD Level at 1.5×Um/√3 (pC) — limit ≤ ${PD_LIMIT_15UM} pC</label>
+            <label for="pdtest-pdAt15Um_pC-7">PD Level at 1.5×Um/√3 (pC) — limit ≤ ${PD_LIMIT_15UM} pC</label>
             <input name="pdAt15Um_pC" type="number" min="0" step="0.1" placeholder="e.g. 200"
-              oninput="ViewPDTest._evalResult()">
+              oninput="ViewPDTest._evalResult()" id="pdtest-pdAt15Um_pC-7">
           </div>
 
           <div class="form-group">
-            <label>PDIV kV (PD Inception Voltage)</label>
-            <input name="pdiv_kV" type="number" step="0.01" placeholder="e.g. 85">
+            <label for="pdtest-pdiv_kV-8">PDIV kV (PD Inception Voltage)</label>
+            <input name="pdiv_kV" type="number" step="0.01" placeholder="e.g. 85" id="pdtest-pdiv_kV-8">
           </div>
 
           <div class="form-group">
-            <label>PDEV kV (PD Extinction Voltage)</label>
-            <input name="pdev_kV" type="number" step="0.01" placeholder="e.g. 78">
+            <label for="pdtest-pdev_kV-9">PDEV kV (PD Extinction Voltage)</label>
+            <input name="pdev_kV" type="number" step="0.01" placeholder="e.g. 78" id="pdtest-pdev_kV-9">
           </div>
 
           <div class="form-group">
-            <label>Oil Temperature at Test (°C)</label>
-            <input name="oilTemp_C" type="number" step="0.1" placeholder="e.g. 25">
+            <label for="pdtest-oilTemp_C-10">Oil Temperature at Test (°C)</label>
+            <input name="oilTemp_C" type="number" step="0.1" placeholder="e.g. 25" id="pdtest-oilTemp_C-10">
           </div>
 
           <div class="form-group">
-            <label>Conducted By</label>
-            <select name="conductedById">
+            <label for="pdtest-conductedById-11">Conducted By</label>
+            <select name="conductedById" id="pdtest-conductedById-11">
               <option value="${cu.id}" selected>${cu.fullName}</option>
               ${users.filter(u => u.id !== cu.id).map(u =>
                 `<option value="${u.id}">${u.fullName}</option>`
@@ -579,8 +579,8 @@ const ViewPDTest = (() => {
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Observations</label>
-            <textarea name="observations" rows="3" placeholder="Test conditions, findings, anomalies…"></textarea>
+            <label for="pdtest-observations-12">Observations</label>
+            <textarea name="observations" rows="3" placeholder="Test conditions, findings, anomalies…" id="pdtest-observations-12"></textarea>
           </div>
 
         </div>
@@ -602,7 +602,7 @@ const ViewPDTest = (() => {
 
     const woSel = document.getElementById('pdt-wo-sel');
     if (woSel) {
-      const wos = DB.filter('workorders', w => w.transformerId === tid) || [];
+      const wos = DB.filter('workOrders', w => w.transformerId === tid) || [];
       woSel.innerHTML = `<option value="">— Select Work Order —</option>` +
         wos.map(wo => `<option value="${wo.id}">${wo.workOrderCode || wo.id}</option>`).join('');
     }

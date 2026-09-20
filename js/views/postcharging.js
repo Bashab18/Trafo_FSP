@@ -22,7 +22,7 @@ const ViewPostCharging = (() => {
 
   /* ── Domain helpers ──────────────────────────────────────────── */
   const PostChargingChecks = {
-    all()             { return DB.all('postChargingChecks').sort((a,b) => b.checkDateTime.localeCompare(a.checkDateTime)); },
+    all()             { return DB.all('postChargingChecks').sort((a,b) => String(b.checkDateTime || '').localeCompare(String(a.checkDateTime || ''))); },
     find(id)          { return DB.find('postChargingChecks', id); },
     byTransformer(tid){ return DB.filter('postChargingChecks', c => c.transformerId === tid); },
     byWorkOrder(woid) { return DB.filter('postChargingChecks', c => c.workOrderId === woid); },
@@ -80,7 +80,7 @@ const ViewPostCharging = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -115,7 +115,7 @@ const ViewPostCharging = (() => {
           <button class="btn btn-primary" onclick="ViewPostCharging.openAdd('${tid}')">+ New Check</button>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr><th>Date/Time</th><th>Check Type</th><th>HV kV</th><th>Load %</th><th>Oil Temp °C</th><th>Status</th><th></th></tr></thead>
@@ -224,35 +224,35 @@ const ViewPostCharging = (() => {
       <form id="pc-form" onsubmit="ViewPostCharging.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;max-height:70vh;overflow-y:auto;padding-right:.5rem">
 
         <div class="form-group">
-          <label>Transformer *</label>
+          <label for="pc-transformerId">Transformer *</label>
           <select id="pc-transformerId" required>${tOpts}</select>
         </div>
         <div class="form-group">
-          <label>Check Type *</label>
+          <label for="pc-checkType">Check Type *</label>
           <select id="pc-checkType" required>
             ${CHECK_TYPES.map(t=>`<option value="${t.value}">${t.label}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Date/Time *</label>
+          <label for="pc-checkDateTime">Date/Time *</label>
           <input type="datetime-local" id="pc-checkDateTime" required value="${now}">
         </div>
 
         <div style="grid-column:1/-1"><div class="form-section-title">Electrical Measurements</div></div>
 
-        <div class="form-group"><label>HV Voltage (kV)</label><input type="number" id="pc-hvVoltageKv" step="0.1"></div>
-        <div class="form-group"><label>LV Voltage (kV)</label><input type="number" id="pc-lvVoltageKv" step="0.1"></div>
-        <div class="form-group"><label>Load (%)</label><input type="number" id="pc-loadPct" step="0.1" min="0" max="200"></div>
-        <div class="form-group"><label>HV Load Current (A)</label><input type="number" id="pc-loadCurrentHvA" step="0.1"></div>
-        <div class="form-group"><label>LV Load Current (A)</label><input type="number" id="pc-loadCurrentLvA" step="0.1"></div>
-        <div class="form-group"><label>OLTC Position</label><input type="number" id="pc-oltcPosition" min="1" max="33"></div>
+        <div class="form-group"><label for="pc-hvVoltageKv">HV Voltage (kV)</label><input type="number" id="pc-hvVoltageKv" step="0.1"></div>
+        <div class="form-group"><label for="pc-lvVoltageKv">LV Voltage (kV)</label><input type="number" id="pc-lvVoltageKv" step="0.1"></div>
+        <div class="form-group"><label for="pc-loadPct">Load (%)</label><input type="number" id="pc-loadPct" step="0.1" min="0" max="200"></div>
+        <div class="form-group"><label for="pc-loadCurrentHvA">HV Load Current (A)</label><input type="number" id="pc-loadCurrentHvA" step="0.1"></div>
+        <div class="form-group"><label for="pc-loadCurrentLvA">LV Load Current (A)</label><input type="number" id="pc-loadCurrentLvA" step="0.1"></div>
+        <div class="form-group"><label for="pc-oltcPosition">OLTC Position</label><input type="number" id="pc-oltcPosition" min="1" max="33"></div>
 
         <div style="grid-column:1/-1"><div class="form-section-title">Thermal &amp; Oil</div></div>
 
-        <div class="form-group"><label>Oil Temperature (°C)</label><input type="number" id="pc-oilTempC" step="0.1"></div>
-        <div class="form-group"><label>Winding Temp HV (°C)</label><input type="number" id="pc-windingTempHvC" step="0.1"></div>
-        <div class="form-group"><label>Winding Temp LV (°C)</label><input type="number" id="pc-windingTempLvC" step="0.1"></div>
-        <div class="form-group"><label>Ambient Temp (°C)</label><input type="number" id="pc-ambientTempC" step="0.1"></div>
+        <div class="form-group"><label for="pc-oilTempC">Oil Temperature (°C)</label><input type="number" id="pc-oilTempC" step="0.1"></div>
+        <div class="form-group"><label for="pc-windingTempHvC">Winding Temp HV (°C)</label><input type="number" id="pc-windingTempHvC" step="0.1"></div>
+        <div class="form-group"><label for="pc-windingTempLvC">Winding Temp LV (°C)</label><input type="number" id="pc-windingTempLvC" step="0.1"></div>
+        <div class="form-group"><label for="pc-ambientTempC">Ambient Temp (°C)</label><input type="number" id="pc-ambientTempC" step="0.1"></div>
 
         <div style="grid-column:1/-1"><div class="form-section-title">Protective Devices &amp; Visual</div></div>
 
@@ -268,11 +268,11 @@ const ViewPostCharging = (() => {
         </div>
 
         <div class="form-group">
-          <label>Checked By</label>
+          <label for="pc-checkedBy">Checked By</label>
           <input type="text" id="pc-checkedBy" placeholder="Engineer name">
         </div>
         <div class="form-group">
-          <label>Overall Status *</label>
+          <label for="pc-overallStatus">Overall Status *</label>
           <select id="pc-overallStatus" required>
             <option value="PENDING">Pending</option>
             <option value="PASS">Pass</option>
@@ -282,7 +282,7 @@ const ViewPostCharging = (() => {
         </div>
 
         <div class="form-group" style="grid-column:1/-1">
-          <label>Notes</label>
+          <label for="pc-notes">Notes</label>
           <textarea id="pc-notes" rows="3" placeholder="Observations or corrective actions…"></textarea>
         </div>
 
@@ -372,7 +372,7 @@ const ViewPostCharging = (() => {
     if (typ) list = list.filter(c => c.checkType === typ);
     if (sta) list = list.filter(c => c.overallStatus === sta);
 
-    list = list.sort((a,b) => b.checkDateTime.localeCompare(a.checkDateTime));
+    list = list.sort((a,b) => String(b.checkDateTime || '').localeCompare(String(a.checkDateTime || '')));
     const page = Paginator.paginate(list, 'postcharging');
 
     const tbody = document.getElementById('pc-tbody');

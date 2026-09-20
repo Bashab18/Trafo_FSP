@@ -349,7 +349,7 @@ const ViewErectionLog = (() => {
           <td>
             <div style="display:flex;gap:.4rem">
               <button class="btn btn-sm btn-outline" onclick="ViewErectionLog.render('${t.id}')">Open →</button>
-              <button class="btn btn-sm btn-primary" onclick="ViewErectionLog.openAddModal('${t.id}','${p.id}')">+ Log</button>
+              <button class="btn btn-sm btn-primary" onclick="ViewErectionLog.openAddModalGated('${t.id}','${p.id}')">+ Log</button>
             </div>
           </td>
         </tr>`;
@@ -366,7 +366,7 @@ const ViewErectionLog = (() => {
 
       ${!rows
         ? `<div class="empty-state"><p>No transformers found. Create a project and transformers first.</p></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th><th>Transformer</th>
@@ -458,7 +458,7 @@ const ViewErectionLog = (() => {
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-outline" onclick="ViewErectionLog.render()">← All Transformers</button>
           ${canEdit ? `<button class="btn btn-secondary" onclick="ViewErectionLog.printReport('${transformerId}')">Print Report</button>` : ''}
-          ${canEdit ? `<button class="btn btn-primary" onclick="ViewErectionLog.openAddModal('${transformerId}','${t.projectId}')">+ Add Log</button>` : ''}
+          ${canEdit ? `<button class="btn btn-primary" onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Add Log</button>` : ''}
         </div>
       </div>
 
@@ -490,7 +490,7 @@ const ViewErectionLog = (() => {
 
       <div id="erl-panel-timeline">
         ${!logs.length
-          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewErectionLog.openAddModal('${transformerId}','${t.projectId}')">+ Create First Log</button>` : ''}</div>`
+          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Create First Log</button>` : ''}</div>`
           : `<div style="display:flex;flex-direction:column;gap:.6rem">${timelineRows}</div>`}
       </div>
 
@@ -528,6 +528,109 @@ const ViewErectionLog = (() => {
     });
   }
 
+  /* ── Gate: prerequisite checks ────────────────────────────────────────── */
+
+  function checkPrerequisites(transformerId) {
+    const results = [];
+
+    // 1. Receipt Inspection
+    const receipts = DB.all('receiptInspections').filter(r => r.transformerId === transformerId);
+    results.push({ label: 'Main Tank Receipt Inspection', ok: receipts.length > 0 });
+
+    // 2. Oil Receipt (OIL_RECEIPT entry in oilLog)
+    const oilReceipts = DB.all('oilLog').filter(r => r.transformerId === transformerId && r.entryType === 'OIL_RECEIPT');
+    results.push({ label: 'Oil Receipt at Site', ok: oilReceipts.length > 0 });
+
+    // 3. Foundation Checks
+    const foundations = DB.all('foundationChecks').filter(r => r.transformerId === transformerId);
+    results.push({ label: 'Foundation Checks', ok: foundations.length > 0 });
+
+    // 4. T&P Checks / Tank Checks
+    const tankChecks = DB.all('tankChecks').filter(r => r.transformerId === transformerId);
+    results.push({ label: 'Main Tank Internal Checks', ok: tankChecks.length > 0 });
+
+    // 5. Device IR Checks
+    const devChecks = DB.all('erectionDeviceChecks').filter(r => r.transformerId === transformerId);
+    results.push({ label: 'Protective Device IR Checks', ok: devChecks.length > 0 });
+
+    const allPassed = results.every(r => r.ok);
+    return { results, allPassed };
+  }
+
+  function openAddModalGated(transformerId, projectId) {
+    // Only Department Heads (ADMIN, PLANT_HEAD) can override prerequisite gate
+    const isDeptHead = Auth.can(['ADMIN', 'PLANT_HEAD']);
+    const gate = checkPrerequisites(transformerId);
+
+    if (!gate.allPassed && !isDeptHead) {
+      // Show gate failure — cannot proceed
+      const failList = gate.results.filter(r => !r.ok).map(r =>
+        `<li style="color:var(--color-danger)">❌ ${r.label}</li>`
+      ).join('');
+      const okList = gate.results.filter(r => r.ok).map(r =>
+        `<li style="color:var(--color-success)">✅ ${r.label}</li>`
+      ).join('');
+      Modal.open('Erection Log — Prerequisites Not Met', `
+        <div style="padding:.25rem 0">
+          <p style="margin-bottom:1rem;color:var(--gray-700)">
+            The following prerequisite steps must be completed before erection logging can begin:
+          </p>
+          <ul style="list-style:none;padding:0;margin:0 0 1rem;font-size:.85rem;line-height:1.7">
+            ${okList}${failList}
+          </ul>
+          <p style="font-size:.8rem;color:var(--gray-500);margin-bottom:1rem">
+            Please complete the above checks first. Contact an Administrator or Plant Head for an override if there are valid reasons to proceed.
+          </p>
+          <div style="display:flex;justify-content:flex-end">
+            <button class="btn btn-ghost" onclick="Modal.close()">Close</button>
+          </div>
+        </div>
+      `);
+      return;
+    }
+
+    if (!gate.allPassed && isDeptHead) {
+      // Dept Head override: show gate warning with reason field
+      const failList = gate.results.filter(r => !r.ok).map(r =>
+        `<li style="color:var(--orange-600)">⚠️ ${r.label}</li>`
+      ).join('');
+      Modal.open('Erection Log — Override Required', `
+        <div>
+          <p style="font-size:.85rem;color:var(--gray-700);margin-bottom:.75rem">
+            The following prerequisites are not complete. As Department Head / Administrator, you may override and proceed, but a reason is required:
+          </p>
+          <ul style="list-style:none;padding:0;margin:0 0 .75rem;font-size:.83rem;line-height:1.7">${failList}</ul>
+          <div class="form-group">
+            <label for="erl-gate-reason" class="form-label">Override Reason (mandatory) *</label>
+            <textarea id="erl-gate-reason" class="form-control" rows="3" placeholder="Enter the reason for proceeding without completing prerequisites…"></textarea>
+          </div>
+          <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+            <button class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
+            <button class="btn btn-warning" onclick="ViewErectionLog._proceedWithOverride('${transformerId}','${projectId}')">Proceed with Override →</button>
+          </div>
+        </div>
+      `);
+      return;
+    }
+
+    // All prerequisites met — open the log form
+    openAddModal(transformerId, projectId);
+  }
+
+  function _proceedWithOverride(transformerId, projectId) {
+    const reason = document.getElementById('erl-gate-reason')?.value?.trim();
+    if (!reason) { toast('Override reason is required.', 'error'); return; }
+    const me = Auth.currentUser();
+    // Log the override in the audit trail
+    DB.audit(me?.id, 'ErectionLog', transformerId, 'GATE_OVERRIDE',
+      { prerequisitesNotMet: true },
+      { overrideReason: reason, overriddenBy: me?.fullName, overrideAt: now() }
+    );
+    toast('Override recorded. Proceeding to add log.', 'warning');
+    Modal.close();
+    openAddModal(transformerId, projectId);
+  }
+
   /* ── Modal: add log ───────────────────────────────────────────────────── */
 
   function openAddModal(transformerId, projectId) {
@@ -538,73 +641,73 @@ const ViewErectionLog = (() => {
     Modal.open('Add Erection Log Entry', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div>
-          <label class="form-label">Log Date *</label>
+          <label for="erl-logDate" class="form-label">Log Date *</label>
           <input type="date" id="erl-logDate" class="form-input" value="${todayStr()}">
         </div>
         <div>
-          <label class="form-label">Shift *</label>
+          <label for="erl-shift" class="form-label">Shift *</label>
           <select id="erl-shift" class="form-input">
             ${SHIFTS.map(s => `<option value="${s}">${s}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="form-label">Activity Category *</label>
+          <label for="erl-category" class="form-label">Activity Category *</label>
           <select id="erl-category" class="form-input">
             ${ACTIVITY_CATEGORIES.map(c => `<option value="${c}">${CATEGORY_LABELS[c]}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="form-label">Completion % *</label>
+          <label for="erl-pct" class="form-label">Completion % *</label>
           <input type="number" id="erl-pct" class="form-input" min="0" max="100" value="0">
         </div>
         <div>
-          <label class="form-label">Supervisor</label>
+          <label for="erl-supervisor" class="form-label">Supervisor</label>
           <select id="erl-supervisor" class="form-input">${supervisorOptions('')}</select>
         </div>
         <div>
-          <label class="form-label">Crew Size</label>
+          <label for="erl-crew" class="form-label">Crew Size</label>
           <input type="number" id="erl-crew" class="form-input" min="1" value="1">
         </div>
         <div>
-          <label class="form-label">Work Order</label>
+          <label for="erl-wo" class="form-label">Work Order</label>
           <select id="erl-wo" class="form-input">${woOptions(pId, '')}</select>
         </div>
         <div>
-          <label class="form-label">Weather</label>
+          <label for="erl-weather" class="form-label">Weather</label>
           <select id="erl-weather" class="form-input">
             ${WEATHER_CONDITIONS.map(w => `<option value="${w}">${w.replace(/_/g,' ')}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="form-label">Delay Hours</label>
+          <label for="erl-delay" class="form-label">Delay Hours</label>
           <input type="number" id="erl-delay" class="form-input" min="0" step="0.5" value="0">
         </div>
         <div>
-          <label class="form-label">Photos Count</label>
+          <label for="erl-photos" class="form-label">Photos Count</label>
           <input type="number" id="erl-photos" class="form-input" min="0" value="0">
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Activity Description *</label>
+          <label for="erl-desc" class="form-label">Activity Description *</label>
           <textarea id="erl-desc" class="form-input" rows="2" placeholder="Describe work done today..."></textarea>
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Materials Used</label>
+          <label for="erl-materials" class="form-label">Materials Used</label>
           <input type="text" id="erl-materials" class="form-input" placeholder="e.g. Gasket set, bolts M16 x 40 nos">
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Equipment Used</label>
+          <label for="erl-equipment" class="form-label">Equipment Used</label>
           <input type="text" id="erl-equipment" class="form-input" placeholder="e.g. 5T crane, torque wrench">
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Issues Encountered</label>
+          <label for="erl-issues" class="form-label">Issues Encountered</label>
           <textarea id="erl-issues" class="form-input" rows="2"></textarea>
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Next Day Plan</label>
+          <label for="erl-nextday" class="form-label">Next Day Plan</label>
           <textarea id="erl-nextday" class="form-input" rows="2"></textarea>
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Safety Observations</label>
+          <label for="erl-safety" class="form-label">Safety Observations</label>
           <textarea id="erl-safety" class="form-input" rows="2"></textarea>
         </div>
       </div>
@@ -662,13 +765,14 @@ const ViewErectionLog = (() => {
   }
 
   function deleteLog(logId, transformerId) {
-    if (!confirm('Delete this log entry? This cannot be undone.')) return;
-    const actor = Auth.currentUser();
-    const prev  = DB.find('erectionLogs', logId);
-    DB.delete('erectionLogs', logId);
-    DB.audit(actor?.id, 'erectionLog', logId, 'DELETE', prev, null);
-    toast('Log entry deleted', 'success');
-    renderForTransformer(transformerId);
+    Modal.confirmDanger('Delete Log Entry', 'Delete this log entry? This cannot be undone.', () => {
+      const actor = Auth.currentUser();
+      const prev  = DB.find('erectionLogs', logId);
+      DB.delete('erectionLogs', logId);
+      DB.audit(actor?.id, 'erectionLog', logId, 'DELETE', prev, null);
+      toast('Log entry deleted', 'success');
+      renderForTransformer(transformerId);
+    });
   }
 
   /* ── Print report ─────────────────────────────────────────────────────── */
@@ -703,6 +807,9 @@ const ViewErectionLog = (() => {
     </tr>`).join('');
 
     const win = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
       <title>Erection Progress Report — ${t.serialNumber || transformerId}</title>
       <style>
@@ -736,6 +843,6 @@ const ViewErectionLog = (() => {
 
   /* ── Public API ───────────────────────────────────────────────────────── */
 
-  return { render, openAddModal, createLog, deleteLog, printReport, _switchTab };
+  return { render, openAddModal, openAddModalGated, _proceedWithOverride, createLog, deleteLog, printReport, _switchTab, checkPrerequisites };
 
 })();

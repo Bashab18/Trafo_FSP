@@ -80,7 +80,7 @@ const ViewAlarmManager = (() => {
 
   function _configsFor(tid) {
     return DB.all('alarmConfigs').filter(c => c.transformerId === tid)
-      .sort((a, b) => a.alarmType.localeCompare(b.alarmType));
+      .sort((a, b) => String(a.alarmType || '').localeCompare(String(b.alarmType || '')));
   }
 
   /* ── Seed demo alarms (idempotent — only inserts if none exist) ────── */
@@ -310,7 +310,7 @@ const ViewAlarmManager = (() => {
 
       ${_statsBar(null)}
 
-      <div class="card" style="padding:0; overflow:hidden;">
+      <div class="card" style="padding:0; overflow-x:auto;">
         <table class="data-table">
           <thead>
             <tr>
@@ -552,7 +552,7 @@ const ViewAlarmManager = (() => {
       </div>` : '';
 
     return `
-      <div class="card" style="padding:0; overflow:hidden;">
+      <div class="card" style="padding:0; overflow-x:auto;">
         <table class="data-table">
           <thead>
             <tr>
@@ -635,7 +635,7 @@ const ViewAlarmManager = (() => {
                + Add First Config
              </button>
            </div>`
-        : `<div class="card" style="padding:0; overflow:hidden;">
+        : `<div class="card" style="padding:0; overflow-x:auto;">
              <table class="data-table">
                <thead>
                  <tr>
@@ -732,7 +732,7 @@ const ViewAlarmManager = (() => {
       `
         <form id="alarm-config-form" onsubmit="ViewAlarmManager._saveConfig(event,'${transformerId}',${configId ? `'${configId}'` : 'null'})">
           <div class="form-group">
-            <label class="form-label">Alarm Type *</label>
+            <label for="ac-type" class="form-label">Alarm Type *</label>
             <select id="ac-type" name="alarmType" class="form-control" required
                     onchange="ViewAlarmManager._fillConfigDefaults()">
               ${typeOptions}
@@ -741,14 +741,14 @@ const ViewAlarmManager = (() => {
 
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
             <div class="form-group">
-              <label class="form-label">Threshold *</label>
+              <label for="ac-threshold" class="form-label">Threshold *</label>
               <input id="ac-threshold" name="threshold" type="number" step="any"
                      class="form-control" required
                      value="${v.threshold !== undefined ? v.threshold : firstMeta.defaultThreshold}"
                      placeholder="${firstMeta.defaultThreshold}"/>
             </div>
             <div class="form-group">
-              <label class="form-label">Unit</label>
+              <label for="ac-unit" class="form-label">Unit</label>
               <input id="ac-unit" name="unit" class="form-control"
                      value="${v.unit !== undefined ? v.unit : firstMeta.unit}"
                      placeholder="e.g. °C, ppm"/>
@@ -850,13 +850,14 @@ const ViewAlarmManager = (() => {
     const c = DB.find('alarmConfigs', configId);
     if (!c) { toast('Config not found', 'danger'); return; }
     const meta = ALARM_META[c.alarmType] || { label: c.alarmType };
-    if (!confirm(`Delete "${meta.label}" alarm config? This cannot be undone.`)) return;
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'AlarmConfig', configId, 'DELETE', c, null);
-    DB.delete('alarmConfigs', configId);
-    toast('Alarm config deleted', 'success');
-    _currentTab = 'config';
-    _renderForTransformer(c.transformerId);
+    Modal.confirmDanger('Delete Alarm Config', `Delete "${meta.label}" alarm config? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'AlarmConfig', configId, 'DELETE', c, null);
+      DB.delete('alarmConfigs', configId);
+      toast('Alarm config deleted', 'success');
+      _currentTab = 'config';
+      _renderForTransformer(c.transformerId);
+    });
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -920,7 +921,7 @@ const ViewAlarmManager = (() => {
         Add an optional note:
       </p>
       <div class="form-group">
-        <label class="form-label">Note (optional)</label>
+        <label for="ack-all-note" class="form-label">Note (optional)</label>
         <textarea id="ack-all-note" class="form-control" rows="3"
                   placeholder="Reason for bulk acknowledgement…"></textarea>
       </div>

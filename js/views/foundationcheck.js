@@ -25,7 +25,7 @@ const ViewFoundationCheck = (() => {
 
   /* ── Domain helpers ──────────────────────────────────────────── */
   const FoundationChecks = {
-    all()             { return DB.all('foundationChecks').sort((a,b) => b.checkDate.localeCompare(a.checkDate)); },
+    all()             { return DB.all('foundationChecks').sort((a,b) => String(b.checkDate || '').localeCompare(String(a.checkDate || ''))); },
     find(id)          { return DB.find('foundationChecks', id); },
     byTransformer(tid){ return DB.filter('foundationChecks', c => c.transformerId === tid); },
     byWorkOrder(woid) { return DB.filter('foundationChecks', c => c.workOrderId === woid); },
@@ -85,7 +85,7 @@ const ViewFoundationCheck = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -123,7 +123,7 @@ const ViewFoundationCheck = (() => {
           <button class="btn btn-primary" onclick="ViewFoundationCheck.openAdd('${tid}')">+ New Check</button>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -234,55 +234,55 @@ const ViewFoundationCheck = (() => {
       <form id="fc-form" onsubmit="ViewFoundationCheck.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
 
         <div class="form-group" style="grid-column:1/2">
-          <label>Transformer *</label>
+          <label for="fc-transformerId">Transformer *</label>
           <select id="fc-transformerId" required onchange="ViewFoundationCheck._loadWOs(this.value)">${tOpts}</select>
         </div>
         <div class="form-group">
-          <label>Work Order</label>
+          <label for="fc-workOrderId">Work Order</label>
           <select id="fc-workOrderId">
             <option value="">— none —</option>
             ${wos.map(w=>`<option value="${w.id}">${w.workOrderCode}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Check Type *</label>
+          <label for="fc-checkType">Check Type *</label>
           <select id="fc-checkType" required>
             ${CHECK_TYPES.map(t=>`<option value="${t.value}">${t.label}</option>`).join('')}
           </select>
         </div>
 
         <div class="form-group">
-          <label>Check Date *</label>
+          <label for="fc-checkDate">Check Date *</label>
           <input type="date" id="fc-checkDate" required value="${new Date().toISOString().slice(0,10)}">
         </div>
         <div class="form-group">
-          <label>Placement Type</label>
+          <label for="fc-placementType">Placement Type</label>
           <select id="fc-placementType">
             ${PLACEMENT_TYPES.map(p=>`<option value="${p.value}">${p.label}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Checked By</label>
+          <label for="fc-checkedBy">Checked By</label>
           <input type="text" id="fc-checkedBy" placeholder="Engineer name">
         </div>
 
         <div style="grid-column:1/-1"><div class="form-section-title">Foundation Measurements</div></div>
 
         <div class="form-group">
-          <label>Foundation Flatness (mm)</label>
+          <label for="fc-flatnessMm">Foundation Flatness (mm)</label>
           <input type="number" id="fc-flatnessMm" step="0.1" placeholder="max deviation from level">
         </div>
         <div class="form-group">
-          <label>Rail Alignment (mm)</label>
+          <label for="fc-railAlignMm">Rail Alignment (mm)</label>
           <input type="number" id="fc-railAlignMm" step="0.1" placeholder="roller-based only">
         </div>
         <div class="form-group">
-          <label>Rail Level (mm)</label>
+          <label for="fc-railLevelMm">Rail Level (mm)</label>
           <input type="number" id="fc-railLevelMm" step="0.1" placeholder="roller-based only">
         </div>
 
         <div class="form-group">
-          <label>Surface Condition</label>
+          <label for="fc-surfaceCondition">Surface Condition</label>
           <select id="fc-surfaceCondition">
             <option value="">— select —</option>
             <option value="DRY_CLEAN">Dry &amp; Clean</option>
@@ -317,8 +317,35 @@ const ViewFoundationCheck = (() => {
           </label>
         </div>
 
+        <div style="grid-column:1/-1"><div class="form-section-title">Access Road &amp; Placement (R1 review)</div></div>
+        <div style="grid-column:1/-1;font-size:.78rem;color:var(--gray-500);margin-top:-.25rem">
+          Inspect the access road from the main road to the substation for smooth movement of the equipment to the
+          foundation. Unloading and placement onto the foundation is typically a manual process in Indian conditions;
+          practice varies by region.
+        </div>
+        <div class="form-group">
+          <label for="fc-accessRoadCondition">Access Road Condition</label>
+          <select id="fc-accessRoadCondition">
+            <option value="">— Not inspected —</option>
+            <option value="OK">OK — Clear for Equipment Movement</option>
+            <option value="RESTRICTED">Restricted — Improvement Needed</option>
+            <option value="BLOCKED">Blocked / Not Passable</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:2/4">
+          <label for="fc-placementMethod">Unloading &amp; Placement Method</label>
+          <select id="fc-placementMethod">
+            <option value="">— Select —</option>
+            <option value="MANUAL_JACKING">Manual — Jacking &amp; Skidding (Indian practice)</option>
+            <option value="CRANE">Crane Lift</option>
+            <option value="SPMT">SPMT / Hydraulic Platform</option>
+            <option value="ROLLERS">Rollers / Rail Skidding</option>
+            <option value="OTHER">Other (regional practice — note below)</option>
+          </select>
+        </div>
+
         <div class="form-group" style="grid-column:1/-1">
-          <label>Overall Status *</label>
+          <label for="fc-overallStatus">Overall Status *</label>
           <select id="fc-overallStatus" required>
             <option value="PENDING">Pending</option>
             <option value="PASS">Pass</option>
@@ -328,7 +355,7 @@ const ViewFoundationCheck = (() => {
         </div>
 
         <div class="form-group" style="grid-column:1/-1">
-          <label>Notes / Observations</label>
+          <label for="fc-notes">Notes / Observations</label>
           <textarea id="fc-notes" rows="3" placeholder="Any observations or remediation actions…"></textarea>
         </div>
 
@@ -346,7 +373,8 @@ const ViewFoundationCheck = (() => {
     // pre-fill after modal renders
     setTimeout(() => {
       ['transformerId','workOrderId','checkType','checkDate','placementType','checkedBy',
-       'flatnessMm','railAlignMm','railLevelMm','surfaceCondition','overallStatus','notes'].forEach(f => {
+       'flatnessMm','railAlignMm','railLevelMm','surfaceCondition','overallStatus','notes',
+       'accessRoadCondition','placementMethod'].forEach(f => {
         const el = document.getElementById('fc-'+f);
         if (el) el.value = c[f] ?? '';
       });
@@ -381,6 +409,9 @@ const ViewFoundationCheck = (() => {
       cableTrenchClear:   document.getElementById('fc-cableTrenchClear')?.checked,
       firewallErected:    document.getElementById('fc-firewallErected')?.checked,
       oilContainmentReady: document.getElementById('fc-oilContainmentReady')?.checked,
+      // R1 review (Section 06 R2): access road + placement method
+      accessRoadCondition: document.getElementById('fc-accessRoadCondition')?.value || null,
+      placementMethod:     document.getElementById('fc-placementMethod')?.value || null,
       overallStatus:      document.getElementById('fc-overallStatus')?.value,
       notes:              document.getElementById('fc-notes')?.value.trim(),
     };
@@ -415,7 +446,7 @@ const ViewFoundationCheck = (() => {
     if (typeVal) list = list.filter(c => c.checkType === typeVal);
     if (statVal) list = list.filter(c => c.overallStatus === statVal);
 
-    list = list.sort((a,b) => b.checkDate.localeCompare(a.checkDate));
+    list = list.sort((a,b) => String(b.checkDate || '').localeCompare(String(a.checkDate || '')));
     const page = Paginator.paginate(list, 'foundchecks');
     renderTable(page.items);
 

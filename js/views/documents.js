@@ -6,7 +6,7 @@
  * metadata and file references only.
  *
  * Table: documents
- * Fields: id, docNumber, title, docType, projectId, workOrderId,
+ * Fields: id, docCode, title, docType, projectId, workOrderId,
  *         revision, status, preparedById, reviewedById, approvedById,
  *         issueDate, description, fileReference, tags,
  *         createdAt, updatedAt
@@ -40,7 +40,7 @@ const ViewDocuments = (() => {
 
   /* ── Data helpers ─────────────────────────────────────────────────────── */
   function allDocs() {
-    return DB.all('documents').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return DB.all('documents').sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   function nextDocNumber() {
@@ -117,7 +117,7 @@ const ViewDocuments = (() => {
         : '<span style="color:var(--color-text-muted)">—</span>';
 
       return `<tr>
-        <td class="font-mono" style="white-space:nowrap;font-size:.8rem">${d.docNumber}</td>
+        <td class="font-mono" style="white-space:nowrap;font-size:.8rem">${d.docCode}</td>
         <td style="white-space:nowrap">${typeCell(d.docType)}</td>
         <td>
           <div style="font-weight:600">${d.title}</div>
@@ -149,7 +149,7 @@ const ViewDocuments = (() => {
       </tr></thead>
       <tbody>
         ${docs.map(d => `<tr>
-          <td class="font-mono" style="font-size:.8rem">${d.docNumber}</td>
+          <td class="font-mono" style="font-size:.8rem">${d.docCode}</td>
           <td style="white-space:nowrap">${typeCell(d.docType)}</td>
           <td style="font-weight:600">${d.title}</td>
           <td style="text-align:center;font-weight:700">${d.revision || '—'}</td>
@@ -312,7 +312,7 @@ const ViewDocuments = (() => {
     const docs = q
       ? allDocs().filter(d =>
           (d.title       || '').toLowerCase().includes(q) ||
-          (d.docNumber   || '').toLowerCase().includes(q) ||
+          (d.docCode   || '').toLowerCase().includes(q) ||
           (d.tags        || '').toLowerCase().includes(q)
         )
       : allDocs();
@@ -360,75 +360,75 @@ const ViewDocuments = (() => {
     return `<form id="doc-form">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group">
-          <label class="form-label">Document Number</label>
+          <label for="doc-f-number" class="form-label">Document Number</label>
           <input class="form-control" id="doc-f-number"
-                 value="${v.docNumber || nextDocNumber()}"
+                 value="${v.docCode || nextDocNumber()}"
                  ${d ? '' : 'readonly style="color:var(--color-text-muted);background:var(--color-bg-alt)"'}>
         </div>
         <div class="form-group">
-          <label class="form-label">Revision *</label>
+          <label for="doc-f-revision" class="form-label">Revision *</label>
           <input class="form-control" id="doc-f-revision" required
                  value="${v.revision || 'A'}" placeholder="e.g. A, B, 1, R0">
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Title *</label>
+        <label for="doc-f-title" class="form-label">Title *</label>
         <input class="form-control" id="doc-f-title" required
                value="${v.title || ''}" placeholder="Document title">
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group">
-          <label class="form-label">Document Type *</label>
+          <label for="doc-f-type" class="form-label">Document Type *</label>
           <select class="form-control" id="doc-f-type" required>${typeOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Status *</label>
+          <label for="doc-f-status" class="form-label">Status *</label>
           <select class="form-control" id="doc-f-status" required>${statusOpts}</select>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group">
-          <label class="form-label">Linked Project</label>
+          <label for="doc-f-project" class="form-label">Linked Project</label>
           <select class="form-control" id="doc-f-project">${projOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Linked Work Order</label>
+          <label for="doc-f-workorder" class="form-label">Linked Work Order</label>
           <select class="form-control" id="doc-f-workorder">${woOpts}</select>
         </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
         <div class="form-group">
-          <label class="form-label">Prepared By *</label>
+          <label for="doc-f-preparer" class="form-label">Prepared By *</label>
           <select class="form-control" id="doc-f-preparer" required>${userOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Reviewed By</label>
+          <label for="doc-f-reviewer" class="form-label">Reviewed By</label>
           <select class="form-control" id="doc-f-reviewer">${reviewerOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Approved By</label>
+          <label for="doc-f-approver" class="form-label">Approved By</label>
           <select class="form-control" id="doc-f-approver">${approverOpts}</select>
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Issue Date</label>
+        <label for="doc-f-issuedate" class="form-label">Issue Date</label>
         <input class="form-control" type="date" id="doc-f-issuedate"
                value="${v.issueDate ? v.issueDate.slice(0, 10) : new Date().toISOString().slice(0, 10)}">
       </div>
       <div class="form-group">
-        <label class="form-label">File Reference</label>
+        <label for="doc-f-fileref" class="form-label">File Reference</label>
         <input class="form-control" id="doc-f-fileref"
                value="${v.fileReference || ''}"
                placeholder="Filename or share path, e.g. \\\\server\\docs\\drawing.pdf">
       </div>
       <div class="form-group">
-        <label class="form-label">Tags</label>
+        <label for="doc-f-tags" class="form-label">Tags</label>
         <input class="form-control" id="doc-f-tags"
                value="${v.tags || ''}"
                placeholder="Comma-separated tags, e.g. transformer,HV,protection">
       </div>
       <div class="form-group">
-        <label class="form-label">Description</label>
+        <label for="doc-f-desc" class="form-label">Description</label>
         <textarea class="form-control" id="doc-f-desc" rows="3"
                   placeholder="Brief description of document content and purpose">${v.description || ''}</textarea>
       </div>
@@ -442,7 +442,7 @@ const ViewDocuments = (() => {
   /* ── Collect form values ──────────────────────────────────────────────── */
   function collectForm() {
     return {
-      docNumber:     document.getElementById('doc-f-number')?.value?.trim()   || '',
+      docCode:     document.getElementById('doc-f-number')?.value?.trim()   || '',
       title:         document.getElementById('doc-f-title')?.value?.trim()    || '',
       docType:       document.getElementById('doc-f-type')?.value             || 'OTHER',
       status:        document.getElementById('doc-f-status')?.value           || 'DRAFT',
@@ -475,7 +475,7 @@ const ViewDocuments = (() => {
     if (!data.title)       { toast('Title is required', 'danger'); return; }
     if (!data.preparedById){ toast('Prepared By is required', 'danger'); return; }
 
-    data.docNumber = nextDocNumber();
+    data.docCode = nextDocNumber();
     const rec = DB.insert('documents', data);
     DB.audit(u.id, 'Document', rec.id, 'CREATE', null, rec);
     Modal.close();
@@ -488,7 +488,7 @@ const ViewDocuments = (() => {
     const d = DB.find('documents', id);
     if (!d) { toast('Document not found', 'danger'); return; }
 
-    Modal.open(`Edit — ${d.docNumber}`, docFormHtml(d), 'lg');
+    Modal.open(`Edit — ${d.docCode}`, docFormHtml(d), 'lg');
     document.getElementById('doc-form').addEventListener('submit', e => {
       e.preventDefault();
       updateDocument(id);
@@ -512,7 +512,7 @@ const ViewDocuments = (() => {
 
       const newDoc = DB.insert('documents', {
         ...patch,
-        docNumber: nextDocNumber(),
+        docCode: nextDocNumber(),
         status:    patch.status === 'SUPERSEDED' ? 'DRAFT' : patch.status,
       });
       DB.audit(u.id, 'Document', newDoc.id, 'CREATE', null, newDoc);
@@ -536,13 +536,13 @@ const ViewDocuments = (() => {
       toast('Only DRAFT or OBSOLETE documents can be deleted', 'warning');
       return;
     }
-    if (!confirm(`Delete document ${d.docNumber} — "${d.title}"?\nThis cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'Document', id, 'DELETE', d, null);
-    DB.delete('documents', id);
-    toast('Document deleted', 'success');
-    render(_activeTab);
+    Modal.confirmDanger('Delete Document', `Delete document ${d.docCode} — "${d.title}"?\nThis cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'Document', id, 'DELETE', d, null);
+      DB.delete('documents', id);
+      toast('Document deleted', 'success');
+      render(_activeTab);
+    });
   }
 
   /* ── Export / Print ───────────────────────────────────────────────────── */
@@ -554,7 +554,7 @@ const ViewDocuments = (() => {
       const proj = d.projectId ? Projects.find(d.projectId) : null;
       const m    = TYPE_META[d.docType] || TYPE_META.OTHER;
       return `<tr>
-        <td>${d.docNumber}</td>
+        <td>${d.docCode}</td>
         <td>${m.icon} ${m.label}</td>
         <td>${d.title}</td>
         <td style="text-align:center">${d.revision || '—'}</td>

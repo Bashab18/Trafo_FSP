@@ -60,8 +60,8 @@ const ViewCommissioning = (() => {
       </div>
 
       <div class="tab-bar">
-        <div class="tab-item active" id="tab-tests" onclick="showTab('tests')">Test Records (${tests.length})</div>
-        <div class="tab-item" id="tab-checks" onclick="showTab('checks')">Checklist (${checks.length})</div>
+        <div class="tab-item active" id="tab-tests" onclick="showTab('tests')">Test Records <span class="tab-count">${tests.length}</span></div>
+        <div class="tab-item" id="tab-checks" onclick="showTab('checks')">Checklist <span class="tab-count">${checks.length}</span></div>
       </div>
 
       <!-- Test records -->
@@ -125,20 +125,20 @@ const ViewCommissioning = (() => {
     const users = Users.all();
     Modal.open('Update Step Status', `
       <div class="form-group">
-        <label>Status</label>
+        <label for="step-new-status">Status</label>
         <select id="step-new-status">
           ${STEP_STATUSES.map(st => `<option ${s.status===st?'selected':''}>${st}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label>Assignee</label>
+        <label for="step-assignee">Assignee</label>
         <select id="step-assignee">
           <option value="">Unassigned</option>
           ${users.map(u => `<option value="${u.id}" ${s.assignedToId===u.id?'selected':''}>${u.fullName}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label>Notes / Remarks</label>
+        <label for="step-notes">Notes / Remarks</label>
         <textarea id="step-notes" placeholder="Optional observations or remarks…">${s.notes||''}</textarea>
       </div>
       <div class="form-actions">
@@ -179,30 +179,30 @@ const ViewCommissioning = (() => {
       <form id="step-form">
         <div class="form-row">
           <div class="form-group">
-            <label>Step Code *</label>
-            <input name="stepCode" required placeholder="PC-001">
+            <label for="commissioning-stepCode-1">Step Code *</label>
+            <input name="stepCode" required placeholder="PC-001" id="commissioning-stepCode-1">
           </div>
           <div class="form-group">
-            <label>Sequence *</label>
-            <input name="sequence" type="number" required value="${nextSeq}">
+            <label for="commissioning-sequence-2">Sequence *</label>
+            <input name="sequence" type="number" required value="${nextSeq}" id="commissioning-sequence-2">
           </div>
         </div>
         <div class="form-group">
-          <label>Title *</label>
-          <input name="title" required placeholder="Step name">
+          <label for="commissioning-title-3">Title *</label>
+          <input name="title" required placeholder="Step name" id="commissioning-title-3">
         </div>
         <div class="form-group">
-          <label>Description *</label>
-          <textarea name="description" required placeholder="Detailed description of what to do…"></textarea>
+          <label for="commissioning-description-4">Description *</label>
+          <textarea name="description" required placeholder="Detailed description of what to do…" id="commissioning-description-4"></textarea>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Standard Reference</label>
-            <input name="standardRef" placeholder="IEC 60156">
+            <label for="commissioning-standardRef-5">Standard Reference</label>
+            <input name="standardRef" placeholder="IEC 60156" id="commissioning-standardRef-5">
           </div>
           <div class="form-group">
-            <label>Assignee</label>
-            <select name="assignedToId">
+            <label for="commissioning-assignedToId-6">Assignee</label>
+            <select name="assignedToId" id="commissioning-assignedToId-6">
               <option value="">Unassigned</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
@@ -243,16 +243,16 @@ const ViewCommissioning = (() => {
       <form id="checklist-form">
         <div class="form-row">
           <div class="form-group">
-            <label>Item Code *</label>
-            <input name="itemCode" required placeholder="CHK-001">
+            <label for="commissioning-itemCode-7">Item Code *</label>
+            <input name="itemCode" required placeholder="CHK-001" id="commissioning-itemCode-7">
           </div>
           <div class="form-group">
             <label><input type="checkbox" name="isBlocking" style="margin-right:.4rem">Blocking item</label>
           </div>
         </div>
         <div class="form-group">
-          <label>Description *</label>
-          <input name="description" required placeholder="What to verify">
+          <label for="commissioning-description-8">Description *</label>
+          <input name="description" required placeholder="What to verify" id="commissioning-description-8">
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
@@ -282,13 +282,13 @@ const ViewCommissioning = (() => {
     Modal.open('Respond to Checklist Item', `
       <div class="alert alert-info mb-3">${c.description}</div>
       <div class="form-group">
-        <label>Response *</label>
+        <label for="cl-response">Response *</label>
         <select id="cl-response">
           ${['YES','NO','NA','OBSERVATION'].map(r => `<option ${c.response===r?'selected':''}>${r}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
-        <label>Observation (optional)</label>
+        <label for="cl-observation">Observation (optional)</label>
         <textarea id="cl-observation" placeholder="Add notes or observations…">${c.observation||''}</textarea>
       </div>
       <div class="form-actions">

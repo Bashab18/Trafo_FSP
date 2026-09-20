@@ -35,12 +35,12 @@ const ViewHotWork = (() => {
 
   /* ── helpers ─────────────────────────────────────────────────────────── */
   function allPermits() {
-    return DB.all('hotWorkPermits').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return DB.all('hotWorkPermits').sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   function byProject(projectId) {
     return DB.filter('hotWorkPermits', p => p.projectId === projectId)
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   function nextCode() {
@@ -170,7 +170,7 @@ const ViewHotWork = (() => {
 
       ${activeCard}
 
-      <div class="card" style="padding:0; overflow:hidden;">
+      <div class="card" style="padding:0; overflow-x:auto;">
         <table class="data-table">
           <thead><tr>
             <th>HWP Code</th><th>Work Type</th><th>Location</th><th>Fire Watcher</th>
@@ -201,7 +201,7 @@ const ViewHotWork = (() => {
       const total      = pHWPs.length;
       const activeCount= pHWPs.filter(h => h.status === 'ACTIVE').length;
       const latest     = pHWPs.length
-        ? pHWPs.sort((a,b) => b.createdAt.localeCompare(a.createdAt))[0]
+        ? pHWPs.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0]
         : null;
       return `
         <tr style="cursor:pointer;" onclick="ViewHotWork.render('${p.id}')">
@@ -227,7 +227,7 @@ const ViewHotWork = (() => {
         <div class="page-title">Hot Work Permits</div>
         <div class="page-sub">Select a project to manage hot work permits</div>
       </div>
-      <div class="card" style="padding:0; overflow:hidden;">
+      <div class="card" style="padding:0; overflow-x:auto;">
         <table class="data-table">
           <thead><tr>
             <th>Project</th><th>Client</th><th>Substation</th>
@@ -273,11 +273,11 @@ const ViewHotWork = (() => {
     Modal.open('New Hot Work Permit', `
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label class="form-label">Work Type <span style="color:#ef4444">*</span></label>
+          <label for="hwp-type" class="form-label">Work Type <span style="color:#ef4444">*</span></label>
           <select id="hwp-type" class="form-control">${typeOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Linked Work Order (optional)</label>
+          <label for="hwp-wo" class="form-label">Linked Work Order (optional)</label>
           <select id="hwp-wo" class="form-control">
             <option value="">— None —</option>
             ${woOptions}
@@ -285,40 +285,40 @@ const ViewHotWork = (() => {
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Location <span style="color:#ef4444">*</span></label>
+        <label for="hwp-location" class="form-label">Location <span style="color:#ef4444">*</span></label>
         <input type="text" id="hwp-location" class="form-control"
           placeholder="e.g. Transformer bay 2, grid ref..." />
       </div>
       <div class="form-group">
-        <label class="form-label">Description of work <span style="color:#ef4444">*</span></label>
+        <label for="hwp-desc" class="form-label">Description of work <span style="color:#ef4444">*</span></label>
         <textarea id="hwp-desc" class="form-control" rows="2"
           placeholder="Describe the hot work activity..."></textarea>
       </div>
       <div class="form-group">
-        <label class="form-label">Equipment / Tools Used</label>
+        <label for="hwp-equip" class="form-label">Equipment / Tools Used</label>
         <input type="text" id="hwp-equip" class="form-control"
           placeholder="e.g. Oxy-acetylene torch, angle grinder model..." />
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label class="form-label">Valid From <span style="color:#ef4444">*</span></label>
+          <label for="hwp-from" class="form-label">Valid From <span style="color:#ef4444">*</span></label>
           <input type="datetime-local" id="hwp-from" class="form-control" value="${toLocalInput(now)}" />
         </div>
         <div class="form-group">
-          <label class="form-label">Valid To <span style="color:#ef4444">*</span></label>
+          <label for="hwp-to" class="form-label">Valid To <span style="color:#ef4444">*</span></label>
           <input type="datetime-local" id="hwp-to" class="form-control" value="${toLocalInput(to)}" />
         </div>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label class="form-label">Fire Watch Person <span style="color:#ef4444">*</span></label>
+          <label for="hwp-firewatch" class="form-label">Fire Watch Person <span style="color:#ef4444">*</span></label>
           <select id="hwp-firewatch" class="form-control">
             <option value="">— Select fire watcher —</option>
             ${userOptions}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Hot Work Clear Radius (metres)</label>
+          <label for="hwp-radius" class="form-label">Hot Work Clear Radius (metres)</label>
           <input type="number" id="hwp-radius" class="form-control" value="10" min="0" step="1" />
         </div>
       </div>
@@ -336,7 +336,7 @@ const ViewHotWork = (() => {
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Notes</label>
+        <label for="hwp-notes" class="form-label">Notes</label>
         <textarea id="hwp-notes" class="form-control" rows="2" placeholder="Additional notes..."></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
@@ -472,7 +472,7 @@ const ViewHotWork = (() => {
         </label>
       </div>
       <div class="form-group">
-        <label class="form-label">Closing Notes</label>
+        <label for="hwp-close-notes" class="form-label">Closing Notes</label>
         <textarea id="hwp-close-notes" class="form-control" rows="2"
           placeholder="Any observations or actions taken..."></textarea>
       </div>
@@ -669,6 +669,9 @@ ${p.status === 'CLOSED' ? `
 </body></html>`;
 
     const win = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(html);
     win.document.close();
     win.focus();

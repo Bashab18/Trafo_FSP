@@ -44,12 +44,12 @@ const ViewDailyReport = (() => {
   }
 
   function allReports() {
-    return DB.all('dailyReports').sort((a, b) => b.reportDate.localeCompare(a.reportDate));
+    return DB.all('dailyReports').sort((a, b) => String(b.reportDate || '').localeCompare(String(a.reportDate || '')));
   }
 
   function reportsForProject(projectId) {
     return DB.filter('dailyReports', r => r.projectId === projectId)
-      .sort((a, b) => b.reportDate.localeCompare(a.reportDate));
+      .sort((a, b) => String(b.reportDate || '').localeCompare(String(a.reportDate || '')));
   }
 
   function nextReportCode() {
@@ -117,7 +117,7 @@ const ViewDailyReport = (() => {
 
       ${projects.length === 0
         ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-        : `<div class="card" style="padding:0; overflow:hidden">
+        : `<div class="card" style="padding:0; overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th>
@@ -343,11 +343,11 @@ const ViewDailyReport = (() => {
       <form id="dpr-add-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Report Date *</label>
+            <label for="dpr-date" class="form-label">Report Date *</label>
             <input id="dpr-date" class="form-control" type="date" value="${today}" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
+            <label for="dpr-wo" class="form-label">Work Order (optional)</label>
             <select id="dpr-wo" class="form-control">
               ${woOptions(projectId, null)}
             </select>
@@ -356,56 +356,56 @@ const ViewDailyReport = (() => {
 
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Weather Condition *</label>
+            <label for="dpr-weather" class="form-label">Weather Condition *</label>
             <select id="dpr-weather" class="form-control" required>
               <option value="">Select…</option>
               ${WEATHER_CONDITIONS.map(w => `<option value="${w}">${weatherLabel(w)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Temp (°C)</label>
+            <label for="dpr-temp" class="form-label">Temp (°C)</label>
             <input id="dpr-temp" class="form-control" type="number" min="-20" max="60" placeholder="e.g. 32">
           </div>
           <div class="form-group">
-            <label class="form-label">Humidity (%)</label>
+            <label for="dpr-humidity" class="form-label">Humidity (%)</label>
             <input id="dpr-humidity" class="form-control" type="number" min="0" max="100" placeholder="e.g. 70">
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Manpower Count</label>
+            <label for="dpr-manpower" class="form-label">Manpower Count</label>
             <input id="dpr-manpower" class="form-control" type="number" min="0" placeholder="Number of workers on site">
           </div>
           <div class="form-group">
-            <label class="form-label">Supervisor Name</label>
+            <label for="dpr-supervisor" class="form-label">Supervisor Name</label>
             <input id="dpr-supervisor" class="form-control" type="text" placeholder="Site supervisor's name">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Activities Completed Today</label>
+          <label for="dpr-completed" class="form-label">Activities Completed Today</label>
           <textarea id="dpr-completed" class="form-control" rows="3" placeholder="What was accomplished today…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Activities Planned for Tomorrow</label>
+          <label for="dpr-planned" class="form-label">Activities Planned for Tomorrow</label>
           <textarea id="dpr-planned" class="form-control" rows="2" placeholder="What is planned for the next working day…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Issues / Blockers Raised</label>
+          <label for="dpr-issues" class="form-label">Issues / Blockers Raised</label>
           <textarea id="dpr-issues" class="form-control" rows="2" placeholder="Any problems, blockers or NCRs raised today…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Materials Used</label>
+          <label for="dpr-materials" class="form-label">Materials Used</label>
           <textarea id="dpr-materials" class="form-control" rows="2" placeholder="Materials consumed or delivered today…"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Safety Observations</label>
+          <label for="dpr-safety" class="form-label">Safety Observations</label>
           <textarea id="dpr-safety" class="form-control" rows="2" placeholder="Any safety observations, near-misses, toolbox talks…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Overall Progress: <span id="dpr-pct-display">0</span>%</label>
+          <label for="dpr-progress" class="form-label">Overall Progress: <span id="dpr-pct-display">0</span>%</label>
           <input id="dpr-progress" class="form-control" type="range" min="0" max="100" value="0"
                  oninput="document.getElementById('dpr-pct-display').textContent = this.value"
                  style="padding:0; cursor:pointer">
@@ -485,11 +485,11 @@ const ViewDailyReport = (() => {
       <form id="dpr-edit-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Report Date *</label>
+            <label for="dpr-e-date" class="form-label">Report Date *</label>
             <input id="dpr-e-date" class="form-control" type="date" value="${r.reportDate}" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
+            <label for="dpr-e-wo" class="form-label">Work Order (optional)</label>
             <select id="dpr-e-wo" class="form-control">
               ${woOptions(r.projectId, r.workOrderId)}
             </select>
@@ -498,56 +498,56 @@ const ViewDailyReport = (() => {
 
         <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Weather Condition *</label>
+            <label for="dpr-e-weather" class="form-label">Weather Condition *</label>
             <select id="dpr-e-weather" class="form-control" required>
               <option value="">Select…</option>
               ${WEATHER_CONDITIONS.map(w => `<option value="${w}" ${r.weatherCondition === w ? 'selected' : ''}>${weatherLabel(w)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Temp (°C)</label>
+            <label for="dpr-e-temp" class="form-label">Temp (°C)</label>
             <input id="dpr-e-temp" class="form-control" type="number" min="-20" max="60" value="${r.tempCelsius != null ? r.tempCelsius : ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Humidity (%)</label>
+            <label for="dpr-e-humidity" class="form-label">Humidity (%)</label>
             <input id="dpr-e-humidity" class="form-control" type="number" min="0" max="100" value="${r.humidityPct != null ? r.humidityPct : ''}">
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Manpower Count</label>
+            <label for="dpr-e-manpower" class="form-label">Manpower Count</label>
             <input id="dpr-e-manpower" class="form-control" type="number" min="0" value="${r.manpowerCount != null ? r.manpowerCount : ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Supervisor Name</label>
+            <label for="dpr-e-supervisor" class="form-label">Supervisor Name</label>
             <input id="dpr-e-supervisor" class="form-control" type="text" value="${r.supervisorName || ''}">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Activities Completed Today</label>
+          <label for="dpr-e-completed" class="form-label">Activities Completed Today</label>
           <textarea id="dpr-e-completed" class="form-control" rows="3">${r.activitiesCompleted || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Activities Planned for Tomorrow</label>
+          <label for="dpr-e-planned" class="form-label">Activities Planned for Tomorrow</label>
           <textarea id="dpr-e-planned" class="form-control" rows="2">${r.activitiesPlanned || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Issues / Blockers Raised</label>
+          <label for="dpr-e-issues" class="form-label">Issues / Blockers Raised</label>
           <textarea id="dpr-e-issues" class="form-control" rows="2">${r.issuesRaised || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Materials Used</label>
+          <label for="dpr-e-materials" class="form-label">Materials Used</label>
           <textarea id="dpr-e-materials" class="form-control" rows="2">${r.materialsUsed || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Safety Observations</label>
+          <label for="dpr-e-safety" class="form-label">Safety Observations</label>
           <textarea id="dpr-e-safety" class="form-control" rows="2">${r.safetyObservations || ''}</textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Overall Progress: <span id="dpr-e-pct-display">${r.progressPct || 0}</span>%</label>
+          <label for="dpr-e-progress" class="form-label">Overall Progress: <span id="dpr-e-pct-display">${r.progressPct || 0}</span>%</label>
           <input id="dpr-e-progress" class="form-control" type="range" min="0" max="100" value="${r.progressPct || 0}"
                  oninput="document.getElementById('dpr-e-pct-display').textContent = this.value"
                  style="padding:0; cursor:pointer">

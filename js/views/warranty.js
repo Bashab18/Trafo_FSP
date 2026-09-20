@@ -89,8 +89,8 @@ const ViewWarranty = (() => {
   }
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
-  function allClaims()           { return DB.all('warrantyClaims').sort((a, b) => b.raisedDate.localeCompare(a.raisedDate)); }
-  function byTransformer(tid)    { return DB.filter('warrantyClaims', c => c.transformerId === tid).sort((a, b) => b.raisedDate.localeCompare(a.raisedDate)); }
+  function allClaims()           { return DB.all('warrantyClaims').sort((a, b) => String(b.raisedDate || '').localeCompare(String(a.raisedDate || ''))); }
+  function byTransformer(tid)    { return DB.filter('warrantyClaims', c => c.transformerId === tid).sort((a, b) => String(b.raisedDate || '').localeCompare(String(a.raisedDate || ''))); }
 
   function nextClaimCode() {
     const all = allClaims();
@@ -280,21 +280,21 @@ const ViewWarranty = (() => {
         <div class="card-body" style="padding:.75rem 1rem">
           <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end">
             <div class="form-group" style="margin:0;min-width:160px">
-              <label style="font-size:.78rem">Filter by Status</label>
+              <label for="wty-filter-status" style="font-size:.78rem">Filter by Status</label>
               <select id="wty-filter-status" onchange="ViewWarranty._filterChange()">
                 <option value="">All Statuses</option>
                 ${STATUSES.map(s => `<option value="${s}" ${_activeFilters.status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
             <div class="form-group" style="margin:0;min-width:140px">
-              <label style="font-size:.78rem">Filter by Severity</label>
+              <label for="wty-filter-severity" style="font-size:.78rem">Filter by Severity</label>
               <select id="wty-filter-severity" onchange="ViewWarranty._filterChange()">
                 <option value="">All Severities</option>
                 ${SEVERITIES.map(s => `<option value="${s}" ${_activeFilters.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </div>
             <div class="form-group" style="margin:0;min-width:170px">
-              <label style="font-size:.78rem">Filter by Category</label>
+              <label for="wty-filter-category" style="font-size:.78rem">Filter by Category</label>
               <select id="wty-filter-category" onchange="ViewWarranty._filterChange()">
                 <option value="">All Categories</option>
                 ${DEFECT_CATEGORIES.map(c => `<option value="${c}" ${_activeFilters.category === c ? 'selected' : ''}>${c.replace(/_/g, ' ')}</option>`).join('')}
@@ -391,32 +391,32 @@ const ViewWarranty = (() => {
       <form id="warranty-add-form">
         <div class="form-row">
           <div class="form-group">
-            <label>Defect Category *</label>
-            <select name="defectCategory" required>
+            <label for="warranty-defectCategory-1">Defect Category *</label>
+            <select name="defectCategory" required id="warranty-defectCategory-1">
               ${DEFECT_CATEGORIES.map(c => `<option value="${c}">${c.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Severity *</label>
-            <select name="severity" required>
+            <label for="warranty-severity-2">Severity *</label>
+            <select name="severity" required id="warranty-severity-2">
               ${SEVERITIES.map(s => `<option value="${s}">${s}</option>`).join('')}
             </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label>Defect Description *</label>
-          <textarea name="defectDescription" required placeholder="Detailed description of the defect or non-conformance…" rows="3"></textarea>
+          <label for="warranty-defectDescription-3">Defect Description *</label>
+          <textarea name="defectDescription" required placeholder="Detailed description of the defect or non-conformance…" rows="3" id="warranty-defectDescription-3"></textarea>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Raised Date *</label>
-            <input name="raisedDate" type="date" required value="${today}">
+            <label for="warranty-raisedDate-4">Raised Date *</label>
+            <input name="raisedDate" type="date" required value="${today}" id="warranty-raisedDate-4">
           </div>
           <div class="form-group">
-            <label>Raised By Customer</label>
-            <select name="raisedByCustomer">
+            <label for="warranty-raisedByCustomer-5">Raised By Customer</label>
+            <select name="raisedByCustomer" id="warranty-raisedByCustomer-5">
               <option value="false">No — Internal</option>
               <option value="true">Yes — Customer</option>
             </select>
@@ -425,29 +425,29 @@ const ViewWarranty = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Warranty Expiry Date</label>
-            <input name="warrantyExpiry" type="date">
+            <label for="warranty-warrantyExpiry-6">Warranty Expiry Date</label>
+            <input name="warrantyExpiry" type="date" id="warranty-warrantyExpiry-6">
           </div>
           <div class="form-group">
-            <label>DLP End Date</label>
-            <input name="dlpEndDate" type="date">
+            <label for="warranty-dlpEndDate-7">DLP End Date</label>
+            <input name="dlpEndDate" type="date" id="warranty-dlpEndDate-7">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Assigned Vendor / Manufacturer</label>
-            <input name="assignedVendorId" placeholder="e.g. ABB Ltd., BHEL, Transformer OEM…">
+            <label for="warranty-assignedVendorId-8">Assigned Vendor / Manufacturer</label>
+            <input name="assignedVendorId" placeholder="e.g. ABB Ltd., BHEL, Transformer OEM…" id="warranty-assignedVendorId-8">
           </div>
           <div class="form-group">
-            <label>Estimated Cost (₹)</label>
-            <input name="estimatedCostINR" type="number" step="1" min="0" placeholder="e.g. 150000">
+            <label for="warranty-estimatedCostINR-9">Estimated Cost (₹)</label>
+            <input name="estimatedCostINR" type="number" step="1" min="0" placeholder="e.g. 150000" id="warranty-estimatedCostINR-9">
           </div>
         </div>
 
         <div class="form-group">
-          <label>Attachment Notes</label>
-          <input name="attachmentNotes" placeholder="List any physical documents, photos, test reports attached…">
+          <label for="warranty-attachmentNotes-10">Attachment Notes</label>
+          <input name="attachmentNotes" placeholder="List any physical documents, photos, test reports attached…" id="warranty-attachmentNotes-10">
         </div>
 
         <div class="form-actions">
@@ -594,13 +594,13 @@ const ViewWarranty = (() => {
     const c = DB.find('warrantyClaims', claimId);
     if (!c) { toast('Claim not found', 'danger'); return; }
 
-    if (!confirm(`Delete claim ${c.claimCode}? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'WarrantyClaim', claimId, 'DELETE', c, null);
-    DB.delete('warrantyClaims', claimId);
-    toast('Claim deleted', 'success');
-    renderForTransformer(transformerId || c.transformerId);
+    Modal.confirmDanger('Delete Warranty Claim', `Delete claim ${c.claimCode}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'WarrantyClaim', claimId, 'DELETE', c, null);
+      DB.delete('warrantyClaims', claimId);
+      toast('Claim deleted', 'success');
+      renderForTransformer(transformerId || c.transformerId);
+    });
   }
 
   /* ── Print claim report ──────────────────────────────────────────────── */

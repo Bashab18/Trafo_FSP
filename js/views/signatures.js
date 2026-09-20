@@ -121,7 +121,7 @@ const ViewSignatures = (() => {
 
     renderMain(`
       <div class="page-header"><h2 class="page-title">Signatures</h2></div>
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead><tr><th>Code</th><th>Type</th><th>Chain Status</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
@@ -133,7 +133,7 @@ const ViewSignatures = (() => {
   function openSignModal(sigId, stepIndex) {
     Modal.open('Sign Commissioning Report', `
       <div class="form-group">
-        <label class="form-label">Signing Method</label>
+        <label for="sign-method" class="form-label">Signing Method</label>
         <select id="sign-method" class="form-control">
           <option value="OTP">OTP (One-Time Password)</option>
           <option value="DSC">DSC (Digital Signature Certificate)</option>
@@ -141,7 +141,7 @@ const ViewSignatures = (() => {
         </select>
       </div>
       <div id="otp-section" class="form-group">
-        <label class="form-label">OTP Code <span class="text-muted">(demo: any 6 digits)</span></label>
+        <label for="sign-otp" class="form-label">OTP Code <span class="text-muted">(demo: any 6 digits)</span></label>
         <input type="text" id="sign-otp" class="form-control" maxlength="6" placeholder="123456" />
       </div>
       <div class="form-group">
@@ -254,6 +254,9 @@ const ViewSignatures = (() => {
     </body></html>`;
 
     const w = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!w) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     w.document.write(html);
     w.document.close();
     setTimeout(() => w.print(), 500);

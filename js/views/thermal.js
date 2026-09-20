@@ -129,7 +129,7 @@ const ViewThermal = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -354,11 +354,11 @@ const ViewThermal = (() => {
       <form id="thr-add-form">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Inspection Date *</label>
+            <label for="thr-date" class="form-label">Inspection Date *</label>
             <input id="thr-date" class="form-control" type="date" required value="${_today()}">
           </div>
           <div class="form-group">
-            <label class="form-label">Inspector *</label>
+            <label for="thr-inspector" class="form-label">Inspector *</label>
             <select id="thr-inspector" class="form-control" required>
               <option value="">Select inspector</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
@@ -368,26 +368,26 @@ const ViewThermal = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Component *</label>
+            <label for="thr-component" class="form-label">Component *</label>
             <select id="thr-component" class="form-control" required>
               <option value="">Select component</option>
               ${COMPONENTS.map(c => `<option value="${c}">${COMPONENT_ICONS[c]} ${c.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Load at Time of Inspection (%)</label>
+            <label for="thr-load" class="form-label">Load at Time of Inspection (%)</label>
             <input id="thr-load" class="form-control" type="number" min="0" max="100" step="1" placeholder="e.g. 75">
           </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;align-items:end">
           <div class="form-group">
-            <label class="form-label">Hotspot Temp (°C) *</label>
+            <label for="thr-hotspot" class="form-label">Hotspot Temp (°C) *</label>
             <input id="thr-hotspot" class="form-control" type="number" step="0.1" required placeholder="e.g. 85.5"
                    oninput="ViewThermal._updateDeltaLive()">
           </div>
           <div class="form-group">
-            <label class="form-label">Ambient Temp (°C) *</label>
+            <label for="thr-ambient" class="form-label">Ambient Temp (°C) *</label>
             <input id="thr-ambient" class="form-control" type="number" step="0.1" required placeholder="e.g. 32.0"
                    oninput="ViewThermal._updateDeltaLive()">
           </div>
@@ -402,22 +402,22 @@ const ViewThermal = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Emissivity (0.1–1.0)</label>
+            <label for="thr-emissivity" class="form-label">Emissivity (0.1–1.0)</label>
             <input id="thr-emissivity" class="form-control" type="number" min="0.1" max="1.0" step="0.01" value="0.95">
           </div>
           <div class="form-group">
-            <label class="form-label">Image Reference</label>
+            <label for="thr-imgref" class="form-label">Image Reference</label>
             <input id="thr-imgref" class="form-control" type="text" placeholder="e.g. IR_2026-03-28_001.jpg">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Finding</label>
+          <label for="thr-finding" class="form-label">Finding</label>
           <textarea id="thr-finding" class="form-control" rows="3" placeholder="Describe observed hotspot, condition, any anomalies…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Recommendation</label>
+          <label for="thr-recommendation" class="form-label">Recommendation</label>
           <textarea id="thr-recommendation" class="form-control" rows="2" placeholder="Recommended corrective or monitoring action…"></textarea>
         </div>
 
@@ -430,13 +430,13 @@ const ViewThermal = (() => {
 
         <div id="thr-action-taken-wrap" style="display:none">
           <div class="form-group">
-            <label class="form-label">Action Taken</label>
+            <label for="thr-action-taken" class="form-label">Action Taken</label>
             <textarea id="thr-action-taken" class="form-control" rows="2" placeholder="Describe action already taken, if any…"></textarea>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Work Order (optional)</label>
+          <label for="thr-wo" class="form-label">Work Order (optional)</label>
           <select id="thr-wo" class="form-control">
             <option value="">— Not linked —</option>
             ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode}${wo.type ? ' — ' + wo.type.replace(/_/g, ' ') : ''}</option>`).join('')}
@@ -545,7 +545,7 @@ const ViewThermal = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Status *</label>
+          <label for="thr-upd-status" class="form-label">Status *</label>
           <select id="thr-upd-status" class="form-control" required>
             <option value="OPEN"        ${r.status === 'OPEN'         ? 'selected' : ''}>OPEN</option>
             <option value="ACTION_TAKEN" ${r.status === 'ACTION_TAKEN' ? 'selected' : ''}>ACTION TAKEN</option>
@@ -554,12 +554,12 @@ const ViewThermal = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Recommendation</label>
+          <label for="thr-upd-recommendation" class="form-label">Recommendation</label>
           <textarea id="thr-upd-recommendation" class="form-control" rows="2">${r.recommendation || ''}</textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Action Taken</label>
+          <label for="thr-upd-action-taken" class="form-label">Action Taken</label>
           <textarea id="thr-upd-action-taken" class="form-control" rows="3" placeholder="Describe corrective actions taken…">${r.actionTaken || ''}</textarea>
         </div>
 
@@ -605,13 +605,13 @@ const ViewThermal = (() => {
     const r = DB.find('thermalRecords', id);
     if (!r) { toast('Record not found', 'danger'); return; }
 
-    if (!confirm(`Delete thermal record ${r.recCode} (${_fmtDate(r.inspectionDate)})? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'ThermalRecord', id, 'DELETE', r, null);
-    DB.delete('thermalRecords', id);
-    toast('Thermal record deleted', 'success');
-    _renderForTransformer(r.transformerId);
+    Modal.confirmDanger('Delete Thermal Record', `Delete thermal record ${r.recCode} (${_fmtDate(r.inspectionDate)})? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'ThermalRecord', id, 'DELETE', r, null);
+      DB.delete('thermalRecords', id);
+      toast('Thermal record deleted', 'success');
+      _renderForTransformer(r.transformerId);
+    });
   }
 
   /* ── Public API ──────────────────────────────────────────────────────── */

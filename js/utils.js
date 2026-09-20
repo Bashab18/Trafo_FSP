@@ -4,6 +4,16 @@
  */
 
 /* ══════════════════════════════════════════════════════════════════════════
+   esc — HTML-escape helper (v4)
+   Use for ANY user-supplied string interpolated into innerHTML. Views should
+   migrate to this incrementally; new code must use it.
+   ══════════════════════════════════════════════════════════════════════════ */
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
    PAGINATOR — reusable pagination helper
    ══════════════════════════════════════════════════════════════════════════ */
 const Paginator = (() => {
@@ -386,4 +396,29 @@ const StorageInfo = (() => {
   function capacityPct() { return Math.min(100, Math.round(usedBytes() / 5242880 * 1000) / 10); }
 
   return { usedKB, usedMB, capacityPct };
+})();
+
+/* ── Sequence codes ───────────────────────────────────────────────────────
+   Several modules generate their own record codes with
+   `parseInt(code.replace(PREFIX, ''))`. That reads the *year* as the sequence
+   whenever codes are formatted PREFIX-YYYY-NNN, so INC-2025-001 produced a
+   next code of INC-2026. This reads the last numeric group instead and keeps
+   whatever format the existing records already use. */
+const CodeSeq = (() => {
+  /** @param {Array} records @param {string} field @param {string} prefix */
+  function next(records, field, prefix) {
+    const codes = (records || []).map(r => String(r && r[field] || '')).filter(Boolean);
+    const year  = new Date().getFullYear();
+    // Year-scoped when existing codes carry a 4-digit year segment.
+    const yearly = codes.some(c => /^[A-Za-z]+-\d{4}-\d+$/.test(c));
+    const pool   = yearly ? codes.filter(c => c.includes('-' + year + '-')) : codes;
+    const nums   = pool
+      .map(c => { const m = c.match(/(\d+)(?!.*\d)/); return m ? parseInt(m[1], 10) : NaN; })
+      .filter(n => !isNaN(n));
+    const seq = (nums.length ? Math.max(...nums) : 0) + 1;
+    return yearly
+      ? `${prefix}-${year}-${String(seq).padStart(3, '0')}`
+      : `${prefix}-${String(seq).padStart(3, '0')}`;
+  }
+  return { next };
 })();

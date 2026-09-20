@@ -3,27 +3,35 @@
  *
  * Covers Procedure Rev 3 — Part F:
  *   • Vacuum pump setup & leak rate check
- *   • Vacuum application records (initial + final with cooler bank)
+ *   • Vacuum application records (initial 60-72 hr + final with cooler bank)
+ *   • OLTC Oil Equalization
  *   • Dry air filling after vacuum
  *   • Oil filling under vacuum
  *   • Oil filtration / circulation cycles (NAS + main filter)
  *   • OLTC oil filtration
  *   • Oil quality parameters (BDV, PPM, DGA)
+ *   • Dry Air Repressurization (24-36 hr hold verification)
  *
  * Table: vacuumLogs
+ *
+ * Gate enforcement: All 10 prerequisite steps must be complete before
+ * first log entry. ADMIN / PLANT_HEAD can override with mandatory reason
+ * (logged to audit trail).
  */
 
 const ViewVacuumProcessing = (() => {
 
   const PROCESS_TYPES = [
-    { value: 'VACUUM_INITIAL',     label: 'Initial Vacuum (Main Tank)',     icon: '🔵', seq: 1 },
-    { value: 'VACUUM_FINAL',       label: 'Final Vacuum (Tank + Cooler)',   icon: '🔷', seq: 2 },
-    { value: 'DRY_AIR_FILL',       label: 'Dry Air Filling',                icon: '💨', seq: 3 },
-    { value: 'OIL_FILLING',        label: 'Oil Filling Under Vacuum',       icon: '🛢️', seq: 4 },
-    { value: 'OIL_FILTRATION',     label: 'Oil Filtration / Circulation',   icon: '♻️', seq: 5 },
-    { value: 'NAS_FILTRATION',     label: 'NAS Filtration',                 icon: '✨', seq: 6 },
-    { value: 'OLTC_OIL_FILT',      label: 'OLTC Oil Filtration',            icon: '⚙️', seq: 7 },
-    { value: 'OIL_QUALITY_CHECK',  label: 'Oil Quality Check',              icon: '🧪', seq: 8 },
+    { value: 'VACUUM_INITIAL',       label: 'Initial Vacuum (Main Tank)',   icon: '🔵', seq: 1 },
+    { value: 'VACUUM_FINAL',         label: 'Final Vacuum (Tank + Cooler)', icon: '🔷', seq: 2 },
+    { value: 'OLTC_EQUALIZATION',    label: 'OLTC Oil Equalization',        icon: '🔩', seq: 3 },
+    { value: 'DRY_AIR_FILL',         label: 'Dry Air Filling',              icon: '💨', seq: 4 },
+    { value: 'OIL_FILLING',          label: 'Oil Filling Under Vacuum',     icon: '🛢',  seq: 5 },
+    { value: 'OIL_FILTRATION',       label: 'Oil Filtration / Circulation', icon: '🔄', seq: 6 },
+    { value: 'NAS_FILTRATION',       label: 'NAS Filtration',               icon: '✨', seq: 7 },
+    { value: 'OLTC_OIL_FILT',        label: 'OLTC Oil Filtration',          icon: '🔧', seq: 8 },
+    { value: 'OIL_QUALITY_CHECK',    label: 'Oil Quality Check',            icon: '🧪', seq: 9 },
+    { value: 'DRY_AIR_REPRESSURIZE', label: 'Dry Air Repressurization',     icon: '💨', seq: 10 },
   ];
 
   const STATUS_MAP = {
@@ -79,8 +87,8 @@ const ViewVacuumProcessing = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <h2 class="page-title">Vacuum Processing & Oil Filling Log</h2>
-          <div class="page-sub">Vacuum cycles, oil filling under vacuum, filtration & quality checks (Procedure Rev 3 — Part F)</div>
+          <h2 class="page-title">Vacuum Processing &amp; Oil Filling Log</h2>
+          <div class="page-sub">Vacuum cycles, oil filling under vacuum, filtration &amp; quality checks (Procedure Rev 3 — Part F)</div>
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" onclick="ViewVacuumProcessing.openAdd()">+ New Log Entry</button>
@@ -145,16 +153,20 @@ const ViewVacuumProcessing = (() => {
     const meta = typeMeta(r.processType);
     const dur  = durationHrs(r.startTime, r.endTime);
     let keyVal = '—';
-    if (r.processType === 'VACUUM_INITIAL' || r.processType === 'VACUUM_FINAL') {
+    if (['VACUUM_INITIAL','VACUUM_FINAL'].includes(r.processType)) {
       keyVal = r.vacuumLeakRate != null ? `Leak: ${r.vacuumLeakRate} mmHg·L/min` : (r.vacuumLevelMbar != null ? `${r.vacuumLevelMbar} mbar` : '—');
+      if (r.holdDurationHrs != null) keyVal += ` | Hold: ${r.holdDurationHrs} hrs`;
+    } else if (r.processType === 'OLTC_EQUALIZATION') {
+      keyVal = r.oltcBdvPostKv != null ? `BDV Post: ${r.oltcBdvPostKv} kV` : (r.oltcOilVolumeL != null ? `Vol: ${r.oltcOilVolumeL} L` : '—');
+    } else if (['DRY_AIR_FILL','DRY_AIR_REPRESSURIZE'].includes(r.processType)) {
+      keyVal = r.dewPointC != null ? `DP: ${r.dewPointC} °C` : '—';
+      if (r.holdDurationHrs != null) keyVal += ` | Hold: ${r.holdDurationHrs} hrs`;
     } else if (r.processType === 'OIL_FILLING') {
       keyVal = r.oilVolumeL != null ? `${r.oilVolumeL} L @ ${r.oilTempC||'?'}°C` : '—';
     } else if (['OIL_FILTRATION','NAS_FILTRATION','OLTC_OIL_FILT','OIL_QUALITY_CHECK'].includes(r.processType)) {
       keyVal = r.bdvKv != null ? `BDV: ${r.bdvKv} kV, PPM: ${r.moisturePpm||'—'}` : '—';
-    } else if (r.processType === 'DRY_AIR_FILL') {
-      keyVal = r.dewPointC != null ? `DP: ${r.dewPointC} °C` : '—';
     }
-    const canEdit = Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR']);
+    const canEdit = Auth.can(['ADMIN','SERVICE_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR']);
     return `
       <tr>
         <td><span class="font-mono" style="font-size:.82rem">${tag}</span></td>
@@ -194,7 +206,7 @@ const ViewVacuumProcessing = (() => {
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" onclick="Router.navigate('/vacuumprocessing')">← All</button>
-          <button class="btn btn-primary" onclick="ViewVacuumProcessing.openAdd('${tid}')">+ New Log</button>
+          <button class="btn btn-primary" onclick="ViewVacuumProcessing.openAddGated('${tid}')">+ New Log</button>
         </div>
       </div>
 
@@ -224,9 +236,10 @@ const ViewVacuumProcessing = (() => {
                   const dur  = durationHrs(r.startTime, r.endTime);
                   let kv = '—';
                   if (['VACUUM_INITIAL','VACUUM_FINAL'].includes(r.processType)) kv = r.vacuumLeakRate != null ? `Leak: ${r.vacuumLeakRate}` : (r.vacuumLevelMbar != null ? `${r.vacuumLevelMbar} mbar` : '—');
+                  else if (r.processType === 'OLTC_EQUALIZATION') kv = r.oltcBdvPostKv != null ? `BDV Post: ${r.oltcBdvPostKv} kV` : '—';
+                  else if (['DRY_AIR_FILL','DRY_AIR_REPRESSURIZE'].includes(r.processType)) kv = r.dewPointC != null ? `DP: ${r.dewPointC} °C` : '—';
                   else if (r.processType === 'OIL_FILLING') kv = r.oilVolumeL != null ? `${r.oilVolumeL} L` : '—';
                   else if (r.bdvKv != null) kv = `BDV: ${r.bdvKv} kV, PPM: ${r.moisturePpm||'—'}`;
-                  else if (r.dewPointC != null) kv = `DP: ${r.dewPointC} °C`;
                   return `<tr>
                     <td>${meta.icon} ${meta.label}</td>
                     <td style="font-size:.82rem">${fmtDT(r.startTime)}</td>
@@ -277,14 +290,14 @@ const ViewVacuumProcessing = (() => {
 
     Modal.open(`${meta.icon} ${meta.label}`, `
       <div style="max-height:70vh;overflow-y:auto;padding-right:.5rem">
-        ${sec('Transformer & Process')}
+        ${sec('Transformer &amp; Process')}
         ${field('Transformer', t ? t.tagNumber : r.transformerId)}
         ${field('Serial Number', t ? t.serialNumber : '')}
         ${field('Process Type', meta.label)}
         ${field('Status', r.status)}
         ${field('Start', fmtDT(r.startTime))}
         ${field('End', fmtDT(r.endTime))}
-        ${field('Duration', dur, 'hrs')}
+        ${field('Duration (calc.)', dur != null ? dur + ' hrs' : null)}
 
         ${['VACUUM_INITIAL','VACUUM_FINAL'].includes(r.processType) ? `
           ${sec('Vacuum Parameters')}
@@ -292,9 +305,31 @@ const ViewVacuumProcessing = (() => {
           ${field('Vacuum Hose Diameter (mm)', r.vacuumHoseDiameter)}
           ${field('1 mbar Achieved At', fmtDT(r.oneMillibarAchievedAt))}
           ${field('Vacuum Level (mbar)', r.vacuumLevelMbar)}
-          ${field('Leak Rate (mmHg·L/min)', r.vacuumLeakRate)}
-          ${field('Permissible Limit', '< 150 mmHg·L/min')}
-          ${field('Leak Rate Result', r.leakRatePass != null ? (r.leakRatePass ? 'PASS' : 'FAIL') : '—')}
+          ${field('Vacuum Leak Rate (mmHg·L/min)', r.vacuumLeakRate)}
+          ${field('Permissible Limit', '&lt; 150 mmHg·L/min')}
+          ${field('Leak Rate Result', r.leakRatePass != null ? (r.leakRatePass ? 'PASS' : 'FAIL') : null)}
+          ${r.holdDurationHrs != null ? `
+            <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
+              <span style="color:var(--gray-500);font-size:.85rem">Hold Duration</span>
+              <span style="font-weight:600;font-size:.85rem;color:${r.holdDurationHrs >= 60 ? 'var(--color-success)' : 'var(--color-warning)'}">
+                ${r.holdDurationHrs} hrs ${r.holdDurationHrs < 60 ? '⚠ (target: 60–72 hrs)' : '✓'}
+              </span>
+            </div>` : ''}
+        ` : ''}
+
+        ${r.processType === 'OLTC_EQUALIZATION' ? `
+          ${sec('OLTC Oil Equalization Parameters')}
+          ${field('OLTC Model / Type', r.oltcModel)}
+          ${field('OLTC Oil Volume (L)', r.oltcOilVolumeL)}
+          ${field('Pre-Equalization BDV (kV)', r.oltcBdvPreKv)}
+          ${field('Post-Equalization BDV (kV)', r.oltcBdvPostKv)}
+          ${field('Moisture Post-Equalization (PPM)', r.moisturePpm)}
+          ${field('NAS Cleanliness Level', r.nasLevel)}
+          ${r.holdDurationHrs != null ? `
+            <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
+              <span style="color:var(--gray-500);font-size:.85rem">Hold / Equalization Duration</span>
+              <span style="font-weight:600;font-size:.85rem">${r.holdDurationHrs} hrs</span>
+            </div>` : ''}
         ` : ''}
 
         ${r.processType === 'DRY_AIR_FILL' ? `
@@ -304,6 +339,21 @@ const ViewVacuumProcessing = (() => {
           ${field('Relative Humidity (%)', r.relativeHumidity)}
           ${field('Fill Pressure (kg/cm²)', r.dryAirPressureKgCm2)}
           ${field('24h Pressure Check Result', r.pressureHoldResult)}
+        ` : ''}
+
+        ${r.processType === 'DRY_AIR_REPRESSURIZE' ? `
+          ${sec('Dry Air Repressurization Parameters')}
+          ${field('Dew Point of Generator (°C)', r.dewPointC)}
+          ${field('Ambient Temperature (°C)', r.ambientTempC)}
+          ${field('Fill Pressure (kg/cm²)', r.dryAirPressureKgCm2)}
+          ${r.holdDurationHrs != null ? `
+            <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
+              <span style="color:var(--gray-500);font-size:.85rem">Hold Duration</span>
+              <span style="font-weight:600;font-size:.85rem;color:${r.holdDurationHrs >= 24 ? 'var(--color-success)' : 'var(--color-warning)'}">
+                ${r.holdDurationHrs} hrs ${r.holdDurationHrs < 24 ? '⚠ (target: 24–36 hrs)' : '✓'}
+              </span>
+            </div>` : ''}
+          ${field('Pressure Hold Result', r.pressureHoldResult)}
         ` : ''}
 
         ${r.processType === 'OIL_FILLING' ? `
@@ -340,9 +390,93 @@ const ViewVacuumProcessing = (() => {
     `, 'lg');
   }
 
+  /* ── Gate Enforcement ─────────────────────────────────────────────── */
+
+  /**
+   * Check all 10 prerequisite steps before allowing vacuum processing entry.
+   * Returns array of { label, ok } objects.
+   */
+  function checkVacuumPrerequisites(tid) {
+    return [
+      { label: 'Factory Dispatch Data',        ok: DB.filter('factoryDispatchData',  r => r.transformerId === tid).length > 0 },
+      { label: 'Transportation Log',            ok: DB.filter('transportationLogs',   r => r.transformerId === tid).length > 0 },
+      { label: 'Receipt Inspection',            ok: DB.filter('receiptInspections',   r => r.transformerId === tid).length > 0 },
+      { label: 'Oil Receipt (Oil Log)',         ok: DB.filter('oilLog',               r => r.transformerId === tid && r.entryType === 'OIL_RECEIPT').length > 0 },
+      { label: 'T&P Checks for Oil',            ok: DB.filter('tpChecks',             r => r.transformerId === tid).length > 0 },
+      { label: 'Main Tank Internal Checks',     ok: DB.filter('erectionDeviceChecks', r => r.transformerId === tid).length > 0 },
+      { label: 'Pre-Erection Tests & Checks',   ok: DB.filter('preCommTests',          r => r.transformerId === tid).length > 0 },
+      { label: 'Erection Log',                  ok: DB.filter('erectionLogs',          r => r.transformerId === tid).length > 0 },
+      { label: 'Foundation Checks',             ok: DB.filter('foundationChecks',      r => r.transformerId === tid).length > 0 },
+      { label: 'Tank Checks',                   ok: DB.filter('tankChecks',            r => r.transformerId === tid).length > 0 },
+    ];
+  }
+
+  /**
+   * Gated entry point — replaces openAdd for UI buttons.
+   * Enforces prerequisite gate; ADMIN / PLANT_HEAD can override with reason.
+   */
+  function openAddGated(presetTid) {
+    if (!presetTid) { openAdd(presetTid); return; }
+    const checks = checkVacuumPrerequisites(presetTid);
+    const failed  = checks.filter(c => !c.ok);
+    if (!failed.length) { openAdd(presetTid); return; }
+
+    const isDeptHead = Auth.can(['ADMIN','PLANT_HEAD']);
+    const t   = Transformers.find(presetTid);
+    const tag = t ? t.tagNumber : presetTid;
+
+    const failList   = failed.map(c =>
+      `<li style="padding:.2rem 0;color:var(--color-danger)">&#10060; ${c.label}</li>`).join('');
+    const passedList = checks.filter(c => c.ok).map(c =>
+      `<li style="padding:.2rem 0;color:var(--color-success)">&#9989; ${c.label}</li>`).join('');
+
+    if (!isDeptHead) {
+      Modal.open('Prerequisites Not Met', `
+        <div style="padding:.25rem 0">
+          <p style="margin-bottom:.75rem">The following prerequisite steps must be completed before logging Vacuum Processing for <strong>${tag}</strong>:</p>
+          <ul style="list-style:none;padding:0;margin:0 0 .75rem">${failList}</ul>
+          ${passedList ? `<div style="font-size:.82rem;color:var(--gray-500)">Completed steps:<ul style="list-style:none;padding:0;margin:.25rem 0">${passedList}</ul></div>` : ''}
+        </div>
+        <div class="form-actions"><button class="btn btn-secondary" onclick="Modal.close()">Close</button></div>
+      `, 'md');
+      return;
+    }
+
+    /* Department Head override path */
+    Modal.open('Gate Override — Vacuum Processing', `
+      <div style="padding:.25rem 0">
+        <div class="alert alert-warning" style="margin-bottom:.75rem">
+          <strong>Department Head Override</strong><br>
+          The following prerequisites are not yet complete for <strong>${tag}</strong>:
+          <ul style="list-style:none;padding:0;margin:.5rem 0">${failList}</ul>
+        </div>
+        <div class="form-group">
+          <label for="vp-override-reason">Reason for Override <span style="color:var(--color-danger)">*</span></label>
+          <textarea id="vp-override-reason" rows="3" style="width:100%;margin-top:.35rem"
+            placeholder="Enter mandatory justification for proceeding without completing all prerequisites…"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-warning" onclick="ViewVacuumProcessing._proceedWithOverride('${presetTid}')">Override &amp; Proceed</button>
+      </div>
+    `, 'md');
+  }
+
+  function _proceedWithOverride(presetTid) {
+    const reason = (document.getElementById('vp-override-reason')?.value || '').trim();
+    if (!reason) { toast('Override reason is mandatory', 'error'); return; }
+    const uid = Auth.currentUser().id;
+    DB.audit(uid, 'VacuumProcessing', presetTid, 'GATE_OVERRIDE',
+      { step: 'VACUUM_PROCESSING', reason: null },
+      { step: 'VACUUM_PROCESSING', reason });
+    Modal.close();
+    openAdd(presetTid);
+  }
+
   /* ── Add / Edit Modal ─────────────────────────────────────────────── */
   function openAdd(presetTid) {
-    if (!Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','SITE_ENGINEER'])) {
+    if (!Auth.can(['ADMIN','SERVICE_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'])) {
       toast('Permission denied', 'error'); return;
     }
     Modal.open('New Vacuum Processing Log', formHtml(null, presetTid), 'xl');
@@ -385,7 +519,9 @@ const ViewVacuumProcessing = (() => {
   function _onTypeChange(type) {
     const sections = {
       vacuum:   ['VACUUM_INITIAL','VACUUM_FINAL'],
+      oltceq:   ['OLTC_EQUALIZATION'],
       dryair:   ['DRY_AIR_FILL'],
+      dryrepr:  ['DRY_AIR_REPRESSURIZE'],
       oilfill:  ['OIL_FILLING'],
       filtrate: ['OIL_FILTRATION','NAS_FILTRATION','OLTC_OIL_FILT','OIL_QUALITY_CHECK'],
     };
@@ -393,6 +529,9 @@ const ViewVacuumProcessing = (() => {
       const el = document.getElementById('vp-sec-' + sec);
       if (el) el.style.display = sections[sec].includes(type) ? '' : 'none';
     });
+    /* Show hold duration field for types that require it */
+    const holdEl = document.getElementById('vp-sec-holdtime');
+    if (holdEl) holdEl.style.display = ['VACUUM_INITIAL','VACUUM_FINAL','OLTC_EQUALIZATION','DRY_AIR_REPRESSURIZE'].includes(type) ? '' : 'none';
   }
 
   function formHtml(r, presetTid) {
@@ -404,14 +543,14 @@ const ViewVacuumProcessing = (() => {
       <div class="form-section-title">Process Details</div>
       <div class="form-row">
         <div class="form-group">
-          <label>Transformer *</label>
-          <select name="transformerId" required>
+          <label for="vacuumprocessing-transformerId-1">Transformer *</label>
+          <select name="transformerId" required id="vacuumprocessing-transformerId-1">
             <option value="">— Select —</option>
             ${trans.map(t => `<option value="${t.id}" ${(v.transformerId||presetTid)===t.id?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Process Type *</label>
+          <label for="vp-process-type">Process Type *</label>
           <select name="processType" id="vp-process-type" required>
             ${PROCESS_TYPES.map(t => `<option value="${t.value}" ${v.processType===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('')}
           </select>
@@ -419,8 +558,8 @@ const ViewVacuumProcessing = (() => {
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Status</label>
-          <select name="status">
+          <label for="vacuumprocessing-status-2">Status</label>
+          <select name="status" id="vacuumprocessing-status-2">
             <option value="IN_PROGRESS" ${(v.status||'IN_PROGRESS')==='IN_PROGRESS'?'selected':''}>In Progress</option>
             <option value="COMPLETED" ${v.status==='COMPLETED'?'selected':''}>Completed</option>
             <option value="PASS" ${v.status==='PASS'?'selected':''}>Pass</option>
@@ -429,79 +568,166 @@ const ViewVacuumProcessing = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Start Date & Time</label>
-          <input name="startTime" type="datetime-local" value="${v.startTime ? new Date(v.startTime).toISOString().slice(0,16) : nowLocal}">
+          <label for="vacuumprocessing-startTime-3">Start Date &amp; Time</label>
+          <input name="startTime" type="datetime-local" value="${v.startTime ? new Date(v.startTime).toISOString().slice(0,16) : nowLocal}" id="vacuumprocessing-startTime-3">
         </div>
         <div class="form-group">
-          <label>End Date & Time</label>
-          <input name="endTime" type="datetime-local" value="${v.endTime ? new Date(v.endTime).toISOString().slice(0,16) : ''}">
+          <label for="vacuumprocessing-endTime-4">End Date &amp; Time</label>
+          <input name="endTime" type="datetime-local" value="${v.endTime ? new Date(v.endTime).toISOString().slice(0,16) : ''}" id="vacuumprocessing-endTime-4">
+        </div>
+      </div>
+
+      <!-- Hold Duration (Vacuum, OLTC EQ, Dry Air Repressurize) -->
+      <div id="vp-sec-holdtime">
+        <div class="form-row" style="grid-template-columns:1fr 2fr">
+          <div class="form-group">
+            <label for="vacuumprocessing-holdDurationHrs-5">Recorded Hold Duration (hrs)</label>
+            <input name="holdDurationHrs" type="number" step="0.5" min="0" value="${v.holdDurationHrs||''}"
+              placeholder="e.g. 60" id="vacuumprocessing-holdDurationHrs-5">
+            <div style="font-size:.75rem;color:var(--gray-400);margin-top:.2rem" id="vp-hold-hint"></div>
+          </div>
         </div>
       </div>
 
       <!-- VACUUM Section -->
       <div id="vp-sec-vacuum">
         <div class="form-section-title">Vacuum Parameters</div>
+        <div style="font-size:.8rem;padding:.4rem .7rem;background:var(--blue-50,#eff6ff);border-radius:4px;margin-bottom:.6rem;color:var(--blue-700,#1d4ed8)">
+          IEC 60076-3: Main tank vacuum hold target <strong>60–72 hours</strong> at ≤ 0.5 mbar. Leak rate must be &lt; 150 mmHg·L/min.
+        </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr">
           <div class="form-group">
-            <label>Vacuum Pump Capacity</label>
-            <input name="vacuumPumpCapacity" value="${v.vacuumPumpCapacity||''}" placeholder="e.g. 300 m³/hr with booster">
+            <label for="vacuumprocessing-vacuumPumpCapacity-6">Vacuum Pump Capacity</label>
+            <input name="vacuumPumpCapacity" value="${v.vacuumPumpCapacity||''}" placeholder="e.g. 300 m³/hr with booster" id="vacuumprocessing-vacuumPumpCapacity-6">
           </div>
           <div class="form-group">
-            <label>Vacuum Hose Diameter (mm)</label>
-            <input name="vacuumHoseDiameter" type="number" step="any" value="${v.vacuumHoseDiameter||''}" placeholder="e.g. 100">
+            <label for="vacuumprocessing-vacuumHoseDiameter-7">Vacuum Hose Diameter (mm)</label>
+            <input name="vacuumHoseDiameter" type="number" step="any" value="${v.vacuumHoseDiameter||''}" placeholder="e.g. 100" id="vacuumprocessing-vacuumHoseDiameter-7">
           </div>
         </div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group">
-            <label>1 mbar Achieved At</label>
-            <input name="oneMillibarAchievedAt" type="datetime-local" value="${v.oneMillibarAchievedAt ? new Date(v.oneMillibarAchievedAt).toISOString().slice(0,16) : ''}">
+            <label for="vacuumprocessing-oneMillibarAchievedAt-8">1 mbar Achieved At</label>
+            <input name="oneMillibarAchievedAt" type="datetime-local" value="${v.oneMillibarAchievedAt ? new Date(v.oneMillibarAchievedAt).toISOString().slice(0,16) : ''}" id="vacuumprocessing-oneMillibarAchievedAt-8">
           </div>
           <div class="form-group">
-            <label>Final Vacuum Level (mbar)</label>
-            <input name="vacuumLevelMbar" type="number" step="any" min="0" value="${v.vacuumLevelMbar||''}" placeholder="e.g. 0.5">
+            <label for="vacuumprocessing-vacuumLevelMbar-9">Final Vacuum Level (mbar)</label>
+            <input name="vacuumLevelMbar" type="number" step="any" min="0" value="${v.vacuumLevelMbar||''}" placeholder="e.g. 0.5" id="vacuumprocessing-vacuumLevelMbar-9">
           </div>
           <div class="form-group">
-            <label>Vacuum Leak Rate (mmHg·L/min)</label>
-            <input name="vacuumLeakRate" type="number" step="any" min="0" value="${v.vacuumLeakRate||''}" placeholder="Target: &lt; 150">
+            <label for="vacuumprocessing-vacuumLeakRate-10">Vacuum Leak Rate (mmHg·L/min)</label>
+            <input name="vacuumLeakRate" type="number" step="any" min="0" value="${v.vacuumLeakRate||''}" placeholder="Target: &lt; 150" id="vacuumprocessing-vacuumLeakRate-10">
           </div>
         </div>
         <div class="form-group">
-          <label>Leak Rate Result</label>
-          <select name="leakRatePass">
+          <label for="vacuumprocessing-leakRatePass-11">Leak Rate Result</label>
+          <select name="leakRatePass" id="vacuumprocessing-leakRatePass-11">
             <option value="">— Not checked —</option>
-            <option value="true" ${v.leakRatePass===true?'selected':''}>PASS (≤ 150 mmHg·L/min)</option>
-            <option value="false" ${v.leakRatePass===false?'selected':''}>FAIL (> 150 mmHg·L/min)</option>
+            <option value="true" ${v.leakRatePass===true?'selected':''}>PASS (&le; 150 mmHg·L/min)</option>
+            <option value="false" ${v.leakRatePass===false?'selected':''}>FAIL (&gt; 150 mmHg·L/min)</option>
           </select>
         </div>
       </div>
 
-      <!-- DRY AIR Section -->
+      <!-- OLTC EQUALIZATION Section -->
+      <div id="vp-sec-oltceq">
+        <div class="form-section-title">OLTC Oil Equalization Parameters</div>
+        <div style="font-size:.8rem;padding:.4rem .7rem;background:var(--amber-50,#fffbeb);border-radius:4px;margin-bottom:.6rem;color:var(--amber-700,#b45309)">
+          Fill OLTC compartment from main tank oil. Allow oil to equalize and settle. Sample &amp; test BDV before and after.
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr">
+          <div class="form-group">
+            <label for="vacuumprocessing-oltcModel-12">OLTC Model / Type</label>
+            <input name="oltcModel" value="${v.oltcModel||''}" placeholder="e.g. REINHAUSEN OILTAP M" id="vacuumprocessing-oltcModel-12">
+          </div>
+          <div class="form-group">
+            <label for="vacuumprocessing-oltcOilVolumeL-13">OLTC Oil Volume (L)</label>
+            <input name="oltcOilVolumeL" type="number" step="any" min="0" value="${v.oltcOilVolumeL||''}" placeholder="e.g. 350" id="vacuumprocessing-oltcOilVolumeL-13">
+          </div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="form-group">
+            <label for="vacuumprocessing-oltcBdvPreKv-14">Pre-Equalization BDV (kV)</label>
+            <input name="oltcBdvPreKv" type="number" step="any" min="0" value="${v.oltcBdvPreKv||''}" placeholder="e.g. 45" id="vacuumprocessing-oltcBdvPreKv-14">
+          </div>
+          <div class="form-group">
+            <label for="vacuumprocessing-oltcBdvPostKv-15">Post-Equalization BDV (kV)</label>
+            <input name="oltcBdvPostKv" type="number" step="any" min="0" value="${v.oltcBdvPostKv||''}" placeholder="e.g. 70" id="vacuumprocessing-oltcBdvPostKv-15">
+          </div>
+          <div class="form-group">
+            <label for="vacuumprocessing-moisturePpm-16">Moisture Post (PPM)</label>
+            <input name="moisturePpm" type="number" step="any" min="0" value="${v.moisturePpm||''}" placeholder="e.g. 8" id="vacuumprocessing-moisturePpm-16">
+          </div>
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 2fr">
+          <div class="form-group">
+            <label for="vacuumprocessing-nasLevel-17">NAS Level (post)</label>
+            <input name="nasLevel" type="number" min="1" max="12" value="${v.nasLevel||''}" placeholder="e.g. 7" id="vacuumprocessing-nasLevel-17">
+          </div>
+          <div class="form-group">
+            <label for="vacuumprocessing-labReference-18">Lab Reference No.</label>
+            <input name="labReference" value="${v.labReference||''}" placeholder="LAB-2025-001" style="font-family:monospace" id="vacuumprocessing-labReference-18">
+          </div>
+        </div>
+      </div>
+
+      <!-- DRY AIR FILLING Section -->
       <div id="vp-sec-dryair">
         <div class="form-section-title">Dry Air Filling Parameters</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
           <div class="form-group">
-            <label>Dew Point of Generator (°C)</label>
-            <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -60">
+            <label for="vacuumprocessing-dewPointC-19">Dew Point of Generator (°C)</label>
+            <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -60" id="vacuumprocessing-dewPointC-19">
           </div>
           <div class="form-group">
-            <label>Ambient Temp (°C)</label>
-            <input name="ambientTempC" type="number" step="0.5" value="${v.ambientTempC||''}" placeholder="e.g. 32">
+            <label for="vacuumprocessing-ambientTempC-20">Ambient Temp (°C)</label>
+            <input name="ambientTempC" type="number" step="0.5" value="${v.ambientTempC||''}" placeholder="e.g. 32" id="vacuumprocessing-ambientTempC-20">
           </div>
           <div class="form-group">
-            <label>Relative Humidity (%)</label>
-            <input name="relativeHumidity" type="number" step="0.1" value="${v.relativeHumidity||''}" placeholder="e.g. 65">
+            <label for="vacuumprocessing-relativeHumidity-21">Relative Humidity (%)</label>
+            <input name="relativeHumidity" type="number" step="0.1" value="${v.relativeHumidity||''}" placeholder="e.g. 65" id="vacuumprocessing-relativeHumidity-21">
           </div>
           <div class="form-group">
-            <label>Fill Pressure (kg/cm²)</label>
-            <input name="dryAirPressureKgCm2" type="number" step="any" value="${v.dryAirPressureKgCm2||''}" placeholder="e.g. 1.0 (= 5 PSI)">
+            <label for="vacuumprocessing-dryAirPressureKgCm2-22">Fill Pressure (kg/cm²)</label>
+            <input name="dryAirPressureKgCm2" type="number" step="any" value="${v.dryAirPressureKgCm2||''}" placeholder="e.g. 1.0 (= 5 PSI)" id="vacuumprocessing-dryAirPressureKgCm2-22">
           </div>
         </div>
         <div class="form-group">
-          <label>24-Hour Pressure Hold Result</label>
-          <select name="pressureHoldResult">
+          <label for="vacuumprocessing-pressureHoldResult-23">24-Hour Pressure Hold Result</label>
+          <select name="pressureHoldResult" id="vacuumprocessing-pressureHoldResult-23">
             <option value="">— Not done —</option>
             <option value="PASS" ${v.pressureHoldResult==='PASS'?'selected':''}>PASS — No pressure drop</option>
             <option value="FAIL" ${v.pressureHoldResult==='FAIL'?'selected':''}>FAIL — Pressure dropped (leakage found)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- DRY AIR REPRESSURIZATION Section -->
+      <div id="vp-sec-dryrepr">
+        <div class="form-section-title">Dry Air Repressurization Parameters</div>
+        <div style="font-size:.8rem;padding:.4rem .7rem;background:var(--blue-50,#eff6ff);border-radius:4px;margin-bottom:.6rem;color:var(--blue-700,#1d4ed8)">
+          After oil filling &amp; filtration, repressurize with dry air to operating pressure. Hold <strong>24–36 hours</strong> and verify no pressure drop.
+        </div>
+        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="form-group">
+            <label for="vacuumprocessing-dewPointC-24">Dew Point of Generator (°C)</label>
+            <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -60" id="vacuumprocessing-dewPointC-24">
+          </div>
+          <div class="form-group">
+            <label for="vacuumprocessing-ambientTempC-25">Ambient Temperature (°C)</label>
+            <input name="ambientTempC" type="number" step="0.5" value="${v.ambientTempC||''}" placeholder="e.g. 32" id="vacuumprocessing-ambientTempC-25">
+          </div>
+          <div class="form-group">
+            <label for="vacuumprocessing-dryAirPressureKgCm2-26">Target Pressure (kg/cm²)</label>
+            <input name="dryAirPressureKgCm2" type="number" step="any" value="${v.dryAirPressureKgCm2||''}" placeholder="e.g. 0.35" id="vacuumprocessing-dryAirPressureKgCm2-26">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="vacuumprocessing-pressureHoldResult-27">Pressure Hold Result (24–36 hrs)</label>
+          <select name="pressureHoldResult" id="vacuumprocessing-pressureHoldResult-27">
+            <option value="">— Not done —</option>
+            <option value="PASS" ${v.pressureHoldResult==='PASS'?'selected':''}>PASS — Pressure maintained within tolerance</option>
+            <option value="FAIL" ${v.pressureHoldResult==='FAIL'?'selected':''}>FAIL — Pressure dropped; leakage point to be investigated</option>
           </select>
         </div>
       </div>
@@ -512,21 +738,21 @@ const ViewVacuumProcessing = (() => {
         <div style="font-size:.8rem;color:var(--gray-500);margin-bottom:.5rem">Oil temperature: 55–60°C. Fill rate: 2,500–3,500 L/hr. Fill from top under vacuum.</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group">
-            <label>Oil Temperature (°C)</label>
-            <input name="oilTempC" type="number" step="any" value="${v.oilTempC||''}" placeholder="Target: 55–60°C">
+            <label for="vacuumprocessing-oilTempC-28">Oil Temperature (°C)</label>
+            <input name="oilTempC" type="number" step="any" value="${v.oilTempC||''}" placeholder="Target: 55–60°C" id="vacuumprocessing-oilTempC-28">
           </div>
           <div class="form-group">
-            <label>Fill Rate (L/hr)</label>
-            <input name="oilFillRateLhr" type="number" step="any" value="${v.oilFillRateLhr||''}" placeholder="Target: 2500–3500">
+            <label for="vacuumprocessing-oilFillRateLhr-29">Fill Rate (L/hr)</label>
+            <input name="oilFillRateLhr" type="number" step="any" value="${v.oilFillRateLhr||''}" placeholder="Target: 2500–3500" id="vacuumprocessing-oilFillRateLhr-29">
           </div>
           <div class="form-group">
-            <label>Volume Filled (Litres)</label>
-            <input name="oilVolumeL" type="number" step="any" value="${v.oilVolumeL||''}" placeholder="e.g. 35000">
+            <label for="vacuumprocessing-oilVolumeL-30">Volume Filled (Litres)</label>
+            <input name="oilVolumeL" type="number" step="any" value="${v.oilVolumeL||''}" placeholder="e.g. 35000" id="vacuumprocessing-oilVolumeL-30">
           </div>
         </div>
         <div class="form-group">
-          <label>Filling Method</label>
-          <select name="oilFillMethod">
+          <label for="vacuumprocessing-oilFillMethod-31">Filling Method</label>
+          <select name="oilFillMethod" id="vacuumprocessing-oilFillMethod-31">
             <option value="TOP_UNDER_VACUUM" ${(v.oilFillMethod||'TOP_UNDER_VACUUM')==='TOP_UNDER_VACUUM'?'selected':''}>From Top Under Vacuum (Standard)</option>
             <option value="BOTTOM_UNDER_VACUUM" ${v.oilFillMethod==='BOTTOM_UNDER_VACUUM'?'selected':''}>From Bottom Under Vacuum (OEM Specific)</option>
           </select>
@@ -538,30 +764,30 @@ const ViewVacuumProcessing = (() => {
         <div class="form-section-title">Oil Quality Parameters</div>
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
           <div class="form-group">
-            <label>BDV (kV)</label>
-            <input name="bdvKv" type="number" step="any" min="0" value="${v.bdvKv||''}" placeholder="e.g. 75">
+            <label for="vacuumprocessing-bdvKv-32">BDV (kV)</label>
+            <input name="bdvKv" type="number" step="any" min="0" value="${v.bdvKv||''}" placeholder="e.g. 75" id="vacuumprocessing-bdvKv-32">
           </div>
           <div class="form-group">
-            <label>Moisture (PPM)</label>
-            <input name="moisturePpm" type="number" step="any" min="0" value="${v.moisturePpm||''}" placeholder="e.g. 8">
+            <label for="vacuumprocessing-moisturePpm-33">Moisture (PPM)</label>
+            <input name="moisturePpm" type="number" step="any" min="0" value="${v.moisturePpm||''}" placeholder="e.g. 8" id="vacuumprocessing-moisturePpm-33">
           </div>
           <div class="form-group">
-            <label>NAS Cleanliness Level</label>
-            <input name="nasLevel" type="number" min="1" max="12" value="${v.nasLevel||''}" placeholder="e.g. 7">
+            <label for="vacuumprocessing-nasLevel-34">NAS Cleanliness Level</label>
+            <input name="nasLevel" type="number" min="1" max="12" value="${v.nasLevel||''}" placeholder="e.g. 7" id="vacuumprocessing-nasLevel-34">
           </div>
           <div class="form-group">
-            <label>Cycle No.</label>
-            <input name="cycleNumber" type="number" min="1" value="${v.cycleNumber||''}" placeholder="e.g. 1">
+            <label for="vacuumprocessing-cycleNumber-35">Cycle No.</label>
+            <input name="cycleNumber" type="number" min="1" value="${v.cycleNumber||''}" placeholder="e.g. 1" id="vacuumprocessing-cycleNumber-35">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Flow Rate (L/hr)</label>
-            <input name="flowRateLhr" type="number" step="any" value="${v.flowRateLhr||''}" placeholder="OLTC: 1000–2000">
+            <label for="vacuumprocessing-flowRateLhr-36">Flow Rate (L/hr)</label>
+            <input name="flowRateLhr" type="number" step="any" value="${v.flowRateLhr||''}" placeholder="OLTC: 1000–2000" id="vacuumprocessing-flowRateLhr-36">
           </div>
           <div class="form-group">
-            <label>Lab Reference No.</label>
-            <input name="labReference" value="${v.labReference||''}" placeholder="LAB-2025-001" style="font-family:monospace">
+            <label for="vacuumprocessing-labReference-37">Lab Reference No.</label>
+            <input name="labReference" value="${v.labReference||''}" placeholder="LAB-2025-001" style="font-family:monospace" id="vacuumprocessing-labReference-37">
           </div>
         </div>
       </div>
@@ -571,27 +797,27 @@ const ViewVacuumProcessing = (() => {
       <div style="font-size:.8rem;color:var(--gray-500);margin-bottom:.5rem">Remove shorting link. Apply 1 kV DC. Re-connect after measurement.</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>CC-G @ 1 kV (MΩ)</label>
-          <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG||''}">
+          <label for="vacuumprocessing-coreIrCcG-38">CC-G @ 1 kV (MΩ)</label>
+          <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG||''}" id="vacuumprocessing-coreIrCcG-38">
         </div>
         <div class="form-group">
-          <label>CL-G @ 1 kV (MΩ)</label>
-          <input name="coreIrClG" type="number" step="any" min="0" value="${v.coreIrClG||''}">
+          <label for="vacuumprocessing-coreIrClG-39">CL-G @ 1 kV (MΩ)</label>
+          <input name="coreIrClG" type="number" step="any" min="0" value="${v.coreIrClG||''}" id="vacuumprocessing-coreIrClG-39">
         </div>
         <div class="form-group">
-          <label>CC-CL @ 1 kV (MΩ)</label>
-          <input name="coreIrCcCl" type="number" step="any" min="0" value="${v.coreIrCcCl||''}">
+          <label for="vacuumprocessing-coreIrCcCl-40">CC-CL @ 1 kV (MΩ)</label>
+          <input name="coreIrCcCl" type="number" step="any" min="0" value="${v.coreIrCcCl||''}" id="vacuumprocessing-coreIrCcCl-40">
         </div>
       </div>
 
       <div class="form-section-title">Notes</div>
       <div class="form-group">
-        <label>Notes / Observations</label>
-        <textarea name="notes" rows="3" placeholder="Deviations, actions taken, abnormalities observed, weather conditions…">${v.notes||''}</textarea>
+        <label for="vacuumprocessing-notes-41">Notes / Observations</label>
+        <textarea name="notes" rows="3" placeholder="Deviations, actions taken, abnormalities observed, weather conditions…" id="vacuumprocessing-notes-41">${v.notes||''}</textarea>
       </div>
       <div class="form-group">
-        <label>Performed By</label>
-        <select name="performedById">
+        <label for="vacuumprocessing-performedById-42">Performed By</label>
+        <select name="performedById" id="vacuumprocessing-performedById-42">
           <option value="">— Select —</option>
           ${Users.all().map(u => `<option value="${u.id}" ${v.performedById===u.id?'selected':''}>${u.fullName}</option>`).join('')}
         </select>
@@ -616,6 +842,8 @@ const ViewVacuumProcessing = (() => {
       status:                 fd.get('status') || 'IN_PROGRESS',
       startTime:              fd.get('startTime') ? new Date(fd.get('startTime')).toISOString() : null,
       endTime:                fd.get('endTime') ? new Date(fd.get('endTime')).toISOString() : null,
+      /* Hold duration (Vacuum, OLTC EQ, Dry Air Repressurize) */
+      holdDurationHrs:        pf('holdDurationHrs'),
       /* Vacuum */
       vacuumPumpCapacity:     fd.get('vacuumPumpCapacity') || null,
       vacuumHoseDiameter:     pf('vacuumHoseDiameter'),
@@ -623,7 +851,12 @@ const ViewVacuumProcessing = (() => {
       vacuumLevelMbar:        pf('vacuumLevelMbar'),
       vacuumLeakRate:         pf('vacuumLeakRate'),
       leakRatePass:           leakRaw === 'true' ? true : leakRaw === 'false' ? false : null,
-      /* Dry Air */
+      /* OLTC Equalization */
+      oltcModel:              fd.get('oltcModel') || null,
+      oltcOilVolumeL:         pf('oltcOilVolumeL'),
+      oltcBdvPreKv:           pf('oltcBdvPreKv'),
+      oltcBdvPostKv:          pf('oltcBdvPostKv'),
+      /* Dry Air (both DRY_AIR_FILL and DRY_AIR_REPRESSURIZE) */
       dewPointC:              pf('dewPointC'),
       ambientTempC:           pf('ambientTempC'),
       relativeHumidity:       pf('relativeHumidity'),
@@ -634,7 +867,7 @@ const ViewVacuumProcessing = (() => {
       oilFillRateLhr:         pf('oilFillRateLhr'),
       oilVolumeL:             pf('oilVolumeL'),
       oilFillMethod:          fd.get('oilFillMethod') || null,
-      /* Filtration */
+      /* Filtration / Oil Quality (also OLTC EQ) */
       bdvKv:                  pf('bdvKv'),
       moisturePpm:            pf('moisturePpm'),
       nasLevel:               pi('nasLevel'),
@@ -655,12 +888,23 @@ const ViewVacuumProcessing = (() => {
   function confirmDelete(id) {
     const r = VL.find(id);
     if (!r) return;
-    if (!confirm(`Delete ${typeMeta(r.processType).label} log entry?`)) return;
-    VL.delete(id, Auth.currentUser().id);
-    toast('Log deleted', 'danger');
-    render(r.transformerId);
+    Modal.confirmDanger('Delete Log Entry', `Delete ${typeMeta(r.processType).label} log entry?`, () => {
+      VL.delete(id, Auth.currentUser().id);
+      toast('Log deleted', 'danger');
+      render(r.transformerId);
+    });
   }
 
   /* ── Public API ──────────────────────────────────────────────────── */
-  return { render, openAdd, openEdit, openDetail, confirmDelete, applyFilter };
+  return {
+    render,
+    openAdd,
+    openAddGated,
+    _proceedWithOverride,
+    openEdit,
+    openDetail,
+    confirmDelete,
+    applyFilter,
+    checkVacuumPrerequisites,
+  };
 })();

@@ -8,7 +8,7 @@ const ViewEfficiencyCalc = (() => {
 
   /* ── DB helpers ──────────────────────────────────────────────── */
   function transformers() { return DB.all('transformers'); }
-  function allCalcs()     { return DB.all('efficiencyCalcs').sort((a,b)=>b.createdAt.localeCompare(a.createdAt)); }
+  function allCalcs()     { return DB.all('efficiencyCalcs').sort((a,b)=>String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
   function users()        { return DB.all('users'); }
 
   /* ── IEC 60076-1 Standard loss reference values ──────────────── */
@@ -157,34 +157,34 @@ const ViewEfficiencyCalc = (() => {
       <h3 class="section-heading">Live Efficiency Calculator</h3>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;margin-bottom:1rem;">
         <div class="form-group" style="margin:0;">
-          <label>Transformer</label>
+          <label for="ec-trf">Transformer</label>
           <select id="ec-trf" onchange="ViewEfficiencyCalc.autoFillRef()">
             <option value="">Custom / Manual…</option>
             ${transformers().map(t=>`<option value="${t.id}">${t.tagNumber} (${t.mvaRating} MVA)</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin:0;">
-          <label>Rating (MVA)</label>
+          <label for="ec-mva">Rating (MVA)</label>
           <input type="number" id="ec-mva" value="1" step="0.001" min="0.001" oninput="ViewEfficiencyCalc.recalcLive()"/>
         </div>
         <div class="form-group" style="margin:0;">
-          <label>HV Voltage (kV)</label>
+          <label for="ec-kv">HV Voltage (kV)</label>
           <input type="number" id="ec-kv" value="11" step="0.1"/>
         </div>
         <div class="form-group" style="margin:0;">
-          <label>No-Load Loss P₀ (W)</label>
+          <label for="ec-noload">No-Load Loss P₀ (W)</label>
           <input type="number" id="ec-noload" value="1000" step="1" oninput="ViewEfficiencyCalc.recalcLive()"/>
         </div>
         <div class="form-group" style="margin:0;">
-          <label>Load Loss Pk (W)</label>
+          <label for="ec-load">Load Loss Pk (W)</label>
           <input type="number" id="ec-load" value="10500" step="1" oninput="ViewEfficiencyCalc.recalcLive()"/>
         </div>
         <div class="form-group" style="margin:0;">
-          <label>Impedance (%)</label>
+          <label for="ec-imp">Impedance (%)</label>
           <input type="number" id="ec-imp" value="5.0" step="0.01"/>
         </div>
         <div class="form-group" style="margin:0;">
-          <label>Load Power Factor</label>
+          <label for="ec-pf">Load Power Factor</label>
           <input type="number" id="ec-pf" value="0.85" step="0.01" min="0.1" max="1.0" oninput="ViewEfficiencyCalc.recalcLive()"/>
         </div>
       </div>
@@ -305,24 +305,24 @@ const ViewEfficiencyCalc = (() => {
     Modal.open('Save Efficiency Calculation', `
     <form id="eff-save-form" onsubmit="ViewEfficiencyCalc.saveCalc(event)" style="display:grid;gap:1rem;">
       <div class="form-group">
-        <label>Transformer</label>
+        <label for="eff-trf">Transformer</label>
         <select id="eff-trf">
           <option value="">None (generic)</option>
           ${trfs.map(t=>`<option value="${t.id}">${t.tagNumber} — ${t.mvaRating} MVA</option>`).join('')}
         </select>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>MVA Rating</label><input type="number" id="eff-mva" value="1" step="0.001" required/></div>
-        <div class="form-group"><label>Impedance (%)</label><input type="number" id="eff-imp" value="5.0" step="0.01"/></div>
+        <div class="form-group"><label for="eff-mva">MVA Rating</label><input type="number" id="eff-mva" value="1" step="0.001" required/></div>
+        <div class="form-group"><label for="eff-imp">Impedance (%)</label><input type="number" id="eff-imp" value="5.0" step="0.01"/></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>No-Load Loss P₀ (W) *</label><input type="number" id="eff-p0" required/></div>
-        <div class="form-group"><label>Load Loss Pk at rated (W) *</label><input type="number" id="eff-pk" required/></div>
+        <div class="form-group"><label for="eff-p0">No-Load Loss P₀ (W) *</label><input type="number" id="eff-p0" required/></div>
+        <div class="form-group"><label for="eff-pk">Load Loss Pk at rated (W) *</label><input type="number" id="eff-pk" required/></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>Load Power Factor</label><input type="number" id="eff-pf" value="0.85" step="0.01" min="0.1" max="1"/></div>
+        <div class="form-group"><label for="eff-pf">Load Power Factor</label><input type="number" id="eff-pf" value="0.85" step="0.01" min="0.1" max="1"/></div>
         <div class="form-group">
-          <label>Source of Data</label>
+          <label for="eff-src">Source of Data</label>
           <select id="eff-src">
             <option value="FACTORY_TEST">Factory Test Certificate</option>
             <option value="FIELD_MEASURED">Field Measured</option>
@@ -331,7 +331,7 @@ const ViewEfficiencyCalc = (() => {
           </select>
         </div>
       </div>
-      <div class="form-group"><label>Notes</label><textarea id="eff-notes" rows="2"></textarea></div>
+      <div class="form-group"><label for="eff-notes">Notes</label><textarea id="eff-notes" rows="2"></textarea></div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;">
         <button type="button" class="btn" onclick="Modal.close()">Cancel</button>
         <button type="submit" class="btn btn-primary">Save</button>

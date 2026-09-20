@@ -314,14 +314,14 @@ const ViewCableTests = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Test Type *</label>
+            <label for="cbt-type-sel">Test Type *</label>
             <select name="testType" id="cbt-type-sel" required onchange="ViewCableTests._toggleFields(this.value)">
               ${TEST_TYPES.map(tp => `<option value="${tp}">${TYPE_LABELS[tp]}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Test Date *</label>
-            <input name="testDate" type="date" required value="${todayVal}">
+            <label for="cabletests-testDate-1">Test Date *</label>
+            <input name="testDate" type="date" required value="${todayVal}" id="cabletests-testDate-1">
           </div>
         </div>
 
@@ -332,27 +332,27 @@ const ViewCableTests = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Cable ID *</label>
-            <input name="cableId" placeholder="e.g. 220kV Cable Circuit-1, HV Phase R" required>
+            <label for="cabletests-cableId-2">Cable ID *</label>
+            <input name="cableId" placeholder="e.g. 220kV Cable Circuit-1, HV Phase R" required id="cabletests-cableId-2">
           </div>
           <div class="form-group">
-            <label>Test Voltage (kV)</label>
-            <input name="voltage_kV" type="number" step="any" min="0" placeholder="e.g. 220">
+            <label for="cabletests-voltage_kV-3">Test Voltage (kV)</label>
+            <input name="voltage_kV" type="number" step="any" min="0" placeholder="e.g. 220" id="cabletests-voltage_kV-3">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Test Duration (min)</label>
-            <input name="testDuration_min" type="number" step="any" min="0" placeholder="e.g. 60">
+            <label for="cabletests-testDuration_min-4">Test Duration (min)</label>
+            <input name="testDuration_min" type="number" step="any" min="0" placeholder="e.g. 60" id="cabletests-testDuration_min-4">
           </div>
           <div class="form-group">
-            <label>Temperature (°C)</label>
-            <input name="temperature_C" type="number" step="any" placeholder="e.g. 28">
+            <label for="cabletests-temperature_C-5">Temperature (°C)</label>
+            <input name="temperature_C" type="number" step="any" placeholder="e.g. 28" id="cabletests-temperature_C-5">
           </div>
           <div class="form-group">
-            <label>Humidity (%)</label>
-            <input name="humidity_pct" type="number" step="any" min="0" max="100" placeholder="e.g. 65">
+            <label for="cabletests-humidity_pct-6">Humidity (%)</label>
+            <input name="humidity_pct" type="number" step="any" min="0" max="100" placeholder="e.g. 65" id="cabletests-humidity_pct-6">
           </div>
         </div>
 
@@ -360,8 +360,8 @@ const ViewCableTests = (() => {
         <div id="cbt-grp-hipot">
           <div class="form-row">
             <div class="form-group">
-              <label>Leakage Current (µA)</label>
-              <input name="current_uA" type="number" step="any" min="0" placeholder="e.g. 50">
+              <label for="cabletests-current_uA-7">Leakage Current (µA)</label>
+              <input name="current_uA" type="number" step="any" min="0" placeholder="e.g. 50" id="cabletests-current_uA-7">
             </div>
           </div>
         </div>
@@ -371,16 +371,16 @@ const ViewCableTests = (() => {
           <div style="font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-muted);margin-bottom:.5rem">Partial Discharge Measurements</div>
           <div class="form-row">
             <div class="form-group">
-              <label>PD Level (pC)</label>
-              <input name="pdLevel_pC" type="number" step="any" min="0" placeholder="e.g. 150">
+              <label for="cabletests-pdLevel_pC-8">PD Level (pC)</label>
+              <input name="pdLevel_pC" type="number" step="any" min="0" placeholder="e.g. 150" id="cabletests-pdLevel_pC-8">
             </div>
             <div class="form-group">
-              <label>PD Inception Voltage (kV)</label>
-              <input name="pdInception_kV" type="number" step="any" min="0" placeholder="e.g. 110">
+              <label for="cabletests-pdInception_kV-9">PD Inception Voltage (kV)</label>
+              <input name="pdInception_kV" type="number" step="any" min="0" placeholder="e.g. 110" id="cabletests-pdInception_kV-9">
             </div>
             <div class="form-group">
-              <label>PD Extinction Voltage (kV)</label>
-              <input name="pdExtinction_kV" type="number" step="any" min="0" placeholder="e.g. 95">
+              <label for="cabletests-pdExtinction_kV-10">PD Extinction Voltage (kV)</label>
+              <input name="pdExtinction_kV" type="number" step="any" min="0" placeholder="e.g. 95" id="cabletests-pdExtinction_kV-10">
             </div>
           </div>
         </div>
@@ -389,8 +389,8 @@ const ViewCableTests = (() => {
         <div id="cbt-grp-ir" class="hidden">
           <div class="form-row">
             <div class="form-group">
-              <label>Insulation Resistance (GΩ)</label>
-              <input name="insResistance_GOhm" type="number" step="any" min="0" placeholder="e.g. 5.2">
+              <label for="cabletests-insResistance_GOhm-11">Insulation Resistance (GΩ)</label>
+              <input name="insResistance_GOhm" type="number" step="any" min="0" placeholder="e.g. 5.2" id="cabletests-insResistance_GOhm-11">
             </div>
           </div>
         </div>
@@ -399,12 +399,12 @@ const ViewCableTests = (() => {
         <div id="cbt-grp-td" class="hidden">
           <div class="form-row">
             <div class="form-group">
-              <label>Tan Delta (%)</label>
-              <input name="tan_delta" type="number" step="any" min="0" placeholder="e.g. 0.35">
+              <label for="cabletests-tan_delta-12">Tan Delta (%)</label>
+              <input name="tan_delta" type="number" step="any" min="0" placeholder="e.g. 0.35" id="cabletests-tan_delta-12">
             </div>
             <div class="form-group">
-              <label>Capacitance (pF)</label>
-              <input name="capacitance_pF" type="number" step="any" min="0" placeholder="e.g. 420">
+              <label for="cabletests-capacitance_pF-13">Capacitance (pF)</label>
+              <input name="capacitance_pF" type="number" step="any" min="0" placeholder="e.g. 420" id="cabletests-capacitance_pF-13">
             </div>
           </div>
         </div>
@@ -413,38 +413,38 @@ const ViewCableTests = (() => {
         <div id="cbt-grp-cap" class="hidden">
           <div class="form-row">
             <div class="form-group">
-              <label>Capacitance (pF)</label>
-              <input name="capacitance_pF" type="number" step="any" min="0" placeholder="e.g. 420">
+              <label for="cabletests-capacitance_pF-14">Capacitance (pF)</label>
+              <input name="capacitance_pF" type="number" step="any" min="0" placeholder="e.g. 420" id="cabletests-capacitance_pF-14">
             </div>
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Result *</label>
-            <select name="result" required>
+            <label for="cabletests-result-15">Result *</label>
+            <select name="result" required id="cabletests-result-15">
               <option value="PASS">PASS</option>
               <option value="FAIL">FAIL</option>
               <option value="MARGINAL">MARGINAL</option>
             </select>
           </div>
           <div class="form-group" id="cbt-grp-failure">
-            <label>Failure Mode</label>
-            <input name="failureMode" placeholder="e.g. Insulation breakdown at phase R">
+            <label for="cabletests-failureMode-16">Failure Mode</label>
+            <input name="failureMode" placeholder="e.g. Insulation breakdown at phase R" id="cabletests-failureMode-16">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Tested By *</label>
-            <select name="testedById" required>
+            <label for="cabletests-testedById-17">Tested By *</label>
+            <select name="testedById" required id="cabletests-testedById-17">
               <option value="">— Select —</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Witnessed By</label>
-            <select name="witnessedById">
+            <label for="cabletests-witnessedById-18">Witnessed By</label>
+            <select name="witnessedById" id="cabletests-witnessedById-18">
               <option value="">— None —</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
@@ -453,21 +453,21 @@ const ViewCableTests = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Work Order</label>
-            <select name="workOrderId">
+            <label for="cabletests-workOrderId-19">Work Order</label>
+            <select name="workOrderId" id="cabletests-workOrderId-19">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Standard Reference</label>
-            <input name="standardRef" placeholder="e.g. IEC 60270, IEC 60450">
+            <label for="cabletests-standardRef-20">Standard Reference</label>
+            <input name="standardRef" placeholder="e.g. IEC 60270, IEC 60450" id="cabletests-standardRef-20">
           </div>
         </div>
 
         <div class="form-group">
-          <label>Notes</label>
-          <textarea name="notes" rows="2" placeholder="Test conditions, observations, remarks…"></textarea>
+          <label for="cabletests-notes-21">Notes</label>
+          <textarea name="notes" rows="2" placeholder="Test conditions, observations, remarks…" id="cabletests-notes-21"></textarea>
         </div>
 
         <div class="form-actions">
@@ -549,13 +549,13 @@ const ViewCableTests = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete test records', 'danger'); return; }
     const t = DB.all('cableTests').find(r => r.id === testId);
     if (!t) { toast('Test record not found', 'danger'); return; }
-    if (!confirm(`Delete test ${t.testCode} (${t.cableId || t.testType})? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'CableTest', testId, 'DELETE', t, null);
-    DB.delete('cableTests', testId);
-    toast('Test record deleted', 'success');
-    _renderForTransformer(transformerId || t.transformerId);
+    Modal.confirmDanger('Delete Cable Test', `Delete test ${t.testCode} (${t.cableId || t.testType})? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'CableTest', testId, 'DELETE', t, null);
+      DB.delete('cableTests', testId);
+      toast('Test record deleted', 'success');
+      _renderForTransformer(transformerId || t.transformerId);
+    });
   }
 
   /* ── Print test certificate ──────────────────────────────────────────── */
@@ -665,6 +665,9 @@ const ViewCableTests = (() => {
 </body></html>`;
 
     const win = window.open('', '_blank', 'width=860,height=700');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(html);
     win.document.close();
     win.focus();

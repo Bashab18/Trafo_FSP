@@ -195,7 +195,7 @@ const ViewBushingTest = (() => {
       </div>
 
       <!-- Table -->
-      <div class="card" style="overflow:hidden">
+      <div class="card" style="overflow-x:auto">
         ${filtered.length === 0
           ? `<div style="padding:2rem;text-align:center">
                <div class="empty-state"><p>${tests.length === 0 ? 'No bushing assessments recorded yet.' : 'No assessments match the current filters.'}</p></div>
@@ -336,7 +336,7 @@ const ViewBushingTest = (() => {
 
       <!-- Tab: Measurements -->
       <div class="tab-panel active" id="bt-tab-measurements">
-        <div class="card" style="margin-top:.75rem;overflow:hidden">
+        <div class="card" style="margin-top:.75rem;overflow-x:auto">
           ${(test.bushings || []).length === 0
             ? `<div style="padding:2rem;text-align:center"><div class="empty-state"><p>No bushing measurements recorded.</p></div></div>`
             : `<div style="overflow-x:auto">
@@ -538,14 +538,14 @@ const ViewBushingTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Transformer *</label>
+            <label for="bt-transformer">Transformer *</label>
             <select id="bt-transformer" required onchange="ViewBushingTest.onTransformerChange()">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}">${t.tagNumber}${t.serialNumber ? ' / ' + t.serialNumber : ''}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Work Order</label>
+            <label for="bt-wo">Work Order</label>
             <select id="bt-wo">
               <option value="">— Not linked —</option>
             </select>
@@ -554,44 +554,53 @@ const ViewBushingTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Assessment Date *</label>
+            <label for="bt-date">Assessment Date *</label>
             <input id="bt-date" type="date" required value="${_today()}">
           </div>
           <div class="form-group">
-            <label>Instrument / Make-Model</label>
+            <label for="bt-instrument">Instrument / Make-Model</label>
             <input id="bt-instrument" type="text" placeholder="e.g. Doble M4100, Megger BITE3">
           </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Test Voltage (kV)</label>
+            <label for="bt-testvoltage">Test Voltage (kV)</label>
             <select id="bt-testvoltage">
               <option value="2">2 kV</option>
               <option value="10" selected>10 kV</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Ambient Temp (°C)</label>
+            <label for="bt-ambtemp">Ambient Temp (°C)</label>
             <input id="bt-ambtemp" type="number" step="0.1" placeholder="e.g. 32">
           </div>
           <div class="form-group">
-            <label>Oil Temp (°C)</label>
+            <label for="bt-oiltemp">Oil Temp (°C)</label>
             <input id="bt-oiltemp" type="number" step="0.1" placeholder="e.g. 45">
           </div>
         </div>
 
         <!-- Bushing entries -->
         <div style="margin-top:.5rem">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.25rem;flex-wrap:wrap;gap:.5rem">
             <div style="font-weight:600;font-size:.9rem">Bushing Measurements</div>
-            <button type="button" class="btn btn-sm" onclick="ViewBushingTest.addBushingRow()">+ Add Bushing</button>
+            <div style="display:flex;gap:.4rem;align-items:center">
+              <input type="number" id="bt-bushing-count" min="1" max="24" placeholder="No. of bushings"
+                     style="width:120px;font-size:.78rem;padding:.25rem .4rem" title="Bushing count varies per unit — can be 12 or more">
+              <button type="button" class="btn btn-sm" onclick="ViewBushingTest.generateRows()">Generate Rows</button>
+              <button type="button" class="btn btn-sm" onclick="ViewBushingTest.addBushingRow()">+ Add Bushing</button>
+            </div>
+          </div>
+          <div style="font-size:.72rem;color:var(--gray-500);margin-bottom:.5rem">
+            All data entry is manual. The number of bushings varies per transformer — up to 12, sometimes more
+            (HV / LV / tertiary / neutral). Enter the count and generate rows, or add them one by one.
           </div>
           <div id="bt-bushing-rows"></div>
         </div>
 
         <div class="form-group" style="margin-top:.75rem">
-          <label>Overall Notes</label>
+          <label for="bt-notes">Overall Notes</label>
           <textarea id="bt-notes" rows="3" placeholder="Any additional observations or notes…"></textarea>
         </div>
 
@@ -685,6 +694,17 @@ const ViewBushingTest = (() => {
       </div>
     `;
     container.appendChild(div);
+  }
+
+  /* R1 review (Section 09): generate N bushing rows from the count field */
+  function generateRows() {
+    const n = parseInt(document.getElementById('bt-bushing-count')?.value);
+    if (!n || n < 1) { toast('Enter the number of bushings first', 'warning'); return; }
+    const container = document.getElementById('bt-bushing-rows');
+    if (!container) return;
+    const existing = container.querySelectorAll('.bt-bushing-row').length;
+    for (let i = existing; i < n; i++) addBushingRow();
+    if (existing >= n) toast(`${existing} row(s) already present — remove extras manually if needed`, 'default');
   }
 
   /* ── Live recalculation in modal ────────────────────────────────────── */
@@ -789,6 +809,7 @@ const ViewBushingTest = (() => {
     openNewModal,
     onTransformerChange,
     addBushingRow,
+    generateRows,
     recalcLive,
     submitNew,
     switchTab,

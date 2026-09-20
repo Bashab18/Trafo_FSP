@@ -52,14 +52,15 @@ const ViewEquipment = (() => {
   }
 
   function allEquipment() {
+    // Sort defensively: one record missing the code must not take the view down.
     return DB.all('siteEquipment').sort((a, b) =>
-      a.equipmentCode.localeCompare(b.equipmentCode)
+      String(a.equipCode || '').localeCompare(String(b.equipCode || ''))
     );
   }
 
   function allLogs() {
     return DB.all('equipmentLog').sort((a, b) =>
-      b.timestamp.localeCompare(a.timestamp)
+      String(b.timestamp || '').localeCompare(String(a.timestamp || ''))
     );
   }
 
@@ -82,7 +83,7 @@ const ViewEquipment = (() => {
   function projectName(projectId) {
     if (!projectId) return '—';
     const p = Projects.all().find(x => x.id === projectId);
-    return p ? p.name : projectId;
+    return p ? (p.title || p.projectCode || projectId) : projectId;
   }
 
   /* ── Main render ──────────────────────────────────────────────────────── */
@@ -184,7 +185,7 @@ const ViewEquipment = (() => {
                          : calClass === 'due-soon' ? ' <span title="Calibration due soon" style="color:#f59e0b">&#9888;</span>'
                          : '';
           return `<tr>
-            <td class="font-mono" style="font-size:.8rem">${eq.equipmentCode}</td>
+            <td class="font-mono" style="font-size:.8rem">${eq.equipCode}</td>
             <td>
               <strong>${eq.name}</strong>
               ${eq.make || eq.model ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${[eq.make, eq.model].filter(Boolean).join(' / ')}</div>` : ''}
@@ -199,8 +200,8 @@ const ViewEquipment = (() => {
             <td style="font-size:.8rem;${calStyle}">
               ${localFmtDate(eq.calibrationDue)}${calIcon}
             </td>
-            <td style="font-size:.8rem">${eq.assignedToId ? userName(eq.assignedToId) : '—'}</td>
-            <td style="font-size:.8rem">${eq.assignedProjectId ? projectName(eq.assignedProjectId) : '—'}</td>
+            <td style="font-size:.8rem">${eq.operatorId ? userName(eq.operatorId) : '—'}</td>
+            <td style="font-size:.8rem">${eq.projectId ? projectName(eq.projectId) : '—'}</td>
             <td>
               <div style="display:flex;gap:.3rem;flex-wrap:wrap">
                 ${canManage && eq.status === 'AVAILABLE'
@@ -223,7 +224,7 @@ const ViewEquipment = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -254,7 +255,7 @@ const ViewEquipment = (() => {
             <td style="font-size:.8rem;color:var(--color-text-muted)">${entry.timestamp ? entry.timestamp.slice(0, 16).replace('T', ' ') : '—'}</td>
             <td>
               ${eq
-                ? `<span class="font-mono" style="font-size:.8rem">${eq.equipmentCode}</span>
+                ? `<span class="font-mono" style="font-size:.8rem">${eq.equipCode}</span>
                    <span style="margin-left:.4rem">${eq.name}</span>`
                 : `<span style="color:var(--color-text-muted)">—</span>`}
             </td>
@@ -266,7 +267,7 @@ const ViewEquipment = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -289,35 +290,35 @@ const ViewEquipment = (() => {
     Modal.open('Add Equipment', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Equipment Name *</label>
+          <label for="eq-name" class="form-label">Equipment Name *</label>
           <input id="eq-name" class="form-control" placeholder="e.g. Megger DLRO 10X Micro-ohmmeter">
         </div>
         <div class="form-group">
-          <label class="form-label">Category *</label>
+          <label for="eq-category" class="form-label">Category *</label>
           <select id="eq-category" class="form-control">${catOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Make</label>
+          <label for="eq-make" class="form-label">Make</label>
           <input id="eq-make" class="form-control" placeholder="e.g. Megger">
         </div>
         <div class="form-group">
-          <label class="form-label">Model</label>
+          <label for="eq-model" class="form-label">Model</label>
           <input id="eq-model" class="form-control" placeholder="e.g. DLRO 10X">
         </div>
         <div class="form-group">
-          <label class="form-label">Serial Number</label>
+          <label for="eq-serial" class="form-label">Serial Number</label>
           <input id="eq-serial" class="form-control" placeholder="e.g. SN-123456">
         </div>
         <div class="form-group">
-          <label class="form-label">Calibration Due Date</label>
+          <label for="eq-cal-due" class="form-label">Calibration Due Date</label>
           <input id="eq-cal-due" type="date" class="form-control">
         </div>
         <div class="form-group">
-          <label class="form-label">Purchase Date</label>
+          <label for="eq-purchase" class="form-label">Purchase Date</label>
           <input id="eq-purchase" type="date" class="form-control">
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Notes</label>
+          <label for="eq-notes" class="form-label">Notes</label>
           <textarea id="eq-notes" class="form-control" rows="2" placeholder="Any additional details..."></textarea>
         </div>
       </div>
@@ -336,7 +337,7 @@ const ViewEquipment = (() => {
     const code = nextEquipmentCode();
 
     const record = {
-      equipmentCode:     code,
+      equipCode:     code,
       name,
       category:          document.getElementById('eq-category')?.value || 'HAND_TOOL',
       make:              document.getElementById('eq-make')?.value.trim() || '',
@@ -346,8 +347,8 @@ const ViewEquipment = (() => {
       purchaseDate:      document.getElementById('eq-purchase')?.value || '',
       notes:             document.getElementById('eq-notes')?.value.trim() || '',
       status:            'AVAILABLE',
-      assignedToId:      null,
-      assignedProjectId: null,
+      operatorId:      null,
+      projectId: null,
     };
 
     DB.insert('siteEquipment', record);
@@ -364,23 +365,23 @@ const ViewEquipment = (() => {
 
     const projects = Projects.all();
     const projOptions = projects.map(p =>
-      `<option value="${p.id}">${p.name}</option>`
+      `<option value="${p.id}">${esc(p.title || p.projectCode || "Project")}</option>`
     ).join('');
 
-    Modal.open(`Check Out — ${eq.equipmentCode}`, `
+    Modal.open(`Check Out — ${eq.equipCode}`, `
       <p style="margin:0 0 1rem;font-size:.9rem;color:var(--color-text-muted)">
         <strong>${eq.name}</strong> (${CATEGORY_LABELS[eq.category] || eq.category})
       </p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Project *</label>
+          <label for="co-project" class="form-label">Project *</label>
           <select id="co-project" class="form-control">
             <option value="">— Select Project —</option>
             ${projOptions}
           </select>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Notes</label>
+          <label for="co-notes" class="form-label">Notes</label>
           <textarea id="co-notes" class="form-control" rows="2" placeholder="Reason / purpose..."></textarea>
         </div>
       </div>
@@ -402,8 +403,8 @@ const ViewEquipment = (() => {
     const prev = { ...eq };
     DB.update('siteEquipment', equipmentId, {
       status:            'IN_USE',
-      assignedToId:      user?.id || null,
-      assignedProjectId: projectId,
+      operatorId:      user?.id || null,
+      projectId: projectId,
     });
 
     DB.insert('equipmentLog', {
@@ -417,7 +418,7 @@ const ViewEquipment = (() => {
     DB.audit(user?.id, 'siteEquipment', equipmentId, 'CHECKOUT', prev, { status: 'IN_USE' });
 
     Modal.close();
-    toast(`${eq.equipmentCode} checked out`, 'success');
+    toast(`${eq.equipCode} checked out`, 'success');
     render();
   }
 
@@ -430,21 +431,21 @@ const ViewEquipment = (() => {
     const prev = { ...eq };
     DB.update('siteEquipment', equipmentId, {
       status:            'AVAILABLE',
-      assignedToId:      null,
-      assignedProjectId: null,
+      operatorId:      null,
+      projectId: null,
     });
 
     DB.insert('equipmentLog', {
       equipmentId,
       action:    'CHECKIN',
       byId:      user?.id || null,
-      projectId: eq.assignedProjectId || null,
+      projectId: eq.projectId || null,
       notes:     '',
       timestamp: nowIso(),
     });
     DB.audit(user?.id, 'siteEquipment', equipmentId, 'CHECKIN', prev, { status: 'AVAILABLE' });
 
-    toast(`${eq.equipmentCode} checked in`, 'success');
+    toast(`${eq.equipCode} checked in`, 'success');
     render();
   }
 
@@ -453,16 +454,16 @@ const ViewEquipment = (() => {
     const eq = DB.find('siteEquipment', equipmentId);
     if (!eq) return;
 
-    Modal.open(`Log Maintenance — ${eq.equipmentCode}`, `
+    Modal.open(`Log Maintenance — ${eq.equipCode}`, `
       <p style="margin:0 0 1rem;font-size:.9rem;color:var(--color-text-muted)">
         <strong>${eq.name}</strong>
       </p>
       <div class="form-group">
-        <label class="form-label">New Calibration Due Date</label>
+        <label for="maint-cal" class="form-label">New Calibration Due Date</label>
         <input id="maint-cal" type="date" class="form-control" value="${eq.calibrationDue || ''}">
       </div>
       <div class="form-group">
-        <label class="form-label">Notes *</label>
+        <label for="maint-notes" class="form-label">Notes *</label>
         <textarea id="maint-notes" class="form-control" rows="3" placeholder="Describe maintenance performed..."></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
@@ -489,14 +490,14 @@ const ViewEquipment = (() => {
       equipmentId,
       action:    'MAINTENANCE',
       byId:      user?.id || null,
-      projectId: eq.assignedProjectId || null,
+      projectId: eq.projectId || null,
       notes,
       timestamp: nowIso(),
     });
     DB.audit(user?.id, 'siteEquipment', equipmentId, 'MAINTENANCE', prev, patch);
 
     Modal.close();
-    toast(`${eq.equipmentCode} marked for maintenance`, 'success');
+    toast(`${eq.equipCode} marked for maintenance`, 'success');
     render();
   }
 
@@ -504,13 +505,13 @@ const ViewEquipment = (() => {
   function deleteEquipment(equipmentId) {
     const eq = DB.find('siteEquipment', equipmentId);
     if (!eq) return;
-    if (!confirm(`Delete ${eq.equipmentCode} — ${eq.name}? This cannot be undone.`)) return;
-
-    const user = Auth.currentUser();
-    DB.delete('siteEquipment', equipmentId);
-    DB.audit(user?.id, 'siteEquipment', equipmentId, 'DELETE', eq, null);
-    toast(`${eq.equipmentCode} deleted`, 'success');
-    render();
+    Modal.confirmDanger('Delete Equipment', `Delete ${eq.equipCode} — ${eq.name}? This cannot be undone.`, () => {
+      const user = Auth.currentUser();
+      DB.delete('siteEquipment', equipmentId);
+      DB.audit(user?.id, 'siteEquipment', equipmentId, 'DELETE', eq, null);
+      toast(`${eq.equipCode} deleted`, 'success');
+      render();
+    });
   }
 
   return {

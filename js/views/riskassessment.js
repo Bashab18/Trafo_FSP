@@ -53,7 +53,7 @@ const ViewRiskAssessment = (() => {
   }
 
   /* ── Domain helpers ────────────────────────────────────────────────── */
-  function allRAs()       { return DB.all('riskAssessments').sort((a,b) => b.createdAt.localeCompare(a.createdAt)); }
+  function allRAs()       { return DB.all('riskAssessments').sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
   function raByWO(woId)   { return DB.filter('riskAssessments', r => r.workOrderId === woId); }
 
   function statusBadge(status) {
@@ -102,7 +102,7 @@ const ViewRiskAssessment = (() => {
           <div class="page-sub">Job Safety Analysis (JSA) records per work order</div>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <table class="data-table">
           <thead><tr>
             <th>Work Order</th><th>Project</th><th>Type</th><th>WO Status</th><th>Risk Level</th><th></th>
@@ -118,7 +118,7 @@ const ViewRiskAssessment = (() => {
     const wo = WorkOrders.find(woId);
     if (!wo) { toast('Work order not found', 'danger'); render(); return; }
 
-    const ras = raByWO(woId).sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    const ras = raByWO(woId).sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
     setBreadcrumb([
       { label: 'Work Orders', href: '/workorders' },
@@ -160,15 +160,24 @@ const ViewRiskAssessment = (() => {
              <p>No risk assessments for this work order.</p>
              ${canCreate ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ Create Risk Assessment</button>` : ''}
            </div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
-             <table class="data-table">
-               <thead><tr>
-                 <th>RA Code</th><th>Title</th><th>Date</th><th>Overall Risk</th>
-                 <th>Hazards</th><th>Status</th><th></th>
-               </tr></thead>
-               <tbody>${raRows}</tbody>
-             </table>
-           </div>`
+        : (() => {
+            const _worstLevel = ras.reduce((worst, ra) => {
+              const lvlOrder = ['LOW','MEDIUM','HIGH','CRITICAL'];
+              return lvlOrder.indexOf(ra.overallRiskLevel) > lvlOrder.indexOf(worst) ? ra.overallRiskLevel : worst;
+            }, 'LOW');
+            const _listAccent = _worstLevel === 'CRITICAL' || _worstLevel === 'HIGH' ? 'card-accent-red'
+              : _worstLevel === 'MEDIUM' ? 'card-accent-yellow'
+              : 'card-accent-brand';
+            return `<div class="card ${_listAccent}" style="padding:0;overflow:hidden">
+               <table class="data-table">
+                 <thead><tr>
+                   <th>RA Code</th><th>Title</th><th>Date</th><th>Overall Risk</th>
+                   <th>Hazards</th><th>Status</th><th></th>
+                 </tr></thead>
+                 <tbody>${raRows}</tbody>
+               </table>
+             </div>`;
+          })()
       }
     `);
   }
@@ -230,6 +239,10 @@ const ViewRiskAssessment = (() => {
         <button class="btn btn-primary" onclick="ViewRiskAssessment.activateRA('${raId}')">Activate RA</button>
       </div>` : '';
 
+    const _raAccentCls = ra.overallRiskLevel === 'CRITICAL' || ra.overallRiskLevel === 'HIGH' ? 'card-accent-red'
+      : ra.overallRiskLevel === 'MEDIUM' ? 'card-accent-yellow'
+      : 'card-accent-brand';
+
     renderMain(`
       <div class="page-header">
         <div>
@@ -246,7 +259,7 @@ const ViewRiskAssessment = (() => {
       ${approvalBar}
       ${activateBar}
 
-      <div class="card" style="margin-bottom:1rem">
+      <div class="card ${_raAccentCls}" style="margin-bottom:1rem">
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem">
           <div>
             <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Overall Risk</div>
@@ -282,7 +295,7 @@ const ViewRiskAssessment = (() => {
           : ''}
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -319,15 +332,15 @@ const ViewRiskAssessment = (() => {
         <input class="form-control" value="${wo.workOrderCode}" readonly>
       </div>
       <div class="form-group">
-        <label class="form-label">Title *</label>
+        <label for="ra-title" class="form-label">Title *</label>
         <input id="ra-title" class="form-control" placeholder="e.g. Transformer Installation JSA" required>
       </div>
       <div class="form-group">
-        <label class="form-label">Scope</label>
+        <label for="ra-scope" class="form-label">Scope</label>
         <textarea id="ra-scope" class="form-control" rows="3" placeholder="Describe the scope of this risk assessment…"></textarea>
       </div>
       <div class="form-group">
-        <label class="form-label">Conducted Date *</label>
+        <label for="ra-date" class="form-label">Conducted Date *</label>
         <input id="ra-date" class="form-control" type="date" value="${todayDate()}" required>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
@@ -381,15 +394,15 @@ const ViewRiskAssessment = (() => {
 
     Modal.open('Add Hazard', `
       <div class="form-group">
-        <label class="form-label">Activity *</label>
+        <label for="hz-activity" class="form-label">Activity *</label>
         <input id="hz-activity" class="form-control" placeholder="e.g. HV cable termination">
       </div>
       <div class="form-group">
-        <label class="form-label">Hazard *</label>
+        <label for="hz-hazard" class="form-label">Hazard *</label>
         <input id="hz-hazard" class="form-control" placeholder="e.g. Electric shock from live conductor">
       </div>
       <div class="form-group">
-        <label class="form-label">Consequences *</label>
+        <label for="hz-consequences" class="form-label">Consequences *</label>
         <input id="hz-consequences" class="form-control" placeholder="e.g. Fatal injury, equipment damage">
       </div>
 
@@ -397,13 +410,13 @@ const ViewRiskAssessment = (() => {
         <div style="font-weight:600;margin-bottom:.75rem;font-size:.9rem">Initial Risk (before controls)</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group" style="margin:0">
-            <label class="form-label">Likelihood (1–5) *</label>
+            <label for="hz-likelihood" class="form-label">Likelihood (1–5) *</label>
             <select id="hz-likelihood" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
           <div class="form-group" style="margin:0">
-            <label class="form-label">Severity (1–5) *</label>
+            <label for="hz-severity" class="form-label">Severity (1–5) *</label>
             <select id="hz-severity" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
@@ -415,7 +428,7 @@ const ViewRiskAssessment = (() => {
       </div>
 
       <div class="form-group">
-        <label class="form-label">Controls *</label>
+        <label for="hz-controls" class="form-label">Controls *</label>
         <textarea id="hz-controls" class="form-control" rows="3" placeholder="Describe risk control measures…"></textarea>
       </div>
 
@@ -423,13 +436,13 @@ const ViewRiskAssessment = (() => {
         <div style="font-weight:600;margin-bottom:.75rem;font-size:.9rem">Residual Risk (after controls)</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group" style="margin:0">
-            <label class="form-label">Residual Likelihood (1–5) *</label>
+            <label for="hz-res-likelihood" class="form-label">Residual Likelihood (1–5) *</label>
             <select id="hz-res-likelihood" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
           <div class="form-group" style="margin:0">
-            <label class="form-label">Residual Severity (1–5) *</label>
+            <label for="hz-res-severity" class="form-label">Residual Severity (1–5) *</label>
             <select id="hz-res-severity" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
@@ -441,7 +454,7 @@ const ViewRiskAssessment = (() => {
       </div>
 
       <div class="form-group">
-        <label class="form-label">Responsible</label>
+        <label for="hz-responsible" class="form-label">Responsible</label>
         <input id="hz-responsible" class="form-control" placeholder="e.g. Lead Engineer">
       </div>
 
@@ -524,21 +537,21 @@ const ViewRiskAssessment = (() => {
     const ra = DB.find('riskAssessments', raId);
     if (!ra) return;
 
-    if (!confirm('Remove this hazard from the risk assessment?')) return;
+    Modal.confirmDanger('Remove Hazard', 'Remove this hazard from the risk assessment?', () => {
+      const updatedHazards = (ra.hazards || []).filter(h => h.id !== hazardId);
+      const newOverall     = computeOverallRisk(updatedHazards);
+      const prev = { hazards: ra.hazards, overallRiskLevel: ra.overallRiskLevel };
 
-    const updatedHazards = (ra.hazards || []).filter(h => h.id !== hazardId);
-    const newOverall     = computeOverallRisk(updatedHazards);
-    const prev = { hazards: ra.hazards, overallRiskLevel: ra.overallRiskLevel };
+      DB.update('riskAssessments', raId, {
+        hazards:          updatedHazards,
+        overallRiskLevel: newOverall,
+        updatedAt:        nowISO(),
+      });
 
-    DB.update('riskAssessments', raId, {
-      hazards:          updatedHazards,
-      overallRiskLevel: newOverall,
-      updatedAt:        nowISO(),
-    });
-
-    DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'REMOVE_HAZARD', prev, { overallRiskLevel: newOverall });
-    toast('Hazard removed', 'success');
-    renderDetail(raId);
+      DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'REMOVE_HAZARD', prev, { overallRiskLevel: newOverall });
+      toast('Hazard removed', 'success');
+      renderDetail(raId);
+    }, 'Remove');
   }
 
   /* ── Approve ─────────────────────────────────────────────────────────── */
@@ -585,13 +598,13 @@ const ViewRiskAssessment = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Insufficient permissions', 'danger'); return; }
     const ra = DB.find('riskAssessments', raId);
     if (!ra) return;
-    if (!confirm(`Delete risk assessment ${ra.raCode}? This cannot be undone.`)) return;
-
-    const woId = ra.workOrderId;
-    DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'DELETE', ra, null);
-    DB.delete('riskAssessments', raId);
-    toast(`Deleted ${ra.raCode}`, 'success');
-    renderForWorkOrder(woId);
+    Modal.confirmDanger('Delete Risk Assessment', `Delete risk assessment ${ra.raCode}? This cannot be undone.`, () => {
+      const woId = ra.workOrderId;
+      DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'DELETE', ra, null);
+      DB.delete('riskAssessments', raId);
+      toast(`Deleted ${ra.raCode}`, 'success');
+      renderForWorkOrder(woId);
+    });
   }
 
   return {

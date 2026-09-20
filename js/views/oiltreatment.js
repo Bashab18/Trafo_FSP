@@ -484,14 +484,14 @@ const ViewOilTreatment = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Treatment Type *</label>
-            <select name="treatment_type" required>
+            <label for="oiltreatment-treatment_type-1">Treatment Type *</label>
+            <select name="treatment_type" required id="oiltreatment-treatment_type-1">
               ${TREATMENT_TYPES.map(t => `<option value="${t}">${TYPE_LABELS[t]}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Status</label>
-            <select name="status">
+            <label for="oiltreatment-status-2">Status</label>
+            <select name="status" id="oiltreatment-status-2">
               <option value="PLANNED">Planned</option>
               <option value="IN_PROGRESS">In Progress</option>
               <option value="COMPLETED">Completed</option>
@@ -501,12 +501,12 @@ const ViewOilTreatment = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Start Time *</label>
-            <input name="startTime" type="datetime-local" required value="${nowLocal}">
+            <label for="oiltreatment-startTime-3">Start Time *</label>
+            <input name="startTime" type="datetime-local" required value="${nowLocal}" id="oiltreatment-startTime-3">
           </div>
           <div class="form-group">
-            <label>End Time</label>
-            <input name="endTime" type="datetime-local">
+            <label for="oiltreatment-endTime-4">End Time</label>
+            <input name="endTime" type="datetime-local" id="oiltreatment-endTime-4">
           </div>
         </div>
 
@@ -518,71 +518,71 @@ const ViewOilTreatment = (() => {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Initial BDV (kV)</label>
-            <input name="initialBDV_kV" type="number" step="any" min="0" placeholder="e.g. 42">
+            <label for="oiltreatment-initialBDV_kV-5">Initial BDV (kV)</label>
+            <input name="initialBDV_kV" type="number" step="any" min="0" placeholder="e.g. 42" id="oiltreatment-initialBDV_kV-5">
           </div>
           <div class="form-group">
-            <label>Final BDV (kV)</label>
-            <input name="finalBDV_kV" type="number" step="any" min="0" placeholder="e.g. 68">
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label>Initial Moisture (ppm)</label>
-            <input name="initialMoisture_ppm" type="number" step="any" min="0" placeholder="e.g. 35">
-          </div>
-          <div class="form-group">
-            <label>Final Moisture (ppm)</label>
-            <input name="finalMoisture_ppm" type="number" step="any" min="0" placeholder="e.g. 8">
+            <label for="oiltreatment-finalBDV_kV-6">Final BDV (kV)</label>
+            <input name="finalBDV_kV" type="number" step="any" min="0" placeholder="e.g. 68" id="oiltreatment-finalBDV_kV-6">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Initial Color (ASTM 1–8)</label>
-            <input name="initialColor" type="number" step="0.5" min="1" max="8" placeholder="e.g. 3.5">
+            <label for="oiltreatment-initialMoisture_ppm-7">Initial Moisture (ppm)</label>
+            <input name="initialMoisture_ppm" type="number" step="any" min="0" placeholder="e.g. 35" id="oiltreatment-initialMoisture_ppm-7">
           </div>
           <div class="form-group">
-            <label>Final Color (ASTM 1–8)</label>
-            <input name="finalColor" type="number" step="0.5" min="1" max="8" placeholder="e.g. 1.5">
-          </div>
-          <div class="form-group">
-            <label>Oil Quantity (Litres)</label>
-            <input name="oilQuantity_litres" type="number" step="any" min="0" placeholder="e.g. 12000">
+            <label for="oiltreatment-finalMoisture_ppm-8">Final Moisture (ppm)</label>
+            <input name="finalMoisture_ppm" type="number" step="any" min="0" placeholder="e.g. 8" id="oiltreatment-finalMoisture_ppm-8">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Filter Pressure (bar)</label>
-            <input name="filterPressure_bar" type="number" step="any" min="0" placeholder="e.g. 2.5">
+            <label for="oiltreatment-initialColor-9">Initial Color (ASTM 1–8)</label>
+            <input name="initialColor" type="number" step="0.5" min="1" max="8" placeholder="e.g. 3.5" id="oiltreatment-initialColor-9">
           </div>
           <div class="form-group">
-            <label>Filter Temp (°C)</label>
-            <input name="filterTemp_C" type="number" step="any" placeholder="e.g. 65">
+            <label for="oiltreatment-finalColor-10">Final Color (ASTM 1–8)</label>
+            <input name="finalColor" type="number" step="0.5" min="1" max="8" placeholder="e.g. 1.5" id="oiltreatment-finalColor-10">
           </div>
           <div class="form-group">
-            <label>Vacuum Level (mbar)</label>
-            <input name="vacuumLevel_mbar" type="number" step="any" min="0" placeholder="e.g. 0.5">
-          </div>
-          <div class="form-group">
-            <label>Oil Pump (L/h)</label>
-            <input name="oilPump_lph" type="number" step="any" min="0" placeholder="e.g. 3000">
+            <label for="oiltreatment-oilQuantity_litres-11">Oil Quantity (Litres)</label>
+            <input name="oilQuantity_litres" type="number" step="any" min="0" placeholder="e.g. 12000" id="oiltreatment-oilQuantity_litres-11">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>Operator *</label>
-            <select name="operatorId" required>
+            <label for="oiltreatment-filterPressure_bar-12">Filter Pressure (bar)</label>
+            <input name="filterPressure_bar" type="number" step="any" min="0" placeholder="e.g. 2.5" id="oiltreatment-filterPressure_bar-12">
+          </div>
+          <div class="form-group">
+            <label for="oiltreatment-filterTemp_C-13">Filter Temp (°C)</label>
+            <input name="filterTemp_C" type="number" step="any" placeholder="e.g. 65" id="oiltreatment-filterTemp_C-13">
+          </div>
+          <div class="form-group">
+            <label for="oiltreatment-vacuumLevel_mbar-14">Vacuum Level (mbar)</label>
+            <input name="vacuumLevel_mbar" type="number" step="any" min="0" placeholder="e.g. 0.5" id="oiltreatment-vacuumLevel_mbar-14">
+          </div>
+          <div class="form-group">
+            <label for="oiltreatment-oilPump_lph-15">Oil Pump (L/h)</label>
+            <input name="oilPump_lph" type="number" step="any" min="0" placeholder="e.g. 3000" id="oiltreatment-oilPump_lph-15">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="oiltreatment-operatorId-16">Operator *</label>
+            <select name="operatorId" required id="oiltreatment-operatorId-16">
               <option value="">— Select —</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Work Order</label>
-            <select name="workOrderId">
+            <label for="oiltreatment-workOrderId-17">Work Order</label>
+            <select name="workOrderId" id="oiltreatment-workOrderId-17">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode}</option>`).join('')}
             </select>
@@ -590,8 +590,8 @@ const ViewOilTreatment = (() => {
         </div>
 
         <div class="form-group">
-          <label>Notes</label>
-          <textarea name="notes" rows="2" placeholder="Observations, plant conditions, oil quality remarks…"></textarea>
+          <label for="oiltreatment-notes-18">Notes</label>
+          <textarea name="notes" rows="2" placeholder="Observations, plant conditions, oil quality remarks…" id="oiltreatment-notes-18"></textarea>
         </div>
 
         <div class="form-actions">
@@ -681,13 +681,13 @@ const ViewOilTreatment = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete treatment logs', 'danger'); return; }
     const l = DB.all('oilTreatmentLogs').find(r => r.id === logId);
     if (!l) { toast('Log entry not found', 'danger'); return; }
-    if (!confirm(`Delete session ${l.logCode} (${TYPE_LABELS[l.treatment_type] || l.treatment_type})? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'OilTreatmentLog', logId, 'DELETE', l, null);
-    DB.delete('oilTreatmentLogs', logId);
-    toast('Treatment log deleted', 'success');
-    _renderForTransformer(transformerId || l.transformerId);
+    Modal.confirmDanger('Delete Treatment Log', `Delete session ${l.logCode} (${TYPE_LABELS[l.treatment_type] || l.treatment_type})? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'OilTreatmentLog', logId, 'DELETE', l, null);
+      DB.delete('oilTreatmentLogs', logId);
+      toast('Treatment log deleted', 'success');
+      _renderForTransformer(transformerId || l.transformerId);
+    });
   }
 
   /* ── Print oil treatment report ─────────────────────────────────────── */
@@ -798,6 +798,9 @@ const ViewOilTreatment = (() => {
 </body></html>`;
 
     const win = window.open('', '_blank', 'width=900,height=700');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(html);
     win.document.close();
     win.focus();

@@ -42,6 +42,29 @@ const ViewErectionDeviceChecks = (() => {
   const PASS_FAIL = ['PASS', 'FAIL', 'NA', 'PENDING'];
   const OK_NOK    = ['OK', 'NOT_OK', 'NA', 'PENDING'];
 
+  /* R1 review (Section 09): CT checks per IEC 61869-1/-2, IEEE C57.13/.13.1,
+     IS 16227 / IS 2705, CBIP Manual. Turret / bushing / neutral CTs — count
+     varies per transformer (enter No. of CTs below). */
+  const CT_ITEMS = [
+    // Mechanical — identification, rating, condition, mounting
+    { id: 'ct_m01', label: 'M01 — Nameplate / GTP particulars match approved drawing (ratio, class, burden, Vk, Rct, cores, taps)' },
+    { id: 'ct_m02', label: 'M02 — Primary / secondary terminal markings legible and per standard (P1/P2, 1S1–1S2…)' },
+    { id: 'ct_m03', label: 'M03 — Polarity dots present and consistent with schematic' },
+    { id: 'ct_m04', label: 'M04 — CT identification vs schematic; correct core allocated to each protection' },
+    { id: 'ct_m05', label: 'M05 — No transit / handling damage to ring, terminals or insulation; clean and dry' },
+    { id: 'ct_m06', label: 'M06 — Secondary terminal box and leads sound; cores ferruled per schematic' },
+    { id: 'ct_m07', label: 'M07 — Core / screen earthing arranged for single-point earthing' },
+    { id: 'ct_m08', label: 'M08 — Mounting, support, clearance and bore fit per manufacturer drawing' },
+    { id: 'ct_m09', label: 'M09 — Terminals tightened to manufacturer torque' },
+    { id: 'ct_m10', label: 'M10 — No looseness in CT assembly clamping; CTs aligned (no bushing mounting problem)' },
+    // Electrical — insulation, winding, polarity, ratio, magnetization
+    { id: 'ct_e01', label: 'E01 — Insulation resistance 500/1000 V: secondary-to-earth & core-to-core ≥ 100 MΩ (typ.)' },
+    { id: 'ct_e02', label: 'E02 — Secondary winding DC resistance Rct per core, temperature-corrected, within tolerance' },
+    { id: 'ct_e03', label: 'E03 — Polarity (flick test / CT analyzer): subtractive, P1–S1 correct' },
+    { id: 'ct_e04', label: 'E04 — Turns-ratio each tap: error within accuracy class' },
+    { id: 'ct_e05', label: 'E05 — Magnetization characteristic: Vk ≥ specified, Ie at Vk ≤ specified, no early saturation' },
+  ];
+
   /* ── Domain helpers ─────────────────────────────────────────────────── */
   const EDC = {
     all()       { return DB.all('erectionDeviceChecks').sort((a,b) => (b.checkDate||b.createdAt||'').localeCompare(a.checkDate||a.createdAt||'')); },
@@ -120,16 +143,26 @@ const ViewErectionDeviceChecks = (() => {
       const devChecks = c.deviceChecks || {};
       const passed = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'PASS').length;
       const failed = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'FAIL').length;
+      const stageBadge = c.checkStage === 'PRE_COMMISSIONING'
+        ? `<span class="badge badge-warning" style="font-size:.7rem">Pre-Comm Repeat</span>`
+        : `<span class="badge badge-default" style="font-size:.7rem">Erection</span>`;
+      const mboxOk = Object.values(c.mboxChecks||{}).filter(x=>x.result==='OK').length;
       return `
         <tr>
           <td>${_fmtDate(c.checkDate)}</td>
-          <td>${c.checkType === 'DEVICE_IR' ? 'Device IR Checks' : c.checkType === 'ATMOSPHERIC' ? 'Atmospheric Monitoring' : c.checkType === 'PRESSURE_TEST' ? 'Pressure Test' : 'Full Check'}</td>
+          <td>
+            ${c.checkType === 'DEVICE_IR' ? 'Device IR' : c.checkType === 'ATMOSPHERIC' ? 'Atmospheric' : c.checkType === 'PRESSURE_TEST' ? 'Pressure Test' : 'Full Check'}
+            <br>${stageBadge}
+          </td>
           <td>
             ${passed ? `<span class="badge badge-success">${passed} Pass</span>` : ''}
             ${failed ? `<span class="badge badge-danger">${failed} Fail</span>` : ''}
           </td>
-          <td>${c.ambientTempC != null ? c.ambientTempC + '°C' : '—'} · ${c.dewPointC != null ? c.dewPointC + '°C dp' : ''} · ${c.rh != null ? c.rh + '%RH' : ''}</td>
-          <td>${c.checkedBy || '—'}</td>
+          <td style="font-size:.8rem">${c.ambientTempC != null ? c.ambientTempC + '°C' : '—'} · ${c.dewPointC != null ? c.dewPointC + '°C dp' : ''} · ${c.rh != null ? c.rh + '%RH' : ''}</td>
+          <td style="font-size:.8rem">
+            ${c.checkedBy || '—'}
+            ${mboxOk > 0 ? `<br><span style="font-size:.75rem;color:var(--gray-400)">MBox: ${mboxOk}/${MBOX_ITEMS.length} OK</span>` : ''}
+          </td>
           <td>
             <button class="btn btn-sm btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')">Edit</button>
             <button class="btn btn-sm btn-danger" onclick="ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
@@ -238,11 +271,11 @@ const ViewErectionDeviceChecks = (() => {
     Modal.open(existingId ? 'Edit Erection Device Check' : 'New Erection Device Check', `
       <div class="form-section-title">Check Header</div>
       <div class="form-row">
-        <div class="form-group"><label>Transformer *</label><select id="edc-tx">${txOpts}</select></div>
-        <div class="form-group"><label>Check Date *</label><input type="date" id="edc-date" value="${existing?.checkDate||new Date().toISOString().slice(0,10)}" required /></div>
+        <div class="form-group"><label for="edc-tx">Transformer *</label><select id="edc-tx">${txOpts}</select></div>
+        <div class="form-group"><label for="edc-date">Check Date *</label><input type="date" id="edc-date" value="${existing?.checkDate||new Date().toISOString().slice(0,10)}" required /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Check Type</label>
+        <div class="form-group"><label for="edc-type">Check Type</label>
           <select id="edc-type">
             <option value="FULL" ${existing?.checkType==='FULL'?'selected':''}>Full Check (Device IR + Atmospheric + Pressure)</option>
             <option value="DEVICE_IR" ${existing?.checkType==='DEVICE_IR'?'selected':''}>Device IR Checks only</option>
@@ -250,12 +283,18 @@ const ViewErectionDeviceChecks = (() => {
             <option value="PRESSURE_TEST" ${existing?.checkType==='PRESSURE_TEST'?'selected':''}>Pressure Test only</option>
           </select>
         </div>
-        <div class="form-group"><label>Checked By</label><input type="text" id="edc-by" value="${existing?.checkedBy||''}" placeholder="Name" /></div>
+        <div class="form-group"><label for="edc-stage">Check Stage</label>
+          <select id="edc-stage">
+            <option value="ERECTION" ${(existing?.checkStage||'ERECTION')==='ERECTION'?'selected':''}>Erection Phase (Before Mounting)</option>
+            <option value="PRE_COMMISSIONING" ${existing?.checkStage==='PRE_COMMISSIONING'?'selected':''}>Pre-Commissioning Repeat (After Oil Fill)</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="edc-by">Checked By</label><input type="text" id="edc-by" value="${existing?.checkedBy||''}" placeholder="Name" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Ambient Temp (°C)</label><input type="number" id="edc-amb" value="${existing?.ambientTempC??''}" step="0.1" /></div>
-        <div class="form-group"><label>Dew Point (°C)</label><input type="number" id="edc-dp" value="${existing?.dewPointC??''}" step="0.1" /></div>
-        <div class="form-group"><label>% RH</label><input type="number" id="edc-rh" value="${existing?.rh??''}" step="0.1" max="100" /></div>
+        <div class="form-group"><label for="edc-amb">Ambient Temp (°C)</label><input type="number" id="edc-amb" value="${existing?.ambientTempC??''}" step="0.1" /></div>
+        <div class="form-group"><label for="edc-dp">Dew Point (°C)</label><input type="number" id="edc-dp" value="${existing?.dewPointC??''}" step="0.1" /></div>
+        <div class="form-group"><label for="edc-rh">% RH</label><input type="number" id="edc-rh" value="${existing?.rh??''}" step="0.1" max="100" /></div>
       </div>
       <p style="font-size:.8125rem;color:var(--orange-600,#f59e0b);background:#fffbeb;padding:.5rem .75rem;border-radius:6px;margin-bottom:1rem">
         ⚠️ No erection work on main tank if RH &gt; 80%. All erection to be done under dry air flow.
@@ -264,9 +303,9 @@ const ViewErectionDeviceChecks = (() => {
       <!-- IR Tester details -->
       <div class="form-section-title">IR Tester Details (for Device Checks)</div>
       <div class="form-row">
-        <div class="form-group"><label>IR Tester Make</label><input type="text" id="edc-irt-make" value="${existing?.irTesterMake||''}" placeholder="e.g. Megger, Fluke" /></div>
-        <div class="form-group"><label>Model / Serial No.</label><input type="text" id="edc-irt-serial" value="${existing?.irTesterSerial||''}" /></div>
-        <div class="form-group"><label>Calibration Expiry</label><input type="date" id="edc-irt-cal" value="${existing?.irTesterCalibDate||''}" /></div>
+        <div class="form-group"><label for="edc-irt-make">IR Tester Make</label><input type="text" id="edc-irt-make" value="${existing?.irTesterMake||''}" placeholder="e.g. Megger, Fluke" /></div>
+        <div class="form-group"><label for="edc-irt-serial">Model / Serial No.</label><input type="text" id="edc-irt-serial" value="${existing?.irTesterSerial||''}" /></div>
+        <div class="form-group"><label for="edc-irt-cal">Calibration Expiry</label><input type="date" id="edc-irt-cal" value="${existing?.irTesterCalibDate||''}" /></div>
       </div>
 
       <!-- Device IR checks table -->
@@ -299,12 +338,101 @@ const ViewErectionDeviceChecks = (() => {
         For CT control cables record before termination on CT terminals.
       </p>
       <div class="form-row">
-        <div class="form-group"><label>Cable IR (MΩ) — CT Control Cables</label><input type="number" id="edc-cable-ct" value="${existing?.cableCTIrMOhm??''}" step="0.1" /></div>
-        <div class="form-group"><label>Cable IR (MΩ) — Protection Device Cables</label><input type="number" id="edc-cable-prot" value="${existing?.cableProtIrMOhm??''}" step="0.1" /></div>
+        <div class="form-group"><label for="edc-cable-ct">Cable IR (MΩ) — CT Control Cables</label><input type="number" id="edc-cable-ct" value="${existing?.cableCTIrMOhm??''}" step="0.1" /></div>
+        <div class="form-group"><label for="edc-cable-prot">Cable IR (MΩ) — Protection Device Cables</label><input type="number" id="edc-cable-prot" value="${existing?.cableProtIrMOhm??''}" step="0.1" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Cable IR (MΩ) — Power Cables</label><input type="number" id="edc-cable-pwr" value="${existing?.cablePowerIrMOhm??''}" step="0.1" /></div>
-        <div class="form-group"><label>Cable IR after TB Termination (MΩ)</label><input type="number" id="edc-cable-tb" value="${existing?.cableTBIrMOhm??''}" step="0.1" /></div>
+        <div class="form-group"><label for="edc-cable-pwr">Cable IR (MΩ) — Power Cables</label><input type="number" id="edc-cable-pwr" value="${existing?.cablePowerIrMOhm??''}" step="0.1" /></div>
+        <div class="form-group"><label for="edc-cable-tb">Cable IR after TB Termination (MΩ)</label><input type="number" id="edc-cable-tb" value="${existing?.cableTBIrMOhm??''}" step="0.1" /></div>
+      </div>
+
+      <!-- MBox Cabling Checks -->
+      <div class="form-section-title" style="margin-top:1.5rem">Marshalling Box (MBox) Cabling Checks</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Verify all cable runs, terminal connections, tagging and loop IR after full cabling assembly.
+        Repeat in Pre-Commissioning stage to confirm no damage after oil filling / filtration.
+      </p>
+      <div class="form-row">
+        <div class="form-group"><label for="edc-mbox-make">MBox Make / Type</label><input type="text" id="edc-mbox-make" value="${existing?.mboxMake||''}" placeholder="e.g. Rittal 400×600" /></div>
+        <div class="form-group"><label for="edc-mbox-tb-count">No. of Terminal Blocks</label><input type="number" id="edc-mbox-tb-count" value="${existing?.mboxTBCount??''}" min="1" /></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="min-width:500px">
+          <thead>
+            <tr><th style="width:55%">Check Item</th><th>Result</th><th>Remarks</th></tr>
+          </thead>
+          <tbody>
+            ${[
+              { id: 'mbox_cable_tray', label: 'Cable tray installation complete' },
+              { id: 'mbox_tags',       label: 'All cable tags verified (ferrule marking)' },
+              { id: 'mbox_glands',     label: 'All cable glands tight &amp; weatherproof' },
+              { id: 'mbox_tb_conn',    label: 'All terminal block connections torqued' },
+              { id: 'mbox_ct_short',   label: 'CT secondary circuits shorted/open-circuit tested' },
+              { id: 'mbox_lr_switch',  label: 'Local-Remote selector switch tested' },
+              { id: 'mbox_earthing',   label: 'Earthing/grounding continuity verified' },
+            ].map(item => {
+              const chk = (existing?.mboxChecks||{})[item.id] || {};
+              return `<tr>
+                <td style="font-size:.8125rem;font-weight:500">${item.label}</td>
+                <td>
+                  <select id="edc-mb-${item.id}" style="font-size:.78rem;padding:.2rem;width:100px">
+                    <option value="">—</option>
+                    ${OK_NOK.map(v=>`<option value="${v}" ${chk.result===v?'selected':''}>${v}</option>`).join('')}
+                  </select>
+                </td>
+                <td><input type="text" id="edc-mb-rem-${item.id}" value="${chk.remarks||''}" style="width:150px" placeholder="Remarks" /></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-row" style="margin-top:.75rem">
+        <div class="form-group">
+          <label for="edc-mbox-loop-ir">Loop / Circuit IR after Full Cabling (MΩ @ 1 kV DC)</label>
+          <input type="number" id="edc-mbox-loop-ir" value="${existing?.mboxLoopIrMOhm??''}" step="0.1" placeholder="e.g. 200" />
+        </div>
+        <div class="form-group">
+          <label for="edc-mbox-loop-result">Loop IR Result</label>
+          <select id="edc-mbox-loop-result">
+            <option value="">—</option>
+            <option value="PASS" ${existing?.mboxLoopIrResult==='PASS'?'selected':''}>PASS (&ge; 100 MΩ)</option>
+            <option value="FAIL" ${existing?.mboxLoopIrResult==='FAIL'?'selected':''}>FAIL (&lt; 100 MΩ)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CT checks (R1 review, Section 09) -->
+      <div class="form-section-title" style="margin-top:1.5rem">Current Transformer Checks (IEC 61869 / IEEE C57.13 / IS 16227)</div>
+      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        Turret-mounted and core-coil-assembly CTs. The number of CTs varies per transformer — record the count and
+        complete the mechanical (M) and electrical (E) checks. Safety: never leave a CT secondary open while the
+        primary is energized — short unused secondaries at the terminal block.
+      </p>
+      <div class="form-row">
+        <div class="form-group"><label for="edc-ct-count">No. of CTs on This Unit</label><input type="number" id="edc-ct-count" min="0" value="${existing?.ctCount??''}" placeholder="Turret + bushing + neutral CTs" /></div>
+        <div class="form-group"><label for="edc-ct-locations">CT Location(s)</label><input type="text" id="edc-ct-locations" value="${existing?.ctLocations||''}" placeholder="e.g. HV turret ×3, neutral ×1" /></div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="min-width:560px">
+          <thead>
+            <tr><th style="width:60%">Check / Test Item</th><th>Result</th><th>Remarks</th></tr>
+          </thead>
+          <tbody>
+            ${CT_ITEMS.map(item => {
+              const chk = (existing?.ctChecks||{})[item.id] || {};
+              return `<tr>
+                <td style="font-size:.78rem;font-weight:500">${item.label}</td>
+                <td>
+                  <select id="edc-ct-${item.id}" style="font-size:.78rem;padding:.2rem;width:100px">
+                    <option value="">—</option>
+                    ${OK_NOK.map(v=>`<option value="${v}" ${chk.result===v?'selected':''}>${v}</option>`).join('')}
+                  </select>
+                </td>
+                <td><input type="text" id="edc-ct-rem-${item.id}" value="${chk.remarks||''}" style="width:150px" placeholder="Value / remarks" /></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
       </div>
 
       <!-- Daily atmospheric monitoring -->
@@ -325,9 +453,9 @@ const ViewErectionDeviceChecks = (() => {
       <!-- Exposure log -->
       <div class="form-section-title" style="margin-top:1.5rem">Main Tank Exposure Log</div>
       <div class="form-row">
-        <div class="form-group"><label>Start Date of Erection</label><input type="date" id="edc-erect-start" value="${existing?.erectionStartDate||''}" /></div>
-        <div class="form-group"><label>End Date of Erection</label><input type="date" id="edc-erect-end" value="${existing?.erectionEndDate||''}" /></div>
-        <div class="form-group"><label>Total Exposure (hrs)</label><input type="number" id="edc-total-exp" value="${existing?.totalExposureHrs??''}" step="0.5" /></div>
+        <div class="form-group"><label for="edc-erect-start">Start Date of Erection</label><input type="date" id="edc-erect-start" value="${existing?.erectionStartDate||''}" /></div>
+        <div class="form-group"><label for="edc-erect-end">End Date of Erection</label><input type="date" id="edc-erect-end" value="${existing?.erectionEndDate||''}" /></div>
+        <div class="form-group"><label for="edc-total-exp">Total Exposure (hrs)</label><input type="number" id="edc-total-exp" value="${existing?.totalExposureHrs??''}" step="0.5" /></div>
       </div>
       <div style="overflow-x:auto">
         <table class="data-table" style="min-width:500px">
@@ -339,28 +467,28 @@ const ViewErectionDeviceChecks = (() => {
       <!-- Pressure test record -->
       <div class="form-section-title" style="margin-top:1.5rem">Pressure Test Record (5 PSI)</div>
       <div class="form-row">
-        <div class="form-group"><label>Pressure Test Start Date</label><input type="date" id="edc-pt-start" value="${existing?.pressureTestStartDate||''}" /></div>
-        <div class="form-group"><label>Pressure Test End Date</label><input type="date" id="edc-pt-end" value="${existing?.pressureTestEndDate||''}" /></div>
+        <div class="form-group"><label for="edc-pt-start">Pressure Test Start Date</label><input type="date" id="edc-pt-start" value="${existing?.pressureTestStartDate||''}" /></div>
+        <div class="form-group"><label for="edc-pt-end">Pressure Test End Date</label><input type="date" id="edc-pt-end" value="${existing?.pressureTestEndDate||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Dry Air Pressure Applied (PSI)</label><input type="number" id="edc-pt-psi" value="${existing?.pressureAppliedPsi??5}" step="0.1" /></div>
-        <div class="form-group"><label>Pressure Test Result</label>
+        <div class="form-group"><label for="edc-pt-psi">Dry Air Pressure Applied (PSI)</label><input type="number" id="edc-pt-psi" value="${existing?.pressureAppliedPsi??5}" step="0.1" /></div>
+        <div class="form-group"><label for="edc-pt-result">Pressure Test Result</label>
           <select id="edc-pt-result">
             <option value="">Pending</option>
             <option value="PASS" ${existing?.pressureTestResult==='PASS'?'selected':''}>PASS — No leakage</option>
             <option value="FAIL" ${existing?.pressureTestResult==='FAIL'?'selected':''}>FAIL — Leakage found</option>
           </select>
         </div>
-        <div class="form-group"><label>Pressure Test Verified By</label><input type="text" id="edc-pt-by" value="${existing?.pressureTestVerifiedBy||''}" /></div>
+        <div class="form-group"><label for="edc-pt-by">Pressure Test Verified By</label><input type="text" id="edc-pt-by" value="${existing?.pressureTestVerifiedBy||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Leakage Location (if any)</label><textarea id="edc-pt-leak" rows="2" placeholder="Describe any leakage found…">${existing?.leakageLocation||''}</textarea></div>
+        <div class="form-group"><label for="edc-pt-leak">Leakage Location (if any)</label><textarea id="edc-pt-leak" rows="2" placeholder="Describe any leakage found…">${existing?.leakageLocation||''}</textarea></div>
       </div>
 
       <!-- General remarks -->
       <div class="form-section-title">General Remarks</div>
       <div class="form-row">
-        <div class="form-group"><label>Remarks / Observations</label><textarea id="edc-remarks" rows="3">${existing?.remarks||''}</textarea></div>
+        <div class="form-group"><label for="edc-remarks">Remarks / Observations</label><textarea id="edc-remarks" rows="3">${existing?.remarks||''}</textarea></div>
       </div>
 
       <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
@@ -424,6 +552,28 @@ const ViewErectionDeviceChecks = (() => {
     })).filter(r => r.date || r.description);
   }
 
+  const MBOX_ITEMS = ['mbox_cable_tray','mbox_tags','mbox_glands','mbox_tb_conn','mbox_ct_short','mbox_lr_switch','mbox_earthing'];
+  function _collectMboxChecks() {
+    const checks = {};
+    MBOX_ITEMS.forEach(id => {
+      checks[id] = {
+        result:  _v(`edc-mb-${id}`) || null,
+        remarks: _v(`edc-mb-rem-${id}`) || null,
+      };
+    });
+    return checks;
+  }
+
+  function _collectCtChecks() {
+    const checks = {};
+    CT_ITEMS.forEach(({ id }) => {
+      const result  = _v(`edc-ct-${id}`) || null;
+      const remarks = _v(`edc-ct-rem-${id}`) || null;
+      if (result || remarks) checks[id] = { result, remarks };
+    });
+    return checks;
+  }
+
   function _save(editId) {
     const tx   = _v('edc-tx');
     const date = _v('edc-date');
@@ -433,6 +583,7 @@ const ViewErectionDeviceChecks = (() => {
       transformerId:             tx,
       checkDate:                 date,
       checkType:                 _v('edc-type') || 'FULL',
+      checkStage:                _v('edc-stage') || 'ERECTION',
       checkedBy:                 _v('edc-by'),
       ambientTempC:              _n('edc-amb'),
       dewPointC:                 _n('edc-dp'),
@@ -457,6 +608,15 @@ const ViewErectionDeviceChecks = (() => {
       deviceChecks:              _collectDeviceChecks(),
       atmosphericLog:            _collectAtmosphericLog(),
       exposureLog:               _collectExposureLog(),
+      mboxMake:                  _v('edc-mbox-make') || null,
+      mboxTBCount:               _n('edc-mbox-tb-count'),
+      mboxLoopIrMOhm:            _n('edc-mbox-loop-ir'),
+      mboxLoopIrResult:          _v('edc-mbox-loop-result') || null,
+      mboxChecks:                _collectMboxChecks(),
+      // CT checks (R1 review, Section 09)
+      ctCount:                   _n('edc-ct-count'),
+      ctLocations:               _v('edc-ct-locations') || null,
+      ctChecks:                  _collectCtChecks(),
     };
 
     if (editId) {
@@ -492,5 +652,6 @@ const ViewErectionDeviceChecks = (() => {
     _save,
     _doDelete,
     _onIRResult,
+    MBOX_ITEMS,
   };
 })();
