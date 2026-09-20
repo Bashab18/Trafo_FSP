@@ -52,12 +52,12 @@ const ViewHealthIndex = (() => {
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
   function allSnapshots() {
-    return DB.all('healthSnapshots').sort((a, b) => b.snapshotDate.localeCompare(a.snapshotDate));
+    return DB.all('healthSnapshots').sort((a, b) => String(b.snapshotDate || '').localeCompare(String(a.snapshotDate || '')));
   }
 
   function snapshotsByTransformer(tid) {
     return DB.filter('healthSnapshots', s => s.transformerId === tid)
-      .sort((a, b) => b.snapshotDate.localeCompare(a.snapshotDate));
+      .sort((a, b) => String(b.snapshotDate || '').localeCompare(String(a.snapshotDate || '')));
   }
 
   function latestSnapshot(tid) {
@@ -67,13 +67,13 @@ const ViewHealthIndex = (() => {
   /* Latest DGA reading for a transformer */
   function latestDga(tid) {
     return DB.filter('dgaReadings', r => r.transformerId === tid)
-      .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0] || null;
+      .sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')))[0] || null;
   }
 
   /* Latest oil SAMPLE for a transformer */
   function latestOilSample(tid) {
     return DB.filter('oilLog', e => e.transformerId === tid && e.entryType === 'SAMPLE')
-      .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0] || null;
+      .sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')))[0] || null;
   }
 
   /* ── Scoring logic ───────────────────────────────────────────────────── */
@@ -309,7 +309,7 @@ const ViewHealthIndex = (() => {
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>
@@ -539,18 +539,18 @@ const ViewHealthIndex = (() => {
         <!-- Manual inputs -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Insulation Resistance (GΩ) *</label>
+            <label for="hi-ir" class="form-label">Insulation Resistance (GΩ) *</label>
             <input id="hi-ir" class="form-control" type="number" step="0.01" min="0" placeholder="e.g. 8.5" required
               oninput="ViewHealthIndex._updatePreview('${transformerId}')">
           </div>
           <div class="form-group">
-            <label class="form-label">Assessment Date *</label>
+            <label for="hi-date" class="form-label">Assessment Date *</label>
             <input id="hi-date" class="form-control" type="date" value="${today()}" required>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Visual Inspection Result *</label>
+          <label for="hi-visual" class="form-label">Visual Inspection Result *</label>
           <select id="hi-visual" class="form-control" required oninput="ViewHealthIndex._updatePreview('${transformerId}')">
             <option value="NO_DEFECTS">No defects found (10 pts)</option>
             <option value="MINOR_ISSUES">Minor issues (7 pts)</option>
@@ -560,7 +560,7 @@ const ViewHealthIndex = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Load History *</label>
+          <label for="hi-load" class="form-label">Load History *</label>
           <select id="hi-load" class="form-control" required oninput="ViewHealthIndex._updatePreview('${transformerId}')">
             <option value="WITHIN_RATING">Operating within rating (10 pts)</option>
             <option value="OCCASIONALLY_OVERLOADED">Occasionally overloaded (6 pts)</option>
@@ -570,7 +570,7 @@ const ViewHealthIndex = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Recommendation</label>
+          <label for="hi-rec" class="form-label">Recommendation</label>
           <textarea id="hi-rec" class="form-control" rows="3" placeholder="Actions recommended based on assessment…"></textarea>
         </div>
 
@@ -649,13 +649,13 @@ const ViewHealthIndex = (() => {
     const s = DB.find('healthSnapshots', snapshotId);
     if (!s) { toast('Assessment not found', 'danger'); return; }
 
-    if (!confirm(`Delete health assessment from ${fmtD(s.snapshotDate)} (score: ${s.computedScore})? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'HealthIndex', snapshotId, 'DELETE', s, null);
-    DB.delete('healthSnapshots', snapshotId);
-    toast('Assessment deleted', 'success');
-    renderForTransformer(transformerId || s.transformerId);
+    Modal.confirmDanger('Delete Health Assessment', `Delete health assessment from ${fmtD(s.snapshotDate)} (score: ${s.computedScore})? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'HealthIndex', snapshotId, 'DELETE', s, null);
+      DB.delete('healthSnapshots', snapshotId);
+      toast('Assessment deleted', 'success');
+      renderForTransformer(transformerId || s.transformerId);
+    });
   }
 
   return {

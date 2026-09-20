@@ -31,11 +31,15 @@ const ViewMaterials = (() => {
   let _filterWoId = '';
 
   /* ── Domain helpers ──────────────────────────────────────────────────── */
-  function allItems()  { return DB.all('materialCatalog').sort((a,b) => a.itemCode.localeCompare(b.itemCode)); }
-  function allIssues() { return DB.all('materialIssues').sort((a,b) => b.issuedAt.localeCompare(a.issuedAt)); }
+  function allItems()  { return DB.all('materialCatalog').sort((a,b) => String(a.materialCode || '').localeCompare(String(b.materialCode || ''))); }
+  function allIssues() { return DB.all('materialIssues').sort((a,b) => String(b.issuedAt || '').localeCompare(String(a.issuedAt || ''))); }
 
   function isLowStock(item) {
-    return Number(item.currentStockQty) <= Number(item.minStockQty);
+    // A catalogue row with no reorder level configured is not "low stock" —
+    // without this guard every item reads 0 <= 0 and flags as LOW.
+    const min = Number(item.minStockQty) || 0;
+    if (min <= 0) return false;
+    return Number(item.currentStockQty || 0) <= min;
   }
 
   function nextItemCode() {
@@ -138,13 +142,13 @@ const ViewMaterials = (() => {
           const low = isLowStock(item);
           const rowStyle = low ? 'background:rgba(245,158,11,0.08)' : '';
           return `<tr style="${rowStyle}">
-            <td class="font-mono" style="font-size:.8rem">${item.itemCode}</td>
+            <td class="font-mono" style="font-size:.8rem">${item.materialCode}</td>
             <td>
               <span style="margin-right:.3rem">${CATEGORY_ICONS[item.category] || '📋'}</span>
               <strong>${item.name}</strong>
               ${item.description ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${item.description}</div>` : ''}
             </td>
-            <td style="font-size:.8rem">${item.category.replace(/_/g,' ')}</td>
+            <td style="font-size:.8rem">${String(item.category || '—').replace(/_/g,' ')}</td>
             <td style="text-align:right">${Number(item.currentStockQty).toLocaleString()}</td>
             <td style="text-align:right;color:var(--color-text-muted)">${Number(item.minStockQty).toLocaleString()}</td>
             <td>${low ? '<span style="color:#f59e0b;font-size:1rem" title="Low stock">⚠️</span> <span class="badge badge-warning" style="font-size:.7rem">Low</span>' : '<span class="badge badge-success" style="font-size:.7rem">OK</span>'}</td>
@@ -174,7 +178,7 @@ const ViewMaterials = (() => {
           <div style="font-size:1.5rem;font-weight:700">${totalCategories}</div>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -205,18 +209,18 @@ const ViewMaterials = (() => {
       : filtered.map(iss => {
           const item    = DB.find('materialCatalog', iss.catalogId);
           const wo      = WorkOrders.find(iss.workOrderId);
-          const balance = Number(iss.quantity) - Number(iss.returnedQty || 0);
+          const balance = Number(iss.quantityIssued) - Number(iss.returnedQty || 0);
           return `<tr>
             <td>
               ${item ? `<strong>${item.name}</strong>
-              <div class="font-mono" style="font-size:.75rem;color:var(--color-text-muted)">${item.itemCode}</div>` : '—'}
+              <div class="font-mono" style="font-size:.75rem;color:var(--color-text-muted)">${item.materialCode}</div>` : '—'}
             </td>
             <td class="font-mono" style="font-size:.8rem">${wo ? wo.workOrderCode : '—'}</td>
-            <td style="text-align:right">${Number(iss.quantity).toLocaleString()} ${item ? item.unit : ''}</td>
+            <td style="text-align:right">${Number(iss.quantityIssued).toLocaleString()} ${item ? item.unit : ''}</td>
             <td style="font-size:.8rem;color:var(--color-text-muted)">${iss.issuedAt ? iss.issuedAt.slice(0,10) : '—'}</td>
             <td style="text-align:right">${Number(iss.returnedQty || 0).toLocaleString()} ${item ? item.unit : ''}</td>
             <td style="text-align:right;font-weight:600;color:${balance > 0 ? 'var(--color-warning,#f59e0b)' : 'inherit'}">${balance.toLocaleString()} ${item ? item.unit : ''}</td>
-            <td style="font-size:.8rem;max-width:160px;color:var(--color-text-muted)">${iss.purpose || '—'}</td>
+            <td style="font-size:.8rem;max-width:160px;color:var(--color-text-muted)">${iss.purposeNote || '—'}</td>
             <td>
               ${balance > 0 && Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER'])
                 ? `<button class="btn btn-sm btn-outline" onclick="ViewMaterials.openReturnModal('${iss.id}')">Return</button>`
@@ -237,7 +241,7 @@ const ViewMaterials = (() => {
           ${woOptions}
         </select>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -271,32 +275,32 @@ const ViewMaterials = (() => {
     Modal.open('Add Catalog Item', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group">
-          <label class="form-label">Name *</label>
+          <label for="mi-name" class="form-label">Name *</label>
           <input id="mi-name" class="form-control" placeholder="e.g. Transformer Oil (Diala S4 ZX-I)">
         </div>
         <div class="form-group">
-          <label class="form-label">Category *</label>
+          <label for="mi-category" class="form-label">Category *</label>
           <select id="mi-category" class="form-control">${catOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Unit *</label>
+          <label for="mi-unit" class="form-label">Unit *</label>
           <select id="mi-unit" class="form-control">${unitOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Unit Cost</label>
+          <label for="mi-cost" class="form-label">Unit Cost</label>
           <input id="mi-cost" class="form-control" type="number" min="0" step="0.01" placeholder="0.00">
         </div>
         <div class="form-group">
-          <label class="form-label">Current Stock *</label>
+          <label for="mi-current" class="form-label">Current Stock *</label>
           <input id="mi-current" class="form-control" type="number" min="0" step="0.001" value="0">
         </div>
         <div class="form-group">
-          <label class="form-label">Min Stock *</label>
+          <label for="mi-min" class="form-label">Min Stock *</label>
           <input id="mi-min" class="form-control" type="number" min="0" step="0.001" value="0">
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Description</label>
+        <label for="mi-desc" class="form-label">Description</label>
         <textarea id="mi-desc" class="form-control" rows="2" placeholder="Optional notes or specifications…"></textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
@@ -321,7 +325,7 @@ const ViewMaterials = (() => {
     const u   = Auth.currentUser();
     const now = nowISO();
     const id  = DB.insert('materialCatalog', {
-      itemCode:        nextItemCode(),
+      materialCode:        nextItemCode(),
       name,
       description:     desc || null,
       category,
@@ -354,27 +358,27 @@ const ViewMaterials = (() => {
 
     Modal.open(`Issue: ${item.name}`, `
       <div class="alert alert-info" style="margin-bottom:1rem;font-size:.85rem">
-        <strong>${item.itemCode}</strong> · ${CATEGORY_ICONS[item.category] || ''} ${item.category.replace(/_/g,' ')} ·
+        <strong>${item.materialCode}</strong> · ${CATEGORY_ICONS[item.category] || ''} ${String(item.category || '—').replace(/_/g,' ')} ·
         Current stock: <strong>${Number(item.currentStockQty).toLocaleString()} ${item.unit}</strong>
         ${isLowStock(item) ? ' · <span style="color:#f59e0b">⚠️ Low stock</span>' : ''}
       </div>
       <div class="form-group">
-        <label class="form-label">Work Order *</label>
+        <label for="iss-wo" class="form-label">Work Order *</label>
         <select id="iss-wo" class="form-control">
           <option value="">Select work order</option>
           ${woOptions}
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Quantity * (max: ${Number(item.currentStockQty).toLocaleString()} ${item.unit})</label>
+        <label for="iss-qty" class="form-label">Quantity * (max: ${Number(item.currentStockQty).toLocaleString()} ${item.unit})</label>
         <input id="iss-qty" class="form-control" type="number" min="0.001" max="${item.currentStockQty}" step="0.001" placeholder="0">
       </div>
       <div class="form-group">
-        <label class="form-label">Purpose *</label>
-        <input id="iss-purpose" class="form-control" placeholder="e.g. Oil top-up for T1 commissioning">
+        <label for="iss-purposeNote" class="form-label">Purpose *</label>
+        <input id="iss-purposeNote" class="form-control" placeholder="e.g. Oil top-up for T1 commissioning">
       </div>
       <div class="form-group">
-        <label class="form-label">Notes</label>
+        <label for="iss-notes" class="form-label">Notes</label>
         <textarea id="iss-notes" class="form-control" rows="2" placeholder="Optional notes…"></textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
@@ -390,7 +394,7 @@ const ViewMaterials = (() => {
 
     const woId   = document.getElementById('iss-wo')?.value;
     const qty    = Number(document.getElementById('iss-qty')?.value || 0);
-    const purpose = document.getElementById('iss-purpose')?.value?.trim();
+    const purposeNote = document.getElementById('iss-purposeNote')?.value?.trim();
     const notes  = document.getElementById('iss-notes')?.value?.trim();
 
     if (!woId)    { toast('Select a work order', 'danger'); return; }
@@ -399,7 +403,7 @@ const ViewMaterials = (() => {
       toast(`Quantity exceeds available stock (${item.currentStockQty} ${item.unit})`, 'danger');
       return;
     }
-    if (!purpose) { toast('Purpose is required', 'danger'); return; }
+    if (!purposeNote) { toast('Purpose is required', 'danger'); return; }
 
     const u   = Auth.currentUser();
     const now = nowISO();
@@ -407,12 +411,12 @@ const ViewMaterials = (() => {
     const issId = DB.insert('materialIssues', {
       catalogId,
       workOrderId:  woId,
-      quantity:     qty,
+      quantityIssued:     qty,
       issuedById:   u.id,
       issuedAt:     now,
       returnedQty:  0,
       returnedAt:   null,
-      purpose,
+      purposeNote,
       notes:        notes || null,
       createdAt:    now,
       updatedAt:    now,
@@ -438,21 +442,21 @@ const ViewMaterials = (() => {
     if (!iss) { toast('Issue record not found', 'danger'); return; }
 
     const item       = DB.find('materialCatalog', iss.catalogId);
-    const maxReturn  = Number(iss.quantity) - Number(iss.returnedQty || 0);
+    const maxReturn  = Number(iss.quantityIssued) - Number(iss.returnedQty || 0);
 
     Modal.open('Return Items', `
       <div class="alert alert-info" style="margin-bottom:1rem;font-size:.85rem">
-        ${item ? `<strong>${item.name}</strong> (${item.itemCode}) — ` : ''}
-        Originally issued: ${Number(iss.quantity).toLocaleString()} ${item ? item.unit : ''}<br>
+        ${item ? `<strong>${item.name}</strong> (${item.materialCode}) — ` : ''}
+        Originally issued: ${Number(iss.quantityIssued).toLocaleString()} ${item ? item.unit : ''}<br>
         Already returned: ${Number(iss.returnedQty || 0).toLocaleString()} ${item ? item.unit : ''}<br>
         <strong>Returnable: ${maxReturn.toLocaleString()} ${item ? item.unit : ''}</strong>
       </div>
       <div class="form-group">
-        <label class="form-label">Return Quantity * (max: ${maxReturn.toLocaleString()} ${item ? item.unit : ''})</label>
+        <label for="ret-qty" class="form-label">Return Quantity * (max: ${maxReturn.toLocaleString()} ${item ? item.unit : ''})</label>
         <input id="ret-qty" class="form-control" type="number" min="0.001" max="${maxReturn}" step="0.001" value="${maxReturn}">
       </div>
       <div class="form-group">
-        <label class="form-label">Notes</label>
+        <label for="ret-notes" class="form-label">Notes</label>
         <textarea id="ret-notes" class="form-control" rows="2" placeholder="Condition of returned items, reason for partial return, etc."></textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
@@ -468,7 +472,7 @@ const ViewMaterials = (() => {
 
     const returnQty  = Number(document.getElementById('ret-qty')?.value || 0);
     const notes      = document.getElementById('ret-notes')?.value?.trim();
-    const maxReturn  = Number(iss.quantity) - Number(iss.returnedQty || 0);
+    const maxReturn  = Number(iss.quantityIssued) - Number(iss.returnedQty || 0);
 
     if (!returnQty || returnQty <= 0) { toast('Enter a valid return quantity', 'danger'); return; }
     if (returnQty > maxReturn) {
@@ -516,18 +520,18 @@ const ViewMaterials = (() => {
 
     // Check for outstanding issues (issued > returned)
     const issues = DB.filter('materialIssues', i => i.catalogId === catalogId);
-    const outstanding = issues.reduce((sum, i) => sum + (Number(i.quantity) - Number(i.returnedQty || 0)), 0);
+    const outstanding = issues.reduce((sum, i) => sum + (Number(i.quantityIssued) - Number(i.returnedQty || 0)), 0);
     if (outstanding > 0) {
       toast(`Cannot delete: ${outstanding} ${item.unit} still outstanding on issue records`, 'danger');
       return;
     }
 
-    if (!confirm(`Delete "${item.name}" (${item.itemCode}) from catalog? This cannot be undone.`)) return;
-
-    DB.audit(Auth.currentUser().id, 'MaterialCatalog', catalogId, 'DELETE', item, null);
-    DB.delete('materialCatalog', catalogId);
-    toast(`Deleted ${item.itemCode} — ${item.name}`, 'success');
-    render('catalog');
+    Modal.confirmDanger('Delete Catalog Item', `Delete "${item.name}" (${item.materialCode}) from catalog? This cannot be undone.`, () => {
+      DB.audit(Auth.currentUser().id, 'MaterialCatalog', catalogId, 'DELETE', item, null);
+      DB.delete('materialCatalog', catalogId);
+      toast(`Deleted ${item.materialCode} — ${item.name}`, 'success');
+      render('catalog');
+    });
   }
 
   return {

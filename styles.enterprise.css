@@ -1,0 +1,233 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Transformer FSP — "Enterprise Neutral" theme (v3 candidate)
+   ───────────────────────────────────────────────────────────────────────────
+   Scoped entirely under html.theme-enterprise, so it is additive: with the
+   class absent the platform renders exactly as before. Toggle it from the
+   topbar (or App.setTheme('enterprise' | 'classic')).
+
+   Direction: calmer corporate surface — true-neutral greys, a conventional
+   corporate blue rather than indigo, tighter radii, borders doing the work
+   instead of shadows, and the navigation re-grounded on a light surface.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+html.theme-enterprise {
+  /* ── Brand: indigo → corporate blue ───────────────────────────────────── */
+  --brand-50:  #eff6fc;
+  --brand-100: #d8e9f8;
+  --brand-200: #b4d3f0;
+  --brand-300: #85b6e5;
+  --brand-400: #4f93d6;
+  --brand-500: #2b7cd3;
+  --brand-600: #1668c1;
+  --brand-700: #12539b;
+  --brand-800: #0f4278;
+  --brand-900: #0d3660;
+
+  /* ── Neutrals: slate (blue-cast) → true neutral ───────────────────────── */
+  --gray-0:   #ffffff;
+  --gray-50:  #f7f8f9;
+  --gray-100: #eef0f2;
+  --gray-150: #e6e9ec;
+  --gray-200: #dcdfe3;
+  --gray-300: #c4c9cf;
+  --gray-400: #9aa1aa;
+  --gray-500: #6b7480;
+  --gray-600: #4d5560;
+  --gray-700: #363d47;
+  --gray-800: #23292f;
+  --gray-900: #14181c;
+  --gray-950: #0a0d10;
+
+  /* ── Semantic colours: slightly desaturated for a formal report look ──── */
+  --green-500: #1e9e5a; --green-600: #15834a; --green-700: #11683b;
+  --red-500:   #d13438; --red-600:   #b82a2e; --red-700:   #921f23;
+  --yellow-500:#c99700; --yellow-600:#a37b00;
+  --orange-500:#d97b28; --orange-600:#b5631d;
+
+  /* ── Shape: enterprise UI is squarer ──────────────────────────────────── */
+  --radius-sm:  2px;
+  --radius:     4px;
+  --radius-md:  4px;
+  --radius-lg:  6px;
+  --radius-xl:  8px;
+
+  /* ── Elevation: flat. Borders carry the hierarchy. ────────────────────── */
+  --shadow-xs:  0 0 0 1px rgb(0 0 0 / .04);
+  --shadow-sm:  0 1px 2px 0 rgb(0 0 0 / .06);
+  --shadow:     0 1px 3px 0 rgb(0 0 0 / .08);
+  --shadow-md:  0 2px 6px -1px rgb(0 0 0 / .10);
+  --shadow-lg:  0 6px 16px -4px rgb(0 0 0 / .12);
+  --shadow-xl:  0 12px 32px -8px rgb(0 0 0 / .18);
+  --shadow-brand: 0 1px 3px 0 rgb(22 104 193 / .24);
+
+  --duration: 120ms;
+
+  /* ── Surface ──────────────────────────────────────────────────────────── */
+  --color-bg:     var(--gray-100);
+  --color-bg-alt: var(--gray-150);
+  --color-border: var(--gray-200);
+  --color-text:   var(--gray-800);
+
+  /* ── Navigation re-grounded on a light surface ────────────────────────── */
+  --sidebar-bg:      var(--gray-0);
+  --sidebar-surface: var(--gray-50);
+  --sidebar-border:  var(--gray-200);
+  --sidebar-hover:   var(--gray-100);
+  --sidebar-active-bg: var(--brand-50);
+  --sidebar-active-fg: var(--brand-700);
+  --sidebar-text:      var(--gray-600);
+  --sidebar-text-hi:   var(--gray-900);
+
+  --sidebar-scroll-thumb:    var(--gray-300);
+  --sidebar-section-fg:      var(--gray-400);
+  --sidebar-section-fg-hi:   var(--gray-600);
+  --sidebar-step-bg:         var(--gray-50);
+  --sidebar-step-bg-hi:      var(--gray-100);
+  --sidebar-step-fg:         var(--gray-600);
+  --sidebar-step-fg-hi:      var(--gray-900);
+  --sidebar-step-badge-fg:   #ffffff;
+  --sidebar-step-badge-shadow: none;
+  --sidebar-search-bg:       var(--gray-50);
+  --sidebar-search-bg-focus: var(--gray-0);
+  --sidebar-search-border:   var(--gray-200);
+  --sidebar-search-ring:     rgba(22,104,193,.16);
+  --sidebar-search-fg:       var(--gray-800);
+  --sidebar-search-ph:       var(--gray-400);
+  --sidebar-divider-fg:      var(--gray-400);
+  --sidebar-active-rail:     var(--brand-600);
+  --sidebar-active-rail-glow: none;
+  --sidebar-role-fg:         var(--gray-500);
+  --sidebar-logout-fg:       var(--gray-500);
+  --sidebar-logout-hover-bg: var(--gray-100);
+  --sidebar-logout-hover-fg: var(--gray-800);
+  --sidebar-avatar-ring:     var(--gray-200);
+
+  /* ── Workflow step accents, darkened for a light nav ──────────────────── */
+  --step-0:  #6b7480;  --step-1:  #0e6ba8;  --step-2:  #15834a;
+  --step-3:  #a37b00;  --step-4:  #b5631d;  --step-5:  #1668c1;
+  --step-6:  #b82a2e;  --step-7:  #6d47b8;  --step-8:  #8a3fb0;
+  --step-9:  #0f766e;  --step-10: #3f51b5;  --step-11: #0e7490;
+  --step-12: #a63d95;  --step-13: #8a6100;  --step-14: #2f7d4f;
+
+  /* ── Extended ramps, desaturated to match ─────────────────────────────── */
+  --red-200:   #f0c4c5;
+  --amber-200: #ecd9a8;
+  --amber-50:  #fdf7e7; --amber-100: #f7ead0;
+  --amber-500: #c99700; --amber-600: #a37b00;
+  --amber-700: #8a6100; --amber-800: #7a5c00;
+  --sky-100:   #dceaf6; --sky-700:   #0e5a8a;
+  --emerald-100: #d6ece0; --emerald-500: #1e9e5a;
+  --emerald-700: #11683b; --emerald-800: #0d5230;
+  --teal-100:  #d4eae7; --teal-600: #0f766e; --teal-700: #0d5f59;
+  --purple-100:#e8e0f3; --purple-500: #7a5bb5; --purple-600: #6d47b8;
+  --purple-800:#4c2f80;
+  --cyan-100:  #d6eef2; --cyan-500: #0e7490; --cyan-600: #0b5f75;
+  --lime-600:  #5a8a1a;
+  --rose-50:   #fbeced; --rose-100: #f7dfe0;
+
+  /* ── Status ───────────────────────────────────────────────────────────── */
+  --status-warn:    var(--amber-500);
+  --status-warn-bg: var(--amber-50);
+  --status-warn-fg: var(--amber-800);
+}
+
+/* ── Dark mode under the Enterprise template ────────────────────────────────
+   The base html.dark rules re-ground the app on slate; the nav tokens above
+   assume a light surface, so they must be re-darkened or the sidebar stays
+   white against a dark shell. */
+html.theme-enterprise.dark {
+  --gray-50:  #1b1f24;
+  --gray-100: #23292f;
+  --gray-150: #2a3138;
+  --gray-200: #363d47;
+  --gray-300: #4d5560;
+  --gray-400: #6b7480;
+  --gray-500: #9aa1aa;
+  --gray-700: #c4c9cf;
+  --gray-800: #eef0f2;
+  --gray-900: #f7f8f9;
+
+  --color-bg:      #14181c;
+  --color-bg-alt:  #1b1f24;
+  --color-surface: #1b1f24;
+  --color-border:  #363d47;
+
+  --sidebar-bg:        #1b1f24;
+  --sidebar-border:    #363d47;
+  --sidebar-hover:     #23292f;
+  --sidebar-active-bg: rgba(22,104,193,.20);
+  --sidebar-active-fg: #85b6e5;
+  --sidebar-text:      #9aa1aa;
+  --sidebar-text-hi:   #f7f8f9;
+  --sidebar-step-bg:   transparent;
+  --sidebar-step-bg-hi:#23292f;
+  --sidebar-step-fg:   #9aa1aa;
+  --sidebar-step-fg-hi:#f7f8f9;
+  --sidebar-search-bg: #23292f;
+  --sidebar-search-bg-focus: #2a3138;
+  --sidebar-search-border:   #363d47;
+  --sidebar-search-fg: #eef0f2;
+  --sidebar-active-rail: #4f93d6;
+}
+html.theme-enterprise.dark .topbar { background: #1b1f24; border-bottom-color: #363d47; }
+html.theme-enterprise.dark .user-avatar { background: var(--brand-700); }
+
+/* ── Nav: the light ground needs a real border, not an alpha highlight ──── */
+html.theme-enterprise .sidebar::after { background: var(--gray-200); }
+
+html.theme-enterprise .nav-section-toggle.nav-section-step {
+  background: transparent;
+  border-left-width: 3px;
+}
+html.theme-enterprise .nav-section-toggle.nav-section-step:hover {
+  background: var(--sidebar-step-bg-hi);
+}
+html.theme-enterprise .nav-item.active {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--brand-100);
+}
+html.theme-enterprise .nav-divider::after { background: var(--sidebar-bg); }
+html.theme-enterprise .user-avatar {
+  background: var(--brand-600);
+}
+
+/* ── Chrome: flatten, and let borders define the regions ────────────────── */
+html.theme-enterprise .topbar {
+  background: var(--gray-0);
+  border-bottom: 1px solid var(--gray-200);
+  box-shadow: none;
+}
+html.theme-enterprise .card {
+  border: 1px solid var(--gray-200);
+  box-shadow: none;
+}
+html.theme-enterprise .card:hover { box-shadow: var(--shadow-sm); }
+html.theme-enterprise .card-header,
+html.theme-enterprise .card-footer { background: var(--gray-50); }
+
+/* ── Controls: square, bordered, no lift on press ───────────────────────── */
+html.theme-enterprise .btn { font-weight: 600; letter-spacing: 0; }
+html.theme-enterprise .btn:active { transform: none; }
+html.theme-enterprise .btn-primary { box-shadow: none; }
+html.theme-enterprise .btn-primary:hover { box-shadow: none; }
+html.theme-enterprise .btn-danger:hover { box-shadow: none; }
+html.theme-enterprise .btn-icon:active { transform: none; }
+
+/* ── Tables: the primary data surface — tighter and ruled ───────────────── */
+html.theme-enterprise thead { background: var(--gray-50); }
+html.theme-enterprise th {
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  font-size: .6875rem;
+  color: var(--gray-600);
+  border-bottom: 1px solid var(--gray-200);
+}
+html.theme-enterprise td { border-bottom: 1px solid var(--gray-150); }
+html.theme-enterprise tbody tr:hover { background: var(--brand-50); }
+
+/* ── Status badges read as labels, not pills ────────────────────────────── */
+html.theme-enterprise .badge {
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  letter-spacing: .02em;
+}

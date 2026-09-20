@@ -79,20 +79,34 @@ const ViewReports = (() => {
         </div>
         <div class="page-actions" style="gap:.5rem;display:flex;flex-wrap:wrap">
           <button class="btn btn-secondary" onclick="ViewReports.exportProjectsCSV()">⬇ Projects CSV</button>
-          <button class="btn btn-secondary" onclick="ViewReports.exportWorkOrdersCSV()">⬇ Work Orders CSV</button>
+          <button class="btn btn-secondary" onclick="ViewReports.exportWorkOrdersCSV()">⬇ WO CSV</button>
           <button class="btn btn-secondary" onclick="ViewReports.exportTransformersCSV()">⬇ Transformers CSV</button>
+          <button class="btn btn-secondary" onclick="ViewReports.exportDefectsCSV()">⬇ Defects CSV</button>
+          <button class="btn btn-secondary" onclick="ViewReports.exportDGACSV()">⬇ DGA CSV</button>
+          <button class="btn btn-outline" onclick="ViewReports.downloadSafetyReport()">🦺 Safety Report</button>
           <button class="btn btn-outline" onclick="ViewReports.downloadMasterReport()">📊 Master Report</button>
         </div>
       </div>
 
       <!-- KPI Row -->
-      <div class="stats-row" style="margin-bottom:1.5rem">
-        <div class="stat-card"><div class="stat-value">${projects.length}</div><div class="stat-label">Projects</div></div>
-        <div class="stat-card"><div class="stat-value">${transformers.length}</div><div class="stat-label">Transformers</div></div>
-        <div class="stat-card"><div class="stat-value">${workOrders.length}</div><div class="stat-label">Work Orders</div></div>
-        <div class="stat-card"><div class="stat-value">${testRecords.length}</div><div class="stat-label">Test Records</div></div>
-        <div class="stat-card"><div class="stat-value ${passRate>=80?'text-success':passRate>=50?'text-warning':'text-danger'}">${passRate}%</div><div class="stat-label">Step Pass Rate</div></div>
-      </div>
+      ${(() => {
+        const defects   = DB.all('defects');
+        const incidents = DB.all('incidents');
+        const openDef   = defects.filter(d => d.status === 'OPEN').length;
+        const critDef   = defects.filter(d => d.severity === 'CRITICAL').length;
+        const activePTW = ptws.filter(p => p.status === 'ACTIVE').length;
+        return `
+        <div class="stats-row" style="margin-bottom:1.5rem">
+          <div class="stat-card"><div class="stat-value">${projects.length}</div><div class="stat-label">Projects</div></div>
+          <div class="stat-card"><div class="stat-value">${transformers.length}</div><div class="stat-label">Transformers</div></div>
+          <div class="stat-card"><div class="stat-value">${workOrders.length}</div><div class="stat-label">Work Orders</div></div>
+          <div class="stat-card"><div class="stat-value">${testRecords.length}</div><div class="stat-label">Test Records</div></div>
+          <div class="stat-card"><div class="stat-value ${passRate>=80?'text-success':passRate>=50?'text-warning':'text-danger'}">${passRate}%</div><div class="stat-label">Step Pass Rate</div></div>
+          <div class="stat-card"><div class="stat-value ${openDef>0?'text-danger':''}">${openDef}</div><div class="stat-label">Open Defects</div></div>
+          <div class="stat-card"><div class="stat-value ${critDef>0?'text-danger':''}">${critDef}</div><div class="stat-label">Critical Defects</div></div>
+          <div class="stat-card"><div class="stat-value" style="color:var(--blue-600)">${activePTW}</div><div class="stat-label">Active PTWs</div></div>
+        </div>`;
+      })()}
 
       <!-- Charts Row -->
       <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem; margin-bottom:1.5rem">
@@ -115,7 +129,7 @@ const ViewReports = (() => {
       </div>
 
       <!-- Project Progress Table -->
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto; margin-bottom:1.5rem">
         <div style="padding:.875rem 1.25rem; border-bottom:1px solid var(--gray-200); font-weight:600; font-size:.9375rem">
           Project Progress
         </div>
@@ -124,6 +138,116 @@ const ViewReports = (() => {
           <tbody>${projRows}</tbody>
         </table>
       </div>
+
+      <!-- DGA Summary -->
+      ${(() => {
+        const dgas = DGAReadings.all().sort((a,b) => b.sampledAt?.localeCompare(a.sampledAt||'')||0);
+        const critical = dgas.filter(r => (r.tdcg||0) > 4630);
+        const investigate = dgas.filter(r => (r.tdcg||0) > 1920 && (r.tdcg||0) <= 4630);
+        if (dgas.length === 0) return '';
+        const rows = dgas.slice(0,10).map(r => {
+          const t   = Transformers.find(r.transformerId);
+          const sev = r.tdcg > 4630 ? '<span class="badge badge-red">CRITICAL</span>'
+                    : r.tdcg > 1920 ? '<span class="badge badge-yellow">INVESTIGATE</span>'
+                    : r.tdcg > 720  ? '<span class="badge badge-blue">MONITOR</span>'
+                    : '<span class="badge badge-green">NORMAL</span>';
+          return `<tr>
+            <td class="text-sm">${fmtDate(r.sampledAt)}</td>
+            <td class="font-medium">${t?.tagNumber||'—'}</td>
+            <td>${r.h2||0}</td><td>${r.ch4||0}</td><td>${r.c2h2||0}</td>
+            <td><strong>${r.tdcg||0}</strong></td>
+            <td>${sev}</td>
+          </tr>`;
+        }).join('');
+        return `
+        <div class="card" style="padding:0;overflow-x:auto;margin-bottom:1.5rem">
+          <div style="padding:.875rem 1.25rem;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between">
+            <span style="font-weight:600;font-size:.9375rem">DGA Summary (latest 10 readings)</span>
+            <div style="display:flex;gap:.5rem;align-items:center">
+              ${critical.length ? `<span class="badge badge-red">${critical.length} Critical</span>` : ''}
+              ${investigate.length ? `<span class="badge badge-yellow">${investigate.length} Investigate</span>` : ''}
+              <button class="btn btn-sm btn-outline" onclick="ViewReports.exportDGACSV()">⬇ CSV</button>
+            </div>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>Date</th><th>Transformer</th><th>H₂</th><th>CH₄</th><th>C₂H₂</th><th>TDCG</th><th>Severity</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+      })()}
+
+      <!-- Defects Summary -->
+      ${(() => {
+        const defects = DB.all('defects').sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        if (defects.length === 0) return '';
+        const bySev  = { CRITICAL: 0, MAJOR: 0, MINOR: 0, OBSERVATION: 0 };
+        const byStatus = { OPEN: 0, IN_PROGRESS: 0, RESOLVED: 0, CLOSED: 0 };
+        defects.forEach(d => { if (bySev[d.severity]   !== undefined) bySev[d.severity]++;   });
+        defects.forEach(d => { if (byStatus[d.status]  !== undefined) byStatus[d.status]++;  });
+        const openRows = defects.filter(d => ['OPEN','IN_PROGRESS'].includes(d.status)).slice(0,8).map(d => {
+          const wo = WorkOrders.find(d.workOrderId);
+          const sev = { CRITICAL:'badge-red', MAJOR:'badge-yellow', MINOR:'badge-cyan', OBSERVATION:'badge-gray' }[d.severity] || 'badge-gray';
+          return `<tr>
+            <td class="font-mono font-medium text-sm">${d.defectCode}</td>
+            <td>${d.title}</td>
+            <td><span class="badge ${sev}">${d.severity}</span></td>
+            <td>${badge(d.status)}</td>
+            <td class="text-sm">${wo?.workOrderCode||'—'}</td>
+            <td class="text-sm">${fmtDate(d.foundAt)}</td>
+          </tr>`;
+        }).join('');
+        return `
+        <div class="card" style="padding:0;overflow-x:auto;margin-bottom:1.5rem">
+          <div style="padding:.875rem 1.25rem;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between">
+            <span style="font-weight:600;font-size:.9375rem">Open Defects (NCR)</span>
+            <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap">
+              ${Object.entries(bySev).map(([k,v])=>v>0?`<span class="badge ${{CRITICAL:'badge-red',MAJOR:'badge-yellow',MINOR:'badge-cyan',OBSERVATION:'badge-gray'}[k]}">${k}: ${v}</span>`:'').join('')}
+              <button class="btn btn-sm btn-outline" onclick="ViewSettings.exportDefectsCSV()">⬇ CSV</button>
+            </div>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>Code</th><th>Title</th><th>Severity</th><th>Status</th><th>Work Order</th><th>Found</th></tr></thead>
+            <tbody>${openRows || '<tr><td colspan="6" class="text-center text-muted" style="padding:1.5rem">No open defects</td></tr>'}</tbody>
+          </table>
+        </div>`;
+      })()}
+
+      <!-- Safety Summary -->
+      ${(() => {
+        const activePTWs  = PermitsToWork.all().filter(p => ['ISSUED','ACTIVE'].includes(p.status));
+        const activeLOTO  = (DB.all('lotoRecords')||[]).filter(r => !r.removedAt);
+        const incidents   = DB.all('incidents') || [];
+        const openInc     = incidents.filter(i => i.status !== 'CLOSED' && i.status !== 'RESOLVED');
+        if (!activePTWs.length && !activeLOTO.length && !openInc.length) return '';
+        return `
+        <div class="card" style="margin-bottom:1.5rem">
+          <div style="font-weight:600;font-size:.9375rem;margin-bottom:.75rem">🦺 Safety Snapshot</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.75rem">
+            <div style="background:var(--blue-50,#eff6ff);border:1px solid var(--blue-200,#bfdbfe);border-radius:8px;padding:.75rem;text-align:center">
+              <div style="font-size:1.5rem;font-weight:700;color:var(--blue-600)">${activePTWs.length}</div>
+              <div style="font-size:.8rem;color:var(--gray-600)">Active PTWs</div>
+            </div>
+            <div style="background:${activeLOTO.length?'var(--orange-50,#fff7ed)':'var(--gray-50)'};border:1px solid ${activeLOTO.length?'var(--orange-200,#fed7aa)':'var(--gray-200)'};border-radius:8px;padding:.75rem;text-align:center">
+              <div style="font-size:1.5rem;font-weight:700;color:${activeLOTO.length?'var(--orange-600)':'var(--gray-400)'}">${activeLOTO.length}</div>
+              <div style="font-size:.8rem;color:var(--gray-600)">Active LOTO Tags</div>
+            </div>
+            <div style="background:${openInc.length?'#fef2f2':'var(--gray-50)'};border:1px solid ${openInc.length?'#fecaca':'var(--gray-200)'};border-radius:8px;padding:.75rem;text-align:center">
+              <div style="font-size:1.5rem;font-weight:700;color:${openInc.length?'var(--color-danger)':'var(--gray-400)'}">${openInc.length}</div>
+              <div style="font-size:.8rem;color:var(--gray-600)">Open Incidents</div>
+            </div>
+          </div>
+          ${activePTWs.length ? `
+          <div style="margin-top:1rem">
+            <div style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-bottom:.4rem">Active Permits</div>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+              ${activePTWs.map(p => {
+                const wo = WorkOrders.find(p.workOrderId);
+                return `<span class="badge badge-blue" style="font-size:.8rem;cursor:pointer" onclick="Router.navigate('/ptw/${p.workOrderId}')">${p.permitNumber} — ${wo?.workOrderCode||'—'}</span>`;
+              }).join('')}
+            </div>
+          </div>` : ''}
+        </div>`;
+      })()}
     `);
   }
 
@@ -205,6 +329,9 @@ const ViewReports = (() => {
 
   function openPrintWindow(html, filename) {
     const w = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!w) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     w.document.write(html);
     w.document.close();
     setTimeout(() => w.print(), 600);
@@ -240,5 +367,61 @@ const ViewReports = (() => {
     toast('Transformers CSV downloaded.', 'success');
   }
 
-  return { render, downloadProjectReport, downloadMasterReport, exportProjectsCSV, exportWorkOrdersCSV, exportTransformersCSV };
+  function exportDefectsCSV() {
+    const rows = DB.all('defects').map(d => ({
+      defectCode: d.defectCode, title: d.title, severity: d.severity, status: d.status,
+      category: d.category||'', defectSource: d.defectSource||'', location: d.location||'',
+      rootCause: d.rootCause||'', correctiveAction: d.correctiveAction||'',
+      foundAt: d.foundAt, resolvedAt: d.resolvedAt||'',
+      costEstimate: d.costEstimate||'',
+    }));
+    ExportUtils.csv(rows, ['defectCode','title','severity','status','category','defectSource','location','rootCause','correctiveAction','foundAt','resolvedAt','costEstimate'], 'defects.csv');
+    toast('Defects CSV downloaded.', 'success');
+  }
+
+  function exportDGACSV() {
+    const rows = DGAReadings.all().map(r => {
+      const t = Transformers.find(r.transformerId);
+      return {
+        transformer: t?.tagNumber||'', sampledAt: r.sampledAt, sampleMethod: r.sampleMethod||'',
+        h2: r.h2, ch4: r.ch4, c2h6: r.c2h6||0, c2h4: r.c2h4||0, c2h2: r.c2h2||0,
+        co: r.co, co2: r.co2||0, tdcg: r.tdcg,
+        oilTempC: r.oilTempC||'', ambientTempC: r.ambientTempC||'',
+        lab: r.lab||'', labReportNo: r.labReportNo||'', sampledByName: r.sampledByName||'',
+      };
+    });
+    ExportUtils.csv(rows, ['transformer','sampledAt','sampleMethod','h2','ch4','c2h6','c2h4','c2h2','co','co2','tdcg','oilTempC','ambientTempC','lab','labReportNo','sampledByName'], 'dga-readings.csv');
+    toast('DGA CSV downloaded.', 'success');
+  }
+
+  /* ── Safety Report ──────────────────────────────────────────────── */
+  function downloadSafetyReport() {
+    const ptws     = PermitsToWork.all();
+    const loto     = DB.all('lotoRecords') || [];
+    const incidents= DB.all('incidents')   || [];
+    const hotwork  = DB.all('hotWorkPermits') || [];
+
+    const html = buildReportHtml({
+      title: 'TransformerFSP — Safety Report',
+      sections: [
+        { heading: 'Permits to Work', table: { headers: ['Permit No.','WO','Status','Risk','Issued To','Valid From','Valid To'],
+          rows: ptws.map(p => {
+            const wo = WorkOrders.find(p.workOrderId);
+            const it = Users.find(p.issuedToId);
+            return [p.permitNumber, wo?.workOrderCode||'—', p.status, p.riskLevel||'—', it?.fullName||'—', fmtDate(p.validFrom), fmtDate(p.validTo)];
+          })}},
+        { heading: 'LOTO Records', table: { headers: ['Equipment Tag','Type','Permit No.','Tagged By','Tagged At','Status'],
+          rows: loto.map(r => {
+            const pt = PermitsToWork.find(r.permitId);
+            const tg = Users.find(r.taggedById);
+            return [r.equipmentTag, r.lockoutType, pt?.permitNumber||'—', tg?.fullName||'—', fmtDate(r.taggedAt), r.removedAt ? 'Removed' : 'Active'];
+          })}},
+        { heading: 'Incidents', table: { headers: ['Number','Title','Severity','Status','Date'],
+          rows: incidents.map(i => [i.incidentNumber||i.id.slice(0,8), i.title||'—', i.severity||'—', i.status||'—', fmtDate(i.incidentDate||i.createdAt)]) }},
+      ],
+    });
+    openPrintWindow(html, 'safety-report');
+  }
+
+  return { render, downloadProjectReport, downloadMasterReport, downloadSafetyReport, exportProjectsCSV, exportWorkOrdersCSV, exportTransformersCSV, exportDefectsCSV, exportDGACSV };
 })();

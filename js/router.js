@@ -1,13 +1,20 @@
 /**
- * router.js — Hash-based SPA router
+ * router.js — Hash-based SPA router with per-route permission guards
  */
 
 const Router = (() => {
-  // route table populated by app.js via Router.register()
   const routes = {};
   let currentRoute = null;
 
-  function register(path, handler) { routes[path] = handler; }
+  /**
+   * Register a route handler.
+   * @param {string} path    - route pattern, e.g. 'projects/:id'
+   * @param {Function} handler
+   * @param {string|null} perm - Auth permission key; null = any authenticated user
+   */
+  function register(path, handler, perm = null) {
+    routes[path] = { handler, perm };
+  }
 
   function navigate(path, replace = false) {
     if (replace) {
@@ -18,7 +25,6 @@ const Router = (() => {
   }
 
   function parse(hash) {
-    // e.g. #/projects/abc123/transformers/xyz/workorders
     const path = hash.replace(/^#/, '') || '/';
     const parts = path.split('/').filter(Boolean);
     return { path, parts };
@@ -33,22 +39,78 @@ const Router = (() => {
     const { path, parts } = parse(location.hash);
     currentRoute = { path, parts };
 
-    // Try exact match first, then pattern match
     let handler = null;
+    let perm    = null;
     let params  = {};
 
-    // Try patterns: /segment, /segment/:id, /segment/:id/sub, etc.
-    for (const [pattern, h] of Object.entries(routes)) {
+    for (const [pattern, entry] of Object.entries(routes)) {
       const m = matchRoute(pattern, parts);
-      if (m) { handler = h; params = m; break; }
+      if (m) { handler = entry.handler; perm = entry.perm; params = m; break; }
     }
 
-    if (handler) {
-      App.showShell();
-      handler(params);
-    } else {
+    if (!handler) {
       navigate('/dashboard', true);
+      return;
     }
+
+    // ── Permission guard ────────────────────────────────────────────────
+    if (perm && !Auth.canDo(perm)) {
+      App.showShell();
+      App.showAccessDenied(perm);
+      return;
+    }
+
+    // ── v5.1: per-user module visibility guard (Admin Panel → User Access).
+    // Blocks direct links to modules hidden for this user; ADMIN exempt.
+    try {
+      const me = Auth.currentUser();
+      if (me && me.role !== 'ADMIN' && typeof AdminSettings !== 'undefined' && parts.length
+          && parts[0] !== 'dashboard') {          // dashboard is never blockable (no lock-out)
+        const hidden = (AdminSettings.get().userModuleHidden || {})[me.id] || [];
+        if (hidden.includes('/' + parts[0])) {
+          toast('This module is not enabled for your account. Contact your administrator.', 'warning', 5000);
+          navigate('/dashboard', true);
+          dispatch();
+          return;
+        }
+      }
+    } catch (e) {}
+
+    App.showShell();
+
+    // v4: lazy view loading — if the handler references view modules that
+    // haven't been injected yet, load them (plus deps) first, then render.
+    if (typeof LazyViews !== 'undefined') {
+      const missing = LazyViews.missingForHandler(handler);
+      if (missing.length) {
+        // renderSkeleton() RETURNS markup — the previous call discarded it, so
+        // the loading state was never shown and the user stared at the previous
+        // page (or a blank pane on cold boot) for the whole fetch.
+        if (typeof renderSkeleton === 'function' && typeof renderMain === 'function') {
+          try { renderMain(renderSkeleton()); } catch (e) {}
+        }
+        LazyViews.load(missing)
+          .then(() => handler(params))
+          .catch(err => {
+            console.error('TFSP: view module failed to load', err);
+            // A toast told the user to "retry" but offered no way to: the hash
+            // is already this route, so re-clicking fires no hashchange and
+            // dispatch() never re-runs. Render a real retry affordance instead.
+            if (typeof renderMain === 'function') {
+              renderMain(`
+                <div class="empty-state" role="alert">
+                  <h3>This module could not be loaded</h3>
+                  <p>Check your connection, then try again. Any work already saved on this device is safe.</p>
+                  <button type="button" class="btn btn-primary" onclick="Router.dispatch()">Retry</button>
+                </div>`);
+            } else if (typeof toast === 'function') {
+              toast('Failed to load this module. Check your connection and retry.', 'danger');
+            }
+          });
+        return;
+      }
+    }
+    handler(params);
   }
 
   function matchRoute(pattern, parts) {

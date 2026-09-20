@@ -167,7 +167,7 @@ const ViewNoiseVib = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -471,11 +471,11 @@ const ViewNoiseVib = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Measurement Date *</label>
+            <label for="nvr-date" class="form-label">Measurement Date *</label>
             <input id="nvr-date" class="form-control" type="date" required value="${_today()}">
           </div>
           <div class="form-group">
-            <label class="form-label">Measured By *</label>
+            <label for="nvr-measurer" class="form-label">Measured By *</label>
             <select id="nvr-measurer" class="form-control" required>
               <option value="">Select engineer</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
@@ -485,14 +485,14 @@ const ViewNoiseVib = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Measurement Type *</label>
+            <label for="nvr-type" class="form-label">Measurement Type *</label>
             <select id="nvr-type" class="form-control" required>
               <option value="">Select type</option>
               ${MEASUREMENT_TYPES.map(mt => `<option value="${mt}">${MEASUREMENT_TYPE_ICONS[mt]} ${mt.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Load Condition *</label>
+            <label for="nvr-load" class="form-label">Load Condition *</label>
             <select id="nvr-load" class="form-control" required>
               <option value="">Select load condition</option>
               ${LOAD_CONDITIONS.map(lc => `<option value="${lc}">${LOAD_CONDITION_LABELS[lc]}</option>`).join('')}
@@ -501,26 +501,26 @@ const ViewNoiseVib = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Location / Measurement Point</label>
+          <label for="nvr-location" class="form-label">Location / Measurement Point</label>
           <input id="nvr-location" class="form-control" type="text"
                  placeholder="e.g. HV Side, 1m from tank wall">
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Measured Value (dB) *</label>
+            <label for="nvr-value" class="form-label">Measured Value (dB) *</label>
             <input id="nvr-value" class="form-control" type="number" step="0.1" required
                    placeholder="e.g. 68.5"
                    oninput="ViewNoiseVib._updateCorrectionLive()">
           </div>
           <div class="form-group">
-            <label class="form-label">Background Noise (dB)</label>
+            <label for="nvr-bg" class="form-label">Background Noise (dB)</label>
             <input id="nvr-bg" class="form-control" type="number" step="0.1"
                    placeholder="e.g. 52.0 (optional)"
                    oninput="ViewNoiseVib._updateCorrectionLive()">
           </div>
           <div class="form-group">
-            <label class="form-label">Contractual Limit (dB)</label>
+            <label for="nvr-limit" class="form-label">Contractual Limit (dB)</label>
             <input id="nvr-limit" class="form-control" type="number" step="0.1"
                    placeholder="e.g. 75.0 (optional)"
                    oninput="ViewNoiseVib._updateCorrectionLive()">
@@ -532,23 +532,23 @@ const ViewNoiseVib = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Ambient Temp (°C)</label>
+            <label for="nvr-temp" class="form-label">Ambient Temp (°C)</label>
             <input id="nvr-temp" class="form-control" type="number" step="0.1" placeholder="e.g. 35.0">
           </div>
           <div class="form-group">
-            <label class="form-label">Relative Humidity (%)</label>
+            <label for="nvr-humidity" class="form-label">Relative Humidity (%)</label>
             <input id="nvr-humidity" class="form-control" type="number" step="1" min="0" max="100" placeholder="e.g. 65">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Notes</label>
+          <label for="nvr-notes" class="form-label">Notes</label>
           <textarea id="nvr-notes" class="form-control" rows="2"
                     placeholder="IEC instrument, measurement conditions, observer notes…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Work Order (optional)</label>
+          <label for="nvr-wo" class="form-label">Work Order (optional)</label>
           <select id="nvr-wo" class="form-control">
             <option value="">— Not linked —</option>
             ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode}${wo.type ? ' — ' + wo.type.replace(/_/g, ' ') : ''}</option>`).join('')}
@@ -693,13 +693,13 @@ const ViewNoiseVib = (() => {
     const r = DB.find('noiseVibRecords', id);
     if (!r) { toast('Record not found', 'danger'); return; }
 
-    if (!confirm(`Delete measurement ${r.recCode} (${_fmtDate(r.measurementDate)})? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'NoiseVibRecord', id, 'DELETE', r, null);
-    DB.delete('noiseVibRecords', id);
-    toast('Measurement record deleted', 'success');
-    _renderForTransformer(r.transformerId);
+    Modal.confirmDanger('Delete Measurement Record', `Delete measurement ${r.recCode} (${_fmtDate(r.measurementDate)})? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'NoiseVibRecord', id, 'DELETE', r, null);
+      DB.delete('noiseVibRecords', id);
+      toast('Measurement record deleted', 'success');
+      _renderForTransformer(r.transformerId);
+    });
   }
 
   /* ── Print report ────────────────────────────────────────────────────── */

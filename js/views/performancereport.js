@@ -383,7 +383,7 @@ const ViewPerformanceReport = (() => {
         ? `<div class="card"><div class="card-body">
             <div class="empty-state"><p>No transformers found. Add transformers first.</p></div>
            </div></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -556,7 +556,7 @@ const ViewPerformanceReport = (() => {
       <form id="prf-form" style="max-height:75vh;overflow-y:auto;padding-right:.5rem">
         <div class="form-row">
           <div class="form-group">
-            <label>Transformer *</label>
+            <label for="prf-tf">Transformer *</label>
             <select name="transformerId" id="prf-tf" required
               onchange="ViewPerformanceReport._onTfChange(this.value)">
               <option value="">— Select —</option>
@@ -568,8 +568,8 @@ const ViewPerformanceReport = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label>Work Order</label>
-            <select name="workOrderId">
+            <label for="performancereport-workOrderId-1">Work Order</label>
+            <select name="workOrderId" id="performancereport-workOrderId-1">
               <option value="">None</option>
               ${workOrders.map(w => `<option value="${w.id}">${w.woNumber}</option>`).join('')}
             </select>
@@ -577,26 +577,26 @@ const ViewPerformanceReport = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Test Category *</label>
-            <select name="testCategory" required>
+            <label for="performancereport-testCategory-2">Test Category *</label>
+            <select name="testCategory" required id="performancereport-testCategory-2">
               ${TEST_CATEGORIES.map(c => `<option value="${c}">${CATEGORY_LABELS[c]}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Test Location *</label>
-            <select name="testLocation" required>
+            <label for="performancereport-testLocation-3">Test Location *</label>
+            <select name="testLocation" required id="performancereport-testLocation-3">
               ${TEST_LOCATIONS.map(l => `<option>${l}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Test Date *</label>
-            <input type="date" name="testDate" required value="${_today()}">
+            <label for="performancereport-testDate-4">Test Date *</label>
+            <input type="date" name="testDate" required value="${_today()}" id="performancereport-testDate-4">
           </div>
           <div class="form-group">
-            <label>Tested By *</label>
-            <select name="testedById" required>
+            <label for="performancereport-testedById-5">Tested By *</label>
+            <select name="testedById" required id="performancereport-testedById-5">
               <option value="">— Select —</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
@@ -610,16 +610,16 @@ const ViewPerformanceReport = (() => {
         </div>
         <div class="form-row-3">
           <div class="form-group">
-            <label>Measured Ratio</label>
-            <input type="number" name="voltageRatio_measured" step="any" placeholder="e.g. 10.5">
+            <label for="performancereport-voltageRatio_measured-6">Measured Ratio</label>
+            <input type="number" name="voltageRatio_measured" step="any" placeholder="e.g. 10.5" id="performancereport-voltageRatio_measured-6">
           </div>
           <div class="form-group">
-            <label>Specified Ratio</label>
-            <input type="number" name="voltageRatio_specified" step="any" placeholder="e.g. 10.5">
+            <label for="performancereport-voltageRatio_specified-7">Specified Ratio</label>
+            <input type="number" name="voltageRatio_specified" step="any" placeholder="e.g. 10.5" id="performancereport-voltageRatio_specified-7">
           </div>
           <div class="form-group">
-            <label>Supply Freq (Hz)</label>
-            <input type="number" name="supplyFrequency_Hz" value="50" step="any">
+            <label for="performancereport-supplyFrequency_Hz-8">Supply Freq (Hz)</label>
+            <input type="number" name="supplyFrequency_Hz" value="50" step="any" id="performancereport-supplyFrequency_Hz-8">
           </div>
         </div>
 
@@ -630,29 +630,29 @@ const ViewPerformanceReport = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Impedance Measured (%)</label>
+            <label for="prf-imp-m">Impedance Measured (%)</label>
             <input type="number" name="impedance_pct_measured" step="any" id="prf-imp-m"
               placeholder="e.g. 6.25" oninput="ViewPerformanceReport._onLossInput()">
           </div>
           <div class="form-group">
-            <label>Impedance Specified (%)</label>
+            <label for="prf-imp-s">Impedance Specified (%)</label>
             <input type="number" name="impedance_pct_specified" step="any" id="prf-imp-s"
               placeholder="e.g. 6.00">
           </div>
         </div>
         <div class="form-row-3">
           <div class="form-group">
-            <label>No-Load Loss (kW)</label>
+            <label for="prf-nll">No-Load Loss (kW)</label>
             <input type="number" name="noLoadLoss_kW" step="any" id="prf-nll"
               placeholder="e.g. 25.4" oninput="ViewPerformanceReport._onLossInput()">
           </div>
           <div class="form-group">
-            <label>Load Loss (kW)</label>
+            <label for="prf-ll">Load Loss (kW)</label>
             <input type="number" name="loadLoss_kW" step="any" id="prf-ll"
               placeholder="e.g. 180" oninput="ViewPerformanceReport._onLossInput()">
           </div>
           <div class="form-group">
-            <label>Total Loss (kW) <span id="prf-total-hint" style="color:var(--color-primary)"></span></label>
+            <label for="prf-tl">Total Loss (kW) <span id="prf-total-hint" style="color:var(--color-primary)"></span></label>
             <input type="number" name="totalLoss_kW" step="any" id="prf-tl"
               placeholder="Auto-calc or enter" oninput="ViewPerformanceReport._onLossInput()">
           </div>
@@ -672,41 +672,41 @@ const ViewPerformanceReport = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>No-Load Current (%)</label>
-            <input type="number" name="noLoadCurrent_pct" step="any" placeholder="e.g. 0.3">
+            <label for="performancereport-noLoadCurrent_pct-9">No-Load Current (%)</label>
+            <input type="number" name="noLoadCurrent_pct" step="any" placeholder="e.g. 0.3" id="performancereport-noLoadCurrent_pct-9">
           </div>
           <div class="form-group">
-            <label>Top Oil Temp Rise (K)</label>
-            <input type="number" name="topOilTempRise_K" step="any" placeholder="e.g. 45">
+            <label for="performancereport-topOilTempRise_K-10">Top Oil Temp Rise (K)</label>
+            <input type="number" name="topOilTempRise_K" step="any" placeholder="e.g. 45" id="performancereport-topOilTempRise_K-10">
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Avg Winding Temp Rise (K)</label>
-            <input type="number" name="avgWindingTempRise_K" step="any" placeholder="e.g. 55">
+            <label for="performancereport-avgWindingTempRise_K-11">Avg Winding Temp Rise (K)</label>
+            <input type="number" name="avgWindingTempRise_K" step="any" placeholder="e.g. 55" id="performancereport-avgWindingTempRise_K-11">
           </div>
           <div class="form-group">
-            <label>Noise Level (dB)</label>
-            <input type="number" name="noiseLevelDB" step="any" placeholder="e.g. 68">
+            <label for="performancereport-noiseLevelDB-12">Noise Level (dB)</label>
+            <input type="number" name="noiseLevelDB" step="any" placeholder="e.g. 68" id="performancereport-noiseLevelDB-12">
           </div>
         </div>
         <div class="form-group">
-          <label>Ambient Temp (°C)</label>
-          <input type="number" name="ambientTemp_C" step="any" placeholder="e.g. 30">
+          <label for="performancereport-ambientTemp_C-13">Ambient Temp (°C)</label>
+          <input type="number" name="ambientTemp_C" step="any" placeholder="e.g. 30" id="performancereport-ambientTemp_C-13">
         </div>
 
         <hr style="margin:1rem 0;border-color:var(--color-border)">
         <div class="form-row">
           <div class="form-group">
-            <label>Result *</label>
-            <select name="result" required>
+            <label for="performancereport-result-14">Result *</label>
+            <select name="result" required id="performancereport-result-14">
               ${RESULTS.map(r => `<option>${r}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label>Notes</label>
-          <textarea name="notes" rows="3" placeholder="Test conditions, deviations, observations…"></textarea>
+          <label for="performancereport-notes-15">Notes</label>
+          <textarea name="notes" rows="3" placeholder="Test conditions, deviations, observations…" id="performancereport-notes-15"></textarea>
         </div>
 
         <div class="form-actions">
@@ -818,13 +818,14 @@ const ViewPerformanceReport = (() => {
 
   function deleteTest(testId, transformerId) {
     if (!Auth.can(['ADMIN'])) { toast('Admin only', 'danger'); return; }
-    if (!confirm('Delete this performance test record? This cannot be undone.')) return;
-    const u    = Auth.currentUser();
-    const prev = DB.all('performanceTests').find(r => r.id === testId);
-    DB.delete('performanceTests', testId);
-    DB.audit(u.id, 'performanceTests', testId, 'DELETE', prev, null);
-    toast('Test record deleted', 'success');
-    render(transformerId);
+    Modal.confirmDanger('Delete Performance Test', 'Delete this performance test record? This cannot be undone.', () => {
+      const u    = Auth.currentUser();
+      const prev = DB.all('performanceTests').find(r => r.id === testId);
+      DB.delete('performanceTests', testId);
+      DB.audit(u.id, 'performanceTests', testId, 'DELETE', prev, null);
+      toast('Test record deleted', 'success');
+      render(transformerId);
+    });
   }
 
   /* ── Print certificate ───────────────────────────────────────────────── */
@@ -848,6 +849,9 @@ const ViewPerformanceReport = (() => {
     `).join('');
 
     const win = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(`
       <!DOCTYPE html>
       <html>

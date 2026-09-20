@@ -6,7 +6,7 @@
  * Status FSM: DRAFT → FINAL → SIGNED
  *
  * Table: handoverReports
- * Fields: id, reportCode, projectId, generatedById, generatedDate, reportTitle,
+ * Fields: id, reportNo, projectId, generatedById, generatedDate, reportTitle,
  *         revision, status, customerName, customerRepName, customerSignDate,
  *         mfrRepName, mfrSignDate, tpiRepName, tpiSignDate,
  *         omManualChecklist (JSON), remarks
@@ -34,9 +34,9 @@ const ViewHandoverReport = (() => {
   }
 
   function nextCode() {
-    const all  = DB.all('handoverReports');
-    const nums = all.map(r => parseInt((r.reportCode || '').replace('HDR-', ''), 10)).filter(n => !isNaN(n));
-    return 'HDR-' + String(nums.length ? Math.max(...nums) + 1 : 1).padStart(3, '0');
+    // Seeded reports use the HOR- prefix; the old generator looked for HDR-,
+    // never matched, and restarted the sequence at 1 every time.
+    return CodeSeq.next(DB.all('handoverReports'), 'reportNo', 'HOR');
   }
 
   function statusBadge(st) {
@@ -139,7 +139,7 @@ const ViewHandoverReport = (() => {
 
       ${!rows
         ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th><th>Client</th><th>Substation</th><th>Status</th>
@@ -174,7 +174,7 @@ const ViewHandoverReport = (() => {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.5rem">
           <div>
             <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.4rem">
-              <span style="font-weight:700">${r.reportCode}</span>
+              <span style="font-weight:700">${r.reportNo}</span>
               <span style="font-size:.8rem;color:var(--color-text-muted)">Rev ${r.revision}</span>
               ${statusBadge(r.status)}
             </div>
@@ -247,38 +247,38 @@ const ViewHandoverReport = (() => {
     Modal.open('Create Handover Report', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div style="grid-column:1/-1">
-          <label class="form-label">Report Title *</label>
+          <label for="hdr-title" class="form-label">Report Title *</label>
           <input type="text" id="hdr-title" class="form-input" placeholder="e.g. Project Completion Handover Report"
                  value="${project ? 'Handover Report — ' + project.projectCode : ''}">
         </div>
         <div>
-          <label class="form-label">Revision</label>
+          <label for="hdr-rev" class="form-label">Revision</label>
           <select id="hdr-rev" class="form-input">
             ${REVISIONS.map(r => `<option value="${r}">${r}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="form-label">Generated Date</label>
+          <label for="hdr-gendate" class="form-label">Generated Date</label>
           <input type="date" id="hdr-gendate" class="form-input" value="${todayStr()}">
         </div>
         <div>
-          <label class="form-label">Customer Name</label>
+          <label for="hdr-custname" class="form-label">Customer Name</label>
           <input type="text" id="hdr-custname" class="form-input" value="${project?.clientName || ''}">
         </div>
         <div>
-          <label class="form-label">Customer Rep Name</label>
+          <label for="hdr-custrep" class="form-label">Customer Rep Name</label>
           <input type="text" id="hdr-custrep" class="form-input">
         </div>
         <div>
-          <label class="form-label">Manufacturer Rep Name</label>
+          <label for="hdr-mfrrep" class="form-label">Manufacturer Rep Name</label>
           <input type="text" id="hdr-mfrrep" class="form-input">
         </div>
         <div>
-          <label class="form-label">3rd Party Inspector Name</label>
+          <label for="hdr-tpirep" class="form-label">3rd Party Inspector Name</label>
           <input type="text" id="hdr-tpirep" class="form-input">
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Remarks / Notes</label>
+          <label for="hdr-remarks" class="form-label">Remarks / Notes</label>
           <textarea id="hdr-remarks" class="form-input" rows="3"></textarea>
         </div>
       </div>
@@ -298,49 +298,49 @@ const ViewHandoverReport = (() => {
     Modal.open('Edit Handover Report', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div style="grid-column:1/-1">
-          <label class="form-label">Report Title *</label>
+          <label for="hdr-title" class="form-label">Report Title *</label>
           <input type="text" id="hdr-title" class="form-input" value="${r.reportTitle || ''}">
         </div>
         <div>
-          <label class="form-label">Revision</label>
+          <label for="hdr-rev" class="form-label">Revision</label>
           <select id="hdr-rev" class="form-input">
             ${REVISIONS.map(rev => `<option value="${rev}" ${r.revision === rev ? 'selected' : ''}>${rev}</option>`).join('')}
           </select>
         </div>
         <div>
-          <label class="form-label">Generated Date</label>
+          <label for="hdr-gendate" class="form-label">Generated Date</label>
           <input type="date" id="hdr-gendate" class="form-input" value="${r.generatedDate || todayStr()}">
         </div>
         <div>
-          <label class="form-label">Customer Name</label>
+          <label for="hdr-custname" class="form-label">Customer Name</label>
           <input type="text" id="hdr-custname" class="form-input" value="${r.customerName || ''}">
         </div>
         <div>
-          <label class="form-label">Customer Rep Name</label>
+          <label for="hdr-custrep" class="form-label">Customer Rep Name</label>
           <input type="text" id="hdr-custrep" class="form-input" value="${r.customerRepName || ''}">
         </div>
         <div>
-          <label class="form-label">Customer Sign Date</label>
+          <label for="hdr-custsign" class="form-label">Customer Sign Date</label>
           <input type="date" id="hdr-custsign" class="form-input" value="${r.customerSignDate || ''}">
         </div>
         <div>
-          <label class="form-label">Manufacturer Rep Name</label>
+          <label for="hdr-mfrrep" class="form-label">Manufacturer Rep Name</label>
           <input type="text" id="hdr-mfrrep" class="form-input" value="${r.mfrRepName || ''}">
         </div>
         <div>
-          <label class="form-label">Manufacturer Sign Date</label>
+          <label for="hdr-mfrsign" class="form-label">Manufacturer Sign Date</label>
           <input type="date" id="hdr-mfrsign" class="form-input" value="${r.mfrSignDate || ''}">
         </div>
         <div>
-          <label class="form-label">3rd Party Inspector Name</label>
+          <label for="hdr-tpirep" class="form-label">3rd Party Inspector Name</label>
           <input type="text" id="hdr-tpirep" class="form-input" value="${r.tpiRepName || ''}">
         </div>
         <div>
-          <label class="form-label">3rd Party Sign Date</label>
+          <label for="hdr-tpisign" class="form-label">3rd Party Sign Date</label>
           <input type="date" id="hdr-tpisign" class="form-input" value="${r.tpiSignDate || ''}">
         </div>
         <div style="grid-column:1/-1">
-          <label class="form-label">Remarks / Notes</label>
+          <label for="hdr-remarks" class="form-label">Remarks / Notes</label>
           <textarea id="hdr-remarks" class="form-input" rows="3">${r.remarks || ''}</textarea>
         </div>
         <div style="grid-column:1/-1">
@@ -400,7 +400,7 @@ const ViewHandoverReport = (() => {
     const id    = uid();
     const rec   = {
       id,
-      reportCode:        nextCode(),
+      reportNo:        nextCode(),
       projectId,
       generatedById:     actor?.id,
       generatedDate:     document.getElementById('hdr-gendate')?.value || todayStr(),
@@ -472,24 +472,25 @@ const ViewHandoverReport = (() => {
 
   function updateStatus(reportId, newStatus, projectId) {
     const labels = { FINAL: 'Mark this report as FINAL?', SIGNED: 'Mark this report as SIGNED? This is the final state.' };
-    if (!confirm(labels[newStatus] || `Set status to ${newStatus}?`)) return;
-
-    const actor = Auth.currentUser();
-    const prev  = DB.find('handoverReports', reportId);
-    DB.update('handoverReports', reportId, { status: newStatus, updatedAt: now() });
-    DB.audit(actor?.id, 'handoverReport', reportId, 'STATUS_CHANGE', { status: prev.status }, { status: newStatus });
-    toast(`Report marked as ${newStatus}`, 'success');
-    renderForProject(projectId);
+    Modal.confirmDanger('Confirm Status Change', labels[newStatus] || `Set status to ${newStatus}?`, () => {
+      const actor = Auth.currentUser();
+      const prev  = DB.find('handoverReports', reportId);
+      DB.update('handoverReports', reportId, { status: newStatus, updatedAt: now() });
+      DB.audit(actor?.id, 'handoverReport', reportId, 'STATUS_CHANGE', { status: prev.status }, { status: newStatus });
+      toast(`Report marked as ${newStatus}`, 'success');
+      renderForProject(projectId);
+    }, 'Confirm');
   }
 
   function deleteReport(reportId, projectId) {
-    if (!confirm('Delete this handover report? This cannot be undone.')) return;
-    const actor = Auth.currentUser();
-    const prev  = DB.find('handoverReports', reportId);
-    DB.delete('handoverReports', reportId);
-    DB.audit(actor?.id, 'handoverReport', reportId, 'DELETE', prev, null);
-    toast('Report deleted', 'success');
-    renderForProject(projectId);
+    Modal.confirmDanger('Delete Handover Report', 'Delete this handover report? This cannot be undone.', () => {
+      const actor = Auth.currentUser();
+      const prev  = DB.find('handoverReports', reportId);
+      DB.delete('handoverReports', reportId);
+      DB.audit(actor?.id, 'handoverReport', reportId, 'DELETE', prev, null);
+      toast('Report deleted', 'success');
+      renderForProject(projectId);
+    });
   }
 
   /* ── Generate Preview ─────────────────────────────────────────────────── */
@@ -604,8 +605,11 @@ const ViewHandoverReport = (() => {
       </td>`;
 
     const win = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
-      <title>${r.reportCode} — ${r.reportTitle}</title>
+      <title>${r.reportNo} — ${r.reportTitle}</title>
       <style>
         *{box-sizing:border-box;margin:0;padding:0}
         body{font-family:Arial,sans-serif;font-size:11px;color:#1a1a1a;background:#fff;padding:0}
@@ -648,7 +652,7 @@ const ViewHandoverReport = (() => {
           <div style="font-size:10px;color:#6b7280;margin-top:2px">Field Service Platform · Engineering Handover Document</div>
         </div>
         <div class="header-right">
-          <div><strong>${r.reportCode}</strong> &nbsp;Rev ${r.revision}</div>
+          <div><strong>${r.reportNo}</strong> &nbsp;Rev ${r.revision}</div>
           <div>Generated: ${_fmtDate(r.generatedDate)}</div>
           <div>
             <span class="status-badge ${r.status === 'SIGNED' ? 'badge-signed' : r.status === 'FINAL' ? 'badge-final' : 'badge-draft'}">${r.status}</span>
@@ -774,7 +778,7 @@ const ViewHandoverReport = (() => {
       </div>` : ''}
 
       <div style="margin-top:24px;border-top:1px solid #e2e8f0;padding-top:8px;font-size:9px;color:#9ca3af;display:flex;justify-content:space-between">
-        <span>${r.reportCode} Rev ${r.revision} — ${r.reportTitle}</span>
+        <span>${r.reportNo} Rev ${r.revision} — ${r.reportTitle}</span>
         <span>Generated by Transformer FSP · ${_fmtDate(r.generatedDate)}</span>
       </div>
     </div>

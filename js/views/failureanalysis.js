@@ -301,7 +301,7 @@ const ViewFailureAnalysis = (() => {
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
           <h3 style="font-size:.9rem;margin:0">Fleet Overview</h3>
         </div>
@@ -413,7 +413,7 @@ const ViewFailureAnalysis = (() => {
       </div>
 
       <!-- Reports list -->
-      <div class="card" style="padding:0;overflow:hidden;margin-bottom:1.25rem">
+      <div class="card" style="padding:0;overflow-x:auto;margin-bottom:1.25rem">
         <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center">
           <h3 style="font-size:.9rem;margin:0">RCA Reports (${filtered.length})</h3>
         </div>
@@ -542,21 +542,21 @@ const ViewFailureAnalysis = (() => {
             <input class="form-control" value="${code}" disabled style="font-family:monospace">
           </div>
           <div class="form-group">
-            <label class="form-label">Reported Date *</label>
-            <input name="reportedDate" class="form-control" type="date" required value="${todayIso()}">
+            <label for="failureanalysis-reportedDate-1" class="form-label">Reported Date *</label>
+            <input name="reportedDate" class="form-control" type="date" required value="${todayIso()}" id="failureanalysis-reportedDate-1">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Transformer *</label>
-            <select name="transformerId" class="form-control" required>
+            <label for="failureanalysis-transformerId-2" class="form-label">Transformer *</label>
+            <select name="transformerId" class="form-control" required id="failureanalysis-transformerId-2">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${presetTransformerId===t.id?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
-            <select name="workOrderId" class="form-control">
+            <label for="failureanalysis-workOrderId-3" class="form-label">Work Order (optional)</label>
+            <select name="workOrderId" class="form-control" id="failureanalysis-workOrderId-3">
               <option value="">None</option>
               ${workOrders.map(w => `<option value="${w.id}">${w.woNumber || w.id}</option>`).join('')}
             </select>
@@ -564,64 +564,64 @@ const ViewFailureAnalysis = (() => {
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Failure Date *</label>
-            <input name="failureDate" class="form-control" type="date" required value="${todayIso()}">
+            <label for="failureanalysis-failureDate-4" class="form-label">Failure Date *</label>
+            <input name="failureDate" class="form-control" type="date" required value="${todayIso()}" id="failureanalysis-failureDate-4">
           </div>
           <div class="form-group">
-            <label class="form-label">Failure Mode *</label>
-            <select name="failureMode" class="form-control" required>
+            <label for="failureanalysis-failureMode-5" class="form-label">Failure Mode *</label>
+            <select name="failureMode" class="form-control" required id="failureanalysis-failureMode-5">
               ${FAILURE_MODES.map(m => `<option value="${m}">${modeLabel_(m)}</option>`).join('')}
             </select>
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Severity *</label>
-            <select name="severity" class="form-control" required>
+            <label for="failureanalysis-severity-6" class="form-label">Severity *</label>
+            <select name="severity" class="form-control" required id="failureanalysis-severity-6">
               ${SEVERITIES.map(s => `<option value="${s}">${s}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Initial Status</label>
-            <select name="status" class="form-control">
+            <label for="failureanalysis-status-7" class="form-label">Initial Status</label>
+            <select name="status" class="form-control" id="failureanalysis-status-7">
               <option value="OPEN">OPEN</option>
               <option value="UNDER_INVESTIGATION">UNDER INVESTIGATION</option>
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Description *</label>
+          <label for="failureanalysis-description-8" class="form-label">Description *</label>
           <textarea name="description" class="form-control" rows="3" required
-            placeholder="Describe the failure event in detail…"></textarea>
+            placeholder="Describe the failure event in detail…" id="failureanalysis-description-8"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Immediate Action Taken</label>
+          <label for="failureanalysis-immediateAction-9" class="form-label">Immediate Action Taken</label>
           <textarea name="immediateAction" class="form-control" rows="2"
-            placeholder="What was done immediately after the failure…"></textarea>
+            placeholder="What was done immediately after the failure…" id="failureanalysis-immediateAction-9"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Root Cause</label>
+          <label for="failureanalysis-rootCause-10" class="form-label">Root Cause</label>
           <textarea name="rootCause" class="form-control" rows="2"
-            placeholder="Primary root cause identified…"></textarea>
+            placeholder="Primary root cause identified…" id="failureanalysis-rootCause-10"></textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Contributing Factors (comma-separated)</label>
+          <label for="failureanalysis-contributingFactors-11" class="form-label">Contributing Factors (comma-separated)</label>
           <input name="contributingFactors" class="form-control"
-            placeholder="e.g. Moisture ingress, Overloading, Maintenance gap">
+            placeholder="e.g. Moisture ingress, Overloading, Maintenance gap" id="failureanalysis-contributingFactors-11">
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Corrective Action</label>
-            <textarea name="correctiveAction" class="form-control" rows="2"></textarea>
+            <label for="failureanalysis-correctiveAction-12" class="form-label">Corrective Action</label>
+            <textarea name="correctiveAction" class="form-control" rows="2" id="failureanalysis-correctiveAction-12"></textarea>
           </div>
           <div class="form-group">
-            <label class="form-label">Preventive Action</label>
-            <textarea name="preventiveAction" class="form-control" rows="2"></textarea>
+            <label for="failureanalysis-preventiveAction-13" class="form-label">Preventive Action</label>
+            <textarea name="preventiveAction" class="form-control" rows="2" id="failureanalysis-preventiveAction-13"></textarea>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Lessons Learned</label>
-          <textarea name="lessonsLearned" class="form-control" rows="2"></textarea>
+          <label for="failureanalysis-lessonsLearned-14" class="form-label">Lessons Learned</label>
+          <textarea name="lessonsLearned" class="form-control" rows="2" id="failureanalysis-lessonsLearned-14"></textarea>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.75rem">
           <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
@@ -703,12 +703,13 @@ const ViewFailureAnalysis = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete reports', 'danger'); return; }
     const r = allReports().find(x => x.id === reportId);
     if (!r) { toast('Report not found', 'danger'); return; }
-    if (!confirm(`Delete RCA report ${r.reportCode}? This cannot be undone.`)) return;
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'FailureReport', reportId, 'DELETE', r, null);
-    DB.delete('failureReports', reportId);
-    toast(`Report ${r.reportCode} deleted`, 'success');
-    render(transformerId);
+    Modal.confirmDanger('Delete RCA Report', `Delete RCA report ${r.reportCode}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'FailureReport', reportId, 'DELETE', r, null);
+      DB.delete('failureReports', reportId);
+      toast(`Report ${r.reportCode} deleted`, 'success');
+      render(transformerId);
+    });
   }
 
   /* ── Print report as A4 HTML ─────────────────────────────────────────── */
@@ -724,6 +725,9 @@ const ViewFailureAnalysis = (() => {
       : r.contributingFactors;
 
     const win = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(`<!DOCTYPE html><html><head>
       <title>RCA Report ${r.reportCode}</title>
       <style>

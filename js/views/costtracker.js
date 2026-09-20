@@ -216,7 +216,7 @@ const ViewCostTracker = (() => {
 
       ${projects.length === 0
         ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-        : `<div class="card" style="padding:0; overflow:hidden">
+        : `<div class="card" style="padding:0; overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th>
@@ -392,7 +392,7 @@ const ViewCostTracker = (() => {
 
     return `
       ${renderBudgetChart(projectId)}
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <div style="display:flex; align-items:center; justify-content:space-between; padding:.85rem 1rem; border-bottom:1px solid var(--color-border)">
           <div style="font-size:.85rem; font-weight:600">Budget Lines</div>
           ${canManage ? `<button class="btn btn-sm btn-primary" onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add Budget Line</button>` : ''}
@@ -460,7 +460,7 @@ const ViewCostTracker = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <div style="display:flex; align-items:center; justify-content:space-between; padding:.85rem 1rem; border-bottom:1px solid var(--color-border)">
           <div style="font-size:.85rem; font-weight:600">Actual Costs</div>
           <button class="btn btn-sm btn-primary" onclick="ViewCostTracker.openAddActualModal('${projectId}')">+ Add Actual</button>
@@ -495,23 +495,23 @@ const ViewCostTracker = (() => {
     Modal.open(`Add Budget Line — ${project.projectCode}`, `
       <form id="ct-budget-form" onsubmit="event.preventDefault(); ViewCostTracker.createBudget('${projectId}')">
         <div class="form-group">
-          <label class="form-label">Category *</label>
+          <label for="ct-b-category" class="form-label">Category *</label>
           <select id="ct-b-category" class="form-control" required>
             <option value="">Select category…</option>
             ${categoryOptions(null)}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Description</label>
+          <label for="ct-b-desc" class="form-label">Description</label>
           <input id="ct-b-desc" type="text" class="form-control" placeholder="e.g. Site labour for installation phase">
         </div>
         <div style="display:grid; grid-template-columns:2fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Budgeted Amount *</label>
+            <label for="ct-b-amount" class="form-label">Budgeted Amount *</label>
             <input id="ct-b-amount" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Currency</label>
+            <label for="ct-b-currency" class="form-label">Currency</label>
             <select id="ct-b-currency" class="form-control">${currencyOptions}</select>
           </div>
         </div>
@@ -574,41 +574,41 @@ const ViewCostTracker = (() => {
       <form id="ct-actual-form" onsubmit="event.preventDefault(); ViewCostTracker.createActual('${projectId}')">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Category *</label>
+            <label for="ct-a-category" class="form-label">Category *</label>
             <select id="ct-a-category" class="form-control" required>
               <option value="">Select category…</option>
               ${categoryOptions(null)}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Transaction Date *</label>
+            <label for="ct-a-date" class="form-label">Transaction Date *</label>
             <input id="ct-a-date" type="date" class="form-control" value="${todayStr()}" required>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Description *</label>
+          <label for="ct-a-desc" class="form-label">Description *</label>
           <input id="ct-a-desc" type="text" class="form-control" placeholder="Brief description of what was purchased or spent" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Amount (₹) *</label>
+          <label for="ct-a-amount" class="form-label">Amount (₹) *</label>
           <input id="ct-a-amount" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Invoice / Reference No.</label>
+            <label for="ct-a-invoice" class="form-label">Invoice / Reference No.</label>
             <input id="ct-a-invoice" type="text" class="form-control" placeholder="e.g. INV-2024-0042">
           </div>
           <div class="form-group">
-            <label class="form-label">Vendor / Supplier</label>
+            <label for="ct-a-vendor" class="form-label">Vendor / Supplier</label>
             <input id="ct-a-vendor" type="text" class="form-control" placeholder="e.g. Siemens India">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Linked Budget Line (optional)</label>
+          <label for="ct-a-budget" class="form-label">Linked Budget Line (optional)</label>
           <select id="ct-a-budget" class="form-control">${budgetOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Work Order (optional)</label>
+          <label for="ct-a-wo" class="form-label">Work Order (optional)</label>
           <select id="ct-a-wo" class="form-control">${woOptions}</select>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">

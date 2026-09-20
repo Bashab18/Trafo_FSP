@@ -191,26 +191,26 @@ const ViewContacts = (() => {
       <div class="form-section-title">Personal Details</div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Name *</label>
+          <label for="c-name" class="form-label">Name *</label>
           <input type="text" id="c-name" class="form-control" value="${v.name || ''}" required placeholder="Full name" />
         </div>
         <div class="form-group">
-          <label class="form-label">Designation</label>
+          <label for="c-designation" class="form-label">Designation</label>
           <input type="text" id="c-designation" class="form-control" value="${v.designation || ''}" placeholder="e.g. Senior Engineer" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Organisation</label>
+          <label for="c-org" class="form-label">Organisation</label>
           <input type="text" id="c-org" class="form-control" value="${v.organisation || ''}" placeholder="Company or department" />
         </div>
         <div class="form-group">
-          <label class="form-label">Department</label>
+          <label for="c-dept" class="form-label">Department</label>
           <input type="text" id="c-dept" class="form-control" value="${v.department || ''}" placeholder="e.g. Projects, O&amp;M, Procurement" />
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Role *</label>
+        <label for="c-role" class="form-label">Role *</label>
         <select id="c-role" class="form-control" required>
           ${roleOptions}
         </select>
@@ -219,38 +219,38 @@ const ViewContacts = (() => {
       <div class="form-section-title">Contact Details</div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Phone</label>
+          <label for="c-phone" class="form-label">Phone</label>
           <input type="tel" id="c-phone" class="form-control" value="${v.phone || ''}" placeholder="+91 98765 43210" />
         </div>
         <div class="form-group">
-          <label class="form-label">Mobile</label>
+          <label for="c-mobile" class="form-label">Mobile</label>
           <input type="tel" id="c-mobile" class="form-control" value="${v.mobile || ''}" placeholder="+91 98765 43210" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Email</label>
+          <label for="c-email" class="form-label">Email</label>
           <input type="email" id="c-email" class="form-control" value="${v.email || ''}" placeholder="name@example.com" />
         </div>
         <div class="form-group">
-          <label class="form-label">Alternate Phone</label>
+          <label for="c-altphone" class="form-label">Alternate Phone</label>
           <input type="tel" id="c-altphone" class="form-control" value="${v.alternatePhone || ''}" placeholder="Office / landline" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Availability</label>
+          <label for="c-availability" class="form-label">Availability</label>
           <select id="c-availability" class="form-control">
             ${AVAILABILITY.map(a => `<option value="${a}" ${v.availability === a ? 'selected' : ''}>${a ? a.replace(/_/g,' ') : '— Not specified —'}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Certifications / Qualifications</label>
+          <label for="c-certs" class="form-label">Certifications / Qualifications</label>
           <input type="text" id="c-certs" class="form-control" value="${v.certifications || ''}" placeholder="e.g. B.E. EE, CEng, Safety Officer" />
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Address</label>
+        <label for="c-address" class="form-label">Address</label>
         <textarea id="c-address" class="form-control" rows="2" placeholder="Mailing or site address…">${v.address || ''}</textarea>
       </div>
 
@@ -261,18 +261,18 @@ const ViewContacts = (() => {
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Emergency Contact Name</label>
+          <label for="c-emname" class="form-label">Emergency Contact Name</label>
           <input type="text" id="c-emname" class="form-control" value="${v.emergencyContactName || ''}" placeholder="Next of kin / alternate emergency contact" />
         </div>
         <div class="form-group">
-          <label class="form-label">Emergency Contact Phone</label>
+          <label for="c-emphone" class="form-label">Emergency Contact Phone</label>
           <input type="tel" id="c-emphone" class="form-control" value="${v.emergencyContactPhone || ''}" placeholder="+91 XXXXX XXXXX" />
         </div>
       </div>
 
       <div class="form-section-title">Notes</div>
       <div class="form-group">
-        <label class="form-label">Notes</label>
+        <label for="c-notes" class="form-label">Notes</label>
         <textarea id="c-notes" class="form-control" rows="2" placeholder="Additional notes, access requirements, expertise areas…">${v.notes || ''}</textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">

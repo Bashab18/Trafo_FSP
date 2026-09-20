@@ -1,5 +1,29 @@
+# Dependencies
 node_modules/
+
+# OS / editor noise
 .DS_Store
 Thumbs.db
 *.log
 .env
+
+# Large binary docs — kept out of version control to keep clones fast
+*.docx
+system_overview.html
+
+# Generated screenshots
+screenshots/
+
+# Superseded snapshots, replaced by git history
+_backup_v2_original/
+_backup_v3_original/
+
+# Local, machine-specific Claude Code settings
+.claude/settings.local.json
+
+# Generated deck/report artifacts — build sources are kept, outputs are not
+*.pptx
+scripts/pptx_work/
+scripts/review_text/
+scripts/deck/render/
+scripts/deck/sheet_*.png

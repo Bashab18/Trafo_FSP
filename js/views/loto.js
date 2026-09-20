@@ -8,7 +8,7 @@ const ViewLOTO = (() => {
   const LOCKOUT_TYPES = ['ELECTRICAL', 'MECHANICAL', 'PNEUMATIC', 'HYDRAULIC', 'THERMAL', 'GRAVITY'];
 
   /* ── Domain helpers ───────────────────────────────────────────────── */
-  function allRecords()  { return DB.all('lotoRecords').sort((a,b) => b.createdAt.localeCompare(a.createdAt)); }
+  function allRecords()  { return DB.all('lotoRecords').sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
   function byPermit(pid) { return DB.filter('lotoRecords', r => r.permitId === pid); }
 
   /* ── Main render ──────────────────────────────────────────────────── */
@@ -23,7 +23,7 @@ const ViewLOTO = (() => {
     const removed  = records.filter(r => r.removedAt);
 
     const rows = records.length === 0
-      ? `<tr><td colspan="6" class="text-center text-muted" style="padding:2rem">No LOTO records. Records are created from Permit to Work pages.</td></tr>`
+      ? `<tr><td colspan="7" class="text-center text-muted" style="padding:2rem">No LOTO records. Records are created from Permit to Work pages.</td></tr>`
       : records.map(r => {
           const permit = PermitsToWork.find(r.permitId);
           const tagger = Users.find(r.taggedById);
@@ -34,12 +34,20 @@ const ViewLOTO = (() => {
               <div class="text-muted" style="font-size:.75rem">${permit?.ptwNumber ?? '—'}</div>
             </td>
             <td><span class="badge badge-gray">${r.lockoutType}</span></td>
+            <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
             <td>${tagger?.fullName ?? '—'}</td>
             <td>${fmtDateTime(r.taggedAt)}</td>
             <td>${r.removedAt
               ? `<span class="badge badge-green">Removed ${fmtDate(r.removedAt)}</span>`
               : `<span class="badge badge-orange">Active</span>`}</td>
-            <td>${!r.removedAt ? `<button class="btn btn-sm btn-outline" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>` : '—'}</td>
+            <td>
+              <div class="table-action-cell">
+                ${!r.removedAt ? `
+                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
+                ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
+              </div>
+            </td>
           </tr>`;
         }).join('');
 
@@ -52,16 +60,29 @@ const ViewLOTO = (() => {
         <button class="btn btn-primary" onclick="ViewLOTO.openAddModal()">+ Add LOTO Record</button>
       </div>
 
+      <!-- Filter bar -->
+      <div class="filter-bar" style="margin-bottom:1rem">
+        <select id="loto-filter-status" onchange="ViewLOTO.applyFilter()">
+          <option value="">All Records</option>
+          <option value="active">Active Tags Only</option>
+          <option value="removed">Removed Only</option>
+        </select>
+        <select id="loto-filter-type" onchange="ViewLOTO.applyFilter()">
+          <option value="">All Types</option>
+          ${LOCKOUT_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')}
+        </select>
+      </div>
+
       <div class="stats-row" style="margin-bottom:1rem">
         <div class="stat-card"><div class="stat-value">${records.length}</div><div class="stat-label">Total Records</div></div>
         <div class="stat-card"><div class="stat-value text-danger">${active.length}</div><div class="stat-label">Active Tags</div></div>
         <div class="stat-card"><div class="stat-value text-success">${removed.length}</div><div class="stat-label">Removed</div></div>
       </div>
 
-      <div class="card" style="padding:0; overflow:hidden">
-        <table class="data-table">
-          <thead><tr><th>Equipment Tag</th><th>Lockout Type</th><th>Tagged By</th><th>Tagged At</th><th>Status</th><th></th></tr></thead>
-          <tbody>${rows}</tbody>
+      <div class="card" style="padding:0; overflow-x:auto">
+        <table class="data-table" id="loto-table">
+          <thead><tr><th>Equipment Tag</th><th>Lockout Type</th><th>Notes</th><th>Tagged By</th><th>Tagged At</th><th>Status</th><th></th></tr></thead>
+          <tbody id="loto-tbody">${rows}</tbody>
         </table>
       </div>
     `);
@@ -103,7 +124,7 @@ const ViewLOTO = (() => {
         </div>
         <button class="btn btn-primary" onclick="ViewLOTO.openAddModal('${permitId}')">+ Add Isolation Point</button>
       </div>
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead><tr><th>Equipment Tag</th><th>Type</th><th>Tagged By</th><th>Tagged At</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
@@ -122,19 +143,19 @@ const ViewLOTO = (() => {
 
     Modal.open('Add LOTO Record', `
       <div class="form-group">
-        <label class="form-label">Permit to Work</label>
+        <label for="loto-permit" class="form-label">Permit to Work</label>
         <select id="loto-permit" class="form-control">${permitOptions || '<option disabled>No active permits</option>'}</select>
       </div>
       <div class="form-group">
-        <label class="form-label">Equipment Tag</label>
+        <label for="loto-tag" class="form-label">Equipment Tag</label>
         <input type="text" id="loto-tag" class="form-control" placeholder="e.g. CB-132-T1, DISC-11kV-BUS" />
       </div>
       <div class="form-group">
-        <label class="form-label">Lockout Type</label>
+        <label for="loto-type" class="form-label">Lockout Type</label>
         <select id="loto-type" class="form-control">${typeOptions}</select>
       </div>
       <div class="form-group">
-        <label class="form-label">Notes</label>
+        <label for="loto-notes" class="form-label">Notes</label>
         <textarea id="loto-notes" class="form-control" rows="2" placeholder="Isolation procedure details..."></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
@@ -191,5 +212,86 @@ const ViewLOTO = (() => {
     render();
   }
 
-  return { render, renderForPermit, openAddModal, createRecord, confirmRemove, doRemove };
+  /* ── Edit notes modal ─────────────────────────────────────────────── */
+  function openEditNotes(recordId) {
+    const r = DB.find('lotoRecords', recordId);
+    if (!r) return;
+    const typeOptions = LOCKOUT_TYPES.map(t => `<option value="${t}" ${t===r.lockoutType?'selected':''}>${t}</option>`).join('');
+    Modal.open('Edit LOTO Record', `
+      <div style="margin-bottom:1rem;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.6rem .85rem">
+        <div style="font-size:.8rem;color:var(--gray-500)">Equipment Tag</div>
+        <div class="font-medium font-mono" style="font-size:1rem">${r.equipmentTag}</div>
+      </div>
+      <div class="form-group">
+        <label for="loto-edit-type" class="form-label">Lockout Type</label>
+        <select id="loto-edit-type" class="form-control">${typeOptions}</select>
+      </div>
+      <div class="form-group">
+        <label for="loto-edit-notes" class="form-label">Notes / Isolation Procedure</label>
+        <textarea id="loto-edit-notes" class="form-control" rows="4" placeholder="Isolation procedure details, safety observations…">${r.notes||''}</textarea>
+      </div>
+      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
+        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" onclick="ViewLOTO.saveNotes('${recordId}')">Save Changes</button>
+      </div>
+    `, 'sm');
+  }
+
+  function saveNotes(recordId) {
+    const r     = DB.find('lotoRecords', recordId);
+    const notes = document.getElementById('loto-edit-notes')?.value?.trim() || null;
+    const type  = document.getElementById('loto-edit-type')?.value;
+    const u     = Auth.currentUser();
+    DB.update('lotoRecords', recordId, { notes, lockoutType: type });
+    DB.audit(u.id, 'LOTORecord', recordId, 'UPDATE',
+      { notes: r?.notes, lockoutType: r?.lockoutType },
+      { notes, lockoutType: type });
+    toast('LOTO record updated ✓', 'success');
+    Modal.close();
+    render();
+  }
+
+  /* ── Filter ──────────────────────────────────────────────────────── */
+  function applyFilter() {
+    const statusF = document.getElementById('loto-filter-status')?.value || '';
+    const typeF   = document.getElementById('loto-filter-type')?.value   || '';
+    let list = allRecords();
+    if (statusF === 'active')   list = list.filter(r => !r.removedAt);
+    if (statusF === 'removed')  list = list.filter(r => r.removedAt);
+    if (typeF) list = list.filter(r => r.lockoutType === typeF);
+
+    const tbody = document.getElementById('loto-tbody');
+    if (!tbody) return;
+    const permits = PermitsToWork.all();
+    tbody.innerHTML = list.length === 0
+      ? `<tr><td colspan="7" class="text-center text-muted" style="padding:1.5rem">No matching records</td></tr>`
+      : list.map(r => {
+          const permit  = PermitsToWork.find(r.permitId);
+          const tagger  = Users.find(r.taggedById);
+          const remover = r.removedById ? Users.find(r.removedById) : null;
+          return `<tr>
+            <td>
+              <div class="font-medium font-mono">${r.equipmentTag}</div>
+              <div class="text-muted" style="font-size:.75rem">${permit?.ptwNumber ?? '—'}</div>
+            </td>
+            <td><span class="badge badge-gray">${r.lockoutType}</span></td>
+            <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td>${tagger?.fullName ?? '—'}</td>
+            <td>${fmtDateTime(r.taggedAt)}</td>
+            <td>${r.removedAt
+              ? `<span class="badge badge-green">Removed ${fmtDate(r.removedAt)}</span>`
+              : `<span class="badge badge-orange">Active</span>`}</td>
+            <td>
+              <div class="table-action-cell">
+                ${!r.removedAt ? `
+                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
+                ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+  }
+
+  return { render, renderForPermit, openAddModal, createRecord, confirmRemove, doRemove, openEditNotes, saveNotes, applyFilter };
 })();

@@ -17,19 +17,157 @@ function uid() {
 function now() { return new Date().toISOString(); }
 
 /* ── Root store ──────────────────────────────────────────────────────── */
+/*
+ * v3 storage engine:
+ *  - In-memory read cache: the store JSON blob is parsed once per session.
+ *  - Debounced persistence: rapid successive mutations coalesce into a single
+ *    write (150 ms), flushed synchronously on beforeunload / tab-hide.
+ *
+ * v4 storage engine:
+ *  - IndexedDB failover: localStorage caps at ~5–10 MB. When a write fails
+ *    with a quota error — or the serialized store crosses ~4.5 MB — the
+ *    database is transparently migrated to IndexedDB ('tfsp_primary') and all
+ *    future persistence goes there. A marker in localStorage
+ *    ('tfsp_v2_backend' = 'idb') routes the next boot to IndexedDB.
+ *  - DB.ready() resolves once the store is loaded from whichever backend is
+ *    active; app bootstrap awaits it before the first render.
+ */
+const BACKEND_KEY     = 'tfsp_v2_backend';        // 'ls' (default) | 'idb'
+const IDB_SWITCH_BYTES = 4.5 * 1024 * 1024;       // migrate before quota pain
+
+let _storeCache = null;
+let _saveTimer  = null;
+let _dirty      = false;
+let _backend    = (() => { try { return localStorage.getItem(BACKEND_KEY) === 'idb' ? 'idb' : 'ls'; } catch(e) { return 'ls'; } })();
+let _idbLoaded  = _backend !== 'idb';   // ls backend needs no async load
+let _idbWriteChain = Promise.resolve(); // serializes IDB writes
+
+/* Minimal key-value IndexedDB wrapper for the primary store
+   (separate DB from the 'tfsp_backups' snapshot engine). */
+const _PrimaryIDB = (() => {
+  const NAME = 'tfsp_primary', STORE = 'kv';
+  let _db = null;
+  function open() {
+    return new Promise((resolve, reject) => {
+      if (_db) return resolve(_db);
+      const rq = indexedDB.open(NAME, 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore(STORE);
+      rq.onsuccess = () => { _db = rq.result; resolve(_db); };
+      rq.onerror   = () => reject(rq.error);
+    });
+  }
+  async function get(key) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const rq = db.transaction(STORE, 'readonly').objectStore(STORE).get(key);
+      rq.onsuccess = () => resolve(rq.result);
+      rq.onerror   = () => reject(rq.error);
+    });
+  }
+  async function set(key, val) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      tx.objectStore(STORE).put(val, key);
+      tx.oncomplete = () => resolve();
+      tx.onerror    = () => reject(tx.error);
+    });
+  }
+  return { get, set };
+})();
+
+/* Set when stored data existed but could not be read. Boot continues against an
+   empty store, which otherwise renders as a perfectly normal *empty* app — the
+   user cannot tell "my records are gone" from "no records yet". */
+let _loadFault = null;
+function loadFault() { return _loadFault; }
+
 function loadStore() {
+  if (_storeCache) return _storeCache;
   try {
     const raw = localStorage.getItem(DB_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch(e) {}
+    if (raw) { _storeCache = JSON.parse(raw); return _storeCache; }
+  } catch(e) {
+    console.error('TFSP: stored data could not be parsed', e);
+    _loadFault = 'CORRUPT';
+  }
   return null;
 }
 
-function saveStore(store) {
-  localStorage.setItem(DB_KEY, JSON.stringify(store));
+function _persistToIDB(json) {
+  _idbWriteChain = _idbWriteChain
+    .then(() => _PrimaryIDB.set(DB_KEY, json))
+    .catch(e => {
+      console.error('TFSP: IndexedDB persist failed', e);
+      if (typeof toast === 'function') toast('Failed to save data — export a backup now.', 'danger', 8000);
+    });
+  return _idbWriteChain;
 }
 
-const _NEW_TABLES = ['tankChecks','foundationChecks','chargingClearances','postChargingChecks','tandpItems','deviations','attendanceRecords','receiptInspections','vacuumLogs','preCommTests','commissioningChecklists','postCommLogs','tpReadinessChecks','erectionDeviceChecks','transportationLogs'];
+function _switchToIDB(json) {
+  _backend = 'idb';
+  try { localStorage.setItem(BACKEND_KEY, 'idb'); } catch(e) {}
+  console.warn('TFSP: database migrated from localStorage to IndexedDB');
+  const done = _persistToIDB(json);
+  // Free the localStorage copy only after the IDB write has committed.
+  done.then(() => { try { localStorage.removeItem(DB_KEY); } catch(e) {} });
+  if (typeof toast === 'function') toast('Database moved to IndexedDB for higher capacity.', 'default', 5000);
+  return done;
+}
+
+function _flushStore() {
+  if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+  if (!_dirty || !_storeCache) return;
+  _dirty = false;
+  const json = JSON.stringify(_storeCache);
+  if (_backend === 'idb') return _persistToIDB(json);
+  if (json.length > IDB_SWITCH_BYTES) return _switchToIDB(json);
+  try {
+    localStorage.setItem(DB_KEY, json);
+  } catch(e) {
+    // Quota exceeded — fail over to IndexedDB instead of losing the write.
+    console.warn('TFSP: localStorage quota hit — switching to IndexedDB', e);
+    return _switchToIDB(json);
+  }
+}
+
+function saveStore(store) {
+  _storeCache = store;
+  _dirty = true;
+  if (!_saveTimer) _saveTimer = setTimeout(_flushStore, 150);
+}
+
+window.addEventListener('beforeunload', _flushStore);
+window.addEventListener('pagehide', _flushStore);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') _flushStore();
+});
+
+/* v4: boot-time load. On the localStorage backend this is synchronous and
+   ready resolves immediately; on IndexedDB the blob is fetched async and the
+   app bootstrap awaits DB.ready() before the first render. */
+let _readyResolve;
+const _readyPromise = new Promise(r => { _readyResolve = r; });
+(function _initBackend() {
+  if (_backend !== 'idb') { _readyResolve(); return; }
+  _PrimaryIDB.get(DB_KEY).then(raw => {
+    if (raw) {
+      try { _storeCache = JSON.parse(raw); }
+      catch(e) { console.error('TFSP: corrupt IDB store', e); _loadFault = 'CORRUPT'; }
+    }
+    _idbLoaded = true;
+    _readyResolve();
+  }).catch(e => {
+    console.error('TFSP: IndexedDB load failed — falling back to localStorage backend', e);
+    _loadFault = 'BACKEND_SWITCH';   // a *different* store — records may look missing
+    _backend = 'ls';
+    try { localStorage.setItem(BACKEND_KEY, 'ls'); } catch(err) {}
+    _idbLoaded = true;
+    _readyResolve();
+  });
+})();
+
+const _NEW_TABLES = ['tankChecks','foundationChecks','chargingClearances','postChargingChecks','tandpItems','deviations','attendanceRecords','receiptInspections','vacuumLogs','preCommTests','commissioningChecklists','postCommLogs','tpReadinessChecks','erectionDeviceChecks','transportationLogs','complaints','bushingTests','pdTests','dielectricTests','alarmEvents','alarmConfigs','factoryDispatchData','errorLog'];
 
 /* Field-level forward-migration: ensures existing records have null stubs for new fields.
    Each entry: { table, fields: { fieldName: defaultValue } } */
@@ -48,10 +186,16 @@ const _FIELD_MIGRATIONS = [
     dimensions: null, factoryTestDate: null, dispatchDate: null, arrivalDate: null,
     erectionDate: null, energizationDate: null, handoverDate: null, warrantyExpiryDate: null,
     notes: null,
+    // R1 review (Section 01): application type, tertiary level, multi-ratings, transit/foundation dates
+    applicationType: null, kvTertiary: null, tertiaryCurrentA: null,
+    mvaRatingsMulti: null, impedancesMulti: null,
+    transitDurationDays: null, foundationPlacementDate: null,
   }},
   { table: 'workOrders', fields: {
     priority: 'MEDIUM', plannedStartDate: null, dueDate: null, estimatedHours: null,
     riskLevel: 'LOW', workInstructions: null,
+    // R1 review (Section 01): planned vs actual tracking
+    standardDurationDays: null, varianceReason: null,
   }},
   { table: 'dgaReadings', fields: {
     oilTempC: null, ambientTempC: null, oilLevelPct: null, tankPressureKpa: null,
@@ -70,6 +214,22 @@ const _FIELD_MIGRATIONS = [
     dielectricStrengthKv: null, flashPointC: null, viscosityCst40: null, colorAstm: null,
     pourPointC: null, dissolvedOxygenPpm: null, tdgPercent: null, furanPpb: null,
     oilCondition: null,
+    // Oil receipt reception fields (Rev 2)
+    receptionMethod: null, vehicleNumber: null, arrivalDatetime: null,
+    drumsTankersCount: null, leakageCheck: null, preDrainBdvKv: null,
+    preDrainMoisturePpm: null, ceaAcceptance: null,
+    // Oil receipt quality fields — Acidity, IFT, Tan-delta (Rev 3, per IS 335 / IEC 60296)
+    rcptAcidityMgKoh: null, rcptIfTension: null, rcptTanDelta: null,
+  }},
+  { table: 'erectionDeviceChecks', fields: {
+    // New fields: check stage, MBox cabling checks (Rev 2)
+    checkStage: 'ERECTION',
+    mboxMake: null, mboxTBCount: null, mboxLoopIrMOhm: null, mboxLoopIrResult: null, mboxChecks: null,
+  }},
+  { table: 'vacuumLogs', fields: {
+    // New fields: hold duration, OLTC equalization, dry air repressurization (Rev 2)
+    holdDurationHrs: null,
+    oltcModel: null, oltcOilVolumeL: null, oltcBdvPreKv: null, oltcBdvPostKv: null,
   }},
   { table: 'permitsToWork', fields: {
     workDescription: null, isolationPointsText: null, electricalIsolationConfirmed: false,
@@ -80,20 +240,39 @@ const _FIELD_MIGRATIONS = [
     testInstrument: null, instrumentSerial: null, calibrationDate: null, ambientTempC: null,
     humidityPct: null, testVoltageKv: null, testFrequencyHz: null, witnessedBy: null,
     standardRef: null, retestRequired: false, testNotes: null,
+    // v5 testing upgrade: auto-evaluation, IR correction/PI, calibration guard
+    autoVerdict: null, verdictOverridden: false, oilTempC: null,
+    correctedValue20C: null, ir10minValue: null, polarizationIndex: null,
+    calibrationExpiredAtTest: false,
   }},
   { table: 'contacts', fields: {
     designation: null, department: null, mobile: null, alternatePhone: null,
     availability: null, certifications: null, address: null,
     emergencyContactName: null, emergencyContactPhone: null,
   }},
+  { table: 'users', fields: {
+    // CUSTOMER_REP scoping: transformer they are assigned to (Rev 2)
+    assignedTransformerId: null,
+  }},
 ];
 
+let _migrationsDone = false;
 function getStore() {
   let s = loadStore();
-  if (!s) { s = buildInitialStore(); saveStore(s); return s; }
+  if (!s) {
+    // v4: on the IndexedDB backend, never seed before the async load finishes —
+    // it would shadow the real database. Serve a transient store instead
+    // (bootstrap awaits DB.ready() before rendering, so this is a safety net).
+    if (_backend === 'idb' && !_idbLoaded) return buildInitialStore();
+    s = buildInitialStore(); saveStore(s); _migrationsDone = true; return s;
+  }
+  if (_migrationsDone) return s;   // v3: migrations run once per session, not per call
+  _migrationsDone = true;
   // Forward-migration: add any missing tables introduced in Rev 1 spec
   let migrated = false;
   _NEW_TABLES.forEach(t => { if (!s[t]) { s[t] = []; migrated = true; } });
+  // v3: recycle bin table for soft-delete recovery
+  if (!s.recycleBin) { s.recycleBin = []; migrated = true; }
   // Forward-migration: patch missing fields onto existing records
   _FIELD_MIGRATIONS.forEach(({ table, fields }) => {
     if (!s[table]) return;
@@ -103,8 +282,74 @@ function getStore() {
       });
     });
   });
+  // ── v5.3 schema reconciliation ────────────────────────────────────────
+  // Four modules were authored against a different field vocabulary than the
+  // one seeded here. The views have been aligned to the schema names; these
+  // steps supply the fields the views legitimately need but the schema never
+  // had, and normalise enum values that predate the current vocabulary.
+  if (_reconcileSchema(s)) migrated = true;
+
   if (migrated) saveStore(s);
   return s;
+}
+
+/* Returns true when anything changed. Every step is idempotent. */
+function _reconcileSchema(s) {
+  let changed = false;
+  const put = (rec, key, val) => {
+    if (!(key in rec) || rec[key] === undefined) { rec[key] = val; changed = true; }
+  };
+
+  // Materials: the view tracks stock levels and links issues to catalogue rows
+  // by record id. Neither concept existed in the seed.
+  (s.materialCatalog || []).forEach(m => {
+    put(m, 'name',            m.description || m.materialCode || '');
+    put(m, 'currentStockQty', 0);
+    put(m, 'minStockQty',     0);
+  });
+  (s.materialIssues || []).forEach(iss => {
+    if (!iss.catalogId) {
+      const hit = (s.materialCatalog || []).find(m => m.materialCode === iss.materialCode);
+      if (hit) { iss.catalogId = hit.id; changed = true; }
+    }
+    put(iss, 'returnedQty', 0);
+  });
+
+  // Procurement: the view shows a line category and an invoice reference.
+  (s.procurementOrders || []).forEach(po => {
+    put(po, 'category',   'GENERAL');
+    put(po, 'invoiceRef', null);
+  });
+
+  // Equipment: calibration tracking, plus enum values that predate the
+  // current status/category vocabulary.
+  const EQ_STATUS   = { ACTIVE: 'AVAILABLE', INACTIVE: 'RETIRED', MAINTENANCE: 'UNDER_MAINTENANCE' };
+  const EQ_CATEGORY = { LIFTING: 'LIFTING_GEAR', OIL: 'POWER_TOOL', TESTING: 'TEST_INSTRUMENT',
+                        MEASURING: 'MEASURING_INSTRUMENT', SAFETY: 'SAFETY_GEAR' };
+  (s.siteEquipment || []).forEach(eq => {
+    put(eq, 'calibrationDue', eq.insuranceExpiry || null);
+    if (EQ_STATUS[eq.status])     { eq.status   = EQ_STATUS[eq.status];     changed = true; }
+    if (EQ_CATEGORY[eq.category]) { eq.category = EQ_CATEGORY[eq.category]; changed = true; }
+  });
+
+  // Documents carry an external file reference; handover reports are revised;
+  // spare parts need a short name and a unit of issue. None were seeded.
+  (s.documents || []).forEach(d => put(d, 'fileReference', null));
+  (s.handoverReports || []).forEach(r => put(r, 'revision', 1));
+  (s.spareParts || []).forEach(sp => {
+    put(sp, 'name', sp.description || sp.partCode || '');
+    put(sp, 'unit', 'nos');
+  });
+
+  // Incidents: the view records a location, the injured person's name and a
+  // closure timestamp; the seed carried none of them.
+  (s.incidents || []).forEach(inc => {
+    put(inc, 'location',          null);
+    put(inc, 'injuredPersonName', null);
+    put(inc, 'closedAt',          null);
+  });
+
+  return changed;
 }
 
 /* ── Mutation hook (for sync queue) ───────────────────────────────────── */
@@ -112,13 +357,41 @@ const _mutationHooks = [];
 function onMutation(fn) { _mutationHooks.push(fn); }
 function _fireMutation(op, table, id, data) {
   // Skip internal tables to avoid infinite loops
-  const SKIP = new Set(['actionQueue','auditTrail','notifications','sensorReadings']);
+  const SKIP = new Set(['actionQueue','auditTrail','notifications','sensorReadings','errorLog']);
   if (SKIP.has(table)) return;
   _mutationHooks.forEach(fn => { try { fn(op, table, id, data); } catch(e) {} });
 }
 
+/* ── Undo journal (v3) ────────────────────────────────────────────────── */
+/* In-memory ring buffer of the last 50 mutations in this session.
+   DB.undoLast() reverses the most recent one (Ctrl+Z in the UI). */
+const _undo = { stack: [], MAX: 50, suspended: false };
+function _journal(entry) {
+  if (_undo.suspended) return;
+  const SKIP = new Set(['actionQueue','auditTrail','notifications','sensorReadings','recycleBin','errorLog']);
+  if (SKIP.has(entry.table)) return;
+  _undo.stack.push({ ...entry, at: now() });
+  if (_undo.stack.length > _undo.MAX) _undo.stack.shift();
+}
+
+/* ── Recycle bin (v3) ─────────────────────────────────────────────────── */
+const _BIN_SKIP = new Set(['actionQueue','auditTrail','notifications','sensorReadings','recycleBin','errorLog']);
+const BIN_MAX_ENTRIES = 300;
+const BIN_MAX_RECORD_BYTES = 500 * 1024; // very large records (embedded photos) skip the bin
+
+function _binCapture(s, table, record) {
+  if (_undo.suspended) return;
+  if (_BIN_SKIP.has(table)) return;
+  try { if (JSON.stringify(record).length > BIN_MAX_RECORD_BYTES) return; } catch(e) { return; }
+  if (!s.recycleBin) s.recycleBin = [];
+  s.recycleBin.push({ id: uid(), table, record, deletedAt: now() });
+  while (s.recycleBin.length > BIN_MAX_ENTRIES) s.recycleBin.shift();
+}
+
 /* ── Generic CRUD ─────────────────────────────────────────────────────── */
 const DB = {
+  /** 'CORRUPT' | 'BACKEND_SWITCH' | null — see loadStore(). */
+  loadFault()         { return loadFault(); },
   all(table)          { return getStore()[table] || []; },
   find(table, id)     { return DB.all(table).find(r => r.id === id) || null; },
   filter(table, pred) { return DB.all(table).filter(pred); },
@@ -128,6 +401,7 @@ const DB = {
     if (!s[table]) s[table] = [];
     const rec = { id: uid(), createdAt: now(), updatedAt: now(), ...data };
     s[table].push(rec);
+    _journal({ op: 'INSERT', table, id: rec.id });
     saveStore(s);
     _fireMutation('INSERT', table, rec.id, rec);
     return rec;
@@ -137,6 +411,7 @@ const DB = {
     const s = getStore();
     const idx = (s[table] || []).findIndex(r => r.id === id);
     if (idx === -1) return null;
+    _journal({ op: 'UPDATE', table, id, before: JSON.parse(JSON.stringify(s[table][idx])) });
     s[table][idx] = { ...s[table][idx], ...patch, updatedAt: now() };
     saveStore(s);
     _fireMutation('UPDATE', table, id, patch);
@@ -145,13 +420,95 @@ const DB = {
 
   delete(table, id) {
     const s = getStore();
-    const before = (s[table] || []).length;
-    s[table] = (s[table] || []).filter(r => r.id !== id);
+    const victim = (s[table] || []).find(r => r.id === id);
+    if (!victim) return false;
+    _binCapture(s, table, victim);
+    _journal({ op: 'DELETE', table, id, before: JSON.parse(JSON.stringify(victim)) });
+    s[table] = s[table].filter(r => r.id !== id);
     saveStore(s);
-    const deleted = s[table].length < before;
-    if (deleted) _fireMutation('DELETE', table, id, null);
-    return deleted;
+    _fireMutation('DELETE', table, id, null);
+    return true;
   },
+
+  /* ── Undo (v3) ──────────────────────────────────────────────────────── */
+  undoCount() { return _undo.stack.length; },
+
+  /** Reverse the most recent mutation. Returns a description, or null. */
+  undoLast() {
+    const e = _undo.stack.pop();
+    if (!e) return null;
+    _undo.suspended = true;
+    try {
+      const s = getStore();
+      if (e.op === 'INSERT') {
+        s[e.table] = (s[e.table] || []).filter(r => r.id !== e.id);
+        saveStore(s);
+        _fireMutation('DELETE', e.table, e.id, null);
+        return `Removed new record from ${e.table}`;
+      }
+      if (e.op === 'UPDATE') {
+        const idx = (s[e.table] || []).findIndex(r => r.id === e.id);
+        if (idx !== -1) { s[e.table][idx] = e.before; saveStore(s); _fireMutation('UPDATE', e.table, e.id, e.before); }
+        return `Reverted change in ${e.table}`;
+      }
+      if (e.op === 'DELETE') {
+        if (!s[e.table]) s[e.table] = [];
+        if (!s[e.table].some(r => r.id === e.id)) s[e.table].push(e.before);
+        // Drop the matching recycle-bin entry so it isn't restorable twice.
+        s.recycleBin = (s.recycleBin || []).filter(b => !(b.table === e.table && b.record && b.record.id === e.id));
+        saveStore(s);
+        _fireMutation('INSERT', e.table, e.id, e.before);
+        return `Restored deleted record to ${e.table}`;
+      }
+      return null;
+    } finally { _undo.suspended = false; }
+  },
+
+  /* ── Recycle bin API (v3) ───────────────────────────────────────────── */
+  binAll() { return [...(getStore().recycleBin || [])].reverse(); },
+
+  binRestore(binId) {
+    const s = getStore();
+    const entry = (s.recycleBin || []).find(b => b.id === binId);
+    if (!entry) return false;
+    if (!s[entry.table]) s[entry.table] = [];
+    if (!s[entry.table].some(r => r.id === entry.record.id)) s[entry.table].push(entry.record);
+    s.recycleBin = s.recycleBin.filter(b => b.id !== binId);
+    saveStore(s);
+    _fireMutation('INSERT', entry.table, entry.record.id, entry.record);
+    return true;
+  },
+
+  binPurge(binId = null) {
+    const s = getStore();
+    s.recycleBin = binId ? (s.recycleBin || []).filter(b => b.id !== binId) : [];
+    saveStore(s);
+  },
+
+  /* ── Storage stats (v3) ─────────────────────────────────────────────── */
+  stats() {
+    const s = getStore();
+    const tables = Object.keys(s).map(t => ({
+      table: t,
+      count: Array.isArray(s[t]) ? s[t].length : 1,
+      bytes: (() => { try { return JSON.stringify(s[t]).length; } catch(e) { return 0; } })(),
+    })).sort((a, b) => b.bytes - a.bytes);
+    return {
+      tables,
+      totalRecords: tables.reduce((n, t) => n + t.count, 0),
+      totalBytes:   tables.reduce((n, t) => n + t.bytes, 0),
+    };
+  },
+
+  /** Force the debounced write to disk immediately (used before exports).
+      Returns a promise on the IndexedDB backend; undefined on localStorage. */
+  flush() { return _flushStore(); },
+
+  /** v4: resolves once the store is loaded from the active backend. */
+  ready() { return _readyPromise; },
+
+  /** v4: which persistence backend is active — 'ls' or 'idb'. */
+  backend() { return _backend; },
 
   /* Audit trail helper */
   audit(actorId, entityType, entityId, action, prev, next) {
@@ -163,6 +520,47 @@ const DB = {
       occurredAt: now(),
     });
   },
+
+  /* ── Admin data management helpers ─────────────────────────────────── */
+  /** Return the raw store object (for export). */
+  _getRaw() { _flushStore(); return getStore(); },
+
+  /** Overwrite the entire store (for import). Caller reloads the page.
+      v4: async-safe — returns a promise that resolves once the new store has
+      been committed to the active backend (await it before location.reload). */
+  _setRaw(data) {
+    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+    _storeCache = data;
+    _migrationsDone = false;     // re-run forward migrations on imported data
+    _dirty = true;
+    return Promise.resolve(_flushStore());
+  },
+
+  /** v4: wipe the primary store from every backend (factory reset).
+      Resolves when both localStorage and IndexedDB copies are gone. */
+  async _wipe() {
+    if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+    _dirty = false;
+    _storeCache = null;
+    _migrationsDone = false;
+    try { localStorage.removeItem(DB_KEY); } catch(e) {}
+    try { localStorage.removeItem(BACKEND_KEY); } catch(e) {}
+    _backend = 'ls';
+    try { await _PrimaryIDB.set(DB_KEY, null); } catch(e) {}
+  },
+
+  /**
+   * Clear only transactional tables, keeping users, projects & transformers.
+   * @param {string[]} tableNames — array of table names to wipe
+   */
+  _clearTables(tableNames) {
+    const s = getStore();
+    tableNames.forEach(t => { if (t in s) s[t] = []; });
+    saveStore(s);
+  },
+
+  /** Return list of all table names in the store. */
+  _tableNames() { return Object.keys(getStore()); },
 };
 
 /* ── Domain helpers ───────────────────────────────────────────────────── */
@@ -331,12 +729,13 @@ const PermitsToWork = {
 
 /* ── Seed Data ─────────────────────────────────────────────────────────── */
 function buildInitialStore() {
-  const adminId  = uid();
-  const hqId     = uid();
-  const engId    = uid();
-  const qaId     = uid();
-  const safetyId = uid();
-  const custId   = uid();
+  const adminId     = uid();
+  const hqId        = uid();
+  const plantHeadId = uid();
+  const engId       = uid();
+  const qaId        = uid();
+  const safetyId    = uid();
+  const custId      = uid();
 
   const proj1Id  = uid();
   const proj2Id  = uid();
@@ -395,12 +794,13 @@ function buildInitialStore() {
   const s = {
     /* ── Users ─────────────────────────────────────────────── */
     users: [
-      { id:adminId,  email:'admin@tfsp.com',    passwordHash:'admin123', fullName:'Aravind Sharma',  role:'ADMIN',                 employeeCode:'EMP001', phone:'+91-9876543210', isActive:true, competencyLevel:'L4', department:'Management',  createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
-      { id:hqId,     email:'hq@tfsp.com',       passwordHash:'hq1234',   fullName:'Priya Nair',       role:'HQ_MANAGER',            employeeCode:'EMP002', phone:'+91-9876543211', isActive:true, competencyLevel:'L3', department:'Projects',    createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
-      { id:engId,    email:'eng@tfsp.com',       passwordHash:'eng123',   fullName:'Rajesh Kumar',     role:'MANUFACTURER_ENGINEER', employeeCode:'EMP003', phone:'+91-9876543212', isActive:true, competencyLevel:'L2', department:'Engineering', createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
-      { id:qaId,     email:'qa@tfsp.com',        passwordHash:'qa1234',   fullName:'Sneha Patel',      role:'QA_INSPECTOR',          employeeCode:'EMP004', phone:'+91-9876543213', isActive:true, competencyLevel:'L2', department:'Quality',     createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
-      { id:safetyId, email:'safety@tfsp.com',    passwordHash:'safe123',  fullName:'Mohan Das',        role:'SAFETY_OFFICER',        employeeCode:'EMP005', phone:'+91-9876543214', isActive:true, competencyLevel:'L2', department:'HSE',         createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
-      { id:custId,   email:'customer@tfsp.com',  passwordHash:'cust123',  fullName:'Vijay Reddy',      role:'CUSTOMER_REP',          employeeCode:'EMP006', phone:'+91-9876543215', isActive:true, competencyLevel:'L1', department:'Client',      createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
+      { id:adminId,     email:'admin@tfsp.com',    passwordHash:'admin123', fullName:'Aravind Sharma',  role:'ADMIN',                 employeeCode:'EMP001', phone:'+91-9876543210', isActive:true, competencyLevel:'L4', department:'Management',  createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
+      { id:hqId,        email:'hq@tfsp.com',       passwordHash:'hq1234',   fullName:'Priya Nair',       role:'SERVICE_MANAGER',        employeeCode:'EMP002', phone:'+91-9876543211', isActive:true, competencyLevel:'L3', department:'Projects',    createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
+      { id:plantHeadId, email:'plant@tfsp.com',    passwordHash:'plant123', fullName:'Ramesh Iyer',      role:'PLANT_HEAD',             employeeCode:'EMP007', phone:'+91-9876543220', isActive:true, competencyLevel:'L3', department:'Operations',  createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
+      { id:engId,       email:'eng@tfsp.com',       passwordHash:'eng123',   fullName:'Rajesh Kumar',     role:'MANUFACTURER_ENGINEER', employeeCode:'EMP003', phone:'+91-9876543212', isActive:true, competencyLevel:'L2', department:'Engineering', createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
+      { id:qaId,        email:'qa@tfsp.com',        passwordHash:'qa1234',   fullName:'Sneha Patel',      role:'QA_INSPECTOR',          employeeCode:'EMP004', phone:'+91-9876543213', isActive:true, competencyLevel:'L2', department:'Quality',     createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
+      { id:safetyId,    email:'safety@tfsp.com',    passwordHash:'safe123',  fullName:'Mohan Das',        role:'SAFETY_OFFICER',        employeeCode:'EMP005', phone:'+91-9876543214', isActive:true, competencyLevel:'L2', department:'HSE',         createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
+      { id:custId,      email:'customer@tfsp.com',  passwordHash:'cust123',  fullName:'Vijay Reddy',      role:'CUSTOMER_REP',          employeeCode:'EMP006', phone:'+91-9876543215', isActive:true, competencyLevel:'L1', department:'Client',      assignedTransformerId:t1Id, createdAt:d(2024,1,1), updatedAt:d(2024,1,1) },
     ],
 
     /* ── Projects ───────────────────────────────────────────── */
@@ -1072,10 +1472,121 @@ function roleLabel(role) {
     QA_INSPECTOR:          'QA Inspector',
     CUSTOMER_REP:          'Customer Rep',
     THIRD_PARTY_INSPECTOR: '3rd Party Inspector',
-    HQ_MANAGER:            'HQ Manager',
+    SERVICE_MANAGER:       'Service Manager',
+    PLANT_HEAD:            'Plant Head',
+    HQ_MANAGER:            'Service Manager',   // legacy alias – kept for old records
     SAFETY_OFFICER:        'Safety Officer',
     ADMIN:                 'Admin',
     VIEWER:                'Viewer',
   };
   return map[role] || role;
 }
+
+/* ── Backup engine (v3) ───────────────────────────────────────────────── */
+/*
+ * Snapshots of the entire store are kept in IndexedDB ('tfsp_backups'),
+ * which has far more headroom than localStorage. One automatic snapshot is
+ * taken per calendar day on app start; manual snapshots can be created from
+ * the Data & Backup view. The newest MAX_SNAPSHOTS are retained.
+ */
+const Backup = (() => {
+  const IDB_NAME = 'tfsp_backups';
+  const STORE    = 'snapshots';
+  const MAX_SNAPSHOTS = 10;
+  const AUTO_KEY = 'tfsp_last_auto_backup';
+
+  function _open() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) {
+          db.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror   = () => reject(req.error);
+    });
+  }
+
+  function _tx(db, mode, fn) {
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const store = tx.objectStore(STORE);
+      const out = fn(store);
+      tx.oncomplete = () => resolve(out && out.result !== undefined ? out.result : undefined);
+      tx.onerror    = () => reject(tx.error);
+    });
+  }
+
+  async function snapshot(label = 'Manual snapshot', auto = false) {
+    _flushStore();
+    const data = JSON.stringify(getStore());
+    const rec = {
+      id: uid(), label, auto,
+      at: now(),
+      bytes: data.length,
+      records: DB.stats().totalRecords,
+      data,
+    };
+    const db = await _open();
+    await _tx(db, 'readwrite', s => s.put(rec));
+    await _prune(db);
+    db.close();
+    return { id: rec.id, label: rec.label, at: rec.at, bytes: rec.bytes, records: rec.records, auto };
+  }
+
+  async function _prune(db) {
+    const all = await _tx(db, 'readonly', s => s.getAll());
+    const list = (all || []).sort((a, b) => b.at.localeCompare(a.at));
+    if (list.length <= MAX_SNAPSHOTS) return;
+    for (const old of list.slice(MAX_SNAPSHOTS)) {
+      await _tx(db, 'readwrite', s => s.delete(old.id));
+    }
+  }
+
+  async function list() {
+    const db = await _open();
+    const all = await _tx(db, 'readonly', s => s.getAll());
+    db.close();
+    return (all || [])
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map(({ id, label, at, bytes, records, auto }) => ({ id, label, at, bytes, records, auto }));
+  }
+
+  async function get(id) {
+    const db = await _open();
+    const rec = await _tx(db, 'readonly', s => s.get(id));
+    db.close();
+    return rec || null;
+  }
+
+  async function remove(id) {
+    const db = await _open();
+    await _tx(db, 'readwrite', s => s.delete(id));
+    db.close();
+  }
+
+  /** Replace the live store with a snapshot's contents, then reload. */
+  async function restore(id) {
+    const rec = await get(id);
+    if (!rec) throw new Error('Snapshot not found');
+    await DB._setRaw(JSON.parse(rec.data));   // v4: wait for backend commit before reload
+    location.reload();
+  }
+
+  /** Once-per-day automatic snapshot, called on app start. */
+  async function autoDaily() {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem(AUTO_KEY) === today) return;
+      await snapshot(`Auto backup ${today}`, true);
+      localStorage.setItem(AUTO_KEY, today);
+    } catch (e) { console.warn('TFSP: auto-backup failed', e); }
+  }
+
+  return { snapshot, list, get, remove, restore, autoDaily, MAX_SNAPSHOTS };
+})();
+
+// Kick off the daily auto-backup shortly after load (idle, non-blocking).
+setTimeout(() => { Backup.autoDaily(); }, 4000);

@@ -13,7 +13,7 @@ const ViewAttendance = (() => {
 
   /* ── Domain helpers ──────────────────────────────────────────── */
   const AttendanceRecords = {
-    all()         { return DB.all('attendanceRecords').sort((a,b) => b.date.localeCompare(a.date)); },
+    all()         { return DB.all('attendanceRecords').sort((a,b) => String(b.date || '').localeCompare(String(a.date || ''))); },
     find(id)      { return DB.find('attendanceRecords', id); },
     byDate(date)  { return DB.filter('attendanceRecords', r => r.date === date); },
     byProject(pid){ return DB.filter('attendanceRecords', r => r.projectId === pid); },
@@ -93,7 +93,7 @@ const ViewAttendance = (() => {
         </label>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -132,44 +132,44 @@ const ViewAttendance = (() => {
     Modal.open('Site Check-In', `
       <form id="att-form" onsubmit="ViewAttendance.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
         <div class="form-group">
-          <label>Name *</label>
+          <label for="att-personName">Name *</label>
           <input type="text" id="att-personName" required placeholder="Full name">
         </div>
         <div class="form-group">
-          <label>Company / Organisation</label>
+          <label for="att-company">Company / Organisation</label>
           <input type="text" id="att-company" placeholder="Employer or contractor name">
         </div>
         <div class="form-group">
-          <label>Role on Site *</label>
+          <label for="att-role-sel">Role on Site *</label>
           <select id="att-role-sel" required>
             ${ROLES_ON_SITE.map(r=>`<option value="${r}">${r}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Project</label>
+          <label for="att-projectId">Project</label>
           <select id="att-projectId">
             <option value="">— none —</option>
             ${projects.map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Date *</label>
+          <label for="att-date-in">Date *</label>
           <input type="date" id="att-date-in" required value="${today}">
         </div>
         <div class="form-group">
-          <label>Check-In Time *</label>
+          <label for="att-checkInTime">Check-In Time *</label>
           <input type="time" id="att-checkInTime" required value="${now}">
         </div>
         <div class="form-group">
-          <label>Check-Out Time</label>
+          <label for="att-checkOutTime">Check-Out Time</label>
           <input type="time" id="att-checkOutTime" placeholder="Leave blank if still on site">
         </div>
         <div class="form-group">
-          <label>Badge / ID Number</label>
+          <label for="att-badgeNumber">Badge / ID Number</label>
           <input type="text" id="att-badgeNumber" placeholder="Site badge or ID">
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label>Notes / Purpose</label>
+          <label for="att-notes">Notes / Purpose</label>
           <textarea id="att-notes" rows="2" placeholder="e.g. Attending relay test, safety induction…"></textarea>
         </div>
         <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
@@ -255,7 +255,7 @@ const ViewAttendance = (() => {
     if (roleVal) list = list.filter(r => r.role === roleVal);
     if (onSite)  list = list.filter(r => r.checkInTime && !r.checkOutTime);
 
-    list = list.sort((a,b) => b.date.localeCompare(a.date));
+    list = list.sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
     const page = Paginator.paginate(list, 'attendance');
 
     const tbody = document.getElementById('att-tbody');

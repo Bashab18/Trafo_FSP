@@ -94,7 +94,7 @@ const ViewSchedule = (() => {
           <div class="page-sub">Gantt timeline of work orders per project</div>
         </div>
       </div>
-      <div class="card" style="padding:0; overflow:hidden;">
+      <div class="card" style="padding:0; overflow-x:auto;">
         <table class="data-table">
           <thead>
             <tr>
@@ -168,7 +168,13 @@ const ViewSchedule = (() => {
            </div>`
       }
 
-      <div class="card" style="padding:0; overflow:hidden;">
+      <!-- Timeline list -->
+      <div class="card" style="margin-bottom:1rem;padding:1rem 1.25rem">
+        <div style="font-size:.875rem;font-weight:600;color:var(--gray-700);margin-bottom:.75rem">Work Order Timeline</div>
+        ${buildTimelineList(wos)}
+      </div>
+
+      <div class="card" style="padding:0; overflow-x:auto;">
         <table class="data-table">
           <thead>
             <tr>
@@ -333,6 +339,46 @@ const ViewSchedule = (() => {
         <span>Today</span>
       </div>
     </div>`;
+  }
+
+  /* ── Timeline list ────────────────────────────────────────────────── */
+  function buildTimelineList(wos) {
+    if (wos.length === 0) {
+      return `<div class="empty-state"><p>No work orders for this project</p></div>`;
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return `<div class="timeline">` + wos.map(wo => {
+      const days   = durationDays(wo);
+      const startD = wo.scheduledDate ? new Date(wo.scheduledDate) : null;
+      const endD   = startD ? new Date(startD.getTime() + days * 86400000) : null;
+
+      // Determine timeline dot variant
+      let dotCls = 'pending';
+      if (wo.status === 'CLOSED' || wo.status === 'APPROVED') {
+        dotCls = 'done';
+      } else if (wo.status === 'IN_PROGRESS') {
+        dotCls = 'active';
+      } else if (startD && startD <= today && wo.status !== 'CLOSED') {
+        dotCls = 'warning';
+      }
+
+      return `<div class="timeline-item">
+        <div class="timeline-dot ${dotCls}"></div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+            <span style="font-family:monospace;font-weight:700;font-size:.875rem">${wo.workOrderCode || '—'}</span>
+            <span style="font-size:.8125rem;color:var(--gray-600)">${(wo.type || '').replace(/_/g, ' ')}</span>
+            ${badge(wo.status)}
+          </div>
+          <div style="font-size:.75rem;color:var(--gray-500);margin-top:.2rem">
+            ${startD ? startD.toLocaleDateString() : '—'} → ${endD ? endD.toLocaleDateString() : '—'}
+            &nbsp;·&nbsp; ${days} day${days !== 1 ? 's' : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('') + `</div>`;
   }
 
   /* ── Summary table ────────────────────────────────────────────────── */

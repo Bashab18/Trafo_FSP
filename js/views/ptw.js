@@ -12,7 +12,7 @@ const ViewPTW = (() => {
     setBreadcrumb([{ label: 'Permits to Work' }]);
     const canIssue = Auth.canDo('issuePTW');
 
-    const allPTWs = PermitsToWork.all().sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    const allPTWs = PermitsToWork.all().sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
 
     renderMain(`
       <div class="page-header">
@@ -82,7 +82,7 @@ const ViewPTW = (() => {
 
   function applyFilter() {
     const st = document.getElementById('ptw-status')?.value || '';
-    let list = PermitsToWork.all().sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    let list = PermitsToWork.all().sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     if (st) list = list.filter(p => p.status === st);
     const tbody = document.getElementById('ptw-tbody');
     if (tbody) tbody.innerHTML = renderPTWRows(list);
@@ -105,6 +105,8 @@ const ViewPTW = (() => {
         <td>${badge(p.status)}${isExpired&&p.status==='ACTIVE'?' <span class="badge badge-red">Expired</span>':''}</td>
         <td>
           <div class="table-action-cell">
+            <button class="btn btn-secondary btn-sm" onclick="ViewPTW.openViewDetails('${p.id}')">${iconEye()} View</button>
+            ${Auth.canDo('issuePTW') && p.status === 'DRAFT' ? `<button class="btn btn-outline btn-sm" onclick="ViewPTW.openEdit('${p.id}')">${iconEdit()} Edit</button>` : ''}
             ${Auth.canDo('issuePTW') && p.status !== 'CLOSED' ? `
               ${p.status === 'DRAFT' ? `<button class="btn btn-success btn-sm" onclick="ViewPTW.updateStatus('${p.id}','ISSUED','${p.workOrderId}')">Issue</button>` : ''}
               ${p.status === 'ISSUED' ? `<button class="btn btn-success btn-sm" onclick="ViewPTW.updateStatus('${p.id}','ACTIVE','${p.workOrderId}')">Activate</button>` : ''}
@@ -128,12 +130,12 @@ const ViewPTW = (() => {
       <form id="ptw-form">
         <div class="form-row">
           <div class="form-group">
-            <label>Permit Number</label>
-            <input name="permitNumber" value="${permitNum}" readonly>
+            <label for="ptw-permitNumber-1">Permit Number</label>
+            <input name="permitNumber" value="${permitNum}" readonly id="ptw-permitNumber-1">
           </div>
           <div class="form-group">
-            <label>Work Order *</label>
-            <select name="workOrderId" required>
+            <label for="ptw-workOrderId-2">Work Order *</label>
+            <select name="workOrderId" required id="ptw-workOrderId-2">
               <option value="">Select work order</option>
               ${workOrders.map(w => `<option value="${w.id}" ${presetWorkOrderId===w.id?'selected':''}>${w.workOrderCode} (${w.type.replace(/_/g,' ')})</option>`).join('')}
             </select>
@@ -149,16 +151,16 @@ const ViewPTW = (() => {
           </div>
         </div>
         <div class="form-group">
-          <label>Work Description *</label>
-          <textarea name="workDescription" rows="3" placeholder="Detailed description of work to be performed, equipment involved…" required></textarea>
+          <label for="ptw-workDescription-3">Work Description *</label>
+          <textarea name="workDescription" rows="3" placeholder="Detailed description of work to be performed, equipment involved…" required id="ptw-workDescription-3"></textarea>
         </div>
         <div class="form-group">
-          <label>Precautions</label>
-          <textarea name="precautions" placeholder="List safety precautions, one per line…"></textarea>
+          <label for="ptw-precautions-4">Precautions</label>
+          <textarea name="precautions" placeholder="List safety precautions, one per line…" id="ptw-precautions-4"></textarea>
         </div>
         <div class="form-group">
-          <label>Isolation Points</label>
-          <textarea name="isolationPointsText" rows="2" placeholder="List all isolation points, one per line (e.g. CB-11kV-Bus1, DS-132kV-Line2)…"></textarea>
+          <label for="ptw-isolationPointsText-5">Isolation Points</label>
+          <textarea name="isolationPointsText" rows="2" placeholder="List all isolation points, one per line (e.g. CB-11kV-Bus1, DS-132kV-Line2)…" id="ptw-isolationPointsText-5"></textarea>
         </div>
         <div class="form-row" style="margin-bottom:.5rem">
           <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal;padding:.4rem 0">
@@ -179,17 +181,17 @@ const ViewPTW = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Risk Level</label>
-            <select name="riskLevel">
+            <label for="ptw-riskLevel-6">Risk Level</label>
+            <select name="riskLevel" id="ptw-riskLevel-6">
               <option value="LOW">Low</option><option value="MEDIUM">Medium</option>
               <option value="HIGH">High</option><option value="EXTREME">Extreme</option>
             </select>
           </div>
           <div class="form-group">
-            <label style="display:flex;align-items:center;gap:.4rem">
+            <label for="ptw-safetyObserverName-7" style="display:flex;align-items:center;gap:.4rem">
               <input type="checkbox" name="safetyObserverRequired" style="width:auto"> Safety Observer Required
             </label>
-            <input name="safetyObserverName" placeholder="Observer name (if required)" style="margin-top:.35rem">
+            <input name="safetyObserverName" placeholder="Observer name (if required)" style="margin-top:.35rem" id="ptw-safetyObserverName-7">
           </div>
         </div>
         <div style="display:flex;gap:1.5rem;margin-bottom:.75rem">
@@ -198,20 +200,20 @@ const ViewPTW = (() => {
           </label>
         </div>
         <div class="form-group">
-          <label>Issued To *</label>
-          <select name="issuedToId" required>
+          <label for="ptw-issuedToId-8">Issued To *</label>
+          <select name="issuedToId" required id="ptw-issuedToId-8">
             <option value="">Select engineer</option>
             ${engineers.map(e => `<option value="${e.id}">${e.fullName} (${roleLabel(e.role)})</option>`).join('')}
           </select>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Valid From *</label>
-            <input name="validFrom" type="datetime-local" required value="${new Date().toISOString().slice(0,16)}">
+            <label for="ptw-validFrom-9">Valid From *</label>
+            <input name="validFrom" type="datetime-local" required value="${new Date().toISOString().slice(0,16)}" id="ptw-validFrom-9">
           </div>
           <div class="form-group">
-            <label>Valid To *</label>
-            <input name="validTo" type="datetime-local" required value="${new Date(Date.now()+8*3600000).toISOString().slice(0,16)}">
+            <label for="ptw-validTo-10">Valid To *</label>
+            <input name="validTo" type="datetime-local" required value="${new Date(Date.now()+8*3600000).toISOString().slice(0,16)}" id="ptw-validTo-10">
           </div>
         </div>
         <div class="form-actions">
@@ -260,5 +262,214 @@ const ViewPTW = (() => {
     else render();
   }
 
-  return { render, renderForWorkOrder, openCreate, updateStatus, applyFilter };
+  /* ── View Details modal ────────────────────────────────────────────── */
+  function openViewDetails(ptwId) {
+    const p = PermitsToWork.find(ptwId);
+    if (!p) return;
+    const wo       = WorkOrders.find(p.workOrderId);
+    const issuedTo = Users.find(p.issuedToId);
+    const authBy   = Users.find(p.authorizedById);
+    const isExpired= p.validTo && new Date(p.validTo) < new Date();
+
+    const row = (label, val) =>
+      `<div class="info-item"><div class="info-label">${label}</div><div class="info-value">${val || '—'}</div></div>`;
+
+    Modal.open(`PTW — ${p.permitNumber}`, `
+      <div style="margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+        ${badge(p.status)}
+        ${isExpired && p.status !== 'CLOSED' ? '<span class="badge badge-red">Expired</span>' : ''}
+        <span class="text-muted" style="font-size:.8rem">Risk: <strong>${p.riskLevel || 'LOW'}</strong></span>
+      </div>
+
+      <div class="info-grid" style="margin-bottom:1rem">
+        ${row('Work Order', wo?.workOrderCode)}
+        ${row('Issued To', issuedTo?.fullName)}
+        ${row('Authorized By', authBy?.fullName)}
+        ${row('Valid From', fmtDateTime(p.validFrom))}
+        ${row('Valid To', fmtDateTime(p.validTo))}
+        ${row('Risk Level', p.riskLevel)}
+        ${row('Safety Observer', p.safetyObserverRequired ? (p.safetyObserverName || 'Required') : 'Not Required')}
+        ${row('Rescue Plan Briefed', p.rescuePlanBriefed ? '✅ Yes' : '❌ No')}
+        ${row('Elec. Isolation Confirmed', p.electricalIsolationConfirmed ? '✅ Yes' : '—')}
+        ${row('Mech. Isolation Confirmed', p.mechanicalIsolationConfirmed ? '✅ Yes' : '—')}
+      </div>
+
+      ${p.hazardType?.length ? `
+        <div style="margin-bottom:.75rem">
+          <div class="form-label" style="margin-bottom:.35rem">Hazard Types</div>
+          <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+            ${(p.hazardType||[]).map(h=>`<span class="badge badge-red">${h}</span>`).join('')}
+          </div>
+        </div>` : ''}
+
+      ${p.ppeRequired?.length ? `
+        <div style="margin-bottom:.75rem">
+          <div class="form-label" style="margin-bottom:.35rem">PPE Required</div>
+          <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+            ${(p.ppeRequired||[]).map(pp=>`<span class="badge badge-blue">${pp.replace(/_/g,' ')}</span>`).join('')}
+          </div>
+        </div>` : ''}
+
+      ${p.workDescription ? `
+        <div style="margin-bottom:.75rem">
+          <div class="form-label">Work Description</div>
+          <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.6rem .85rem;font-size:.85rem;line-height:1.5;margin-top:.3rem">${p.workDescription}</div>
+        </div>` : ''}
+
+      ${p.precautions?.length ? `
+        <div style="margin-bottom:.75rem">
+          <div class="form-label">Precautions</div>
+          <ul style="margin:.35rem 0 0 1.25rem;padding:0;font-size:.84375rem;line-height:1.7">
+            ${(p.precautions||[]).map(pc=>`<li>${pc}</li>`).join('')}
+          </ul>
+        </div>` : ''}
+
+      ${p.isolationPointsText ? `
+        <div style="margin-bottom:.75rem">
+          <div class="form-label">Isolation Points</div>
+          <pre style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.6rem .85rem;font-size:.8rem;margin-top:.3rem;white-space:pre-wrap">${p.isolationPointsText}</pre>
+        </div>` : ''}
+
+      <div style="display:flex;justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-outline" onclick="Modal.close()">Close</button>
+      </div>
+    `, 'lg');
+  }
+
+  /* ── Edit PTW (DRAFT only) ─────────────────────────────────────────── */
+  function openEdit(ptwId) {
+    const p = PermitsToWork.find(ptwId);
+    if (!p) return;
+    if (p.status !== 'DRAFT') { toast('Only DRAFT permits can be edited', 'warning'); return; }
+    const workOrders = WorkOrders.all().filter(w => ['ASSIGNED','IN_PROGRESS'].includes(w.status));
+    const engineers  = Users.all().filter(u => ['MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'].includes(u.role));
+
+    Modal.open('Edit Permit to Work', `
+      <form id="ptw-edit-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Permit Number</label>
+            <input value="${p.permitNumber}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)">
+          </div>
+          <div class="form-group">
+            <label for="ptw-workOrderId-11">Work Order *</label>
+            <select name="workOrderId" required id="ptw-workOrderId-11">
+              ${workOrders.map(w => `<option value="${w.id}" ${w.id===p.workOrderId?'selected':''}>${w.workOrderCode} (${w.type.replace(/_/g,' ')})</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Hazard Types</label>
+          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem">
+            ${HAZARD_TYPES.map(h => `
+              <label style="display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.82rem;font-weight:normal">
+                <input type="checkbox" name="hazard_${h}" value="${h}" ${(p.hazardType||[]).includes(h)?'checked':''}> ${h}
+              </label>`).join('')}
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="ptw-workDescription-12">Work Description *</label>
+          <textarea name="workDescription" rows="3" required id="ptw-workDescription-12">${p.workDescription||''}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="ptw-precautions-13">Precautions</label>
+          <textarea name="precautions" id="ptw-precautions-13">${(p.precautions||[]).join('\n')}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="ptw-isolationPointsText-14">Isolation Points</label>
+          <textarea name="isolationPointsText" rows="2" id="ptw-isolationPointsText-14">${p.isolationPointsText||''}</textarea>
+        </div>
+        <div class="form-row" style="margin-bottom:.5rem">
+          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal;padding:.4rem 0">
+            <input type="checkbox" name="electricalIsolationConfirmed" style="width:auto" ${p.electricalIsolationConfirmed?'checked':''}> Electrical Isolation Confirmed
+          </label>
+          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal;padding:.4rem 0">
+            <input type="checkbox" name="mechanicalIsolationConfirmed" style="width:auto" ${p.mechanicalIsolationConfirmed?'checked':''}> Mechanical Isolation Confirmed
+          </label>
+        </div>
+        <div class="form-group">
+          <label>PPE Required</label>
+          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem">
+            ${['HARD_HAT','SAFETY_GLASSES','GLOVES','HV_GLOVES','FACE_SHIELD','SAFETY_BOOTS','ARC_FLASH_SUIT','HARNESS'].map(pp => `
+              <label style="display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.82rem;font-weight:normal">
+                <input type="checkbox" name="ppe_${pp}" value="${pp}" ${(p.ppeRequired||[]).includes(pp)?'checked':''}> ${pp.replace(/_/g,' ')}
+              </label>`).join('')}
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ptw-riskLevel-15">Risk Level</label>
+            <select name="riskLevel" id="ptw-riskLevel-15">
+              ${['LOW','MEDIUM','HIGH','EXTREME'].map(rl => `<option value="${rl}" ${p.riskLevel===rl?'selected':''}>${rl}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ptw-issuedToId-16">Issued To *</label>
+            <select name="issuedToId" required id="ptw-issuedToId-16">
+              ${engineers.map(e => `<option value="${e.id}" ${e.id===p.issuedToId?'selected':''}>${e.fullName} (${roleLabel(e.role)})</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:1.5rem;margin-bottom:.75rem">
+          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal">
+            <input type="checkbox" name="safetyObserverRequired" style="width:auto" ${p.safetyObserverRequired?'checked':''}> Safety Observer Required
+          </label>
+          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal">
+            <input type="checkbox" name="rescuePlanBriefed" style="width:auto" ${p.rescuePlanBriefed?'checked':''}> Rescue Plan Briefed
+          </label>
+        </div>
+        <div class="form-group">
+          <label for="ptw-safetyObserverName-17">Safety Observer Name</label>
+          <input name="safetyObserverName" value="${p.safetyObserverName||''}" placeholder="Observer name (if required)" id="ptw-safetyObserverName-17">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ptw-validFrom-18">Valid From *</label>
+            <input name="validFrom" type="datetime-local" required value="${p.validFrom ? p.validFrom.slice(0,16) : ''}" id="ptw-validFrom-18">
+          </div>
+          <div class="form-group">
+            <label for="ptw-validTo-19">Valid To *</label>
+            <input name="validTo" type="datetime-local" required value="${p.validTo ? p.validTo.slice(0,16) : ''}" id="ptw-validTo-19">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    `, 'lg');
+
+    document.getElementById('ptw-edit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const hazards = HAZARD_TYPES.filter(h => fd.get(`hazard_${h}`));
+      const precs   = (fd.get('precautions')||'').split('\n').filter(Boolean);
+      const prev    = { ...p };
+      const patch   = {
+        workOrderId:                  fd.get('workOrderId'),
+        hazardType:                   hazards,
+        precautions:                  precs,
+        workDescription:              fd.get('workDescription') || null,
+        isolationPointsText:          fd.get('isolationPointsText') || null,
+        electricalIsolationConfirmed: !!fd.get('electricalIsolationConfirmed'),
+        mechanicalIsolationConfirmed: !!fd.get('mechanicalIsolationConfirmed'),
+        ppeRequired:                  ['HARD_HAT','SAFETY_GLASSES','GLOVES','HV_GLOVES','FACE_SHIELD','SAFETY_BOOTS','ARC_FLASH_SUIT','HARNESS'].filter(pp => fd.get(`ppe_${pp}`)),
+        riskLevel:                    fd.get('riskLevel') || 'LOW',
+        issuedToId:                   fd.get('issuedToId'),
+        safetyObserverRequired:       !!fd.get('safetyObserverRequired'),
+        safetyObserverName:           fd.get('safetyObserverName') || null,
+        rescuePlanBriefed:            !!fd.get('rescuePlanBriefed'),
+        validFrom:                    fd.get('validFrom') ? new Date(fd.get('validFrom')).toISOString() : p.validFrom,
+        validTo:                      fd.get('validTo')   ? new Date(fd.get('validTo')).toISOString()   : p.validTo,
+      };
+      PermitsToWork.update(ptwId, patch, Auth.currentUser().id);
+      DB.audit(Auth.currentUser().id, 'PermitToWork', ptwId, 'UPDATE', prev, patch);
+      Modal.close();
+      toast('PTW updated ✓', 'success');
+      if (location.hash.includes(p.workOrderId)) renderForWorkOrder(p.workOrderId);
+      else render();
+    });
+  }
+
+  return { render, renderForWorkOrder, openCreate, openEdit, openViewDetails, updateStatus, applyFilter };
 })();

@@ -7,7 +7,7 @@
  * symbols, colour-coded by status.
  *
  * Table: substationBays
- * Fields: id, bayCode, projectId, bayType, voltageLevel_kV, bayName,
+ * Fields: id, bayId, projectId, bayType, voltageLevel_kV, bayName,
  *   busbarSystem, status, linkedTransformerId, equipmentList (JSON),
  *   installationDate, notes, createdAt, updatedAt
  */
@@ -81,7 +81,7 @@ const ViewSubstation = (() => {
   function _nextCode() {
     const all  = DB.all('substationBays');
     const nums = all
-      .map(b => parseInt((b.bayCode || '').replace('BAY-', ''), 10))
+      .map(b => parseInt((b.bayId || '').replace('BAY-', ''), 10))
       .filter(n => !isNaN(n));
     const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
     return 'BAY-' + String(next).padStart(3, '0');
@@ -89,7 +89,7 @@ const ViewSubstation = (() => {
 
   function _allBays() {
     return DB.all('substationBays')
-      .sort((a, b) => (a.bayCode || '').localeCompare(b.bayCode || ''));
+      .sort((a, b) => (a.bayId || '').localeCompare(b.bayId || ''));
   }
 
   function _baysByProject(pid) {
@@ -238,7 +238,7 @@ const ViewSubstation = (() => {
       // Bay label
       elements += `
         <text x="${cx}" y="${SVG_H - 28}" text-anchor="middle"
-          font-size="9" font-weight="600" fill="var(--color-text)">${bay.bayCode}</text>
+          font-size="9" font-weight="600" fill="var(--color-text)">${bay.bayId}</text>
         <text x="${cx}" y="${SVG_H - 16}" text-anchor="middle"
           font-size="8" fill="var(--color-text-muted)"
           >${(bay.bayName || '').slice(0, 10)}${(bay.bayName || '').length > 10 ? '…' : ''}</text>
@@ -347,7 +347,7 @@ const ViewSubstation = (() => {
                 <summary style="padding:.8rem 1rem;cursor:pointer;display:flex;
                   align-items:center;gap:.75rem;list-style:none;user-select:none;
                   background:var(--color-bg-secondary)">
-                  <span style="font-weight:600">${b.bayCode}</span>
+                  <span style="font-weight:600">${b.bayId}</span>
                   <span style="color:var(--color-text-muted);font-size:.85rem">
                     ${b.bayName || BAY_TYPE_LABELS[b.bayType] || b.bayType}
                   </span>
@@ -402,7 +402,7 @@ const ViewSubstation = (() => {
         ? `<div class="card"><div class="card-body">
             <div class="empty-state"><p>No projects found. Create a project first.</p></div>
            </div></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th>
@@ -424,7 +424,7 @@ const ViewSubstation = (() => {
                     (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0] || null;
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewSubstation.render('${p.id}')">${p.projectName}</td>
+                        onclick="ViewSubstation.render('${p.id}')">${(p.title || p.projectCode || "Project")}</td>
                     <td class="font-mono" style="font-size:.82rem">${p.projectCode || '—'}</td>
                     <td style="text-align:center">
                       ${bays.length > 0
@@ -476,13 +476,13 @@ const ViewSubstation = (() => {
 
     setBreadcrumb([
       { label: 'Substation Register', href: '/substation' },
-      { label: p.projectName },
+      { label: (p.title || p.projectCode || "Project") },
     ]);
 
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">Substation — ${p.projectName}</div>
+          <div class="page-title">Substation — ${(p.title || p.projectCode || "Project")}</div>
           <div class="page-sub">${p.projectCode || ''} · ${bays.length} bay${bays.length !== 1 ? 's' : ''} registered</div>
         </div>
         <div class="page-actions">
@@ -529,7 +529,7 @@ const ViewSubstation = (() => {
                     const equip  = _parseEquipment(b);
                     const linked = b.linkedTransformerId ? Transformers.find(b.linkedTransformerId) : null;
                     return `<tr>
-                      <td class="font-mono font-medium">${b.bayCode}</td>
+                      <td class="font-mono font-medium">${b.bayId}</td>
                       <td>${b.bayName || '—'}</td>
                       <td style="font-size:.82rem">${BAY_TYPE_LABELS[b.bayType] || b.bayType}</td>
                       <td style="text-align:center">${b.voltageLevel_kV != null ? b.voltageLevel_kV : '—'}</td>
@@ -657,13 +657,13 @@ const ViewSubstation = (() => {
       <form id="sub-bay-form" style="max-height:78vh;overflow-y:auto;padding-right:.5rem">
         <div class="form-row">
           <div class="form-group">
-            <label>Bay Name *</label>
+            <label for="substation-bayName-1">Bay Name *</label>
             <input type="text" name="bayName" required
-              value="${bay ? bay.bayName || '' : ''}" placeholder="e.g. TR-1 Bay">
+              value="${bay ? bay.bayName || '' : ''}" placeholder="e.g. TR-1 Bay" id="substation-bayName-1">
           </div>
           <div class="form-group">
-            <label>Bay Type *</label>
-            <select name="bayType" required>
+            <label for="substation-bayType-2">Bay Type *</label>
+            <select name="bayType" required id="substation-bayType-2">
               ${BAY_TYPES.map(t =>
                 `<option value="${t}" ${bay && bay.bayType === t ? 'selected' : ''}>
                   ${BAY_TYPE_LABELS[t]}
@@ -674,13 +674,13 @@ const ViewSubstation = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Voltage Level (kV) *</label>
+            <label for="substation-voltageLevel_kV-3">Voltage Level (kV) *</label>
             <input type="number" name="voltageLevel_kV" required step="any"
-              value="${bay ? bay.voltageLevel_kV || '' : ''}" placeholder="e.g. 132">
+              value="${bay ? bay.voltageLevel_kV || '' : ''}" placeholder="e.g. 132" id="substation-voltageLevel_kV-3">
           </div>
           <div class="form-group">
-            <label>Busbar System</label>
-            <select name="busbarSystem">
+            <label for="substation-busbarSystem-4">Busbar System</label>
+            <select name="busbarSystem" id="substation-busbarSystem-4">
               ${BUSBAR_SYSTEMS.map(s =>
                 `<option ${bay && bay.busbarSystem === s ? 'selected' : ''}>${s}</option>`
               ).join('')}
@@ -689,22 +689,22 @@ const ViewSubstation = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Status *</label>
-            <select name="status" required>
+            <label for="substation-status-5">Status *</label>
+            <select name="status" required id="substation-status-5">
               ${BAY_STATUSES.map(s =>
                 `<option ${bay && bay.status === s ? 'selected' : ''}>${s}</option>`
               ).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Installation Date</label>
+            <label for="substation-installationDate-6">Installation Date</label>
             <input type="date" name="installationDate"
-              value="${bay ? bay.installationDate || '' : ''}">
+              value="${bay ? bay.installationDate || '' : ''}" id="substation-installationDate-6">
           </div>
         </div>
         <div class="form-group">
-          <label>Link to Transformer</label>
-          <select name="linkedTransformerId">
+          <label for="substation-linkedTransformerId-7">Link to Transformer</label>
+          <select name="linkedTransformerId" id="substation-linkedTransformerId-7">
             <option value="">None</option>
             ${transformers.map(t =>
               `<option value="${t.id}" ${bay && bay.linkedTransformerId === t.id ? 'selected' : ''}>
@@ -714,9 +714,9 @@ const ViewSubstation = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Notes</label>
+          <label for="substation-notes-8">Notes</label>
           <textarea name="notes" rows="2"
-            placeholder="Protection, earthing, metering details…">${bay ? bay.notes || '' : ''}</textarea>
+            placeholder="Protection, earthing, metering details…" id="substation-notes-8">${bay ? bay.notes || '' : ''}</textarea>
         </div>
 
         <hr style="margin:1rem 0;border-color:var(--color-border)">
@@ -764,7 +764,7 @@ const ViewSubstation = (() => {
     const bay          = _allBays().find(b => b.id === bayId);
     if (!bay) { toast('Bay not found', 'danger'); return; }
     const transformers = Transformers.all();
-    Modal.open(`Edit Bay — ${bay.bayCode}`, _bayFormHtml(bay, bay.projectId, transformers), 'lg');
+    Modal.open(`Edit Bay — ${bay.bayId}`, _bayFormHtml(bay, bay.projectId, transformers), 'lg');
     document.getElementById('sub-bay-form').addEventListener('submit', e => {
       e.preventDefault();
       updateBay(bayId, new FormData(e.target), bay.projectId);
@@ -779,7 +779,7 @@ const ViewSubstation = (() => {
 
     const record = {
       id:                  uid(),
-      bayCode:             _nextCode(),
+      bayId:             _nextCode(),
       projectId,
       bayName:             formData.get('bayName'),
       bayType:             formData.get('bayType'),
@@ -798,7 +798,7 @@ const ViewSubstation = (() => {
     DB.audit(u.id, 'substationBays', record.id, 'CREATE', null, record);
 
     Modal.close();
-    toast(`${record.bayCode} added`, 'success');
+    toast(`${record.bayId} added`, 'success');
     render(projectId);
   }
 
@@ -834,13 +834,14 @@ const ViewSubstation = (() => {
 
   function deleteBay(bayId, projectId) {
     if (!Auth.can(['ADMIN'])) { toast('Admin only', 'danger'); return; }
-    if (!confirm('Delete this bay and all its equipment data? This cannot be undone.')) return;
-    const u    = Auth.currentUser();
-    const prev = _allBays().find(b => b.id === bayId);
-    DB.delete('substationBays', bayId);
-    DB.audit(u.id, 'substationBays', bayId, 'DELETE', prev, null);
-    toast('Bay deleted', 'success');
-    render(projectId);
+    Modal.confirmDanger('Delete Bay', 'Delete this bay and all its equipment data? This cannot be undone.', () => {
+      const u    = Auth.currentUser();
+      const prev = _allBays().find(b => b.id === bayId);
+      DB.delete('substationBays', bayId);
+      DB.audit(u.id, 'substationBays', bayId, 'DELETE', prev, null);
+      toast('Bay deleted', 'success');
+      render(projectId);
+    });
   }
 
   /* ── Print register ──────────────────────────────────────────────────── */
@@ -855,7 +856,7 @@ const ViewSubstation = (() => {
       const linked = b.linkedTransformerId ? Transformers.find(b.linkedTransformerId) : null;
       return `
         <tr>
-          <td>${b.bayCode}</td>
+          <td>${b.bayId}</td>
           <td>${b.bayName || '—'}</td>
           <td>${BAY_TYPE_LABELS[b.bayType] || b.bayType}</td>
           <td>${b.voltageLevel_kV != null ? b.voltageLevel_kV + ' kV' : '—'}</td>
@@ -896,11 +897,14 @@ const ViewSubstation = (() => {
     }).join('');
 
     const win = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(`
       <!DOCTYPE html>
       <html>
       <head>
-        <title>Substation Equipment Register — ${p.projectName}</title>
+        <title>Substation Equipment Register — ${(p.title || p.projectCode || "Project")}</title>
         <style>
           body  { font-family: Arial, sans-serif; font-size: 10pt; margin: 1.5cm; color: #111; }
           h1    { font-size: 13pt; margin-bottom: .2em; }
@@ -917,7 +921,7 @@ const ViewSubstation = (() => {
       <body>
         <h1>Substation Equipment Register</h1>
         <div class="meta">
-          <div><span>Project:</span> <strong>${p.projectName}</strong></div>
+          <div><span>Project:</span> <strong>${(p.title || p.projectCode || "Project")}</strong></div>
           <div><span>Code:</span> ${p.projectCode || '—'}</div>
           <div><span>Total Bays:</span> ${bays.length}</div>
           <div><span>Energized:</span> ${bays.filter(b => b.status === 'ENERGIZED').length}</div>

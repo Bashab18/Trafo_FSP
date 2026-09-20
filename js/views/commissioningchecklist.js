@@ -276,7 +276,7 @@ const ViewCommissioningChecklist = (() => {
         </div>
       </div>
 
-      <div class="card" style="overflow:hidden">
+      <div class="card" style="overflow-x:auto">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Completion</th><th>Completed By</th><th>Reviewed By</th><th></th></tr></thead>
           <tbody>${tableRows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-400)">No checklists yet</td></tr>'}</tbody>
@@ -327,57 +327,57 @@ const ViewCommissioningChecklist = (() => {
       <div class="form-section-title">Checklist Header</div>
       <div class="form-row">
         <div class="form-group">
-          <label>Transformer *</label>
+          <label for="ccl-tx">Transformer *</label>
           <select id="ccl-tx">${txOpts}</select>
         </div>
         <div class="form-group">
-          <label>Checklist Date *</label>
+          <label for="ccl-date">Checklist Date *</label>
           <input type="date" id="ccl-date" value="${existing?.startDate || new Date().toISOString().slice(0,10)}" required />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Completed By</label>
+          <label for="ccl-completed-by">Completed By</label>
           <input type="text" id="ccl-completed-by" value="${existing?.completedBy||''}" placeholder="Engineer / Technician name" />
         </div>
         <div class="form-group">
-          <label>Reviewed By (OEM)</label>
+          <label for="ccl-reviewed-by">Reviewed By (OEM)</label>
           <input type="text" id="ccl-reviewed-by" value="${existing?.reviewedBy||''}" placeholder="OEM representative" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Earth Pit Resistance (Ω)</label>
+          <label for="ccl-earth-pit">Earth Pit Resistance (Ω)</label>
           <input type="number" id="ccl-earth-pit" value="${existing?.earthPitResistance||''}" step="0.01" placeholder="Neutral earthing pit" />
         </div>
         <div class="form-group">
-          <label>Grid Earth Resistance (Ω)</label>
+          <label for="ccl-grid-earth">Grid Earth Resistance (Ω)</label>
           <input type="number" id="ccl-grid-earth" value="${existing?.gridEarthResistance||''}" step="0.01" placeholder="Transformer components" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>OLTC Position at Charging</label>
+          <label for="ccl-oltc-pos">OLTC Position at Charging</label>
           <input type="text" id="ccl-oltc-pos" value="${existing?.oltcPositionAtCharging||''}" placeholder="e.g. 9 (Middle)" />
         </div>
         <div class="form-group">
-          <label>OLTC Counter at Charging</label>
+          <label for="ccl-oltc-counter">OLTC Counter at Charging</label>
           <input type="number" id="ccl-oltc-counter" value="${existing?.oltcCounterAtCharging||''}" placeholder="Operation counter reading" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Oil BDV before Charging (kV)</label>
+          <label for="ccl-bdv">Oil BDV before Charging (kV)</label>
           <input type="number" id="ccl-bdv" value="${existing?.oilBdvBeforeCharging||''}" step="0.1" placeholder="≥ 60 kV acceptable" />
         </div>
         <div class="form-group">
-          <label>Oil Moisture before Charging (PPM)</label>
+          <label for="ccl-ppm">Oil Moisture before Charging (PPM)</label>
           <input type="number" id="ccl-ppm" value="${existing?.oilPpmBeforeCharging||''}" step="0.1" placeholder="≤ 5 PPM acceptable" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>General Remarks</label>
+          <label for="ccl-remarks">General Remarks</label>
           <textarea id="ccl-remarks" rows="2">${existing?.remarks||''}</textarea>
         </div>
       </div>

@@ -39,8 +39,8 @@ const ViewDefects = (() => {
   }
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
-  function allDefects()      { return DB.all('defects').sort((a, b) => b.createdAt.localeCompare(a.createdAt)); }
-  function byWorkOrder(woId) { return DB.filter('defects', d => d.workOrderId === woId).sort((a, b) => b.createdAt.localeCompare(a.createdAt)); }
+  function allDefects()      { return DB.all('defects').sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
+  function byWorkOrder(woId) { return DB.filter('defects', d => d.workOrderId === woId).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
 
   function nextDefectCode() {
     const all = allDefects();
@@ -162,26 +162,26 @@ const ViewDefects = (() => {
           <div class="stat-value">${total}</div>
           <div class="stat-label">Total Defects</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-red">
           <div class="stat-value" style="color:var(--color-danger)">${open}</div>
           <div class="stat-label">Open</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-yellow">
           <div class="stat-value" style="color:var(--color-warning)">${inProg}</div>
           <div class="stat-label">In Progress</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-red">
           <div class="stat-value" style="color:var(--color-danger)">${critical}</div>
           <div class="stat-label">Critical</div>
         </div>
-        <div class="stat-card">
+        <div class="stat-card stat-green">
           <div class="stat-value" style="color:var(--color-success)">${resolved}</div>
           <div class="stat-label">Resolved / Closed</div>
         </div>
       </div>
 
       ${defects.length === 0
-        ? `<div class="empty-state">
+        ? `<div class="empty-state empty-state-lg">
              <p>No defects logged for this work order</p>
              ${canCreate ? `<button class="btn btn-primary mt-3" onclick="ViewDefects.openAddModal('${woId}')">${iconPlus()} Log First Defect</button>` : ''}
            </div>`
@@ -240,16 +240,16 @@ const ViewDefects = (() => {
             <input value="${nextCode}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)">
           </div>
           <div class="form-group">
-            <label>Severity *</label>
-            <select name="severity" required>
+            <label for="defects-severity-1">Severity *</label>
+            <select name="severity" required id="defects-severity-1">
               ${SEVERITIES.map(s => `<option value="${s}">${s}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Category</label>
-            <select name="category">
+            <label for="defects-category-2">Category</label>
+            <select name="category" id="defects-category-2">
               <option value="">— Select —</option>
               <option>DESIGN</option><option>MANUFACTURING</option><option>INSTALLATION</option>
               <option>MATERIAL</option><option>WORKMANSHIP</option><option>ELECTRICAL</option>
@@ -257,8 +257,8 @@ const ViewDefects = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label>Source</label>
-            <select name="defectSource">
+            <label for="defects-defectSource-3">Source</label>
+            <select name="defectSource" id="defects-defectSource-3">
               <option value="">— Select —</option>
               <option>INSPECTION</option><option>TEST</option><option>COMMISSIONING</option>
               <option>OPERATION</option><option>CUSTOMER_REPORT</option><option>AUDIT</option>
@@ -266,36 +266,36 @@ const ViewDefects = (() => {
           </div>
         </div>
         <div class="form-group">
-          <label>Title *</label>
-          <input name="title" required placeholder="Brief description of the defect">
+          <label for="defects-title-4">Title *</label>
+          <input name="title" required placeholder="Brief description of the defect" id="defects-title-4">
         </div>
         <div class="form-group">
-          <label>Location / Component</label>
-          <input name="location" placeholder="e.g. HV Bushing, Tank Weld, OLTC, CT Secondary Terminal">
+          <label for="defects-location-5">Location / Component</label>
+          <input name="location" placeholder="e.g. HV Bushing, Tank Weld, OLTC, CT Secondary Terminal" id="defects-location-5">
         </div>
         <div class="form-group">
-          <label>Description</label>
-          <textarea name="description" rows="3" placeholder="Detailed description, observations, measurements…"></textarea>
+          <label for="defects-description-6">Description</label>
+          <textarea name="description" rows="3" placeholder="Detailed description, observations, measurements…" id="defects-description-6"></textarea>
         </div>
         <div class="form-group">
-          <label>Root Cause Analysis</label>
-          <textarea name="rootCause" rows="2" placeholder="Identified or suspected root cause…"></textarea>
+          <label for="defects-rootCause-7">Root Cause Analysis</label>
+          <textarea name="rootCause" rows="2" placeholder="Identified or suspected root cause…" id="defects-rootCause-7"></textarea>
         </div>
         <div class="form-group">
-          <label>Corrective Action</label>
-          <textarea name="correctiveAction" rows="2" placeholder="Proposed or completed corrective action…"></textarea>
+          <label for="defects-correctiveAction-8">Corrective Action</label>
+          <textarea name="correctiveAction" rows="2" placeholder="Proposed or completed corrective action…" id="defects-correctiveAction-8"></textarea>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Related Step (optional)</label>
-            <select name="stepId">
+            <label for="defects-stepId-9">Related Step (optional)</label>
+            <select name="stepId" id="defects-stepId-9">
               <option value="">— None —</option>
               ${steps.map(s => `<option value="${s.id}">${s.stepCode} — ${s.title}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Assign To (optional)</label>
-            <select name="assignedToId">
+            <label for="defects-assignedToId-10">Assign To (optional)</label>
+            <select name="assignedToId" id="defects-assignedToId-10">
               <option value="">— Unassigned —</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName} (${roleLabel(u.role)})</option>`).join('')}
             </select>
@@ -303,12 +303,12 @@ const ViewDefects = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Due Date</label>
-            <input name="dueDate" type="date">
+            <label for="defects-dueDate-11">Due Date</label>
+            <input name="dueDate" type="date" id="defects-dueDate-11">
           </div>
           <div class="form-group">
-            <label>Cost Estimate (₹)</label>
-            <input name="costEstimate" type="number" min="0" step="any" placeholder="e.g. 25000">
+            <label for="defects-costEstimate-12">Cost Estimate (₹)</label>
+            <input name="costEstimate" type="number" min="0" step="any" placeholder="e.g. 25000" id="defects-costEstimate-12">
           </div>
         </div>
         <div class="form-actions">
@@ -372,13 +372,13 @@ const ViewDefects = (() => {
 
       <div class="form-row">
         <div class="form-group">
-          <label>New Status *</label>
+          <label for="defect-upd-status">New Status *</label>
           <select id="defect-upd-status">
             ${STATUSES.map(s => `<option value="${s}" ${d.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Assign To</label>
+          <label for="defect-upd-assignee">Assign To</label>
           <select id="defect-upd-assignee">
             <option value="">— Unassigned —</option>
             ${users.map(u => `<option value="${u.id}" ${d.assignedToId === u.id ? 'selected' : ''}>${u.fullName} (${roleLabel(u.role)})</option>`).join('')}
@@ -386,11 +386,11 @@ const ViewDefects = (() => {
         </div>
       </div>
       <div class="form-group">
-        <label>Root Cause</label>
+        <label for="defect-upd-rootcause">Root Cause</label>
         <input id="defect-upd-rootcause" value="${d.rootCause || ''}" placeholder="Identified root cause of the defect">
       </div>
       <div class="form-group">
-        <label>Resolution Note</label>
+        <label for="defect-upd-resolution">Resolution Note</label>
         <textarea id="defect-upd-resolution" placeholder="Describe how the defect was resolved…">${d.resolutionNote || ''}</textarea>
       </div>
       <div class="form-actions">
@@ -433,13 +433,13 @@ const ViewDefects = (() => {
     if (!d) { toast('Defect not found', 'danger'); return; }
     if (d.status !== 'OPEN') { toast('Only OPEN defects can be deleted', 'danger'); return; }
 
-    if (!confirm(`Delete defect ${d.defectCode} — "${d.title}"? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'Defect', defectId, 'DELETE', d, null);
-    DB.delete('defects', defectId);
-    toast('Defect deleted', 'success');
-    renderForWorkOrder(woId || d.workOrderId);
+    Modal.confirmDanger('Delete Defect', `Delete defect ${d.defectCode} — "${d.title}"? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'Defect', defectId, 'DELETE', d, null);
+      DB.delete('defects', defectId);
+      toast('Defect deleted', 'success');
+      renderForWorkOrder(woId || d.workOrderId);
+    });
   }
 
   return {

@@ -163,14 +163,14 @@ const ViewProtectionSettings = (() => {
       <!-- Filters -->
       <div class="filter-bar" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end">
         <div class="form-group" style="margin:0;min-width:180px">
-          <label style="font-size:.78rem">Transformer</label>
+          <label for="ps-tf-filter" style="font-size:.78rem">Transformer</label>
           <select id="ps-tf-filter" onchange="ViewProtectionSettings.applyFilters()">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${filterTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin:0;min-width:160px">
-          <label style="font-size:.78rem">Status</label>
+          <label for="ps-status-filter" style="font-size:.78rem">Status</label>
           <select id="ps-status-filter" onchange="ViewProtectionSettings.applyFilters()">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option value="${s}" ${filterStatus===s?'selected':''}>${s}</option>`).join('')}
@@ -581,57 +581,57 @@ const ViewProtectionSettings = (() => {
         <div class="section-heading">Register Header</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
-            <label>Transformer *</label>
-            <select name="transformerId" required onchange="ViewProtectionSettings.loadWOs(this.value)">
+            <label for="protectionsettings-transformerId-1">Transformer *</label>
+            <select name="transformerId" required onchange="ViewProtectionSettings.loadWOs(this.value)" id="protectionsettings-transformerId-1">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${t.id===presetTfId?'selected':''}>${t.tagNumber}${t.serialNumber?' — '+t.serialNumber:''}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Work Order</label>
+            <label for="ps-wo-select">Work Order</label>
             <select name="workOrderId" id="ps-wo-select">
               <option value="">— None —</option>
               ${workOrders.map(w => `<option value="${w.id}">${w.workOrderCode || w.id}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Revision Number</label>
-            <input name="revisionNo" type="text" value="Rev.01" placeholder="e.g. Rev.01">
+            <label for="protectionsettings-revisionNo-2">Revision Number</label>
+            <input name="revisionNo" type="text" value="Rev.01" placeholder="e.g. Rev.01" id="protectionsettings-revisionNo-2">
           </div>
           <div class="form-group">
-            <label>Register Number</label>
-            <input name="regCode" type="text" value="${newCode}">
+            <label for="protectionsettings-regCode-3">Register Number</label>
+            <input name="regCode" type="text" value="${newCode}" id="protectionsettings-regCode-3">
           </div>
           <div class="form-group">
-            <label>Relay Make</label>
-            <input name="relayMake" type="text" placeholder="e.g. ABB / Siemens / SEL / GE">
+            <label for="protectionsettings-relayMake-4">Relay Make</label>
+            <input name="relayMake" type="text" placeholder="e.g. ABB / Siemens / SEL / GE" id="protectionsettings-relayMake-4">
           </div>
           <div class="form-group">
-            <label>Relay Model</label>
-            <input name="relayModel" type="text" placeholder="e.g. RET670 / 7UT86">
+            <label for="protectionsettings-relayModel-5">Relay Model</label>
+            <input name="relayModel" type="text" placeholder="e.g. RET670 / 7UT86" id="protectionsettings-relayModel-5">
           </div>
           <div class="form-group">
-            <label>Relay Serial No.</label>
-            <input name="relaySerialNo" type="text">
+            <label for="protectionsettings-relaySerialNo-6">Relay Serial No.</label>
+            <input name="relaySerialNo" type="text" id="protectionsettings-relaySerialNo-6">
           </div>
           <div class="form-group">
-            <label>Firmware Version</label>
-            <input name="firmwareVersion" type="text" placeholder="e.g. 2.3.0">
+            <label for="protectionsettings-firmwareVersion-7">Firmware Version</label>
+            <input name="firmwareVersion" type="text" placeholder="e.g. 2.3.0" id="protectionsettings-firmwareVersion-7">
           </div>
           <div class="form-group">
-            <label>Date Prepared</label>
-            <input name="datePrepared" type="date" value="${today}">
+            <label for="protectionsettings-datePrepared-8">Date Prepared</label>
+            <input name="datePrepared" type="date" value="${today}" id="protectionsettings-datePrepared-8">
           </div>
           <div class="form-group">
-            <label>Prepared By</label>
-            <select name="preparedById">
+            <label for="protectionsettings-preparedById-9">Prepared By</label>
+            <select name="preparedById" id="protectionsettings-preparedById-9">
               <option value="${cu.id}" selected>${cu.fullName}</option>
               ${users.filter(u => u.id !== cu.id).map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Status</label>
-            <select name="status">
+            <label for="protectionsettings-status-10">Status</label>
+            <select name="status" id="protectionsettings-status-10">
               ${STATUSES.map(s => `<option value="${s}" ${s==='DRAFT'?'selected':''}>${s}</option>`).join('')}
             </select>
           </div>
@@ -641,56 +641,56 @@ const ViewProtectionSettings = (() => {
         <div class="section-heading" style="margin-top:1rem">${ansiChip('87T')} Transformer Differential Protection <span class="chip" style="font-size:.7rem">IEC 60255-151</span></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
-            <label>CT Ratio — HV Side</label>
-            <input name="ctRatioHV" type="text" placeholder="e.g. 600/1">
+            <label for="protectionsettings-ctRatioHV-11">CT Ratio — HV Side</label>
+            <input name="ctRatioHV" type="text" placeholder="e.g. 600/1" id="protectionsettings-ctRatioHV-11">
           </div>
           <div class="form-group">
-            <label>CT Ratio — LV Side</label>
-            <input name="ctRatioLV" type="text" placeholder="e.g. 3000/1">
+            <label for="protectionsettings-ctRatioLV-12">CT Ratio — LV Side</label>
+            <input name="ctRatioLV" type="text" placeholder="e.g. 3000/1" id="protectionsettings-ctRatioLV-12">
           </div>
           <div class="form-group">
-            <label>Turns Ratio</label>
-            <input name="turnsRatio" type="text" placeholder="e.g. 5.0 (auto from nameplate)">
+            <label for="protectionsettings-turnsRatio-13">Turns Ratio</label>
+            <input name="turnsRatio" type="text" placeholder="e.g. 5.0 (auto from nameplate)" id="protectionsettings-turnsRatio-13">
           </div>
           <div class="form-group">
-            <label>Nominal Restraint Current I_nom (A)</label>
-            <input name="iNomA" type="number" step="any" placeholder="e.g. 1.0">
+            <label for="protectionsettings-iNomA-14">Nominal Restraint Current I_nom (A)</label>
+            <input name="iNomA" type="number" step="any" placeholder="e.g. 1.0" id="protectionsettings-iNomA-14">
           </div>
           <div class="form-group">
-            <label>Min Pickup I_diff_min (% I_nom) <span class="chip" style="font-size:.7rem">typical 20–30%</span></label>
-            <input name="iDiffMinPct" type="number" step="any" placeholder="e.g. 20">
+            <label for="protectionsettings-iDiffMinPct-15">Min Pickup I_diff_min (% I_nom) <span class="chip" style="font-size:.7rem">typical 20–30%</span></label>
+            <input name="iDiffMinPct" type="number" step="any" placeholder="e.g. 20" id="protectionsettings-iDiffMinPct-15">
           </div>
           <div class="form-group">
-            <label>Slope 1 (%) <span class="chip" style="font-size:.7rem">typical 25–40%</span></label>
-            <input name="slope1Pct" type="number" step="any" placeholder="e.g. 30">
+            <label for="protectionsettings-slope1Pct-16">Slope 1 (%) <span class="chip" style="font-size:.7rem">typical 25–40%</span></label>
+            <input name="slope1Pct" type="number" step="any" placeholder="e.g. 30" id="protectionsettings-slope1Pct-16">
           </div>
           <div class="form-group">
-            <label>Slope 2 (%) <span class="chip" style="font-size:.7rem">typical 60–80%</span></label>
-            <input name="slope2Pct" type="number" step="any" placeholder="e.g. 70">
+            <label for="protectionsettings-slope2Pct-17">Slope 2 (%) <span class="chip" style="font-size:.7rem">typical 60–80%</span></label>
+            <input name="slope2Pct" type="number" step="any" placeholder="e.g. 70" id="protectionsettings-slope2Pct-17">
           </div>
           <div class="form-group">
-            <label>Break Point I_bp1 (pu)</label>
-            <input name="ibp1Pu" type="number" step="any" placeholder="e.g. 1.0">
+            <label for="protectionsettings-ibp1Pu-18">Break Point I_bp1 (pu)</label>
+            <input name="ibp1Pu" type="number" step="any" placeholder="e.g. 1.0" id="protectionsettings-ibp1Pu-18">
           </div>
           <div class="form-group">
-            <label>Break Point I_bp2 (pu)</label>
-            <input name="ibp2Pu" type="number" step="any" placeholder="e.g. 2.5">
+            <label for="protectionsettings-ibp2Pu-19">Break Point I_bp2 (pu)</label>
+            <input name="ibp2Pu" type="number" step="any" placeholder="e.g. 2.5" id="protectionsettings-ibp2Pu-19">
           </div>
           <div class="form-group">
-            <label>2nd Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 15–20%</span></label>
-            <input name="inrush2ndHarmPct" type="number" step="any" placeholder="e.g. 15">
+            <label for="protectionsettings-inrush2ndHarmPct-20">2nd Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 15–20%</span></label>
+            <input name="inrush2ndHarmPct" type="number" step="any" placeholder="e.g. 15" id="protectionsettings-inrush2ndHarmPct-20">
           </div>
           <div class="form-group">
-            <label>5th Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 35%</span></label>
-            <input name="inrush5thHarmPct" type="number" step="any" placeholder="e.g. 35">
+            <label for="protectionsettings-inrush5thHarmPct-21">5th Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 35%</span></label>
+            <input name="inrush5thHarmPct" type="number" step="any" placeholder="e.g. 35" id="protectionsettings-inrush5thHarmPct-21">
           </div>
           <div class="form-group">
-            <label>High-set Pickup I_diff_hs (pu) <span class="chip" style="font-size:.7rem">typical 8–10 pu</span></label>
-            <input name="iDiffHsPu" type="number" step="any" placeholder="e.g. 8">
+            <label for="protectionsettings-iDiffHsPu-22">High-set Pickup I_diff_hs (pu) <span class="chip" style="font-size:.7rem">typical 8–10 pu</span></label>
+            <input name="iDiffHsPu" type="number" step="any" placeholder="e.g. 8" id="protectionsettings-iDiffHsPu-22">
           </div>
           <div class="form-group">
-            <label>Trip Time (ms) <span class="chip" style="font-size:.7rem">&lt; 20 ms</span></label>
-            <input name="tripTimeMs" type="number" step="any" placeholder="e.g. 15">
+            <label for="protectionsettings-tripTimeMs-23">Trip Time (ms) <span class="chip" style="font-size:.7rem">&lt; 20 ms</span></label>
+            <input name="tripTimeMs" type="number" step="any" placeholder="e.g. 15" id="protectionsettings-tripTimeMs-23">
           </div>
         </div>
 
@@ -698,20 +698,20 @@ const ViewProtectionSettings = (() => {
         <div class="section-heading" style="margin-top:1rem">${ansiChip('87REF')} / ${ansiChip('64')} Restricted Earth Fault</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
-            <label>CT Ratio</label>
-            <input name="refCtRatio" type="text" placeholder="e.g. 200/1">
+            <label for="protectionsettings-refCtRatio-24">CT Ratio</label>
+            <input name="refCtRatio" type="text" placeholder="e.g. 200/1" id="protectionsettings-refCtRatio-24">
           </div>
           <div class="form-group">
-            <label>Pickup Current (% CT secondary) <span class="chip" style="font-size:.7rem">typical 5–20%</span></label>
-            <input name="refPickupPct" type="number" step="any" placeholder="e.g. 10">
+            <label for="protectionsettings-refPickupPct-25">Pickup Current (% CT secondary) <span class="chip" style="font-size:.7rem">typical 5–20%</span></label>
+            <input name="refPickupPct" type="number" step="any" placeholder="e.g. 10" id="protectionsettings-refPickupPct-25">
           </div>
           <div class="form-group">
-            <label>Time Delay (ms) <span class="chip" style="font-size:.7rem">typically instantaneous or 20 ms</span></label>
-            <input name="refDelayMs" type="number" step="any" placeholder="e.g. 0">
+            <label for="protectionsettings-refDelayMs-26">Time Delay (ms) <span class="chip" style="font-size:.7rem">typically instantaneous or 20 ms</span></label>
+            <input name="refDelayMs" type="number" step="any" placeholder="e.g. 0" id="protectionsettings-refDelayMs-26">
           </div>
           <div class="form-group">
-            <label>Stabilising Resistance R_stab (Ω)</label>
-            <input name="refRstabOhm" type="number" step="any" placeholder="e.g. 470">
+            <label for="protectionsettings-refRstabOhm-27">Stabilising Resistance R_stab (Ω)</label>
+            <input name="refRstabOhm" type="number" step="any" placeholder="e.g. 470" id="protectionsettings-refRstabOhm-27">
           </div>
         </div>
 
@@ -719,38 +719,38 @@ const ViewProtectionSettings = (() => {
         <div class="section-heading" style="margin-top:1rem">${ansiChip('50')}/${ansiChip('51')} Overcurrent — HV Side</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
-            <label>CT Ratio — HV</label>
-            <input name="hvCtRatio" type="text" placeholder="e.g. 600/1">
+            <label for="protectionsettings-hvCtRatio-28">CT Ratio — HV</label>
+            <input name="hvCtRatio" type="text" placeholder="e.g. 600/1" id="protectionsettings-hvCtRatio-28">
           </div>
           <div class="form-group">
-            <label>Phase OC Pickup Is (A)</label>
-            <input name="hvOcPickupA" type="number" step="any" placeholder="e.g. 0.8">
+            <label for="protectionsettings-hvOcPickupA-29">Phase OC Pickup Is (A)</label>
+            <input name="hvOcPickupA" type="number" step="any" placeholder="e.g. 0.8" id="protectionsettings-hvOcPickupA-29">
           </div>
           <div class="form-group">
-            <label>Time Multiplier Setting (TMS)</label>
-            <input name="hvTms" type="number" step="any" placeholder="e.g. 0.2">
+            <label for="protectionsettings-hvTms-30">Time Multiplier Setting (TMS)</label>
+            <input name="hvTms" type="number" step="any" placeholder="e.g. 0.2" id="protectionsettings-hvTms-30">
           </div>
           <div class="form-group">
-            <label>Curve Type</label>
-            <select name="hvCurveType">
+            <label for="protectionsettings-hvCurveType-31">Curve Type</label>
+            <select name="hvCurveType" id="protectionsettings-hvCurveType-31">
               <option value="">—</option>
               ${CURVE_TYPES.map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Curve Shape</label>
-            <select name="hvCurveShape">
+            <label for="protectionsettings-hvCurveShape-32">Curve Shape</label>
+            <select name="hvCurveShape" id="protectionsettings-hvCurveShape-32">
               <option value="">—</option>
               ${CURVE_SHAPES.map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Instantaneous Pickup (A)</label>
-            <input name="hvInstPickupA" type="number" step="any" placeholder="e.g. 5.0">
+            <label for="protectionsettings-hvInstPickupA-33">Instantaneous Pickup (A)</label>
+            <input name="hvInstPickupA" type="number" step="any" placeholder="e.g. 5.0" id="protectionsettings-hvInstPickupA-33">
           </div>
           <div class="form-group">
-            <label>Instantaneous Delay (ms)</label>
-            <input name="hvInstDelayMs" type="number" step="any" placeholder="e.g. 0">
+            <label for="protectionsettings-hvInstDelayMs-34">Instantaneous Delay (ms)</label>
+            <input name="hvInstDelayMs" type="number" step="any" placeholder="e.g. 0" id="protectionsettings-hvInstDelayMs-34">
           </div>
         </div>
 
@@ -758,38 +758,38 @@ const ViewProtectionSettings = (() => {
         <div class="section-heading" style="margin-top:1rem">${ansiChip('50')}/${ansiChip('51')} Overcurrent — LV Side</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
-            <label>CT Ratio — LV</label>
-            <input name="lvCtRatio" type="text" placeholder="e.g. 3000/1">
+            <label for="protectionsettings-lvCtRatio-35">CT Ratio — LV</label>
+            <input name="lvCtRatio" type="text" placeholder="e.g. 3000/1" id="protectionsettings-lvCtRatio-35">
           </div>
           <div class="form-group">
-            <label>Phase OC Pickup Is (A)</label>
-            <input name="lvOcPickupA" type="number" step="any" placeholder="e.g. 0.8">
+            <label for="protectionsettings-lvOcPickupA-36">Phase OC Pickup Is (A)</label>
+            <input name="lvOcPickupA" type="number" step="any" placeholder="e.g. 0.8" id="protectionsettings-lvOcPickupA-36">
           </div>
           <div class="form-group">
-            <label>Time Multiplier Setting (TMS)</label>
-            <input name="lvTms" type="number" step="any" placeholder="e.g. 0.15">
+            <label for="protectionsettings-lvTms-37">Time Multiplier Setting (TMS)</label>
+            <input name="lvTms" type="number" step="any" placeholder="e.g. 0.15" id="protectionsettings-lvTms-37">
           </div>
           <div class="form-group">
-            <label>Curve Type</label>
-            <select name="lvCurveType">
+            <label for="protectionsettings-lvCurveType-38">Curve Type</label>
+            <select name="lvCurveType" id="protectionsettings-lvCurveType-38">
               <option value="">—</option>
               ${CURVE_TYPES.map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Curve Shape</label>
-            <select name="lvCurveShape">
+            <label for="protectionsettings-lvCurveShape-39">Curve Shape</label>
+            <select name="lvCurveShape" id="protectionsettings-lvCurveShape-39">
               <option value="">—</option>
               ${CURVE_SHAPES.map(c => `<option value="${c}">${c}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Instantaneous Pickup (A)</label>
-            <input name="lvInstPickupA" type="number" step="any" placeholder="e.g. 8.0">
+            <label for="protectionsettings-lvInstPickupA-40">Instantaneous Pickup (A)</label>
+            <input name="lvInstPickupA" type="number" step="any" placeholder="e.g. 8.0" id="protectionsettings-lvInstPickupA-40">
           </div>
           <div class="form-group">
-            <label>Instantaneous Delay (ms)</label>
-            <input name="lvInstDelayMs" type="number" step="any" placeholder="e.g. 0">
+            <label for="protectionsettings-lvInstDelayMs-41">Instantaneous Delay (ms)</label>
+            <input name="lvInstDelayMs" type="number" step="any" placeholder="e.g. 0" id="protectionsettings-lvInstDelayMs-41">
           </div>
         </div>
 
@@ -797,36 +797,36 @@ const ViewProtectionSettings = (() => {
         <div class="section-heading" style="margin-top:1rem">${ansiChip('26WTI')} / ${ansiChip('26OTI')} Temperature &amp; Alarm Setpoints</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
-            <label>OTI Alarm (°C) <span class="chip" style="font-size:.7rem">typical 85°C</span></label>
-            <input name="otiAlarmC" type="number" step="any" placeholder="85">
+            <label for="protectionsettings-otiAlarmC-42">OTI Alarm (°C) <span class="chip" style="font-size:.7rem">typical 85°C</span></label>
+            <input name="otiAlarmC" type="number" step="any" placeholder="85" id="protectionsettings-otiAlarmC-42">
           </div>
           <div class="form-group">
-            <label>OTI Trip (°C) <span class="chip" style="font-size:.7rem">typical 95°C</span></label>
-            <input name="otiTripC" type="number" step="any" placeholder="95">
+            <label for="protectionsettings-otiTripC-43">OTI Trip (°C) <span class="chip" style="font-size:.7rem">typical 95°C</span></label>
+            <input name="otiTripC" type="number" step="any" placeholder="95" id="protectionsettings-otiTripC-43">
           </div>
           <div class="form-group">
-            <label>WTI Alarm (°C) <span class="chip" style="font-size:.7rem">typical 100°C</span></label>
-            <input name="wtiAlarmC" type="number" step="any" placeholder="100">
+            <label for="protectionsettings-wtiAlarmC-44">WTI Alarm (°C) <span class="chip" style="font-size:.7rem">typical 100°C</span></label>
+            <input name="wtiAlarmC" type="number" step="any" placeholder="100" id="protectionsettings-wtiAlarmC-44">
           </div>
           <div class="form-group">
-            <label>WTI Trip (°C) <span class="chip" style="font-size:.7rem">typical 115°C</span></label>
-            <input name="wtiTripC" type="number" step="any" placeholder="115">
+            <label for="protectionsettings-wtiTripC-45">WTI Trip (°C) <span class="chip" style="font-size:.7rem">typical 115°C</span></label>
+            <input name="wtiTripC" type="number" step="any" placeholder="115" id="protectionsettings-wtiTripC-45">
           </div>
           <div class="form-group">
-            <label>Buchholz Gas Alarm Sensitivity</label>
-            <input name="buchholzGasSens" type="text" placeholder="e.g. 50 cc gas accumulation">
+            <label for="protectionsettings-buchholzGasSens-46">Buchholz Gas Alarm Sensitivity</label>
+            <input name="buchholzGasSens" type="text" placeholder="e.g. 50 cc gas accumulation" id="protectionsettings-buchholzGasSens-46">
           </div>
           <div class="form-group">
-            <label>Buchholz Surge Trip (m/s) <span class="chip" style="font-size:.7rem">typical 0.9–1.5 m/s</span></label>
-            <input name="buchholzSurgeMps" type="number" step="any" placeholder="1.2">
+            <label for="protectionsettings-buchholzSurgeMps-47">Buchholz Surge Trip (m/s) <span class="chip" style="font-size:.7rem">typical 0.9–1.5 m/s</span></label>
+            <input name="buchholzSurgeMps" type="number" step="any" placeholder="1.2" id="protectionsettings-buchholzSurgeMps-47">
           </div>
           <div class="form-group">
-            <label>PRD Trip Pressure (kPa) <span class="chip" style="font-size:.7rem">typical 50–80 kPa</span></label>
-            <input name="prdTripKpa" type="number" step="any" placeholder="60">
+            <label for="protectionsettings-prdTripKpa-48">PRD Trip Pressure (kPa) <span class="chip" style="font-size:.7rem">typical 50–80 kPa</span></label>
+            <input name="prdTripKpa" type="number" step="any" placeholder="60" id="protectionsettings-prdTripKpa-48">
           </div>
           <div class="form-group">
-            <label>Oil Level Alarm (% of conservator)</label>
-            <input name="oilLevelAlarmPct" type="number" step="any" placeholder="e.g. 20">
+            <label for="protectionsettings-oilLevelAlarmPct-49">Oil Level Alarm (% of conservator)</label>
+            <input name="oilLevelAlarmPct" type="number" step="any" placeholder="e.g. 20" id="protectionsettings-oilLevelAlarmPct-49">
           </div>
         </div>
 
@@ -834,44 +834,44 @@ const ViewProtectionSettings = (() => {
         <div class="section-heading" style="margin-top:1rem">${ansiChip('59')} / ${ansiChip('27')} / ${ansiChip('81O')} / ${ansiChip('81U')} Voltage &amp; Frequency</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
-            <label>${ansiChip('59')} Overvoltage Pickup (% Un)</label>
-            <input name="ov59PickupPct" type="number" step="any" placeholder="e.g. 110">
+            <label for="protectionsettings-ov59PickupPct-50">${ansiChip('59')} Overvoltage Pickup (% Un)</label>
+            <input name="ov59PickupPct" type="number" step="any" placeholder="e.g. 110" id="protectionsettings-ov59PickupPct-50">
           </div>
           <div class="form-group">
-            <label>${ansiChip('59')} Overvoltage Delay (s)</label>
-            <input name="ov59DelayS" type="number" step="any" placeholder="e.g. 1.0">
+            <label for="protectionsettings-ov59DelayS-51">${ansiChip('59')} Overvoltage Delay (s)</label>
+            <input name="ov59DelayS" type="number" step="any" placeholder="e.g. 1.0" id="protectionsettings-ov59DelayS-51">
           </div>
           <div class="form-group">
-            <label>${ansiChip('27')} Undervoltage Pickup (% Un)</label>
-            <input name="uv27PickupPct" type="number" step="any" placeholder="e.g. 85">
+            <label for="protectionsettings-uv27PickupPct-52">${ansiChip('27')} Undervoltage Pickup (% Un)</label>
+            <input name="uv27PickupPct" type="number" step="any" placeholder="e.g. 85" id="protectionsettings-uv27PickupPct-52">
           </div>
           <div class="form-group">
-            <label>${ansiChip('27')} Undervoltage Delay (s)</label>
-            <input name="uv27DelayS" type="number" step="any" placeholder="e.g. 3.0">
+            <label for="protectionsettings-uv27DelayS-53">${ansiChip('27')} Undervoltage Delay (s)</label>
+            <input name="uv27DelayS" type="number" step="any" placeholder="e.g. 3.0" id="protectionsettings-uv27DelayS-53">
           </div>
           <div class="form-group">
-            <label>${ansiChip('81O')} Over-frequency Pickup (Hz)</label>
-            <input name="of81oPickupHz" type="number" step="any" placeholder="e.g. 51.5">
+            <label for="protectionsettings-of81oPickupHz-54">${ansiChip('81O')} Over-frequency Pickup (Hz)</label>
+            <input name="of81oPickupHz" type="number" step="any" placeholder="e.g. 51.5" id="protectionsettings-of81oPickupHz-54">
           </div>
           <div class="form-group">
-            <label>${ansiChip('81O')} Over-frequency Delay (s)</label>
-            <input name="of81oDelayS" type="number" step="any" placeholder="e.g. 0.5">
+            <label for="protectionsettings-of81oDelayS-55">${ansiChip('81O')} Over-frequency Delay (s)</label>
+            <input name="of81oDelayS" type="number" step="any" placeholder="e.g. 0.5" id="protectionsettings-of81oDelayS-55">
           </div>
           <div class="form-group">
-            <label>${ansiChip('81U')} Under-frequency Pickup (Hz)</label>
-            <input name="uf81uPickupHz" type="number" step="any" placeholder="e.g. 47.5">
+            <label for="protectionsettings-uf81uPickupHz-56">${ansiChip('81U')} Under-frequency Pickup (Hz)</label>
+            <input name="uf81uPickupHz" type="number" step="any" placeholder="e.g. 47.5" id="protectionsettings-uf81uPickupHz-56">
           </div>
           <div class="form-group">
-            <label>${ansiChip('81U')} Under-frequency Delay (s)</label>
-            <input name="uf81uDelayS" type="number" step="any" placeholder="e.g. 0.2">
+            <label for="protectionsettings-uf81uDelayS-57">${ansiChip('81U')} Under-frequency Delay (s)</label>
+            <input name="uf81uDelayS" type="number" step="any" placeholder="e.g. 0.2" id="protectionsettings-uf81uDelayS-57">
           </div>
         </div>
 
         <!-- Notes -->
         <div class="section-heading" style="margin-top:1rem">Notes</div>
         <div class="form-group">
-          <label>Notes / Deviations from Standard</label>
-          <textarea name="notes" rows="3" placeholder="Any deviations from typical settings, special conditions, coordination notes…"></textarea>
+          <label for="protectionsettings-notes-58">Notes / Deviations from Standard</label>
+          <textarea name="notes" rows="3" placeholder="Any deviations from typical settings, special conditions, coordination notes…" id="protectionsettings-notes-58"></textarea>
         </div>
 
         <div class="form-actions" style="margin-top:1.25rem">
@@ -986,36 +986,36 @@ const ViewProtectionSettings = (() => {
     Modal.open('Update Register Status', `
       <form id="ps-approve-form" onsubmit="ViewProtectionSettings.submitApproval(event,'${id}')">
         <div class="form-group">
-          <label>New Status *</label>
-          <select name="status" required>
+          <label for="protectionsettings-status-59">New Status *</label>
+          <select name="status" required id="protectionsettings-status-59">
             ${STATUSES.map(s => `<option value="${s}" ${rec.status===s?'selected':''}>${s}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Reviewed By</label>
-          <select name="reviewedById">
+          <label for="protectionsettings-reviewedById-60">Reviewed By</label>
+          <select name="reviewedById" id="protectionsettings-reviewedById-60">
             <option value="">— None —</option>
             ${users.map(u => `<option value="${u.id}" ${u.id===rec.reviewedById?'selected':''}>${u.fullName}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Review Date</label>
-          <input name="reviewedDate" type="date" value="${rec.reviewedDate || today}">
+          <label for="protectionsettings-reviewedDate-61">Review Date</label>
+          <input name="reviewedDate" type="date" value="${rec.reviewedDate || today}" id="protectionsettings-reviewedDate-61">
         </div>
         <div class="form-group">
-          <label>Approved By</label>
-          <select name="approvedById">
+          <label for="protectionsettings-approvedById-62">Approved By</label>
+          <select name="approvedById" id="protectionsettings-approvedById-62">
             <option value="">— None —</option>
             ${users.map(u => `<option value="${u.id}" ${u.id===rec.approvedById?'selected':''}>${u.fullName}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Approval Date</label>
-          <input name="approvedDate" type="date" value="${rec.approvedDate || today}">
+          <label for="protectionsettings-approvedDate-63">Approval Date</label>
+          <input name="approvedDate" type="date" value="${rec.approvedDate || today}" id="protectionsettings-approvedDate-63">
         </div>
         <div class="form-group">
-          <label>Notes</label>
-          <textarea name="notes" rows="2" placeholder="Any notes on approval or review…">${rec.notes || ''}</textarea>
+          <label for="protectionsettings-notes-64">Notes</label>
+          <textarea name="notes" rows="2" placeholder="Any notes on approval or review…" id="protectionsettings-notes-64">${rec.notes || ''}</textarea>
         </div>
         <div class="form-actions">
           <button type="button" class="btn" onclick="Modal.close()">Cancel</button>

@@ -87,7 +87,7 @@ const ViewSync = (() => {
   function drawPage() {
     const s      = stats();
     const lastSync = localStorage.getItem('tfsp_last_sync');
-    const queue  = DB.all('actionQueue').sort((a,b) => b.clientTimestamp.localeCompare(a.clientTimestamp));
+    const queue  = DB.all('actionQueue').sort((a,b) => String(b.clientTimestamp || '').localeCompare(String(a.clientTimestamp || '')));
 
     const rows = queue.length === 0
       ? `<tr><td colspan="5" class="text-center text-muted" style="padding:2rem">No queued actions</td></tr>`
@@ -124,7 +124,7 @@ const ViewSync = (() => {
         <div class="stat-card"><div class="stat-value text-danger">${s.failed}</div><div class="stat-label">Failed</div></div>
       </div>
 
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>

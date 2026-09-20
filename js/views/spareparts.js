@@ -66,11 +66,11 @@ const ViewSpareParts = (() => {
   }
 
   function isLowStock(p) {
-    return Number(p.currentStock) <= Number(p.minStock);
+    return Number(p.stockQty) <= Number(p.minStock);
   }
 
   function stockValue(p) {
-    return Number(p.currentStock) * Number(p.unitCostINR || 0);
+    return Number(p.stockQty) * Number(p.unitCost || 0);
   }
 
   function fmtINR(amount) {
@@ -197,7 +197,7 @@ const ViewSpareParts = (() => {
               <strong>${p.name}</strong>
               ${p.make ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${p.make}${p.partNumber ? ' · ' + p.partNumber : ''}</div>` : ''}
             </td>
-            <td style="text-align:right;font-weight:600;color:${low ? '#ef4444' : 'inherit'}">${Number(p.currentStock).toLocaleString()}</td>
+            <td style="text-align:right;font-weight:600;color:${low ? '#ef4444' : 'inherit'}">${Number(p.stockQty).toLocaleString()}</td>
             <td style="text-align:right;color:var(--color-text-muted);font-size:.85rem">${Number(p.minStock).toLocaleString()}</td>
             <td style="text-align:right;color:var(--color-text-muted);font-size:.85rem">${p.maxStock != null ? Number(p.maxStock).toLocaleString() : '—'}</td>
             <td>${low
@@ -205,8 +205,8 @@ const ViewSpareParts = (() => {
               : `<span class="badge" style="background:#10b98120;color:#10b981;border:1px solid #10b981;font-size:.7rem">OK</span>`}
             </td>
             <td style="font-size:.82rem">${p.unit || ''}</td>
-            <td style="text-align:right;font-size:.85rem">${p.unitCostINR != null ? fmtINR(p.unitCostINR) : '—'}</td>
-            <td style="text-align:right;font-size:.82rem;font-weight:500">${p.unitCostINR != null ? fmtINR(stockValue(p)) : '—'}</td>
+            <td style="text-align:right;font-size:.85rem">${p.unitCost != null ? fmtINR(p.unitCost) : '—'}</td>
+            <td style="text-align:right;font-size:.82rem;font-weight:500">${p.unitCost != null ? fmtINR(stockValue(p)) : '—'}</td>
             <td style="font-size:.8rem;color:var(--color-text-muted)">${p.location || '—'}</td>
             <td>
               <div style="display:flex;gap:.3rem;flex-wrap:wrap">
@@ -220,7 +220,7 @@ const ViewSpareParts = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -272,7 +272,7 @@ const ViewSpareParts = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -294,8 +294,8 @@ const ViewSpareParts = (() => {
     }
 
     const rows = low.map(p => {
-      const deficit = Number(p.minStock) - Number(p.currentStock);
-      const toMax   = p.maxStock != null ? Math.max(0, Number(p.maxStock) - Number(p.currentStock)) : '—';
+      const deficit = Number(p.minStock) - Number(p.stockQty);
+      const toMax   = p.maxStock != null ? Math.max(0, Number(p.maxStock) - Number(p.stockQty)) : '—';
       return `<tr style="background:rgba(239,68,68,0.06)">
         <td class="font-mono" style="font-size:.78rem">${p.partCode || ''}</td>
         <td>
@@ -303,7 +303,7 @@ const ViewSpareParts = (() => {
           ${p.make ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${p.make}</div>` : ''}
         </td>
         <td style="color:${CATEGORY_COLORS[p.category] || '#6b7280'};font-size:.82rem">${CATEGORY_ICONS[p.category] || ''} ${(p.category || '').replace(/_/g, ' ')}</td>
-        <td style="text-align:right;color:#ef4444;font-weight:700">${Number(p.currentStock).toLocaleString()}</td>
+        <td style="text-align:right;color:#ef4444;font-weight:700">${Number(p.stockQty).toLocaleString()}</td>
         <td style="text-align:right">${Number(p.minStock).toLocaleString()}</td>
         <td style="text-align:right;color:#f59e0b;font-weight:600">${deficit.toLocaleString()} short</td>
         <td style="text-align:right;font-size:.85rem">${typeof toMax === 'number' ? toMax.toLocaleString() : toMax}</td>
@@ -320,7 +320,7 @@ const ViewSpareParts = (() => {
         <strong style="color:#ef4444">⚠️ ${low.length} part${low.length > 1 ? 's' : ''} below minimum stock level</strong>
         <p style="font-size:.85rem;margin:.25rem 0 0;color:var(--color-text-muted)">Review and restock these items to prevent maintenance delays.</p>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -347,54 +347,54 @@ const ViewSpareParts = (() => {
     Modal.open('Add Spare Part', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Part Name *</label>
+          <label for="sp-name" class="form-label">Part Name *</label>
           <input id="sp-name" class="form-control" placeholder="e.g. 33kV Bushing (1250A)">
         </div>
         <div class="form-group">
-          <label class="form-label">Category *</label>
+          <label for="sp-cat" class="form-label">Category *</label>
           <select id="sp-cat" class="form-control">${catOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Make / Brand</label>
+          <label for="sp-make" class="form-label">Make / Brand</label>
           <input id="sp-make" class="form-control" placeholder="e.g. Crompton">
         </div>
         <div class="form-group">
-          <label class="form-label">Part Number</label>
+          <label for="sp-pn" class="form-label">Part Number</label>
           <input id="sp-pn" class="form-control" placeholder="Manufacturer part no.">
         </div>
         <div class="form-group">
-          <label class="form-label">Unit *</label>
+          <label for="sp-unit" class="form-label">Unit *</label>
           <select id="sp-unit" class="form-control">${unitOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Current Stock *</label>
+          <label for="sp-curr" class="form-label">Current Stock *</label>
           <input id="sp-curr" class="form-control" type="number" min="0" step="0.001" value="0">
         </div>
         <div class="form-group">
-          <label class="form-label">Min Stock *</label>
+          <label for="sp-min" class="form-label">Min Stock *</label>
           <input id="sp-min" class="form-control" type="number" min="0" step="0.001" value="0">
         </div>
         <div class="form-group">
-          <label class="form-label">Max Stock</label>
+          <label for="sp-max" class="form-label">Max Stock</label>
           <input id="sp-max" class="form-control" type="number" min="0" step="0.001" placeholder="Optional">
         </div>
         <div class="form-group">
-          <label class="form-label">Unit Cost (₹)</label>
+          <label for="sp-cost" class="form-label">Unit Cost (₹)</label>
           <input id="sp-cost" class="form-control" type="number" min="0" step="0.01" placeholder="0.00">
         </div>
         <div class="form-group">
-          <label class="form-label">Location</label>
+          <label for="sp-loc" class="form-label">Location</label>
           <select id="sp-loc" class="form-control">${locOpts}</select>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Transformer Compatibility</label>
+          <label for="sp-compat" class="form-label">Transformer Compatibility</label>
           <select id="sp-compat" class="form-control" multiple style="height:90px">
             ${txOpts}
           </select>
           <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">Hold Ctrl/Cmd to select multiple</div>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Notes</label>
+          <label for="sp-notes" class="form-label">Notes</label>
           <textarea id="sp-notes" class="form-control" rows="2" placeholder="Storage instructions, supplier details, etc."></textarea>
         </div>
       </div>
@@ -432,10 +432,10 @@ const ViewSpareParts = (() => {
       make:                    make || null,
       partNumber:              pn || null,
       unit,
-      currentStock:            Number(curr) || 0,
+      stockQty:            Number(curr) || 0,
       minStock:                Number(min) || 0,
       maxStock:                max !== '' && max != null ? Number(max) : null,
-      unitCostINR:             cost !== '' && cost != null ? Number(cost) : null,
+      unitCost:             cost !== '' && cost != null ? Number(cost) : null,
       location:                loc || 'store',
       transformerCompatibility: compat,
       lastRestockedDate:       null,
@@ -464,48 +464,48 @@ const ViewSpareParts = (() => {
     Modal.open(`Edit: ${p.name}`, `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Part Name *</label>
+          <label for="ep-name" class="form-label">Part Name *</label>
           <input id="ep-name" class="form-control" value="${p.name}">
         </div>
         <div class="form-group">
-          <label class="form-label">Category *</label>
+          <label for="ep-cat" class="form-label">Category *</label>
           <select id="ep-cat" class="form-control">${catOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Make / Brand</label>
+          <label for="ep-make" class="form-label">Make / Brand</label>
           <input id="ep-make" class="form-control" value="${p.make || ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Part Number</label>
+          <label for="ep-pn" class="form-label">Part Number</label>
           <input id="ep-pn" class="form-control" value="${p.partNumber || ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Unit *</label>
+          <label for="ep-unit" class="form-label">Unit *</label>
           <select id="ep-unit" class="form-control">${unitOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Min Stock *</label>
+          <label for="ep-min" class="form-label">Min Stock *</label>
           <input id="ep-min" class="form-control" type="number" min="0" step="0.001" value="${p.minStock}">
         </div>
         <div class="form-group">
-          <label class="form-label">Max Stock</label>
+          <label for="ep-max" class="form-label">Max Stock</label>
           <input id="ep-max" class="form-control" type="number" min="0" step="0.001" value="${p.maxStock != null ? p.maxStock : ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Unit Cost (₹)</label>
-          <input id="ep-cost" class="form-control" type="number" min="0" step="0.01" value="${p.unitCostINR != null ? p.unitCostINR : ''}">
+          <label for="ep-cost" class="form-label">Unit Cost (₹)</label>
+          <input id="ep-cost" class="form-control" type="number" min="0" step="0.01" value="${p.unitCost != null ? p.unitCost : ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Location</label>
+          <label for="ep-loc" class="form-label">Location</label>
           <select id="ep-loc" class="form-control">${locOpts}</select>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Transformer Compatibility</label>
+          <label for="ep-compat" class="form-label">Transformer Compatibility</label>
           <select id="ep-compat" class="form-control" multiple style="height:90px">${txOpts}</select>
           <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">Hold Ctrl/Cmd to select multiple</div>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Notes</label>
+          <label for="ep-notes" class="form-label">Notes</label>
           <textarea id="ep-notes" class="form-control" rows="2">${p.notes || ''}</textarea>
         </div>
       </div>
@@ -543,7 +543,7 @@ const ViewSpareParts = (() => {
       unit,
       minStock:                Number(min) || 0,
       maxStock:                max !== '' && max != null ? Number(max) : null,
-      unitCostINR:             cost !== '' && cost != null ? Number(cost) : null,
+      unitCost:             cost !== '' && cost != null ? Number(cost) : null,
       location:                loc || 'store',
       transformerCompatibility: compat,
       notes:                   notesVal || null,
@@ -571,24 +571,24 @@ const ViewSpareParts = (() => {
     Modal.open('Stock Transaction', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Part *</label>
+          <label for="tx-part" class="form-label">Part *</label>
           <select id="tx-part" class="form-control" onchange="ViewSpareParts._txUpdateStock()">${partOpts}</select>
           <div id="tx-stockinfo" style="font-size:.8rem;margin-top:.3rem;color:var(--color-text-muted)"></div>
         </div>
         <div class="form-group">
-          <label class="form-label">Transaction Type *</label>
+          <label for="tx-type" class="form-label">Transaction Type *</label>
           <select id="tx-type" class="form-control">${typeOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Quantity *</label>
+          <label for="tx-qty" class="form-label">Quantity *</label>
           <input id="tx-qty" class="form-control" type="number" min="0.001" step="0.001" placeholder="0">
         </div>
         <div class="form-group">
-          <label class="form-label">Date *</label>
+          <label for="tx-date" class="form-label">Date *</label>
           <input id="tx-date" class="form-control" type="date" value="${new Date().toISOString().slice(0,10)}">
         </div>
         <div class="form-group">
-          <label class="form-label">Reference Type</label>
+          <label for="tx-reftype" class="form-label">Reference Type</label>
           <select id="tx-reftype" class="form-control" onchange="ViewSpareParts._txToggleRef()">
             <option value="">None / Manual</option>
             <option value="WorkOrder">Work Order</option>
@@ -596,14 +596,14 @@ const ViewSpareParts = (() => {
           </select>
         </div>
         <div class="form-group" id="tx-ref-wrap" style="display:none">
-          <label class="form-label">Reference</label>
+          <label for="tx-refid" class="form-label">Reference</label>
           <select id="tx-refid" class="form-control">
             <optgroup label="Work Orders">${woOpts}</optgroup>
             <optgroup label="Projects">${projOpts}</optgroup>
           </select>
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Notes</label>
+          <label for="tx-notes" class="form-label">Notes</label>
           <textarea id="tx-notes" class="form-control" rows="2" placeholder="Reason, supplier, voucher number, etc."></textarea>
         </div>
       </div>
@@ -622,7 +622,7 @@ const ViewSpareParts = (() => {
     if (!sel || !info) return;
     const p = DB.all('spareParts').find(x => x.id === sel.value);
     if (!p) { info.textContent = ''; return; }
-    info.innerHTML = `Current stock: <strong>${Number(p.currentStock).toLocaleString()} ${p.unit}</strong>${isLowStock(p) ? ' <span style="color:#ef4444">— Low Stock</span>' : ''}`;
+    info.innerHTML = `Current stock: <strong>${Number(p.stockQty).toLocaleString()} ${p.unit}</strong>${isLowStock(p) ? ' <span style="color:#ef4444">— Low Stock</span>' : ''}`;
   }
 
   function _txToggleRef() {
@@ -648,7 +648,7 @@ const ViewSpareParts = (() => {
     const part = DB.all('spareParts').find(x => x.id === partId);
     if (!part) { toast('Part not found', 'danger'); return; }
 
-    const prevStock = Number(part.currentStock);
+    const prevStock = Number(part.stockQty);
     let newStock = prevStock;
 
     if (txType === 'RECEIPT' || txType === 'RETURN') newStock = prevStock + qty;
@@ -675,15 +675,15 @@ const ViewSpareParts = (() => {
     });
 
     const patch = {
-      currentStock:      newStock,
+      stockQty:      newStock,
       updatedAt:         n,
     };
     if (txType === 'RECEIPT') patch.lastRestockedDate = date;
     DB.update('spareParts', partId, patch);
 
     DB.audit(u.id, 'SparePart', partId, txType,
-      { currentStock: prevStock },
-      { currentStock: newStock, txId }
+      { stockQty: prevStock },
+      { stockQty: newStock, txId }
     );
 
     Modal.close();
@@ -696,12 +696,12 @@ const ViewSpareParts = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Insufficient permissions', 'danger'); return; }
     const p = DB.all('spareParts').find(x => x.id === partId);
     if (!p) return;
-    if (!confirm(`Delete "${p.name}" (${p.partCode || p.id})? This cannot be undone.`)) return;
-
-    DB.audit(Auth.currentUser().id, 'SparePart', partId, 'DELETE', p, null);
-    DB.delete('spareParts', partId);
-    toast(`Deleted ${p.partCode || ''} — ${p.name}`, 'success');
-    render(_filterTransformerId);
+    Modal.confirmDanger('Delete Spare Part', `Delete "${p.name}" (${p.partCode || p.id})? This cannot be undone.`, () => {
+      DB.audit(Auth.currentUser().id, 'SparePart', partId, 'DELETE', p, null);
+      DB.delete('spareParts', partId);
+      toast(`Deleted ${p.partCode || ''} — ${p.name}`, 'success');
+      render(_filterTransformerId);
+    });
   }
 
   /* ── Public API ──────────────────────────────────────────────────────── */

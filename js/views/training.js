@@ -53,7 +53,7 @@ const ViewTraining = (() => {
   }
 
   /* ── Data helpers ─────────────────────────────────────────────────────── */
-  function allCourses()  { return DB.all('trainingCourses').sort((a, b) => a.courseCode.localeCompare(b.courseCode)); }
+  function allCourses()  { return DB.all('trainingCourses').sort((a, b) => String(a.courseCode || '').localeCompare(String(b.courseCode || ''))); }
   function allRecords()  { return DB.all('trainingRecords'); }
   function activeUsers() { return DB.all('users').filter(u => u.isActive !== false); }
 
@@ -65,7 +65,7 @@ const ViewTraining = (() => {
   function recordFor(userId, courseId) {
     // Return most recent non-superseded record for this user+course pair
     const recs = DB.filter('trainingRecords', r => r.userId === userId && r.courseId === courseId)
-                   .sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+                   .sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
     return recs[0] || null;
   }
 
@@ -315,23 +315,23 @@ const ViewTraining = (() => {
 
     return `<form id="course-form">
       <div class="form-group">
-        <label class="form-label">Course Name *</label>
+        <label for="crs-f-name" class="form-label">Course Name *</label>
         <input class="form-control" id="crs-f-name" required
                value="${v.name || ''}" placeholder="e.g. IEC 60076 Transformer Standards">
       </div>
       <div class="form-group">
-        <label class="form-label">Category *</label>
+        <label for="crs-f-category" class="form-label">Category *</label>
         <select class="form-control" id="crs-f-category" required>${catOpts}</select>
       </div>
       <div class="form-group">
-        <label class="form-label">Validity (months)</label>
+        <label for="crs-f-validity" class="form-label">Validity (months)</label>
         <input class="form-control" type="number" id="crs-f-validity" min="0"
                value="${v.validityMonths || 0}"
                placeholder="0 = no expiry">
         <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">Enter 0 for certifications with no expiry date.</div>
       </div>
       <div class="form-group">
-        <label class="form-label">Description</label>
+        <label for="crs-f-desc" class="form-label">Description</label>
         <textarea class="form-control" id="crs-f-desc" rows="3"
                   placeholder="Course objectives and scope">${v.description || ''}</textarea>
       </div>
@@ -434,25 +434,25 @@ const ViewTraining = (() => {
       ${statusInfo}
       <form id="record-form">
         <div class="form-group">
-          <label class="form-label">Completed Date *</label>
+          <label for="rec-f-completed" class="form-label">Completed Date *</label>
           <input class="form-control" type="date" id="rec-f-completed" required
                  value="${existing ? existing.completedAt.slice(0, 10) : todayIso()}">
         </div>
         ${validityNote}
         <div class="form-group">
-          <label class="form-label">Certificate Reference</label>
+          <label for="rec-f-certref" class="form-label">Certificate Reference</label>
           <input class="form-control" id="rec-f-certref"
                  value="${existing ? (existing.certificateRef || '') : ''}"
                  placeholder="Certificate number or ID">
         </div>
         <div class="form-group">
-          <label class="form-label">Training Provider</label>
+          <label for="rec-f-provider" class="form-label">Training Provider</label>
           <input class="form-control" id="rec-f-provider"
                  value="${existing ? (existing.trainingProvider || '') : ''}"
                  placeholder="Organisation that delivered training">
         </div>
         <div class="form-group">
-          <label class="form-label">Notes</label>
+          <label for="rec-f-notes" class="form-label">Notes</label>
           <textarea class="form-control" id="rec-f-notes" rows="2"
                     placeholder="Any additional notes">${existing ? (existing.notes || '') : ''}</textarea>
         </div>
@@ -523,17 +523,17 @@ const ViewTraining = (() => {
     Modal.open(title, `
       <form id="record-edit-form">
         <div class="form-group">
-          <label class="form-label">Completed Date *</label>
+          <label for="redit-f-completed" class="form-label">Completed Date *</label>
           <input class="form-control" type="date" id="redit-f-completed" required
                  value="${rec.completedAt ? rec.completedAt.slice(0, 10) : ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Certificate Reference</label>
+          <label for="redit-f-certref" class="form-label">Certificate Reference</label>
           <input class="form-control" id="redit-f-certref"
                  value="${rec.certificateRef || ''}" placeholder="Certificate number or ID">
         </div>
         <div class="form-group">
-          <label class="form-label">Notes</label>
+          <label for="redit-f-notes" class="form-label">Notes</label>
           <textarea class="form-control" id="redit-f-notes" rows="2">${rec.notes || ''}</textarea>
         </div>
         <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
@@ -583,14 +583,14 @@ const ViewTraining = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete training records', 'danger'); return; }
     const rec = DB.find('trainingRecords', recordId);
     if (!rec) { toast('Record not found', 'danger'); return; }
-    if (!confirm('Delete this training record? This cannot be undone.')) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'TrainingRecord', recordId, 'DELETE', rec, null);
-    DB.delete('trainingRecords', recordId);
-    Modal.close();
-    toast('Record deleted', 'success');
-    switchTab('matrix');
+    Modal.confirmDanger('Delete Training Record', 'Delete this training record? This cannot be undone.', () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'TrainingRecord', recordId, 'DELETE', rec, null);
+      DB.delete('trainingRecords', recordId);
+      Modal.close();
+      toast('Record deleted', 'success');
+      switchTab('matrix');
+    });
   }
 
   /* ── Public API ───────────────────────────────────────────────────────── */

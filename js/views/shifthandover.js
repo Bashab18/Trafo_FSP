@@ -77,7 +77,7 @@ const ViewShiftHandover = (() => {
 
   function handoversForProject(projectId) {
     return DB.filter('shiftHandovers', h => h.projectId === projectId)
-      .sort((a, b) => b.shiftDate.localeCompare(a.shiftDate) || b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => String(b.shiftDate || '').localeCompare(String(a.shiftDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   function woOptions(projectId, selectedId) {
@@ -123,7 +123,7 @@ const ViewShiftHandover = (() => {
 
       ${projects.length === 0
         ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-        : `<div class="card" style="padding:0; overflow:hidden">
+        : `<div class="card" style="padding:0; overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th>
@@ -370,18 +370,18 @@ const ViewShiftHandover = (() => {
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Shift Type *</label>
+            <label for="sho-shift-type" class="form-label">Shift Type *</label>
             <select id="sho-shift-type" class="form-control" required>${shiftTypeOptions}</select>
           </div>
           <div class="form-group">
-            <label class="form-label">Shift Date *</label>
+            <label for="sho-shift-date" class="form-label">Shift Date *</label>
             <input id="sho-shift-date" type="date" class="form-control" value="${todayStr()}" required>
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Handing Over By *</label>
+            <label for="sho-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-handing-over" class="form-control" required>
               ${DB.all('users').filter(x => x.isActive).map(x =>
                 `<option value="${x.id}" ${x.id === u.id ? 'selected' : ''}>${x.fullName}</option>`
@@ -389,7 +389,7 @@ const ViewShiftHandover = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Taking Over By (optional)</label>
+            <label for="sho-taking-over" class="form-label">Taking Over By (optional)</label>
             <select id="sho-taking-over" class="form-control">
               ${userOptions(null)}
             </select>
@@ -397,53 +397,53 @@ const ViewShiftHandover = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Work Order (optional)</label>
+          <label for="sho-wo" class="form-label">Work Order (optional)</label>
           <select id="sho-wo" class="form-control">${woOptions(projectId, null)}</select>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Safety Status *</label>
+            <label for="sho-safety" class="form-label">Safety Status *</label>
             <select id="sho-safety" class="form-control" required>${safetyOptions}</select>
           </div>
           <div class="form-group">
-            <label class="form-label">Manpower Count</label>
+            <label for="sho-manpower" class="form-label">Manpower Count</label>
             <input id="sho-manpower" type="number" min="0" class="form-control" placeholder="e.g. 8">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Weather Summary</label>
+          <label for="sho-weather" class="form-label">Weather Summary</label>
           <input id="sho-weather" type="text" class="form-control" placeholder="e.g. Hot and dry, 38°C, no wind">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Work Completed This Shift</label>
+          <label for="sho-completed" class="form-label">Work Completed This Shift</label>
           <textarea id="sho-completed" class="form-control" rows="3" placeholder="Summarise what was achieved during this shift…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Work In Progress</label>
+          <label for="sho-wip" class="form-label">Work In Progress</label>
           <textarea id="sho-wip" class="form-control" rows="2" placeholder="Tasks currently underway and their state…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Outstanding Work for Next Shift</label>
+          <label for="sho-outstanding" class="form-label">Outstanding Work for Next Shift</label>
           <textarea id="sho-outstanding" class="form-control" rows="2" placeholder="What must be picked up by the incoming team…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Isolations / LOTO In Place</label>
+          <label for="sho-isolations" class="form-label">Isolations / LOTO In Place</label>
           <textarea id="sho-isolations" class="form-control" rows="2" placeholder="List all active lockouts, tags, or isolations…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Equipment Status</label>
+          <label for="sho-equipment" class="form-label">Equipment Status</label>
           <textarea id="sho-equipment" class="form-control" rows="2" placeholder="Current condition of transformer and associated equipment…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Materials Used</label>
+          <label for="sho-materials" class="form-label">Materials Used</label>
           <textarea id="sho-materials" class="form-control" rows="2" placeholder="Materials and consumables consumed this shift…"></textarea>
         </div>
 
@@ -459,13 +459,13 @@ const ViewShiftHandover = (() => {
             <strong>⚠ Incident recorded.</strong> Provide full details below. A separate incident report should also be raised.
           </div>
           <div class="form-group">
-            <label class="form-label">Incident Details *</label>
+            <label for="sho-incident-details" class="form-label">Incident Details *</label>
             <textarea id="sho-incident-details" class="form-control" rows="3" placeholder="Describe what happened, who was involved, and immediate actions taken…"></textarea>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Additional Notes</label>
+          <label for="sho-notes" class="form-label">Additional Notes</label>
           <textarea id="sho-notes" class="form-control" rows="2" placeholder="Any other information for the incoming team…"></textarea>
         </div>
 
@@ -564,18 +564,18 @@ const ViewShiftHandover = (() => {
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Shift Type *</label>
+            <label for="sho-e-shift-type" class="form-label">Shift Type *</label>
             <select id="sho-e-shift-type" class="form-control" required>${shiftTypeOptions}</select>
           </div>
           <div class="form-group">
-            <label class="form-label">Shift Date *</label>
+            <label for="sho-e-shift-date" class="form-label">Shift Date *</label>
             <input id="sho-e-shift-date" type="date" class="form-control" value="${h.shiftDate}" required>
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Handing Over By *</label>
+            <label for="sho-e-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-e-handing-over" class="form-control" required>
               ${DB.all('users').filter(x => x.isActive).map(x =>
                 `<option value="${x.id}" ${x.id === h.handingOverById ? 'selected' : ''}>${x.fullName}</option>`
@@ -583,7 +583,7 @@ const ViewShiftHandover = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Taking Over By (optional)</label>
+            <label for="sho-e-taking-over" class="form-label">Taking Over By (optional)</label>
             <select id="sho-e-taking-over" class="form-control">
               ${userOptions(h.takingOverById)}
             </select>
@@ -591,48 +591,48 @@ const ViewShiftHandover = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Work Order (optional)</label>
+          <label for="sho-e-wo" class="form-label">Work Order (optional)</label>
           <select id="sho-e-wo" class="form-control">${woOptions(h.projectId, h.workOrderId)}</select>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Safety Status *</label>
+            <label for="sho-e-safety" class="form-label">Safety Status *</label>
             <select id="sho-e-safety" class="form-control" required>${safetyOptions}</select>
           </div>
           <div class="form-group">
-            <label class="form-label">Manpower Count</label>
+            <label for="sho-e-manpower" class="form-label">Manpower Count</label>
             <input id="sho-e-manpower" type="number" min="0" class="form-control" value="${h.manpowerCount != null ? h.manpowerCount : ''}">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Weather Summary</label>
+          <label for="sho-e-weather" class="form-label">Weather Summary</label>
           <input id="sho-e-weather" type="text" class="form-control" value="${h.weatherSummary || ''}">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Work Completed This Shift</label>
+          <label for="sho-e-completed" class="form-label">Work Completed This Shift</label>
           <textarea id="sho-e-completed" class="form-control" rows="3">${h.workCompleted || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Work In Progress</label>
+          <label for="sho-e-wip" class="form-label">Work In Progress</label>
           <textarea id="sho-e-wip" class="form-control" rows="2">${h.workInProgress || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Outstanding Work for Next Shift</label>
+          <label for="sho-e-outstanding" class="form-label">Outstanding Work for Next Shift</label>
           <textarea id="sho-e-outstanding" class="form-control" rows="2">${h.outstandingWork || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Isolations / LOTO In Place</label>
+          <label for="sho-e-isolations" class="form-label">Isolations / LOTO In Place</label>
           <textarea id="sho-e-isolations" class="form-control" rows="2">${h.isolationsInPlace || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Equipment Status</label>
+          <label for="sho-e-equipment" class="form-label">Equipment Status</label>
           <textarea id="sho-e-equipment" class="form-control" rows="2">${h.equipmentStatus || ''}</textarea>
         </div>
         <div class="form-group">
-          <label class="form-label">Materials Used</label>
+          <label for="sho-e-materials" class="form-label">Materials Used</label>
           <textarea id="sho-e-materials" class="form-control" rows="2">${h.materialsUsed || ''}</textarea>
         </div>
 
@@ -649,13 +649,13 @@ const ViewShiftHandover = (() => {
             <strong>⚠ Incident recorded.</strong> Provide full details below.
           </div>
           <div class="form-group">
-            <label class="form-label">Incident Details *</label>
+            <label for="sho-e-incident-details" class="form-label">Incident Details *</label>
             <textarea id="sho-e-incident-details" class="form-control" rows="3">${h.incidentDetails || ''}</textarea>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Additional Notes</label>
+          <label for="sho-e-notes" class="form-label">Additional Notes</label>
           <textarea id="sho-e-notes" class="form-control" rows="2">${h.notes || ''}</textarea>
         </div>
 

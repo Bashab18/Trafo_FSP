@@ -8,11 +8,97 @@
 const ViewTankCheck = (() => {
 
   const CHECK_TYPES = [
-    { value: 'PRE_UNLOADING',      label: 'Pre-Unloading Check',       seq: 1 },
-    { value: 'POST_PLACEMENT',     label: 'Post-Placement Check',      seq: 2 },
-    { value: 'POST_COOLER',        label: 'Post-Cooler Assembly Check', seq: 3 },
-    { value: 'DAILY_EXPOSURE',     label: 'Daily Exposure Record',     seq: 4 },
-    { value: 'ACCESS_ROAD',        label: 'Access Road Inspection',    seq: 0 },
+    { value: 'PRE_UNLOADING',       label: 'Pre-Unloading Check',        seq: 1 },
+    { value: 'POST_PLACEMENT',      label: 'Post-Placement Check',       seq: 2 },
+    { value: 'POST_COOLER',         label: 'Post-Cooler Assembly Check', seq: 3 },
+    { value: 'DAILY_EXPOSURE',      label: 'Daily Exposure Record',      seq: 4 },
+    { value: 'ACCESS_ROAD',         label: 'Access Road Inspection',     seq: 0 },
+    { value: 'INTERNAL_INSPECTION', label: 'Internal Inspection — Active Part (IIC-001)', seq: 5 },
+  ];
+
+  /* ── Internal Inspection Checklist (R1 review, Section 08) ──────────
+     Source: TRAFO-SITE-IIC-001 Rev 1.0 — Active-Part Internal Inspection
+     During Final Site Assembly. Refs: IEC 60076-1, IEEE C57.93, CBIP Manual;
+     OEM erection manual governs clearances, torques and exposure limits.
+     Marking: OK = conforms · N/C = non-conforming (raise NCR, cross-ref in
+     observations) · N/A = not applicable. */
+  const IIC_SECTIONS = [
+    { key: 'B', title: 'Permits and Safety Preparation', items: [
+      ['B1',  'Permit to work (PTW) issued, displayed and valid for the activity.'],
+      ['B2',  'Confined-space entry permit issued; entry supervisor and standby attendant assigned.'],
+      ['B3',  'Transformer electrically isolated; HV / LV / neutral earthed; isolation verified and tagged.'],
+      ['B4',  'Nitrogen blanket purged with dry-air flow, proven safe; oxygen 19.5–23.5 % verified by gas test.'],
+      ['B5',  'Flammable / toxic gas test (LEL, CO, etc.) within safe limits; results logged.'],
+      ['B6',  'Forced ventilation or supplied breathing air in place for the duration of entry.'],
+      ['B7',  'Rescue plan, retrieval equipment and first-aid cover available at the manway.'],
+      ['B8',  'Access platform / scaffold and fall-protection in place at the manway and turrets.'],
+      ['B9',  'Adequate low-voltage / intrinsically safe lighting arranged inside the tank.'],
+      ['B10', 'Personnel briefed (toolbox talk); PPE and clean cotton clothing worn; no loose items or jewellery.'],
+    ]},
+    { key: 'C', title: 'Environmental Control and Dry-Air Management', items: [
+      ['C1', 'Continuous dry-air purge established before opening; dew point ≤ −40 °C (or per OEM) confirmed.'],
+      ['C2', 'Ambient RH within limit to open (< 65 %, max < 75 % per OEM); no rain or fog.'],
+      ['C3', 'Active-part / tank surface temperature at or above ambient to prevent condensation.'],
+      ['C4', 'Internal dew point monitored and logged at 30–60 min intervals (use Daily Exposure Records).'],
+      ['C5', 'Cumulative exposure time tracked against OEM limit; running clock maintained.'],
+      ['C6', 'Means to suspend exposure and re-establish positive pressure available at all times.'],
+    ]},
+    { key: 'D', title: 'Active Part — Core and Clamping Structure', items: [
+      ['D1', 'No displacement of the active part against transit reference / witness marks.'],
+      ['D2', 'Core frames and clamping structure tight; through-bolts and locking devices secure.'],
+      ['D3', 'No loose, buckled or displaced core laminations; step-lap joints intact.'],
+      ['D4', 'Core earthing strap connected at a single point; earth link accessible and secure.'],
+      ['D5', 'No evidence of overheating, discoloration or burnt paint on core or frames.'],
+      ['D6', 'Tie-rods, pressure plates and end-frame insulation in position, correct pressure, no deformation.'],
+      ['D7', 'No metallic swarf, burrs or bridging across core / frame insulation surfaces.'],
+      ['D8', 'No fibrous or dirt particles on the top yoke (fine insulation wood, paper particles).'],
+    ]},
+    { key: 'E', title: 'Active Part — Windings and Insulation', items: [
+      ['E1', 'No fibrous or dirt particles on the winding top plate (fine insulation wood, paper particles).'],
+      ['E2', 'No axial or radial movement, tilting or telescoping of windings.'],
+      ['E3', 'Axial pressure / clamping intact; pressure rings and packing blocks in place.'],
+      ['E4', 'Radial spacers, axial sticks and key spacers correctly positioned, not dislodged.'],
+      ['E5', 'End insulation, angle rings and barrier insulation undamaged, clean and dry.'],
+      ['E6', 'No carbon tracking, partial-discharge marks, blistering or discoloration on insulation.'],
+      ['E7', 'Cooling / oil ducts between windings and to the yoke clear and unobstructed.'],
+      ['E8', 'No fibrous debris, paper fragments or foreign material lodged in the windings.'],
+    ]},
+    { key: 'F', title: 'Leads, Connections and Tap Leads', items: [
+      ['F1', 'All winding-to-bushing and winding-to-tap leads secure; torque / index marks aligned.'],
+      ['F2', 'Crimped / bolted joints sound; no signs of overheating or looseness.'],
+      ['F3', 'Lead supports, cleats and insulating spacers in place; clearances to earth maintained.'],
+      ['F4', 'Phase-to-phase and phase-to-earth clearances per drawing; no encroachment.'],
+      ['F5', 'Tap leads correctly dressed and supported; no chafing against structure.'],
+      ['F6', 'Flexible connections and braids intact; no broken strands.'],
+      ['F7', 'Bushing draw-lead / draw-rod terminations accessible and correctly prepared.'],
+    ]},
+    { key: 'G', title: 'Tap Selector / DETC and Current Transformers', items: [
+      ['G1', 'DETC contacts fully engaged at set position; position matches nameplate / order.'],
+      ['G2', 'DETC operating shaft and detent function correctly over range (where accessible).'],
+      ['G3', 'OLTC selector / barrel interface within the main tank free of damage and debris (if applicable).'],
+      ['G4', 'OLTC diverter-to-main-tank leakage check: dry air 2–3 PSI applied to diverter chamber; pressure drop monitored.'],
+      ['G5', 'Bushing / neutral CTs correctly oriented; polarity (P1–P2) per drawing.'],
+      ['G6', 'CT secondary leads routed and supported; no secondary left open-circuited within the main tank.'],
+      ['G7', 'CT rating / tap connections agree with the protection schedule.'],
+    ]},
+    { key: 'H', title: 'Tank Interior and Foreign Material Exclusion', items: [
+      ['H1', 'Tank bottom free of metallic particles, swarf, debris, sludge and free water (magnet sweep done).'],
+      ['H2', 'Internal paint / coating intact; no flaking into the tank.'],
+      ['H3', 'Shunt / magnetic shields and tank-wall fittings secure and undamaged.'],
+      ['H4', 'Internal piping, oil-flow guides and baffles secure and unobstructed.'],
+      ['H5', 'FME register maintained; every tool entered is tethered and logged.'],
+      ['H6', 'Tool-and-material reconciliation completed: items in = items out (HOLD POINT before closing).'],
+      ['H7', 'Photographic record of the active part and tank interior taken.'],
+    ]},
+    { key: 'J', title: 'Closure and Reinstatement', items: [
+      ['J1', 'Final FME reconciliation signed; no tools or materials left inside the tank.'],
+      ['J2', 'Sealing surfaces cleaned; new manway / inspection-cover gaskets fitted.'],
+      ['J3', 'Manway and inspection cover refitted and tightened to specified torque sequence.'],
+      ['J4', 'Dry-air purge stopped only after closure; tank restored to positive pressure / vacuum-ready.'],
+      ['J5', 'Exposure log closed; total exposure time within OEM limit confirmed.'],
+      ['J6', 'All temporary lighting, ventilation and access equipment removed; permits closed out.'],
+      ['J7', 'Unit handed over for leak test, vacuum treatment and oil filling.'],
+    ]},
   ];
 
   const STATUS_MAP = {
@@ -27,7 +113,7 @@ const ViewTankCheck = (() => {
 
   /* ── Domain helpers ─────────────────────────────────────────── */
   const TankChecks = {
-    all()             { return DB.all('tankChecks').sort((a,b) => b.checkDate.localeCompare(a.checkDate)); },
+    all()             { return DB.all('tankChecks').sort((a,b) => String(b.checkDate || '').localeCompare(String(a.checkDate || ''))); },
     find(id)          { return DB.find('tankChecks', id); },
     byTransformer(tid){ return DB.filter('tankChecks', c => c.transformerId === tid); },
     byWorkOrder(woid) { return DB.filter('tankChecks', c => c.workOrderId === woid); },
@@ -89,7 +175,7 @@ const ViewTankCheck = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -126,7 +212,7 @@ const ViewTankCheck = (() => {
     });
     if (type) list = list.filter(c => c.checkType === type);
     if (st)   list = list.filter(c => c.overallStatus === st);
-    list = list.sort((a,b) => b.checkDate.localeCompare(a.checkDate));
+    list = list.sort((a,b) => String(b.checkDate || '').localeCompare(String(a.checkDate || '')));
     const page = Paginator.paginate(list, 'tankchecks', 20);
 
     const tbody = document.getElementById('tc-tbody');
@@ -242,6 +328,34 @@ const ViewTankCheck = (() => {
         </div>
 
       </div>
+
+      ${c.checkType === 'INTERNAL_INSPECTION' && c.iicResults ? `
+        <div class="card" style="margin-top:1.25rem">
+          <h3 class="card-title">Internal Inspection Checklist — TRAFO-SITE-IIC-001</h3>
+          <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:.5rem">
+            ${Object.values(c.iicResults).filter(x=>x.r==='OK').length} OK ·
+            <span style="color:var(--red-600);font-weight:600">${Object.values(c.iicResults).filter(x=>x.r==='NC').length} N/C</span> ·
+            ${Object.values(c.iicResults).filter(x=>x.r==='NA').length} N/A
+            — Core-Frame IR: ${c.iicCoreFrameIrMOhm != null ? c.iicCoreFrameIrMOhm + ' MΩ' : '—'} ·
+            Frame-Tank IR: ${c.iicFrameTankIrMOhm != null ? c.iicFrameTankIrMOhm + ' MΩ' : '—'} ·
+            Core Earth Continuity: ${c.iicCoreEarthCont || '—'}
+          </div>
+          ${IIC_SECTIONS.map(sec => {
+            const rows = sec.items.filter(([iid]) => c.iicResults[iid]);
+            if (!rows.length) return '';
+            return `<div style="font-weight:600;font-size:.78rem;margin:.5rem 0 .25rem">${sec.key}. ${sec.title}</div>` +
+              rows.map(([iid, text]) => {
+                const res = c.iicResults[iid];
+                const color = res.r === 'OK' ? 'var(--green-600)' : res.r === 'NC' ? 'var(--red-600)' : 'var(--gray-400)';
+                return `<div style="display:flex;gap:.5rem;font-size:.75rem;padding:.15rem 0;border-bottom:1px solid var(--gray-100)">
+                  <span style="min-width:34px;color:var(--gray-400);font-weight:600">${iid}</span>
+                  <span style="flex:1">${text}</span>
+                  <span style="font-weight:700;color:${color};min-width:32px">${res.r === 'NC' ? 'N/C' : res.r === 'NA' ? 'N/A' : res.r}</span>
+                  ${res.note ? `<span style="color:var(--gray-500);max-width:220px">${esc(res.note)}</span>` : ''}
+                </div>`;
+              }).join('');
+          }).join('')}
+        </div>` : ''}
     `);
   }
 
@@ -254,29 +368,29 @@ const ViewTankCheck = (() => {
     Modal.open('Record Tank Check', `
       <div class="form-row">
         <div class="form-group">
-          <label>Transformer *</label>
+          <label for="tc-f-transformer">Transformer *</label>
           <select id="tc-f-transformer" data-field="transformerId" onchange="ViewTankCheck._loadWOs(this.value)">
             <option value="">Select transformer…</option>
             ${transformers.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Check Type *</label>
-          <select id="tc-f-type" data-field="checkType">
+          <label for="tc-f-type">Check Type *</label>
+          <select id="tc-f-type" data-field="checkType" onchange="ViewTankCheck._toggleIic()">
             ${CHECK_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
           </select>
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Work Order</label>
+          <label for="tc-f-wo">Work Order</label>
           <select id="tc-f-wo" data-field="workOrderId">
             <option value="">Select work order…</option>
             ${workOrders.map(w => `<option value="${w.id}">${w.workOrderCode}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Check Date *</label>
+          <label for="tc-f-date">Check Date *</label>
           <input type="date" id="tc-f-date" data-field="checkDate" value="${new Date().toISOString().slice(0,10)}">
         </div>
       </div>
@@ -284,46 +398,46 @@ const ViewTankCheck = (() => {
       <div class="form-section-title">Measurements</div>
       <div class="form-row-3">
         <div class="form-group">
-          <label>OLTC Condition</label>
+          <label for="tc-f-oltc">OLTC Condition</label>
           <select id="tc-f-oltc" data-field="oltcCondition">
             <option value="">Select…</option>
             <option>OK</option><option>Leak Observed</option><option>Damaged</option><option>Not Applicable</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Tank Pressure (kPa)</label>
+          <label for="tc-f-pressure">Tank Pressure (kPa)</label>
           <input type="number" id="tc-f-pressure" data-field="pressureKPa" placeholder="e.g. 5.0" step="0.1">
         </div>
         <div class="form-group">
-          <label>CFT-IR Value (°C)</label>
+          <label for="tc-f-cftir">CFT-IR Value (°C)</label>
           <input type="number" id="tc-f-cftir" data-field="cftIrValue" placeholder="e.g. 25.3" step="0.1">
         </div>
       </div>
       <div class="form-row-3">
         <div class="form-group">
-          <label>Dew Point (°C)</label>
+          <label for="tc-f-dewpoint">Dew Point (°C)</label>
           <input type="number" id="tc-f-dewpoint" data-field="dewPointCelsius" placeholder="e.g. -10" step="0.1">
         </div>
         <div class="form-group">
-          <label>Gas Pressure (kPa)</label>
+          <label for="tc-f-gaspressure">Gas Pressure (kPa)</label>
           <input type="number" id="tc-f-gaspressure" data-field="gasPressureKPa" placeholder="e.g. 12.0" step="0.1">
         </div>
         <div class="form-group">
-          <label>Ambient Temp (°C)</label>
+          <label for="tc-f-ambtemp">Ambient Temp (°C)</label>
           <input type="number" id="tc-f-ambtemp" data-field="ambientTempC" placeholder="e.g. 32" step="0.1">
         </div>
       </div>
       <div class="form-row-3">
         <div class="form-group">
-          <label>Relative Humidity (%)</label>
+          <label for="tc-f-humidity">Relative Humidity (%)</label>
           <input type="number" id="tc-f-humidity" data-field="humidityPct" placeholder="e.g. 65" min="0" max="100">
         </div>
         <div class="form-group">
-          <label>Oil BDV (kV)</label>
+          <label for="tc-f-bdv">Oil BDV (kV)</label>
           <input type="number" id="tc-f-bdv" data-field="oilBdvKV" placeholder="e.g. 60" step="0.1">
         </div>
         <div class="form-group">
-          <label>Oil PPM (moisture)</label>
+          <label for="tc-f-ppm">Oil PPM (moisture)</label>
           <input type="number" id="tc-f-ppm" data-field="oilPpmMoisture" placeholder="e.g. 8" step="0.1">
         </div>
       </div>
@@ -337,15 +451,60 @@ const ViewTankCheck = (() => {
           </label>
         </div>
         <div class="form-group">
-          <label>Shock Recorder Reading</label>
+          <label for="tc-f-shockreading">Shock Recorder Reading</label>
           <input type="text" id="tc-f-shockreading" data-field="shockRecorderReading" placeholder="e.g. 0.3g — No anomaly">
+        </div>
+      </div>
+
+      <!-- Internal Inspection Checklist (IIC-001) — shown only for that check type -->
+      <div id="tc-iic-panel" style="display:none">
+        <div class="form-section-title">Internal Inspection Checklist — TRAFO-SITE-IIC-001</div>
+        <div class="info-banner" style="font-size:.75rem;margin-bottom:.6rem">
+          Complete under continuous dry-air control before the tank is sealed and oil-filled.
+          <strong>OK</strong> = conforms · <strong>N/C</strong> = non-conforming — raise an NCR and record it in
+          Observations; do not close until dispositioned · <strong>N/A</strong> = not applicable.
+          Interval dew-point readings go in separate <em>Daily Exposure Record</em> entries.
+        </div>
+        ${IIC_SECTIONS.map(sec => `
+          <div style="font-weight:600;font-size:.78rem;margin:.6rem 0 .3rem;color:var(--gray-700)">${sec.key}. ${sec.title}</div>
+          ${sec.items.map(([id, text]) => `
+            <div style="display:grid;grid-template-columns:1fr 90px 160px;gap:.4rem;align-items:center;padding:.2rem 0;border-bottom:1px solid var(--gray-100)">
+              <div style="font-size:.75rem;color:var(--gray-700)"><span style="color:var(--gray-400);font-weight:600">${id}</span> ${text}</div>
+              <select id="tc-iic-r-${id}" style="font-size:.75rem;padding:.2rem">
+                <option value=""></option>
+                <option value="OK">OK</option>
+                <option value="NC">N/C</option>
+                <option value="NA">N/A</option>
+              </select>
+              <input id="tc-iic-n-${id}" placeholder="Remarks" style="font-size:.75rem;padding:.2rem .4rem">
+            </div>`).join('')}
+        `).join('')}
+        <div style="font-weight:600;font-size:.78rem;margin:.8rem 0 .3rem;color:var(--gray-700)">I. Electrical Checks During Internal Inspection</div>
+        <div style="font-size:.72rem;color:var(--gray-500);margin-bottom:.4rem">Compare with works (factory) results; investigate any unexpected deviation with the OEM before closing the tank.</div>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="tc-iic-corefr" style="font-size:.75rem">Core-to-Frame IR @ 1 kV, 1 min (MΩ)</label>
+            <input type="number" id="tc-iic-corefr" step="any" min="0">
+          </div>
+          <div class="form-group">
+            <label for="tc-iic-frtank" style="font-size:.75rem">Frame-to-Tank IR @ 1 kV, 1 min (MΩ)</label>
+            <input type="number" id="tc-iic-frtank" step="any" min="0">
+          </div>
+          <div class="form-group">
+            <label for="tc-iic-earthcont" style="font-size:.75rem">Core Single-Point Earth Continuity</label>
+            <select id="tc-iic-earthcont">
+              <option value=""></option>
+              <option value="OK">OK — Continuous</option>
+              <option value="FAIL">Fail — Investigate</option>
+            </select>
+          </div>
         </div>
       </div>
 
       <div class="form-section-title">Result &amp; Notes</div>
       <div class="form-row">
         <div class="form-group">
-          <label>Overall Status *</label>
+          <label for="tc-f-status">Overall Status *</label>
           <select id="tc-f-status" data-field="overallStatus">
             <option value="PASS">Pass</option>
             <option value="OBSERVATION">Observation</option>
@@ -354,18 +513,18 @@ const ViewTankCheck = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Conducted By</label>
+          <label for="tc-f-actor">Conducted By</label>
           <select id="tc-f-actor" data-field="conductedById">
             ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
           </select>
         </div>
       </div>
       <div class="form-group">
-        <label>Observations / Notes</label>
+        <label for="tc-f-obs">Observations / Notes</label>
         <textarea id="tc-f-obs" rows="3" placeholder="Record any observations, deviations or follow-up actions…"></textarea>
       </div>
       <div class="form-group">
-        <label>Deviation Noted (if any)</label>
+        <label for="tc-f-deviation">Deviation Noted (if any)</label>
         <input type="text" id="tc-f-deviation" placeholder="Describe any deviation from standard procedure">
       </div>
 
@@ -378,6 +537,14 @@ const ViewTankCheck = (() => {
     // Set current user as default conductor
     const me = Auth.currentUser();
     if (me) document.getElementById('tc-f-actor').value = me.id;
+    _toggleIic();
+  }
+
+  /* Show the IIC-001 checklist only for the Internal Inspection check type */
+  function _toggleIic() {
+    const panel = document.getElementById('tc-iic-panel');
+    if (panel) panel.style.display =
+      document.getElementById('tc-f-type')?.value === 'INTERNAL_INSPECTION' ? '' : 'none';
   }
 
   function _loadWOs(transformerId) {
@@ -414,6 +581,17 @@ const ViewTankCheck = (() => {
       f('tc-f-obs', c.observations);
       f('tc-f-deviation', c.deviationNoted);
       const cb = document.getElementById('tc-f-shockremoved'); if (cb) cb.checked = !!c.shockRecorderRemoved;
+      // IIC-001 checklist prefill (R1 review, Section 08)
+      _toggleIic();
+      if (c.iicResults) {
+        Object.entries(c.iicResults).forEach(([iid, res]) => {
+          f('tc-iic-r-' + iid, res.r);
+          f('tc-iic-n-' + iid, res.note);
+        });
+      }
+      f('tc-iic-corefr', c.iicCoreFrameIrMOhm);
+      f('tc-iic-frtank', c.iicFrameTankIrMOhm);
+      f('tc-iic-earthcont', c.iicCoreEarthCont);
       document.querySelector('#modal-body button.btn-primary').onclick = () => ViewTankCheck.save(id);
       _loadWOs(c.transformerId);
       document.getElementById('tc-f-wo').value = c.workOrderId || '';
@@ -455,6 +633,25 @@ const ViewTankCheck = (() => {
       observations:         g('tc-f-obs')?.value || null,
       deviationNoted:       g('tc-f-deviation')?.value || null,
     };
+
+    // Internal Inspection Checklist results (R1 review, Section 08)
+    if (data.checkType === 'INTERNAL_INSPECTION') {
+      const results = {};
+      IIC_SECTIONS.forEach(sec => sec.items.forEach(([id]) => {
+        const r = g('tc-iic-r-' + id)?.value || '';
+        const note = g('tc-iic-n-' + id)?.value?.trim() || '';
+        if (r || note) results[id] = { r, note };
+      }));
+      data.iicResults          = results;
+      data.iicCoreFrameIrMOhm  = num('tc-iic-corefr');
+      data.iicFrameTankIrMOhm  = num('tc-iic-frtank');
+      data.iicCoreEarthCont    = g('tc-iic-earthcont')?.value || null;
+      const ncCount = Object.values(results).filter(x => x.r === 'NC').length;
+      if (ncCount && data.overallStatus === 'PASS') {
+        toast(`${ncCount} N/C item(s) recorded — status set to Observation. Raise NCR(s) and disposition before closure.`, 'warning', 6000);
+        data.overallStatus = 'OBSERVATION';
+      }
+    }
 
     const actor = Auth.currentUser();
     if (existingId) {
@@ -503,7 +700,7 @@ const ViewTankCheck = (() => {
       </div>
       ${checks.length === 0
         ? `<div class="empty-state"><p>No checks recorded for this transformer</p></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
           <div class="table-wrap" style="margin:0"><table>
             <thead><tr><th>Date</th><th>Check Type</th><th>Pressure</th><th>CFT-IR</th><th>Dew Point</th><th>Status</th><th></th></tr></thead>
             <tbody>${checks.map(c => `<tr>
@@ -520,5 +717,5 @@ const ViewTankCheck = (() => {
     `);
   }
 
-  return { render, renderDetail, renderForTransformer, openAdd, openEdit, save, applyFilter, confirmDelete, _doDelete, _loadWOs };
+  return { render, renderDetail, renderForTransformer, openAdd, openEdit, save, applyFilter, confirmDelete, _doDelete, _loadWOs, _toggleIic };
 })();

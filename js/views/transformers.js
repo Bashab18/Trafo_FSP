@@ -6,33 +6,55 @@
 const ViewTransformers = (() => {
 
   /* ── Constants ─────────────────────────────────────────────────────── */
+  /* Stage sequence: Transit → Receipt → Pre-erection → Installation →
+   *                 Pre-commissioning → Commissioning → Energisation → Handover */
   const STATUS_ORDER = [
-    'IN_TRANSIT', 'RECEIVED', 'ERECTION',
+    'IN_TRANSIT', 'RECEIVED', 'PRE_ERECTION', 'ERECTION',
     'PRE_COMMISSIONING', 'COMMISSIONING', 'ENERGIZED', 'HANDED_OVER',
+    'IN_SERVICE', 'DECOMMISSIONED',   // R1 review: post-handover service states
   ];
 
   const STATUS_COLORS = {
     IN_TRANSIT:        { bg: 'var(--color-gray-100)',  fg: 'var(--color-gray-600)',  hex: '#6b7280' },
     RECEIVED:          { bg: 'var(--color-blue-50)',   fg: 'var(--color-blue-600)',  hex: '#2563eb' },
+    PRE_ERECTION:      { bg: '#fffbeb',                fg: '#b45309',                hex: '#d97706' },
     ERECTION:          { bg: 'var(--color-orange-50)', fg: 'var(--color-orange-600)',hex: '#ea580c' },
     PRE_COMMISSIONING: { bg: 'var(--color-yellow-50)', fg: 'var(--color-yellow-700)',hex: '#ca8a04' },
     COMMISSIONING:     { bg: 'var(--color-purple-50)', fg: 'var(--color-purple-600)',hex: '#9333ea' },
     ENERGIZED:         { bg: 'var(--color-green-50)',  fg: 'var(--color-green-600)', hex: '#16a34a' },
     HANDED_OVER:       { bg: 'var(--color-teal-50)',   fg: 'var(--color-teal-600)',  hex: '#0d9488' },
+    IN_SERVICE:        { bg: '#ecfdf5',                fg: '#047857',                hex: '#059669' },
+    DECOMMISSIONED:    { bg: '#f5f5f4',                fg: '#57534e',                hex: '#78716c' },
   };
 
   const STAGE_LABELS = {
     IN_TRANSIT:        'In Transit',
     RECEIVED:          'Received',
+    PRE_ERECTION:      'Pre-erection',
     ERECTION:          'Installation',
     PRE_COMMISSIONING: 'Pre-Comm',
     COMMISSIONING:     'Commissioning',
     ENERGIZED:         'Energized',
     HANDED_OVER:       'Handed Over',
+    IN_SERVICE:        'In Service',
+    DECOMMISSIONED:    'Decommissioned',
   };
 
   const VECTOR_GROUPS  = ['YNd11','YNyn0','Dyn11','Yd1','YNa0','Zyn11','Other'];
   const COOLING_TYPES  = ['ONAN','ONAF','OFAF','OFWF','ODAF'];
+
+  /* R1 review (Section 01): equipment application classification */
+  const APPLICATION_TYPES = [
+    ['',              '— Select —'],
+    ['AUTO',          'Auto Transformer'],
+    ['GT',            'Generator Transformer (GT)'],
+    ['TWO_WINDING',   'Two Winding'],
+    ['FURNACE',       'Furnace'],
+    ['CONVERTER',     'Converter'],
+    ['REACTOR',       'Reactor'],
+    ['RECTIFIER',     'Rectifier'],
+    ['INVERTER_DUTY', 'Inverter Duty Transformer'],
+  ];
 
   /* ── Small helpers ──────────────────────────────────────────────────── */
   function stageColor(status) {
@@ -237,11 +259,14 @@ const ViewTransformers = (() => {
       const lastDt = lastTestDate(t.id);
       const c      = stageColor(t.status);
 
+      const _accentCls = t.status === 'ENERGIZED' ? 'card-accent-green'
+        : t.status === 'FAILED' ? 'card-accent-red'
+        : t.status === 'COMMISSIONING' ? 'card-accent-brand'
+        : t.status === 'IN_TRANSIT' ? 'card-accent-yellow'
+        : '';
       return `
-        <div class="card tf-card" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')"
-          style="cursor:pointer;transition:box-shadow .2s,transform .15s;border-top:3px solid ${c.hex};"
-          onmouseenter="this.style.boxShadow='0 8px 24px rgba(0,0,0,.12)';this.style.transform='translateY(-2px)'"
-          onmouseleave="this.style.boxShadow='';this.style.transform=''">
+        <div class="card tf-card card-interactive ${_accentCls}" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')"
+          style="cursor:pointer;border-top:3px solid ${c.hex};">
 
           <div class="card-body" style="padding:16px;">
 
@@ -453,7 +478,11 @@ const ViewTransformers = (() => {
       <div class="card">
         <div style="display:flex;border-bottom:1px solid var(--color-gray-200);padding:0 4px;gap:2px;overflow-x:auto;">
           ${['work-orders','dga','test-records'].map((tab, i) => {
-            const labels = ['Work Orders','DGA History','Test Records'];
+            const labels = [
+              `Work Orders <span class="tab-count">${workOrders.length}</span>`,
+              'DGA History',
+              'Test Records',
+            ];
             return `<button id="tab-btn-${tab}" onclick="ViewTransformers._switchTab('${id}','${tab}')"
               style="padding:12px 16px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;white-space:nowrap;
                 border-bottom:2px solid ${i===0 ? c.hex : 'transparent'};
@@ -735,7 +764,7 @@ const ViewTransformers = (() => {
         </div>
       </div>
       <div class="form-group">
-        <label>New Stage</label>
+        <label for="new-tf-status">New Stage</label>
         <select id="new-tf-status">
           ${STATUS_ORDER.map((s, i) => `
             <option value="${s}" ${t.status === s ? 'selected' : ''} ${i < sIdx ? 'style="color:var(--color-gray-400)"' : ''}>
@@ -744,7 +773,7 @@ const ViewTransformers = (() => {
         </select>
       </div>
       <div class="form-group">
-        <label>Notes (optional)</label>
+        <label for="status-notes">Notes (optional)</label>
         <textarea id="status-notes" rows="2" placeholder="Reason for status change…" style="resize:vertical;"></textarea>
       </div>
       <div class="form-actions">
@@ -767,12 +796,13 @@ const ViewTransformers = (() => {
 
   function confirmDelete(id) {
     const t = Transformers.find(id);
-    if (!confirm(`Delete transformer "${t.tagNumber}" (${t.serialNumber})? This cannot be undone.`)) return;
-    const pid = t.projectId;
-    Transformers.delete(id, Auth.currentUser().id);
-    toast('Transformer deleted', 'danger');
-    if (pid) Router.navigate(`/projects/${pid}`);
-    else     Router.navigate('/transformers');
+    Modal.confirmDanger('Delete Transformer', `Delete transformer "${t.tagNumber}" (${t.serialNumber})? This cannot be undone.`, () => {
+      const pid = t.projectId;
+      Transformers.delete(id, Auth.currentUser().id);
+      toast('Transformer deleted', 'danger');
+      if (pid) Router.navigate(`/projects/${pid}`);
+      else     Router.navigate('/transformers');
+    });
   }
 
   /* ── Form HTML ────────────────────────────────────────────────────── */
@@ -783,8 +813,8 @@ const ViewTransformers = (() => {
     const INSULATION_CLASSES = ['','Oil Immersed Self-Cooled','Oil Immersed Water-Cooled','Dry Type','Gas Insulated','Other'];
     return `<form id="tf-form">
       <div class="form-group">
-        <label>Project *</label>
-        <select name="projectId" required>
+        <label for="transformers-projectId-1">Project *</label>
+        <select name="projectId" required id="transformers-projectId-1">
           <option value="">Select project…</option>
           ${projects.map(p => `<option value="${p.id}" ${(v.projectId || presetProjectId) === p.id ? 'selected' : ''}>${p.projectCode} — ${p.substationName || p.title}</option>`).join('')}
         </select>
@@ -793,197 +823,235 @@ const ViewTransformers = (() => {
       <div class="form-section-title">Identification</div>
       <div class="form-row">
         <div class="form-group">
-          <label>Serial Number *</label>
-          <input name="serialNumber" required value="${v.serialNumber || ''}" placeholder="ABB-2025-TRF-001" style="font-family:monospace;">
+          <label for="transformers-serialNumber-2">Serial Number *</label>
+          <input name="serialNumber" required value="${v.serialNumber || ''}" placeholder="ABB-2025-TRF-001" style="font-family:monospace;" id="transformers-serialNumber-2">
         </div>
         <div class="form-group">
-          <label>Tag Number *</label>
-          <input name="tagNumber" required value="${v.tagNumber || ''}" placeholder="T1-PNQ-001" style="font-family:monospace;">
+          <label for="transformers-tagNumber-3">Tag Number *</label>
+          <input name="tagNumber" required value="${v.tagNumber || ''}" placeholder="T1-PNQ-001" style="font-family:monospace;" id="transformers-tagNumber-3">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Manufacturer</label>
-          <input name="manufacturer" value="${v.manufacturer || ''}" placeholder="e.g. ABB, Siemens, BHEL">
+          <label for="transformers-manufacturer-4">Manufacturer</label>
+          <input name="manufacturer" value="${v.manufacturer || ''}" placeholder="e.g. ABB, Siemens, BHEL" id="transformers-manufacturer-4">
         </div>
         <div class="form-group">
-          <label>Country of Origin</label>
-          <input name="countryOfOrigin" value="${v.countryOfOrigin || ''}" placeholder="e.g. India, Germany">
+          <label for="transformers-countryOfOrigin-5">Country of Origin</label>
+          <input name="countryOfOrigin" value="${v.countryOfOrigin || ''}" placeholder="e.g. India, Germany" id="transformers-countryOfOrigin-5">
         </div>
         <div class="form-group">
-          <label>Year of Manufacture</label>
-          <input name="manufactureYear" type="number" min="1950" max="2099" value="${v.manufactureYear || ''}" placeholder="2025">
+          <label for="transformers-manufactureYear-6">Year of Manufacture</label>
+          <input name="manufactureYear" type="number" min="1950" max="2099" value="${v.manufactureYear || ''}" placeholder="2025" id="transformers-manufactureYear-6">
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Design Standard</label>
-          <select name="designStandard">
+          <label for="transformers-designStandard-7">Design Standard</label>
+          <select name="designStandard" id="transformers-designStandard-7">
             ${DESIGN_STANDARDS.map(s => `<option value="${s}" ${v.designStandard === s ? 'selected' : ''}>${s || '— Select —'}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Insulation Class</label>
-          <select name="insulationClass">
+          <label for="transformers-insulationClass-8">Insulation Class</label>
+          <select name="insulationClass" id="transformers-insulationClass-8">
             ${INSULATION_CLASSES.map(s => `<option value="${s}" ${v.insulationClass === s ? 'selected' : ''}>${s || '— Select —'}</option>`).join('')}
           </select>
         </div>
       </div>
 
       <div class="form-section-title">Electrical Ratings</div>
+      <div class="info-banner" style="margin-bottom:.75rem;font-size:.78rem">
+        All rating data is entered manually from the factory end (nameplate / GTP). Large auto transformers may carry
+        multiple MVA ratings, a tertiary voltage level and multiple impedance values — use the fields below.
+      </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>MVA Rating *</label>
-          <input name="mvaRating" type="number" step="any" min="0" required value="${v.mvaRating || ''}">
+          <label for="transformers-mvaRating-9">MVA Rating *</label>
+          <input name="mvaRating" type="number" step="any" min="0" required value="${v.mvaRating || ''}" id="transformers-mvaRating-9">
         </div>
         <div class="form-group">
-          <label>kV Primary (HV) *</label>
-          <input name="kvPrimary" type="number" step="any" min="0" required value="${v.kvPrimary || ''}">
+          <label for="transformers-kvPrimary-10">kV Primary (HV) *</label>
+          <input name="kvPrimary" type="number" step="any" min="0" required value="${v.kvPrimary || ''}" id="transformers-kvPrimary-10">
         </div>
         <div class="form-group">
-          <label>kV Secondary (LV) *</label>
-          <input name="kvSecondary" type="number" step="any" min="0" required value="${v.kvSecondary || ''}">
+          <label for="transformers-kvSecondary-11">kV Secondary (LV) *</label>
+          <input name="kvSecondary" type="number" step="any" min="0" required value="${v.kvSecondary || ''}" id="transformers-kvSecondary-11">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Vector Group</label>
-          <select name="vectorGroup">
+          <label for="transformers-applicationType-12">Application Type</label>
+          <select name="applicationType" id="transformers-applicationType-12">
+            ${APPLICATION_TYPES.map(([val, lbl]) => `<option value="${val}" ${(v.applicationType||'') === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="transformers-kvTertiary-13">Tertiary Voltage (kV)</label>
+          <input name="kvTertiary" type="number" step="any" min="0" value="${v.kvTertiary || ''}" placeholder="Large autos only, e.g. 33" id="transformers-kvTertiary-13">
+        </div>
+        <div class="form-group">
+          <label for="transformers-tertiaryCurrentA-14">Tertiary Current (A)</label>
+          <input name="tertiaryCurrentA" type="number" step="any" min="0" value="${v.tertiaryCurrentA || ''}" placeholder="Load-bearing capacity" id="transformers-tertiaryCurrentA-14">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="transformers-mvaRatingsMulti-15">Multiple MVA Ratings</label>
+          <input name="mvaRatingsMulti" value="${v.mvaRatingsMulti || ''}" placeholder="e.g. 500 / 500 / 166.7 (HV/IV/LV)" id="transformers-mvaRatingsMulti-15">
+        </div>
+        <div class="form-group">
+          <label for="transformers-impedancesMulti-16">Multiple Impedances (%)</label>
+          <input name="impedancesMulti" value="${v.impedancesMulti || ''}" placeholder="e.g. 12.5 / 45 / 28 (HV-IV/HV-LV/IV-LV)" id="transformers-impedancesMulti-16">
+        </div>
+      </div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-group">
+          <label for="transformers-vectorGroup-17">Vector Group</label>
+          <select name="vectorGroup" id="transformers-vectorGroup-17">
             <option value="">Select…</option>
             ${VECTOR_GROUPS.map(g => `<option ${v.vectorGroup === g ? 'selected' : ''}>${g}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Cooling Type</label>
-          <select name="coolingType">
+          <label for="transformers-coolingType-18">Cooling Type</label>
+          <select name="coolingType" id="transformers-coolingType-18">
             ${COOLING_TYPES.map(c => `<option ${v.coolingType === c ? 'selected' : ''}>${c}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Impedance (%)</label>
-          <input name="impedancePercent" type="number" step="any" min="0" value="${v.impedancePercent || ''}" placeholder="e.g. 12.5">
+          <label for="transformers-impedancePercent-19">Impedance (%)</label>
+          <input name="impedancePercent" type="number" step="any" min="0" value="${v.impedancePercent || ''}" placeholder="e.g. 12.5" id="transformers-impedancePercent-19">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>No-Load Losses (kW)</label>
-          <input name="noLoadLossesKw" type="number" step="any" min="0" value="${v.noLoadLossesKw || ''}" placeholder="e.g. 45">
+          <label for="transformers-noLoadLossesKw-20">No-Load Losses (kW)</label>
+          <input name="noLoadLossesKw" type="number" step="any" min="0" value="${v.noLoadLossesKw || ''}" placeholder="e.g. 45" id="transformers-noLoadLossesKw-20">
         </div>
         <div class="form-group">
-          <label>Load Losses (kW)</label>
-          <input name="loadLossesKw" type="number" step="any" min="0" value="${v.loadLossesKw || ''}" placeholder="e.g. 280">
+          <label for="transformers-loadLossesKw-21">Load Losses (kW)</label>
+          <input name="loadLossesKw" type="number" step="any" min="0" value="${v.loadLossesKw || ''}" placeholder="e.g. 280" id="transformers-loadLossesKw-21">
         </div>
         <div class="form-group">
-          <label>Temperature Rise (°C)</label>
-          <input name="temperatureRise" type="number" step="any" min="0" value="${v.temperatureRise || ''}" placeholder="e.g. 55">
+          <label for="transformers-temperatureRise-22">Temperature Rise (°C)</label>
+          <input name="temperatureRise" type="number" step="any" min="0" value="${v.temperatureRise || ''}" placeholder="e.g. 55" id="transformers-temperatureRise-22">
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>HV BIL (kV peak)</label>
-          <input name="hvBIL" type="number" step="any" min="0" value="${v.hvBIL || ''}" placeholder="e.g. 1050">
+          <label for="transformers-hvBIL-23">HV BIL (kV peak)</label>
+          <input name="hvBIL" type="number" step="any" min="0" value="${v.hvBIL || ''}" placeholder="e.g. 1050" id="transformers-hvBIL-23">
         </div>
         <div class="form-group">
-          <label>LV BIL (kV peak)</label>
-          <input name="lvBIL" type="number" step="any" min="0" value="${v.lvBIL || ''}" placeholder="e.g. 325">
+          <label for="transformers-lvBIL-24">LV BIL (kV peak)</label>
+          <input name="lvBIL" type="number" step="any" min="0" value="${v.lvBIL || ''}" placeholder="e.g. 325" id="transformers-lvBIL-24">
         </div>
       </div>
 
       <div class="form-section-title">Tap Changer</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr 1fr">
         <div class="form-group">
-          <label>Tap Changer Type</label>
-          <select name="tapChangerType">
+          <label for="transformers-tapChangerType-25">Tap Changer Type</label>
+          <select name="tapChangerType" id="transformers-tapChangerType-25">
             ${TAP_CHANGER_TYPES.map(t => `<option value="${t}" ${(v.tapChangerType||'NONE') === t ? 'selected' : ''}>${t}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Tap Min (%)</label>
-          <input name="tapMin" type="number" step="any" value="${v.tapMin || ''}" placeholder="-10">
+          <label for="transformers-tapMin-26">Tap Min (%)</label>
+          <input name="tapMin" type="number" step="any" value="${v.tapMin || ''}" placeholder="-10" id="transformers-tapMin-26">
         </div>
         <div class="form-group">
-          <label>Tap Max (%)</label>
-          <input name="tapMax" type="number" step="any" value="${v.tapMax || ''}" placeholder="+10">
+          <label for="transformers-tapMax-27">Tap Max (%)</label>
+          <input name="tapMax" type="number" step="any" value="${v.tapMax || ''}" placeholder="+10" id="transformers-tapMax-27">
         </div>
         <div class="form-group">
-          <label>Tap Nominal</label>
-          <input name="tapNominal" type="number" step="any" value="${v.tapNominal || ''}" placeholder="0">
+          <label for="transformers-tapNominal-28">Tap Nominal</label>
+          <input name="tapNominal" type="number" step="any" value="${v.tapNominal || ''}" placeholder="0" id="transformers-tapNominal-28">
         </div>
         <div class="form-group">
-          <label>No. of Steps</label>
-          <input name="tapStepCount" type="number" min="1" value="${v.tapStepCount || ''}" placeholder="17">
+          <label for="transformers-tapStepCount-29">No. of Steps</label>
+          <input name="tapStepCount" type="number" min="1" value="${v.tapStepCount || ''}" placeholder="17" id="transformers-tapStepCount-29">
         </div>
       </div>
 
       <div class="form-section-title">Physical &amp; Oil</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Oil Volume (Litres)</label>
-          <input name="oilVolumeLitres" type="number" min="0" value="${v.oilVolumeLitres || ''}">
+          <label for="transformers-oilVolumeLitres-30">Oil Volume (Litres)</label>
+          <input name="oilVolumeLitres" type="number" min="0" value="${v.oilVolumeLitres || ''}" id="transformers-oilVolumeLitres-30">
         </div>
         <div class="form-group">
-          <label>Total Weight (kg)</label>
-          <input name="totalWeightKg" type="number" min="0" value="${v.totalWeightKg || ''}" placeholder="e.g. 45000">
+          <label for="transformers-totalWeightKg-31">Total Weight (kg)</label>
+          <input name="totalWeightKg" type="number" min="0" value="${v.totalWeightKg || ''}" placeholder="e.g. 45000" id="transformers-totalWeightKg-31">
         </div>
         <div class="form-group">
-          <label>Conservator Capacity (L)</label>
-          <input name="conservatorCapacity" type="number" min="0" value="${v.conservatorCapacity || ''}">
+          <label for="transformers-conservatorCapacity-32">Conservator Capacity (L)</label>
+          <input name="conservatorCapacity" type="number" min="0" value="${v.conservatorCapacity || ''}" id="transformers-conservatorCapacity-32">
         </div>
       </div>
       <div class="form-group">
-        <label>Dimensions (L × W × H mm)</label>
-        <input name="dimensions" value="${v.dimensions || ''}" placeholder="e.g. 4200 × 2800 × 3500">
+        <label for="transformers-dimensions-33">Dimensions (L × W × H mm)</label>
+        <input name="dimensions" value="${v.dimensions || ''}" placeholder="e.g. 4200 × 2800 × 3500" id="transformers-dimensions-33">
       </div>
       <div class="form-group">
-        <label>Location / Bay</label>
-        <input name="location" value="${v.location || ''}" placeholder="e.g. Bay 3, Control Room Side">
+        <label for="transformers-location-34">Location / Bay</label>
+        <input name="location" value="${v.location || ''}" placeholder="e.g. Bay 3, Control Room Side" id="transformers-location-34">
       </div>
 
       <div class="form-section-title">Lifecycle Dates</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Factory Test Date</label>
-          <input name="factoryTestDate" type="date" value="${(v.factoryTestDate || '').slice(0,10)}">
+          <label for="transformers-factoryTestDate-35">Factory Test Date</label>
+          <input name="factoryTestDate" type="date" value="${(v.factoryTestDate || '').slice(0,10)}" id="transformers-factoryTestDate-35">
         </div>
         <div class="form-group">
-          <label>Dispatch Date</label>
-          <input name="dispatchDate" type="date" value="${(v.dispatchDate || '').slice(0,10)}">
+          <label for="transformers-dispatchDate-36">Dispatch Date</label>
+          <input name="dispatchDate" type="date" value="${(v.dispatchDate || '').slice(0,10)}" id="transformers-dispatchDate-36">
         </div>
         <div class="form-group">
-          <label>Arrival Date</label>
-          <input name="arrivalDate" type="date" value="${(v.arrivalDate || '').slice(0,10)}">
+          <label for="transformers-arrivalDate-37">Arrival Date</label>
+          <input name="arrivalDate" type="date" value="${(v.arrivalDate || '').slice(0,10)}" id="transformers-arrivalDate-37">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Installation Date</label>
-          <input name="erectionDate" type="date" value="${(v.erectionDate || '').slice(0,10)}">
+          <label for="transformers-transitDurationDays-38">Transit Duration (days)</label>
+          <input name="transitDurationDays" type="number" min="0" value="${v.transitDurationDays || ''}" placeholder="Auto from dispatch → arrival" id="transformers-transitDurationDays-38">
         </div>
         <div class="form-group">
-          <label>Energization Date</label>
-          <input name="energizationDate" type="date" value="${(v.energizationDate || '').slice(0,10)}">
+          <label for="transformers-foundationPlacementDate-39">Placement on Foundation</label>
+          <input name="foundationPlacementDate" type="date" value="${(v.foundationPlacementDate || '').slice(0,10)}" id="transformers-foundationPlacementDate-39">
         </div>
         <div class="form-group">
-          <label>Handover Date</label>
-          <input name="handoverDate" type="date" value="${(v.handoverDate || '').slice(0,10)}">
+          <label for="transformers-erectionDate-40">Installation Date</label>
+          <input name="erectionDate" type="date" value="${(v.erectionDate || '').slice(0,10)}" id="transformers-erectionDate-40">
+        </div>
+        <div class="form-group">
+          <label for="transformers-energizationDate-41">Energization Date</label>
+          <input name="energizationDate" type="date" value="${(v.energizationDate || '').slice(0,10)}" id="transformers-energizationDate-41">
+        </div>
+        <div class="form-group">
+          <label for="transformers-handoverDate-42">Handover Date</label>
+          <input name="handoverDate" type="date" value="${(v.handoverDate || '').slice(0,10)}" id="transformers-handoverDate-42">
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Warranty Expiry</label>
-          <input name="warrantyExpiryDate" type="date" value="${(v.warrantyExpiryDate || '').slice(0,10)}">
+          <label for="transformers-warrantyExpiryDate-43">Warranty Expiry</label>
+          <input name="warrantyExpiryDate" type="date" value="${(v.warrantyExpiryDate || '').slice(0,10)}" id="transformers-warrantyExpiryDate-43">
         </div>
         <div class="form-group">
-          <label>Status</label>
-          <select name="status">
+          <label for="transformers-status-44">Status</label>
+          <select name="status" id="transformers-status-44">
             ${STATUS_ORDER.map(s => `<option value="${s}" ${(v.status || 'IN_TRANSIT') === s ? 'selected' : ''}>${STAGE_LABELS[s]}</option>`).join('')}
           </select>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Notes</label>
-        <textarea name="notes" rows="2" placeholder="Special remarks, transport notes, defects noted on arrival…">${v.notes || ''}</textarea>
+        <label for="transformers-notes-45">Notes</label>
+        <textarea name="notes" rows="2" placeholder="Special remarks, transport notes, defects noted on arrival…" id="transformers-notes-45">${v.notes || ''}</textarea>
       </div>
 
       <div class="form-actions">
@@ -1009,6 +1077,12 @@ const ViewTransformers = (() => {
       mvaRating:           parseFloat(fd.get('mvaRating')),
       kvPrimary:           parseFloat(fd.get('kvPrimary')),
       kvSecondary:         parseFloat(fd.get('kvSecondary')),
+      /* R1 review (Section 01) */
+      applicationType:     fd.get('applicationType') || null,
+      kvTertiary:          parseFloat(fd.get('kvTertiary')) || null,
+      tertiaryCurrentA:    parseFloat(fd.get('tertiaryCurrentA')) || null,
+      mvaRatingsMulti:     (fd.get('mvaRatingsMulti') || '').trim() || null,
+      impedancesMulti:     (fd.get('impedancesMulti') || '').trim() || null,
       vectorGroup:         fd.get('vectorGroup') || null,
       coolingType:         fd.get('coolingType'),
       impedancePercent:    parseFloat(fd.get('impedancePercent')) || null,
@@ -1034,6 +1108,18 @@ const ViewTransformers = (() => {
       energizationDate:    fd.get('energizationDate')  ? new Date(fd.get('energizationDate')).toISOString()  : null,
       handoverDate:        fd.get('handoverDate')      ? new Date(fd.get('handoverDate')).toISOString()      : null,
       warrantyExpiryDate:  fd.get('warrantyExpiryDate') ? new Date(fd.get('warrantyExpiryDate')).toISOString() : null,
+      /* R1 review: transit duration — manual entry, or derived dispatch → arrival */
+      transitDurationDays: (() => {
+        const manual = parseInt(fd.get('transitDurationDays'));
+        if (manual) return manual;
+        const d1 = fd.get('dispatchDate'), d2 = fd.get('arrivalDate');
+        if (d1 && d2) {
+          const days = Math.round((new Date(d2) - new Date(d1)) / 86400000);
+          return days >= 0 ? days : null;
+        }
+        return null;
+      })(),
+      foundationPlacementDate: fd.get('foundationPlacementDate') ? new Date(fd.get('foundationPlacementDate')).toISOString() : null,
       status:              fd.get('status'),
       notes:               fd.get('notes').trim() || null,
       qrCodePayload:       `TRF:${sn}`,

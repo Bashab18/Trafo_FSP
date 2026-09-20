@@ -241,26 +241,26 @@ const ViewPostCommissioningLog = (() => {
     return `
     <div class="form-section-title">Entry Details</div>
     <div class="form-row">
-      <div class="form-group"><label>Transformer *</label><select id="pcl-tx">${txOpts}</select></div>
+      <div class="form-group"><label for="pcl-tx">Transformer *</label><select id="pcl-tx">${txOpts}</select></div>
       <div class="form-group">
-        <label>Log Type *</label>
+        <label for="pcl-type">Log Type *</label>
         <select id="pcl-type" onchange="ViewPostCommissioningLog._onTypeChange(this.value)">${typeOpts}</select>
       </div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>Date & Time *</label><input type="datetime-local" id="pcl-dt" value="${rec?.logDateTime?.slice(0,16)||nowDT}" required /></div>
-      <div class="form-group"><label>Recorded By</label><input type="text" id="pcl-by" value="${rec?.recordedBy||''}" placeholder="Name of person" /></div>
+      <div class="form-group"><label for="pcl-dt">Date & Time *</label><input type="datetime-local" id="pcl-dt" value="${rec?.logDateTime?.slice(0,16)||nowDT}" required /></div>
+      <div class="form-group"><label for="pcl-by">Recorded By</label><input type="text" id="pcl-by" value="${rec?.recordedBy||''}" placeholder="Name of person" /></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>Status</label><select id="pcl-status">${statusOpts}</select></div>
+      <div class="form-group"><label for="pcl-status">Status</label><select id="pcl-status">${statusOpts}</select></div>
     </div>
 
     <!-- Commissioning event section -->
     <div id="pcl-sec-commissioning" style="display:none">
       <div class="form-section-title">⚡ Commissioning Event</div>
       <div class="form-row">
-        <div class="form-group"><label>Charging Voltage (kV)</label><input type="number" id="pcl-ce-voltage" value="${rec?.chargingVoltageKv||''}" step="0.1" /></div>
-        <div class="form-group"><label>Energization Mode</label>
+        <div class="form-group"><label for="pcl-ce-voltage">Charging Voltage (kV)</label><input type="number" id="pcl-ce-voltage" value="${rec?.chargingVoltageKv||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-ce-mode">Energization Mode</label>
           <select id="pcl-ce-mode">
             <option value="NO_LOAD" ${rec?.energizationMode==='NO_LOAD'?'selected':''}>No Load</option>
             <option value="FULL_LOAD" ${rec?.energizationMode==='FULL_LOAD'?'selected':''}>Full Load</option>
@@ -268,11 +268,11 @@ const ViewPostCommissioningLog = (() => {
         </div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Customer Witness</label><input type="text" id="pcl-ce-witness" value="${rec?.customerWitness||''}" /></div>
-        <div class="form-group"><label>OEM Representative</label><input type="text" id="pcl-ce-oem" value="${rec?.oemRepresentative||''}" /></div>
+        <div class="form-group"><label for="pcl-ce-witness">Customer Witness</label><input type="text" id="pcl-ce-witness" value="${rec?.customerWitness||''}" /></div>
+        <div class="form-group"><label for="pcl-ce-oem">OEM Representative</label><input type="text" id="pcl-ce-oem" value="${rec?.oemRepresentative||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Noise Level</label>
+        <div class="form-group"><label for="pcl-noise">Noise Level</label>
           <select id="pcl-noise">
             <option value="">Select</option>
             <option value="UNIFORM_NORMAL" ${rec?.noiseStatus==='UNIFORM_NORMAL'?'selected':''}>Uniform — Normal all around</option>
@@ -280,7 +280,7 @@ const ViewPostCommissioningLog = (() => {
             <option value="ABNORMAL" ${rec?.noiseStatus==='ABNORMAL'?'selected':''}>Abnormal — High/unusual noise</option>
           </select>
         </div>
-        <div class="form-group"><label>Minimum Energized Duration before Loading (hrs)</label>
+        <div class="form-group"><label for="pcl-ce-min-hrs">Minimum Energized Duration before Loading (hrs)</label>
           <input type="number" id="pcl-ce-min-hrs" value="${rec?.minEnergizedHrsBeforeLoading||24}" step="0.5" min="24" />
         </div>
       </div>
@@ -290,14 +290,14 @@ const ViewPostCommissioningLog = (() => {
     <div id="pcl-sec-temp" style="display:none">
       <div class="form-section-title">🌡️ Temperature Readings</div>
       <div class="form-row">
-        <div class="form-group"><label>Oil Temp (OTI) °C</label><input type="number" id="pcl-oil-temp" value="${rec?.oilTempC||''}" step="0.1" /></div>
-        <div class="form-group"><label>Winding Temp (WTI) °C</label><input type="number" id="pcl-wdg-temp" value="${rec?.windingTempC||''}" step="0.1" /></div>
-        <div class="form-group"><label>Ambient Temp °C</label><input type="number" id="pcl-amb-temp" value="${rec?.ambientTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-oil-temp">Oil Temp (OTI) °C</label><input type="number" id="pcl-oil-temp" value="${rec?.oilTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-wdg-temp">Winding Temp (WTI) °C</label><input type="number" id="pcl-wdg-temp" value="${rec?.windingTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-amb-temp">Ambient Temp °C</label><input type="number" id="pcl-amb-temp" value="${rec?.ambientTempC||''}" step="0.1" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Load at time of reading (MVA)</label><input type="number" id="pcl-load-mva" value="${rec?.loadMVA||''}" step="0.1" /></div>
-        <div class="form-group"><label>Load (MW)</label><input type="number" id="pcl-load-mw" value="${rec?.loadMW||''}" step="0.1" /></div>
-        <div class="form-group"><label>Reading Interval</label>
+        <div class="form-group"><label for="pcl-load-mva">Load at time of reading (MVA)</label><input type="number" id="pcl-load-mva" value="${rec?.loadMVA||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-load-mw">Load (MW)</label><input type="number" id="pcl-load-mw" value="${rec?.loadMW||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-temp-interval">Reading Interval</label>
           <select id="pcl-temp-interval">
             <option value="HOURLY" ${rec?.readingInterval==='HOURLY'?'selected':''}>Hourly (no load)</option>
             <option value="PRE_LOADING" ${rec?.readingInterval==='PRE_LOADING'?'selected':''}>Before loading</option>
@@ -312,8 +312,8 @@ const ViewPostCommissioningLog = (() => {
     <div id="pcl-sec-dga" style="display:none">
       <div class="form-section-title">🧪 DGA Oil Sample</div>
       <div class="form-row">
-        <div class="form-group"><label>Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
-        <div class="form-group"><label>Sample Location</label>
+        <div class="form-group"><label for="pcl-dga-interval">Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
+        <div class="form-group"><label for="pcl-dga-loc">Sample Location</label>
           <select id="pcl-dga-loc">
             <option value="TOP" ${rec?.dgaSampleLocation==='TOP'?'selected':''}>Top (oil)</option>
             <option value="BOTTOM" ${rec?.dgaSampleLocation==='BOTTOM'?'selected':''}>Bottom (drain)</option>
@@ -322,28 +322,28 @@ const ViewPostCommissioningLog = (() => {
         </div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Oil BDV (kV)</label><input type="number" id="pcl-dga-bdv" value="${rec?.dgaBdv||''}" step="0.1" /></div>
-        <div class="form-group"><label>Moisture (PPM)</label><input type="number" id="pcl-dga-ppm" value="${rec?.dgaPpm||''}" step="0.1" /></div>
-        <div class="form-group"><label>Oil Temp at Sampling (°C)</label><input type="number" id="pcl-dga-oiltemp" value="${rec?.dgaOilTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-bdv">Oil BDV (kV)</label><input type="number" id="pcl-dga-bdv" value="${rec?.dgaBdv||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-ppm">Moisture (PPM)</label><input type="number" id="pcl-dga-ppm" value="${rec?.dgaPpm||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-oiltemp">Oil Temp at Sampling (°C)</label><input type="number" id="pcl-dga-oiltemp" value="${rec?.dgaOilTempC||''}" step="0.1" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>H2 (ppm)</label><input type="number" id="pcl-dga-h2" value="${rec?.dgaH2||''}" step="0.1" /></div>
-        <div class="form-group"><label>CH4 (ppm)</label><input type="number" id="pcl-dga-ch4" value="${rec?.dgaCH4||''}" step="0.1" /></div>
-        <div class="form-group"><label>C2H6 (ppm)</label><input type="number" id="pcl-dga-c2h6" value="${rec?.dgaC2H6||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-h2">H2 (ppm)</label><input type="number" id="pcl-dga-h2" value="${rec?.dgaH2||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-ch4">CH4 (ppm)</label><input type="number" id="pcl-dga-ch4" value="${rec?.dgaCH4||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-c2h6">C2H6 (ppm)</label><input type="number" id="pcl-dga-c2h6" value="${rec?.dgaC2H6||''}" step="0.1" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>C2H4 (ppm)</label><input type="number" id="pcl-dga-c2h4" value="${rec?.dgaC2H4||''}" step="0.1" /></div>
-        <div class="form-group"><label>C2H2 (ppm)</label><input type="number" id="pcl-dga-c2h2" value="${rec?.dgaC2H2||''}" step="0.1" /></div>
-        <div class="form-group"><label>CO (ppm)</label><input type="number" id="pcl-dga-co" value="${rec?.dgaCO||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-c2h4">C2H4 (ppm)</label><input type="number" id="pcl-dga-c2h4" value="${rec?.dgaC2H4||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-c2h2">C2H2 (ppm)</label><input type="number" id="pcl-dga-c2h2" value="${rec?.dgaC2H2||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-co">CO (ppm)</label><input type="number" id="pcl-dga-co" value="${rec?.dgaCO||''}" step="0.1" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>CO2 (ppm)</label><input type="number" id="pcl-dga-co2" value="${rec?.dgaCO2||''}" step="0.1" /></div>
-        <div class="form-group"><label>TDCG (ppm)</label><input type="number" id="pcl-dga-tdcg" value="${rec?.dgaTDCG||''}" step="0.1" placeholder="Total dissolved combustible gas" /></div>
-        <div class="form-group"><label>Lab Name</label><input type="text" id="pcl-dga-lab" value="${rec?.dgaLabName||''}" /></div>
+        <div class="form-group"><label for="pcl-dga-co2">CO2 (ppm)</label><input type="number" id="pcl-dga-co2" value="${rec?.dgaCO2||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-dga-tdcg">TDCG (ppm)</label><input type="number" id="pcl-dga-tdcg" value="${rec?.dgaTDCG||''}" step="0.1" placeholder="Total dissolved combustible gas" /></div>
+        <div class="form-group"><label for="pcl-dga-lab">Lab Name</label><input type="text" id="pcl-dga-lab" value="${rec?.dgaLabName||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Lab Report Number</label><input type="text" id="pcl-dga-report-no" value="${rec?.dgaLabReportNo||''}" /></div>
-        <div class="form-group"><label>OEM Review Status</label>
+        <div class="form-group"><label for="pcl-dga-report-no">Lab Report Number</label><input type="text" id="pcl-dga-report-no" value="${rec?.dgaLabReportNo||''}" /></div>
+        <div class="form-group"><label for="pcl-dga-review">OEM Review Status</label>
           <select id="pcl-dga-review">
             <option value="">Pending</option>
             <option value="OK" ${rec?.dgaOemReview==='OK'?'selected':''}>Reviewed — OK</option>
@@ -357,17 +357,17 @@ const ViewPostCommissioningLog = (() => {
     <div id="pcl-sec-loading" style="display:none">
       <div class="form-section-title">⚙️ Loading Event</div>
       <div class="form-row">
-        <div class="form-group"><label>Load Applied (MVA)</label><input type="number" id="pcl-ld-mva" value="${rec?.loadMVA||''}" step="0.1" /></div>
-        <div class="form-group"><label>Load (MW)</label><input type="number" id="pcl-ld-mw" value="${rec?.loadMW||''}" step="0.1" /></div>
-        <div class="form-group"><label>Power Factor</label><input type="number" id="pcl-ld-pf" value="${rec?.powerFactor||''}" step="0.001" min="0" max="1" /></div>
+        <div class="form-group"><label for="pcl-ld-mva">Load Applied (MVA)</label><input type="number" id="pcl-ld-mva" value="${rec?.loadMVA||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-ld-mw">Load (MW)</label><input type="number" id="pcl-ld-mw" value="${rec?.loadMW||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-ld-pf">Power Factor</label><input type="number" id="pcl-ld-pf" value="${rec?.powerFactor||''}" step="0.001" min="0" max="1" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>OTI at Loading (°C)</label><input type="number" id="pcl-ld-oti" value="${rec?.oilTempC||''}" step="0.1" /></div>
-        <div class="form-group"><label>WTI at Loading (°C)</label><input type="number" id="pcl-ld-wti" value="${rec?.windingTempC||''}" step="0.1" /></div>
-        <div class="form-group"><label>Ambient at Loading (°C)</label><input type="number" id="pcl-ld-amb" value="${rec?.ambientTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-ld-oti">OTI at Loading (°C)</label><input type="number" id="pcl-ld-oti" value="${rec?.oilTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-ld-wti">WTI at Loading (°C)</label><input type="number" id="pcl-ld-wti" value="${rec?.windingTempC||''}" step="0.1" /></div>
+        <div class="form-group"><label for="pcl-ld-amb">Ambient at Loading (°C)</label><input type="number" id="pcl-ld-amb" value="${rec?.ambientTempC||''}" step="0.1" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Hours Energized before Loading</label><input type="number" id="pcl-ld-hrs" value="${rec?.hoursEnergizedBeforeLoading||''}" step="0.5" min="24" /></div>
+        <div class="form-group"><label for="pcl-ld-hrs">Hours Energized before Loading</label><input type="number" id="pcl-ld-hrs" value="${rec?.hoursEnergizedBeforeLoading||''}" step="0.5" min="24" /></div>
       </div>
     </div>
 
@@ -375,12 +375,12 @@ const ViewPostCommissioningLog = (() => {
     <div id="pcl-sec-warranty" style="display:none">
       <div class="form-section-title">📋 Warranty Milestone</div>
       <div class="form-row">
-        <div class="form-group"><label>Warranty Duration (months)</label><input type="number" id="pcl-wm-months" value="${rec?.warrantyMonths||''}" min="1" /></div>
-        <div class="form-group"><label>Warranty Start Date</label><input type="date" id="pcl-wm-start" value="${rec?.warrantyStartDate||''}" /></div>
+        <div class="form-group"><label for="pcl-wm-months">Warranty Duration (months)</label><input type="number" id="pcl-wm-months" value="${rec?.warrantyMonths||''}" min="1" /></div>
+        <div class="form-group"><label for="pcl-wm-start">Warranty Start Date</label><input type="date" id="pcl-wm-start" value="${rec?.warrantyStartDate||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label>Warranty Expiry Date (auto-computed)</label><input type="date" id="pcl-wm-expiry" value="${rec?.warrantyExpiryDate||''}" readonly style="background:var(--gray-50)" /></div>
-        <div class="form-group"><label>Next Inspection Due</label><input type="date" id="pcl-wm-next-insp" value="${rec?.nextInspectionDue||''}" /></div>
+        <div class="form-group"><label for="pcl-wm-expiry">Warranty Expiry Date (auto-computed)</label><input type="date" id="pcl-wm-expiry" value="${rec?.warrantyExpiryDate||''}" readonly style="background:var(--gray-50)" /></div>
+        <div class="form-group"><label for="pcl-wm-next-insp">Next Inspection Due</label><input type="date" id="pcl-wm-next-insp" value="${rec?.nextInspectionDue||''}" /></div>
       </div>
     </div>
 
@@ -388,7 +388,7 @@ const ViewPostCommissioningLog = (() => {
     <div class="form-section-title">Notes & Observations</div>
     <div class="form-row">
       <div class="form-group">
-        <label>Notes / Observations</label>
+        <label for="pcl-notes">Notes / Observations</label>
         <textarea id="pcl-notes" rows="3" placeholder="Any observations, deviations, actions taken…">${rec?.notes||''}</textarea>
       </div>
     </div>`;

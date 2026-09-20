@@ -7,31 +7,50 @@ const ViewDGA = (() => {
   function render(transformerId) {
     setBreadcrumb([{ label: 'DGA Analysis' }]);
 
-    const transformers = Transformers.all();
+    /* ── CUSTOMER_REP data scoping ────────────────────────────────── */
+    const user          = Auth.currentUser();
+    const isCustomerRep = user?.role === 'CUSTOMER_REP';
+    const assignedTid   = user?.assignedTransformerId || null;
+
+    if (isCustomerRep) {
+      // Force scope to assigned transformer only; ignore any other requested tid
+      transformerId = assignedTid;
+    }
+
+    const allTransformers = Transformers.all();
+    /* CUSTOMER_REP sees only their assigned transformer in the selector */
+    const transformers = isCustomerRep
+      ? allTransformers.filter(t => t.id === assignedTid)
+      : allTransformers;
+
     const readings = transformerId
       ? DGAReadings.byTransformer(transformerId)
-      : DGAReadings.all().sort((a,b) => b.sampledAt.localeCompare(a.sampledAt));
+      : DGAReadings.all().sort((a,b) => String(b.sampledAt || '').localeCompare(String(a.sampledAt || '')));
 
     const selTransformer = transformerId ? Transformers.find(transformerId) : null;
+    const canRecord = Auth.canDo('addTestRecord');
 
     renderMain(`
       <div class="page-header">
         <div>
           <div class="page-title">DGA Analysis</div>
-          <div class="page-sub">Dissolved Gas Analysis — Rogers Ratio & IEC 60599 methods</div>
+          <div class="page-sub">Dissolved Gas Analysis — Rogers Ratio &amp; IEC 60599 methods
+            ${isCustomerRep && selTransformer ? `<span class="badge badge-default" style="margin-left:.5rem">${selTransformer.tagNumber}</span>` : ''}
+          </div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewDGA.openAddReading()">${iconPlus()} Record DGA Sample</button>
+          ${canRecord ? `<button class="btn btn-primary" onclick="ViewDGA.openAddReading('${transformerId||''}')">${iconPlus()} Record DGA Sample</button>` : ''}
         </div>
       </div>
 
-      <!-- Transformer filter -->
+      <!-- Transformer filter (hidden for CUSTOMER_REP) -->
+      ${!isCustomerRep ? `
       <div class="filter-bar">
         <select id="dga-tf-filter" onchange="ViewDGA.filterByTransformer(this.value)">
           <option value="">All Transformers</option>
           ${transformers.map(t => `<option value="${t.id}" ${transformerId===t.id?'selected':''}>${t.tagNumber} (${t.serialNumber})</option>`).join('')}
         </select>
-      </div>
+      </div>` : ''}
 
       <!-- Readings table -->
       <div class="card mb-4">
@@ -48,6 +67,9 @@ const ViewDGA = (() => {
                   const t = Transformers.find(r.transformerId);
                   const analysis = analyzeRogers(r);
                   const tdcgSev  = tdcgSeverity(r.tdcg);
+                  // IEEE C57.104-2008 Table 1: condition = worst of per-gas AND TDCG
+                  const std = TransformerStandards.classifyDGA(r);
+                  const CMAP = { 1: 'NORMAL', 2: 'MONITOR', 3: 'INVESTIGATE', 4: 'CRITICAL' };
                   return `<tr>
                     <td class="text-sm">${fmtDate(r.sampledAt)}</td>
                     <td class="text-sm">${t ? t.tagNumber : '—'}</td>
@@ -55,9 +77,13 @@ const ViewDGA = (() => {
                     <td>${r.c2h4}</td><td>${r.co}</td>
                     <td class="font-medium">${r.tdcg}</td>
                     <td class="text-sm">${analysis.faultCode}</td>
-                    <td><span class="badge severity-${tdcgSev.level} ${tdcgSev.cls}">${tdcgSev.level}</span></td>
+                    <td><span class="badge severity-${CMAP[std.condition]} ${tdcgSev.cls}" title="Driven by: ${std.drivers.join(', ') || 'all gases C1'}">Cond. ${std.condition}</span></td>
                     <td>
-                      <button class="btn btn-secondary btn-sm" onclick="ViewDGA.showAnalysis('${r.id}')">Analyse</button>
+                      <div class="table-action-cell">
+                        <button class="btn btn-secondary btn-sm" onclick="ViewDGA.showAnalysis('${r.id}')">Analyse</button>
+                        ${Auth.canDo('addTestRecord') ? `<button class="btn btn-outline btn-sm" onclick="ViewDGA.openEditReading('${r.id}')">${iconEdit()}</button>` : ''}
+                        ${Auth.can(['ADMIN']) ? `<button class="btn btn-danger btn-sm" onclick="ViewDGA.deleteReading('${r.id}')">${iconTrash()}</button>` : ''}
+                      </div>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -120,6 +146,39 @@ const ViewDGA = (() => {
         <div class="font-semibold">Overall Severity: ${tdcgSev.level}</div>
         <div class="text-sm">${tdcgSev.desc}</div>
       </div>
+
+      <!-- IEEE C57.104-2008 condition assessment (standards engine) -->
+      ${(() => {
+        const std  = TransformerStandards.classifyDGA(r);
+        // rate vs previous sample of the same transformer (TDCG ppm/day)
+        const hist = DGAReadings.all()
+          .filter(x => x.transformerId === r.transformerId && x.sampledAt < r.sampledAt)
+          .sort((a, b) => String(b.sampledAt || '').localeCompare(String(a.sampledAt || '')));
+        let rate = null;
+        if (hist.length) {
+          const prev = hist[0];
+          const prevStd = TransformerStandards.classifyDGA(prev);
+          const days = (new Date(r.sampledAt) - new Date(prev.sampledAt)) / 86400000;
+          if (days >= 1) rate = (std.tdcg - prevStd.tdcg) / days;
+        }
+        const act = TransformerStandards.dgaAction(std.condition, rate);
+        const CC = { 1: 'var(--green-600)', 2: '#b45309', 3: 'var(--orange-600)', 4: 'var(--red-600)' };
+        return `
+      <h4 style="font-size:.88rem;font-weight:600;margin-bottom:.5rem">IEEE C57.104-2008 Condition Assessment</h4>
+      <div class="dga-grid mb-2" style="grid-template-columns:repeat(4,1fr)">
+        ${Object.values(std.gases).map(gs => `
+          <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.4rem;text-align:center">
+            <div style="font-size:.7rem;color:var(--gray-500)">${gs.label}</div>
+            <div style="font-weight:700;color:${CC[gs.condition]}">Condition ${gs.condition}</div>
+            <div style="font-size:.7rem;color:var(--gray-400)">${gs.ppm} ppm</div>
+          </div>`).join('')}
+      </div>
+      <div class="alert ${std.condition >= 3 ? 'alert-danger' : std.condition === 2 ? 'alert-warning' : 'alert-info'} mb-4">
+        <strong>Condition ${std.condition}</strong>${std.drivers.length ? ` — driven by ${std.drivers.join(', ')}` : ''}
+        · TDCG ${std.tdcg} ppm${act.rate != null ? ` · rate ${act.rate >= 0 ? '+' : ''}${act.rate} ppm/day vs previous sample` : ' · no previous sample for rate'}
+        <br><strong>Table 3:</strong> sample <strong>${act.interval.toLowerCase()}</strong> — ${act.procedure}
+      </div>`;
+      })()}
 
       <!-- Rogers Ratio -->
       <h4 style="font-size:.88rem;font-weight:600;margin-bottom:.5rem">Rogers Ratio Method</h4>
@@ -302,58 +361,65 @@ const ViewDGA = (() => {
 
   /* ── Add reading modal ──────────────────────────────────────────────── */
   function openAddReading(presetTransformerId) {
-    const transformers = Transformers.all();
+    const user          = Auth.currentUser();
+    const isCustomerRep = user?.role === 'CUSTOMER_REP';
+    /* CUSTOMER_REP can only record for their assigned transformer */
+    if (isCustomerRep) presetTransformerId = user.assignedTransformerId || presetTransformerId;
+    const transformers = isCustomerRep
+      ? Transformers.all().filter(t => t.id === user.assignedTransformerId)
+      : Transformers.all();
     Modal.open('Record DGA Sample', `
       <form id="dga-form">
         <div class="form-row">
           <div class="form-group">
-            <label>Transformer *</label>
-            <select name="transformerId" required>
+            <label for="dga-transformerId-1">Transformer *</label>
+            <select name="transformerId" required ${isCustomerRep ? 'disabled' : ''} id="dga-transformerId-1">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${presetTransformerId===t.id?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
             </select>
+            ${isCustomerRep ? `<input type="hidden" name="transformerId" value="${presetTransformerId||''}">` : ''}
           </div>
           <div class="form-group">
-            <label>Sample Date *</label>
-            <input name="sampledAt" type="date" required value="${new Date().toISOString().slice(0,10)}">
+            <label for="dga-sampledAt-2">Sample Date *</label>
+            <input name="sampledAt" type="date" required value="${new Date().toISOString().slice(0,10)}" id="dga-sampledAt-2">
           </div>
         </div>
         <div class="form-group">
-          <label>Sample Method</label>
-          <select name="sampleMethod"><option>MANUAL</option><option>ONLINE</option></select>
+          <label for="dga-sampleMethod-3">Sample Method</label>
+          <select name="sampleMethod" id="dga-sampleMethod-3"><option>MANUAL</option><option>ONLINE</option></select>
         </div>
         <div class="form-row-3" style="margin-bottom:.5rem">
-          <div class="form-group"><label>H₂ (ppm) *</label><input name="h2" type="number" step="any" required value="0"></div>
-          <div class="form-group"><label>CH₄ (ppm) *</label><input name="ch4" type="number" step="any" required value="0"></div>
-          <div class="form-group"><label>C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" value="0"></div>
+          <div class="form-group"><label for="dga-h2-4">H₂ (ppm) *</label><input name="h2" type="number" step="any" required value="0" id="dga-h2-4"></div>
+          <div class="form-group"><label for="dga-ch4-5">CH₄ (ppm) *</label><input name="ch4" type="number" step="any" required value="0" id="dga-ch4-5"></div>
+          <div class="form-group"><label for="dga-c2h6-6">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" value="0" id="dga-c2h6-6"></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label>C₂H₄ (ppm)</label><input name="c2h4" type="number" step="any" value="0"></div>
-          <div class="form-group"><label>C₂H₂ (ppm)</label><input name="c2h2" type="number" step="any" value="0"></div>
-          <div class="form-group"><label>CO (ppm)</label><input name="co" type="number" step="any" value="0"></div>
+          <div class="form-group"><label for="dga-c2h4-7">C₂H₄ (ppm)</label><input name="c2h4" type="number" step="any" value="0" id="dga-c2h4-7"></div>
+          <div class="form-group"><label for="dga-c2h2-8">C₂H₂ (ppm)</label><input name="c2h2" type="number" step="any" value="0" id="dga-c2h2-8"></div>
+          <div class="form-group"><label for="dga-co-9">CO (ppm)</label><input name="co" type="number" step="any" value="0" id="dga-co-9"></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label>CO₂ (ppm)</label><input name="co2" type="number" step="any" value="0"></div>
-          <div class="form-group"><label>O₂ (ppm)</label><input name="o2" type="number" step="any" value="0"></div>
-          <div class="form-group"><label>N₂ (ppm)</label><input name="n2" type="number" step="any" value="0"></div>
+          <div class="form-group"><label for="dga-co2-10">CO₂ (ppm)</label><input name="co2" type="number" step="any" value="0" id="dga-co2-10"></div>
+          <div class="form-group"><label for="dga-o2-11">O₂ (ppm)</label><input name="o2" type="number" step="any" value="0" id="dga-o2-11"></div>
+          <div class="form-group"><label for="dga-n2-12">N₂ (ppm)</label><input name="n2" type="number" step="any" value="0" id="dga-n2-12"></div>
         </div>
         <div class="form-section-title" style="margin-top:.75rem">Operating Conditions</div>
         <div class="form-row-3">
-          <div class="form-group"><label>Oil Temp (°C)</label><input name="oilTempC" type="number" step="any" placeholder="e.g. 65"></div>
-          <div class="form-group"><label>Ambient Temp (°C)</label><input name="ambientTempC" type="number" step="any" placeholder="e.g. 32"></div>
-          <div class="form-group"><label>Load (%)</label><input name="loadPct" type="number" step="any" min="0" max="150" placeholder="e.g. 80"></div>
+          <div class="form-group"><label for="dga-oilTempC-13">Oil Temp (°C)</label><input name="oilTempC" type="number" step="any" placeholder="e.g. 65" id="dga-oilTempC-13"></div>
+          <div class="form-group"><label for="dga-ambientTempC-14">Ambient Temp (°C)</label><input name="ambientTempC" type="number" step="any" placeholder="e.g. 32" id="dga-ambientTempC-14"></div>
+          <div class="form-group"><label for="dga-loadPct-15">Load (%)</label><input name="loadPct" type="number" step="any" min="0" max="150" placeholder="e.g. 80" id="dga-loadPct-15"></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label>Oil Level (%)</label><input name="oilLevelPct" type="number" step="any" min="0" max="100" placeholder="e.g. 95"></div>
-          <div class="form-group"><label>Tank Pressure (kPa)</label><input name="tankPressureKpa" type="number" step="any" placeholder="e.g. 5"></div>
+          <div class="form-group"><label for="dga-oilLevelPct-16">Oil Level (%)</label><input name="oilLevelPct" type="number" step="any" min="0" max="100" placeholder="e.g. 95" id="dga-oilLevelPct-16"></div>
+          <div class="form-group"><label for="dga-tankPressureKpa-17">Tank Pressure (kPa)</label><input name="tankPressureKpa" type="number" step="any" placeholder="e.g. 5" id="dga-tankPressureKpa-17"></div>
           <div class="form-group"></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>Laboratory Name</label><input name="lab" placeholder="e.g. CPCB Accredited Lab, Mumbai"></div>
-          <div class="form-group"><label>Lab Report No.</label><input name="labReportNo" placeholder="LAB-2025-0042" style="font-family:monospace"></div>
+          <div class="form-group"><label for="dga-lab-18">Laboratory Name</label><input name="lab" placeholder="e.g. CPCB Accredited Lab, Mumbai" id="dga-lab-18"></div>
+          <div class="form-group"><label for="dga-labReportNo-19">Lab Report No.</label><input name="labReportNo" placeholder="LAB-2025-0042" style="font-family:monospace" id="dga-labReportNo-19"></div>
         </div>
-        <div class="form-group"><label>Sampled By (Name)</label><input name="sampledByName" placeholder="Name of technician who drew the sample"></div>
-        <div class="form-group"><label>Notes / Observations</label><textarea name="notes" rows="2" placeholder="Visual observations, unusual conditions, equipment status…"></textarea></div>
+        <div class="form-group"><label for="dga-sampledByName-20">Sampled By (Name)</label><input name="sampledByName" placeholder="Name of technician who drew the sample" id="dga-sampledByName-20"></div>
+        <div class="form-group"><label for="dga-notes-21">Notes / Observations</label><textarea name="notes" rows="2" placeholder="Visual observations, unusual conditions, equipment status…" id="dga-notes-21"></textarea></div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save & Analyse</button>
@@ -392,5 +458,118 @@ const ViewDGA = (() => {
     Router.navigate(tid ? `/dga/${tid}` : '/dga');
   }
 
-  return { render, openAddReading, showAnalysis, filterByTransformer };
+  /* ── Edit reading modal ─────────────────────────────────────────────── */
+  function openEditReading(readingId) {
+    const r = DGAReadings.all().find(x => x.id === readingId);
+    if (!r) { toast('Reading not found', 'error'); return; }
+    const transformers = Transformers.all();
+
+    Modal.open('Edit DGA Sample', `
+      <form id="dga-edit-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="dga-transformerId-22">Transformer *</label>
+            <select name="transformerId" required id="dga-transformerId-22">
+              ${transformers.map(t => `<option value="${t.id}" ${t.id===r.transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="dga-sampledAt-23">Sample Date *</label>
+            <input name="sampledAt" type="date" required value="${(r.sampledAt||'').slice(0,10)}" id="dga-sampledAt-23">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="dga-sampleMethod-24">Sample Method</label>
+          <select name="sampleMethod" id="dga-sampleMethod-24">
+            <option ${r.sampleMethod==='MANUAL'?'selected':''}>MANUAL</option>
+            <option ${r.sampleMethod==='ONLINE'?'selected':''}>ONLINE</option>
+          </select>
+        </div>
+        <div class="form-row-3" style="margin-bottom:.5rem">
+          <div class="form-group"><label for="dga-h2-25">H₂ (ppm)</label><input name="h2" type="number" step="any" value="${r.h2||0}" id="dga-h2-25"></div>
+          <div class="form-group"><label for="dga-ch4-26">CH₄ (ppm)</label><input name="ch4" type="number" step="any" value="${r.ch4||0}" id="dga-ch4-26"></div>
+          <div class="form-group"><label for="dga-c2h6-27">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" value="${r.c2h6||0}" id="dga-c2h6-27"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="dga-c2h4-28">C₂H₄ (ppm)</label><input name="c2h4" type="number" step="any" value="${r.c2h4||0}" id="dga-c2h4-28"></div>
+          <div class="form-group"><label for="dga-c2h2-29">C₂H₂ (ppm)</label><input name="c2h2" type="number" step="any" value="${r.c2h2||0}" id="dga-c2h2-29"></div>
+          <div class="form-group"><label for="dga-co-30">CO (ppm)</label><input name="co" type="number" step="any" value="${r.co||0}" id="dga-co-30"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="dga-co2-31">CO₂ (ppm)</label><input name="co2" type="number" step="any" value="${r.co2||0}" id="dga-co2-31"></div>
+          <div class="form-group"><label for="dga-o2-32">O₂ (ppm)</label><input name="o2" type="number" step="any" value="${r.o2||0}" id="dga-o2-32"></div>
+          <div class="form-group"><label for="dga-n2-33">N₂ (ppm)</label><input name="n2" type="number" step="any" value="${r.n2||0}" id="dga-n2-33"></div>
+        </div>
+        <div class="form-section-title" style="margin-top:.75rem">Operating Conditions</div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="dga-oilTempC-34">Oil Temp (°C)</label><input name="oilTempC" type="number" step="any" value="${r.oilTempC??''}" id="dga-oilTempC-34"></div>
+          <div class="form-group"><label for="dga-ambientTempC-35">Ambient Temp (°C)</label><input name="ambientTempC" type="number" step="any" value="${r.ambientTempC??''}" id="dga-ambientTempC-35"></div>
+          <div class="form-group"><label for="dga-loadPct-36">Load (%)</label><input name="loadPct" type="number" step="any" min="0" max="150" value="${r.loadPct??''}" id="dga-loadPct-36"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label for="dga-oilLevelPct-37">Oil Level (%)</label><input name="oilLevelPct" type="number" step="any" min="0" max="100" value="${r.oilLevelPct??''}" id="dga-oilLevelPct-37"></div>
+          <div class="form-group"><label for="dga-tankPressureKpa-38">Tank Pressure (kPa)</label><input name="tankPressureKpa" type="number" step="any" value="${r.tankPressureKpa??''}" id="dga-tankPressureKpa-38"></div>
+          <div class="form-group"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="dga-lab-39">Laboratory Name</label><input name="lab" value="${r.lab||''}" id="dga-lab-39"></div>
+          <div class="form-group"><label for="dga-labReportNo-40">Lab Report No.</label><input name="labReportNo" style="font-family:monospace" value="${r.labReportNo||''}" id="dga-labReportNo-40"></div>
+        </div>
+        <div class="form-group"><label for="dga-sampledByName-41">Sampled By (Name)</label><input name="sampledByName" value="${r.sampledByName||''}" id="dga-sampledByName-41"></div>
+        <div class="form-group"><label for="dga-notes-42">Notes / Observations</label><textarea name="notes" rows="2" id="dga-notes-42">${r.notes||''}</textarea></div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    `, 'lg');
+
+    document.getElementById('dga-edit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const g  = k => parseFloat(fd.get(k)) || 0;
+      const h2=g('h2'), ch4=g('ch4'), c2h6=g('c2h6'), c2h4=g('c2h4'), c2h2=g('c2h2'),
+            co=g('co'), co2=g('co2'), o2=g('o2'), n2=g('n2');
+      const tdcg = h2 + ch4 + c2h6 + c2h4 + c2h2 + co;
+      const prev = { ...r };
+      const patch = {
+        transformerId: fd.get('transformerId'),
+        h2, ch4, c2h6, c2h4, c2h2, co, co2, o2, n2, tdcg,
+        sampledAt:       fd.get('sampledAt') ? new Date(fd.get('sampledAt')).toISOString() : r.sampledAt,
+        sampleMethod:    fd.get('sampleMethod'),
+        oilTempC:        parseFloat(fd.get('oilTempC'))        || null,
+        ambientTempC:    parseFloat(fd.get('ambientTempC'))    || null,
+        oilLevelPct:     parseFloat(fd.get('oilLevelPct'))     || null,
+        tankPressureKpa: parseFloat(fd.get('tankPressureKpa')) || null,
+        loadPct:         parseFloat(fd.get('loadPct'))         || null,
+        lab:             fd.get('lab')         || null,
+        labReportNo:     fd.get('labReportNo') || null,
+        sampledByName:   fd.get('sampledByName') || null,
+        notes:           fd.get('notes')       || null,
+      };
+      DB.update('dgaReadings', readingId, patch);
+      DB.audit(Auth.currentUser().id, 'DGAReading', readingId, 'UPDATE', prev, patch);
+      Modal.close();
+      toast('DGA reading updated ✓', 'success');
+      render(patch.transformerId || undefined);
+    });
+  }
+
+  /* ── Delete reading ─────────────────────────────────────────────────── */
+  function deleteReading(readingId) {
+    const r = DGAReadings.all().find(x => x.id === readingId);
+    if (!r) return;
+    const t = Transformers.find(r.transformerId);
+    Modal.confirmDanger('Delete DGA Reading',
+      `Delete the DGA sample from ${fmtDate(r.sampledAt)} for ${t?.tagNumber ?? 'transformer'} (TDCG ${r.tdcg} ppm)? This cannot be undone.`,
+      () => {
+        DB.audit(Auth.currentUser().id, 'DGAReading', readingId, 'DELETE', r, null);
+        DB.delete('dgaReadings', readingId);
+        toast('DGA reading deleted', 'success');
+        render(r.transformerId || undefined);
+      }
+    );
+  }
+
+  return { render, openAddReading, openEditReading, deleteReading, showAnalysis, filterByTransformer };
 })();

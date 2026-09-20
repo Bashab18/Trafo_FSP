@@ -35,7 +35,7 @@ const ViewChargingClearance = (() => {
 
   /* ── Domain helpers ──────────────────────────────────────────── */
   const ChargingClearances = {
-    all()             { return DB.all('chargingClearances').sort((a,b) => b.createdAt.localeCompare(a.createdAt)); },
+    all()             { return DB.all('chargingClearances').sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); },
     find(id)          { return DB.find('chargingClearances', id); },
     byTransformer(tid){ return DB.filter('chargingClearances', c => c.transformerId === tid); },
     byWorkOrder(woid) { return DB.filter('chargingClearances', c => c.workOrderId === woid); },
@@ -125,7 +125,7 @@ const ViewChargingClearance = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr>
@@ -162,7 +162,7 @@ const ViewChargingClearance = (() => {
           <button class="btn btn-primary" onclick="ViewChargingClearance.openAdd('${tid}')">+ New Clearance</button>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div class="table-wrap" style="margin:0">
           <table>
             <thead><tr><th>Clearance #</th><th>Status</th><th>Checklist</th><th>Issued At</th><th>Issued By</th><th></th></tr></thead>
@@ -267,22 +267,22 @@ const ViewChargingClearance = (() => {
     Modal.open('New Charging Clearance', `
       <form id="cc-form" onsubmit="ViewChargingClearance.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
         <div class="form-group">
-          <label>Clearance Number</label>
+          <label for="cc-clearanceNumber">Clearance Number</label>
           <input type="text" id="cc-clearanceNumber" value="${num}" placeholder="Auto-generated">
         </div>
         <div class="form-group">
-          <label>Transformer *</label>
+          <label for="cc-transformerId">Transformer *</label>
           <select id="cc-transformerId" required onchange="ViewChargingClearance._loadWOs(this.value)">${tOpts}</select>
         </div>
         <div class="form-group">
-          <label>Work Order</label>
+          <label for="cc-workOrderId">Work Order</label>
           <select id="cc-workOrderId">
             <option value="">— none —</option>
             ${transformerId ? WorkOrders.all().filter(w=>w.transformerId===transformerId).map(w=>`<option value="${w.id}">${w.workOrderCode}</option>`).join('') : ''}
           </select>
         </div>
         <div class="form-group">
-          <label>Status</label>
+          <label for="cc-status">Status</label>
           <select id="cc-status">
             <option value="DRAFT">Draft</option>
             <option value="PENDING">Pending</option>
@@ -299,7 +299,7 @@ const ViewChargingClearance = (() => {
         </div>
 
         <div class="form-group" style="grid-column:1/-1">
-          <label>Notes</label>
+          <label for="cc-notes">Notes</label>
           <textarea id="cc-notes" rows="3" placeholder="Additional notes or conditions…"></textarea>
         </div>
 
@@ -367,7 +367,7 @@ const ViewChargingClearance = (() => {
     Modal.open('Revoke Clearance', `
       <p>Provide a reason for revoking this charging clearance:</p>
       <div class="form-group">
-        <label>Reason *</label>
+        <label for="revoke-reason">Reason *</label>
         <textarea id="revoke-reason" rows="3" required placeholder="e.g. Protection relay settings changed…"></textarea>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
@@ -398,7 +398,7 @@ const ViewChargingClearance = (() => {
     });
     if (sta) list = list.filter(c => c.status === sta);
 
-    list = list.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    list = list.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     const page = Paginator.paginate(list, 'charging');
 
     const tbody = document.getElementById('cc-tbody');

@@ -297,7 +297,7 @@ const ViewMilestones = (() => {
     }).join('');
 
     return `
-      <div class="card" style="padding:0; overflow:hidden;">
+      <div class="card" style="padding:0; overflow-x:auto;">
         <table class="data-table">
           <thead><tr>
             <th>Code</th><th>Title</th><th>Category</th><th>Planned</th><th>Forecast</th>
@@ -353,50 +353,50 @@ const ViewMilestones = (() => {
 
     Modal.open('Add Milestone', `
       <div class="form-group">
-        <label class="form-label">Title <span style="color:#ef4444">*</span></label>
+        <label for="ms-title" class="form-label">Title <span style="color:#ef4444">*</span></label>
         <input type="text" id="ms-title" class="form-control" placeholder="e.g. Equipment delivery to site" />
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label class="form-label">Category <span style="color:#ef4444">*</span></label>
+          <label for="ms-category" class="form-label">Category <span style="color:#ef4444">*</span></label>
           <select id="ms-category" class="form-control">${catOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">RAG Status</label>
+          <label for="ms-rag" class="form-label">RAG Status</label>
           <select id="ms-rag" class="form-control">${ragOptions}</select>
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Description</label>
+        <label for="ms-description" class="form-label">Description</label>
         <textarea id="ms-description" class="form-control" rows="2" placeholder="Details..."></textarea>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label class="form-label">Planned Date <span style="color:#ef4444">*</span></label>
+          <label for="ms-planned" class="form-label">Planned Date <span style="color:#ef4444">*</span></label>
           <input type="date" id="ms-planned" class="form-control" />
         </div>
         <div class="form-group">
-          <label class="form-label">Forecast Date</label>
+          <label for="ms-forecast" class="form-label">Forecast Date</label>
           <input type="date" id="ms-forecast" class="form-control" />
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Owner (responsible person)</label>
+        <label for="ms-owner" class="form-label">Owner (responsible person)</label>
         <input type="text" id="ms-owner" class="form-control" placeholder="e.g. Site Engineer" />
       </div>
       <div class="form-group">
-        <label class="form-label">Linked Work Order (optional)</label>
+        <label for="ms-wo" class="form-label">Linked Work Order (optional)</label>
         <select id="ms-wo" class="form-control">
           <option value="">— None —</option>
           ${woOptions}
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Dependencies (comma-separated codes, e.g. MS-001, MS-002)</label>
+        <label for="ms-deps" class="form-label">Dependencies (comma-separated codes, e.g. MS-001, MS-002)</label>
         <input type="text" id="ms-deps" class="form-control" placeholder="MS-001, MS-002" />
       </div>
       <div class="form-group">
-        <label class="form-label">Notes</label>
+        <label for="ms-notes" class="form-label">Notes</label>
         <textarea id="ms-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
@@ -468,54 +468,54 @@ const ViewMilestones = (() => {
 
     Modal.open(`Edit Milestone — ${m.milestoneCode}`, `
       <div class="form-group">
-        <label class="form-label">Title <span style="color:#ef4444">*</span></label>
+        <label for="ms-title" class="form-label">Title <span style="color:#ef4444">*</span></label>
         <input type="text" id="ms-title" class="form-control" value="${m.title}" />
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label class="form-label">Category</label>
+          <label for="ms-category" class="form-label">Category</label>
           <select id="ms-category" class="form-control">${catOptions}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">RAG Status</label>
+          <label for="ms-rag" class="form-label">RAG Status</label>
           <select id="ms-rag" class="form-control">${ragOptions}</select>
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Description</label>
+        <label for="ms-description" class="form-label">Description</label>
         <textarea id="ms-description" class="form-control" rows="2">${m.description || ''}</textarea>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label class="form-label">Planned Date</label>
+          <label for="ms-planned" class="form-label">Planned Date</label>
           <input type="date" id="ms-planned" class="form-control" value="${m.plannedDate || ''}" />
         </div>
         <div class="form-group">
-          <label class="form-label">Forecast Date</label>
+          <label for="ms-forecast" class="form-label">Forecast Date</label>
           <input type="date" id="ms-forecast" class="form-control" value="${m.forecastDate || ''}" />
         </div>
         <div class="form-group">
-          <label class="form-label">Actual Date</label>
+          <label for="ms-actual" class="form-label">Actual Date</label>
           <input type="date" id="ms-actual" class="form-control" value="${m.actualDate || ''}" />
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label">Owner</label>
+        <label for="ms-owner" class="form-label">Owner</label>
         <input type="text" id="ms-owner" class="form-control" value="${m.owner || ''}" />
       </div>
       <div class="form-group">
-        <label class="form-label">Linked Work Order (optional)</label>
+        <label for="ms-wo" class="form-label">Linked Work Order (optional)</label>
         <select id="ms-wo" class="form-control">
           <option value="">— None —</option>
           ${woOptions}
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Dependencies</label>
+        <label for="ms-deps" class="form-label">Dependencies</label>
         <input type="text" id="ms-deps" class="form-control" value="${m.dependencies || ''}" />
       </div>
       <div class="form-group">
-        <label class="form-label">Notes</label>
+        <label for="ms-notes" class="form-label">Notes</label>
         <textarea id="ms-notes" class="form-control" rows="2">${m.notes || ''}</textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
@@ -660,6 +660,9 @@ const ViewMilestones = (() => {
 </body></html>`;
 
     const win = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!win) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     win.document.write(html);
     win.document.close();
     win.focus();

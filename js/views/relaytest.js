@@ -133,7 +133,7 @@ const ViewRelayTest = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow:hidden">
+        : `<div class="card" style="padding:0;overflow-x:auto">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -342,11 +342,11 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Test Date *</label>
+            <label for="rly-date" class="form-label">Test Date *</label>
             <input id="rly-date" class="form-control" type="date" required value="${_today()}">
           </div>
           <div class="form-group">
-            <label class="form-label">Tested By *</label>
+            <label for="rly-tester" class="form-label">Tested By *</label>
             <select id="rly-tester" class="form-control" required>
               <option value="">Select engineer</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
@@ -356,14 +356,14 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Relay Type *</label>
+            <label for="rly-type" class="form-label">Relay Type *</label>
             <select id="rly-type" class="form-control" required>
               <option value="">Select relay type</option>
               ${RELAY_TYPES.map(rt => `<option value="${rt}">${RELAY_TYPE_ICONS[rt]} ${rt.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Test Method *</label>
+            <label for="rly-method" class="form-label">Test Method *</label>
             <select id="rly-method" class="form-control" required
                     onchange="ViewRelayTest._toggleTimingFields()">
               <option value="">Select method</option>
@@ -374,21 +374,21 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Relay Make</label>
+            <label for="rly-make" class="form-label">Relay Make</label>
             <input id="rly-make" class="form-control" type="text" placeholder="e.g. Siemens, SEL, ABB">
           </div>
           <div class="form-group">
-            <label class="form-label">Relay Model</label>
+            <label for="rly-model" class="form-label">Relay Model</label>
             <input id="rly-model" class="form-control" type="text" placeholder="e.g. 7UT85, 387">
           </div>
           <div class="form-group">
-            <label class="form-label">Relay Serial No.</label>
+            <label for="rly-serial" class="form-label">Relay Serial No.</label>
             <input id="rly-serial" class="form-control" type="text" placeholder="e.g. S/N 1234567">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Protected Element</label>
+          <label for="rly-element" class="form-label">Protected Element</label>
           <input id="rly-element" class="form-control" type="text" placeholder="e.g. 132kV HV Winding, LV Bushing">
         </div>
 
@@ -400,7 +400,7 @@ const ViewRelayTest = (() => {
             </label>
           </div>
           <div class="form-group">
-            <label class="form-label">Settings Reference (Drawing/Doc No.)</label>
+            <label for="rly-settings-ref" class="form-label">Settings Reference (Drawing/Doc No.)</label>
             <input id="rly-settings-ref" class="form-control" type="text" placeholder="e.g. DWG-PROT-132-001">
           </div>
         </div>
@@ -411,27 +411,27 @@ const ViewRelayTest = (() => {
             <div style="font-weight:600;font-size:.9rem;margin-bottom:.75rem;color:var(--color-primary)">Timing Measurements</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem">
               <div class="form-group">
-                <label class="form-label">Pickup Current (A)</label>
+                <label for="rly-pickup-i" class="form-label">Pickup Current (A)</label>
                 <input id="rly-pickup-i" class="form-control" type="number" step="0.001" placeholder="e.g. 1.200">
               </div>
               <div class="form-group">
-                <label class="form-label">Pickup Voltage (V)</label>
+                <label for="rly-pickup-v" class="form-label">Pickup Voltage (V)</label>
                 <input id="rly-pickup-v" class="form-control" type="number" step="0.1" placeholder="e.g. 110.5">
               </div>
               <div class="form-group">
-                <label class="form-label">Operating Time (ms)</label>
+                <label for="rly-op-time" class="form-label">Operating Time (ms)</label>
                 <input id="rly-op-time" class="form-control" type="number" step="0.1" min="0"
                        placeholder="e.g. 42.5"
                        oninput="ViewRelayTest._updateDeviationLive()">
               </div>
               <div class="form-group">
-                <label class="form-label">Expected Op. Time (ms)</label>
+                <label for="rly-exp-time" class="form-label">Expected Op. Time (ms)</label>
                 <input id="rly-exp-time" class="form-control" type="number" step="0.1" min="0"
                        placeholder="e.g. 40.0"
                        oninput="ViewRelayTest._updateDeviationLive()">
               </div>
               <div class="form-group">
-                <label class="form-label">Reset Time (ms)</label>
+                <label for="rly-reset-time" class="form-label">Reset Time (ms)</label>
                 <input id="rly-reset-time" class="form-control" type="number" step="0.1" min="0"
                        placeholder="e.g. 35.0">
               </div>
@@ -443,13 +443,13 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Timing Result *</label>
+            <label for="rly-timing-result" class="form-label">Timing Result *</label>
             <select id="rly-timing-result" class="form-control" required>
               ${TIMING_RESULTS.map(r => `<option value="${r}">${r.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Overall Result *</label>
+            <label for="rly-overall-result" class="form-label">Overall Result *</label>
             <select id="rly-overall-result" class="form-control" required>
               <option value="">Select result</option>
               ${OVERALL_RESULTS.map(r => `<option value="${r}">${r.replace(/_/g, ' ')}</option>`).join('')}
@@ -458,27 +458,27 @@ const ViewRelayTest = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Findings</label>
+          <label for="rly-findings" class="form-label">Findings</label>
           <textarea id="rly-findings" class="form-control" rows="3"
                     placeholder="Describe test observations, anomalies, deviations from spec…"></textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Recommendations</label>
+          <label for="rly-recommendations" class="form-label">Recommendations</label>
           <textarea id="rly-recommendations" class="form-control" rows="2"
                     placeholder="Recommended corrective action, re-test intervals…"></textarea>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Witnessed By</label>
+            <label for="rly-witness" class="form-label">Witnessed By</label>
             <select id="rly-witness" class="form-control">
               <option value="">— None —</option>
               ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
+            <label for="rly-wo" class="form-label">Work Order (optional)</label>
             <select id="rly-wo" class="form-control">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode}${wo.type ? ' — ' + wo.type.replace(/_/g, ' ') : ''}</option>`).join('')}
@@ -611,11 +611,11 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Test Date *</label>
+            <label for="rly-e-date" class="form-label">Test Date *</label>
             <input id="rly-e-date" class="form-control" type="date" required value="${r.testDate || _today()}">
           </div>
           <div class="form-group">
-            <label class="form-label">Tested By *</label>
+            <label for="rly-e-tester" class="form-label">Tested By *</label>
             <select id="rly-e-tester" class="form-control" required>
               <option value="">Select engineer</option>
               ${users.map(u => `<option value="${u.id}" ${u.id === r.testedById ? 'selected' : ''}>${u.fullName}</option>`).join('')}
@@ -625,13 +625,13 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Relay Type *</label>
+            <label for="rly-e-type" class="form-label">Relay Type *</label>
             <select id="rly-e-type" class="form-control" required>
               ${RELAY_TYPES.map(rt => `<option value="${rt}" ${rt === r.relayType ? 'selected' : ''}>${RELAY_TYPE_ICONS[rt]} ${rt.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Test Method *</label>
+            <label for="rly-e-method" class="form-label">Test Method *</label>
             <select id="rly-e-method" class="form-control" required
                     onchange="ViewRelayTest._toggleEditTimingFields()">
               ${TEST_METHODS.map(m => `<option value="${m}" ${m === r.testMethod ? 'selected' : ''}>${m.replace(/_/g, ' ')}</option>`).join('')}
@@ -641,21 +641,21 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Relay Make</label>
+            <label for="rly-e-make" class="form-label">Relay Make</label>
             <input id="rly-e-make" class="form-control" type="text" value="${r.relayMake || ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Relay Model</label>
+            <label for="rly-e-model" class="form-label">Relay Model</label>
             <input id="rly-e-model" class="form-control" type="text" value="${r.relayModel || ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Relay Serial No.</label>
+            <label for="rly-e-serial" class="form-label">Relay Serial No.</label>
             <input id="rly-e-serial" class="form-control" type="text" value="${r.relaySerialNo || ''}">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Protected Element</label>
+          <label for="rly-e-element" class="form-label">Protected Element</label>
           <input id="rly-e-element" class="form-control" type="text" value="${r.protectedElement || ''}">
         </div>
 
@@ -667,7 +667,7 @@ const ViewRelayTest = (() => {
             </label>
           </div>
           <div class="form-group">
-            <label class="form-label">Settings Reference</label>
+            <label for="rly-e-settings-ref" class="form-label">Settings Reference</label>
             <input id="rly-e-settings-ref" class="form-control" type="text" value="${r.settingsRef || ''}">
           </div>
         </div>
@@ -678,25 +678,25 @@ const ViewRelayTest = (() => {
             <div style="font-weight:600;font-size:.9rem;margin-bottom:.75rem;color:var(--color-primary)">Timing Measurements</div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem">
               <div class="form-group">
-                <label class="form-label">Pickup Current (A)</label>
+                <label for="rly-e-pickup-i" class="form-label">Pickup Current (A)</label>
                 <input id="rly-e-pickup-i" class="form-control" type="number" step="0.001" value="${r.pickupCurrentA != null ? r.pickupCurrentA : ''}">
               </div>
               <div class="form-group">
-                <label class="form-label">Pickup Voltage (V)</label>
+                <label for="rly-e-pickup-v" class="form-label">Pickup Voltage (V)</label>
                 <input id="rly-e-pickup-v" class="form-control" type="number" step="0.1" value="${r.pickupVoltageV != null ? r.pickupVoltageV : ''}">
               </div>
               <div class="form-group">
-                <label class="form-label">Operating Time (ms)</label>
+                <label for="rly-e-op-time" class="form-label">Operating Time (ms)</label>
                 <input id="rly-e-op-time" class="form-control" type="number" step="0.1" min="0" value="${r.operatingTimeMs != null ? r.operatingTimeMs : ''}"
                        oninput="ViewRelayTest._updateEditDeviationLive()">
               </div>
               <div class="form-group">
-                <label class="form-label">Expected Op. Time (ms)</label>
+                <label for="rly-e-exp-time" class="form-label">Expected Op. Time (ms)</label>
                 <input id="rly-e-exp-time" class="form-control" type="number" step="0.1" min="0" value="${r.expectedOperatingTimeMs != null ? r.expectedOperatingTimeMs : ''}"
                        oninput="ViewRelayTest._updateEditDeviationLive()">
               </div>
               <div class="form-group">
-                <label class="form-label">Reset Time (ms)</label>
+                <label for="rly-e-reset-time" class="form-label">Reset Time (ms)</label>
                 <input id="rly-e-reset-time" class="form-control" type="number" step="0.1" min="0" value="${r.resetTimeMs != null ? r.resetTimeMs : ''}">
               </div>
             </div>
@@ -706,13 +706,13 @@ const ViewRelayTest = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Timing Result</label>
+            <label for="rly-e-timing-result" class="form-label">Timing Result</label>
             <select id="rly-e-timing-result" class="form-control">
               ${TIMING_RESULTS.map(tr => `<option value="${tr}" ${tr === r.timingResult ? 'selected' : ''}>${tr.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Overall Result *</label>
+            <label for="rly-e-overall-result" class="form-label">Overall Result *</label>
             <select id="rly-e-overall-result" class="form-control" required>
               ${OVERALL_RESULTS.map(or => `<option value="${or}" ${or === r.overallResult ? 'selected' : ''}>${or.replace(/_/g, ' ')}</option>`).join('')}
             </select>
@@ -720,25 +720,25 @@ const ViewRelayTest = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">Findings</label>
+          <label for="rly-e-findings" class="form-label">Findings</label>
           <textarea id="rly-e-findings" class="form-control" rows="3">${r.findings || ''}</textarea>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Recommendations</label>
+          <label for="rly-e-recommendations" class="form-label">Recommendations</label>
           <textarea id="rly-e-recommendations" class="form-control" rows="2">${r.recommendations || ''}</textarea>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Witnessed By</label>
+            <label for="rly-e-witness" class="form-label">Witnessed By</label>
             <select id="rly-e-witness" class="form-control">
               <option value="">— None —</option>
               ${users.map(u => `<option value="${u.id}" ${u.id === r.witnessedById ? 'selected' : ''}>${u.fullName}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
+            <label for="rly-e-wo" class="form-label">Work Order (optional)</label>
             <select id="rly-e-wo" class="form-control">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}" ${wo.id === r.workOrderId ? 'selected' : ''}>${wo.workOrderCode}${wo.type ? ' — ' + wo.type.replace(/_/g, ' ') : ''}</option>`).join('')}
@@ -845,13 +845,13 @@ const ViewRelayTest = (() => {
     const r = DB.find('relayTests', id);
     if (!r) { toast('Record not found', 'danger'); return; }
 
-    if (!confirm(`Delete relay test ${r.testCode} (${_fmtDate(r.testDate)})? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'RelayTest', id, 'DELETE', r, null);
-    DB.delete('relayTests', id);
-    toast('Relay test deleted', 'success');
-    _renderForTransformer(r.transformerId);
+    Modal.confirmDanger('Delete Relay Test', `Delete relay test ${r.testCode} (${_fmtDate(r.testDate)})? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'RelayTest', id, 'DELETE', r, null);
+      DB.delete('relayTests', id);
+      toast('Relay test deleted', 'success');
+      _renderForTransformer(r.transformerId);
+    });
   }
 
   /* ── Print test report ───────────────────────────────────────────────── */

@@ -48,15 +48,15 @@ const ViewDashboard = (() => {
   /* ── Activity icon ────────────────────────────────────────────────────── */
   function activityIcon(action, entityType) {
     const map = {
-      CREATE: { icon: '✦', bg: '#f0fdf4', color: '#16a34a' },
-      UPDATE: { icon: '✎', bg: '#eff6ff', color: '#2563eb' },
-      DELETE: { icon: '✕', bg: '#fff1f2', color: '#dc2626' },
-      APPROVE: { icon: '✔', bg: '#f0fdf4', color: '#16a34a' },
-      REJECT:  { icon: '✕', bg: '#fff1f2', color: '#dc2626' },
-      SIGN:    { icon: '✍', bg: '#faf5ff', color: '#9333ea' },
-      APPLY_TEMPLATE: { icon: '⊞', bg: '#fef9c3', color: '#ca8a04' },
+      CREATE: { icon: '✦', bg: 'var(--green-50)', color: 'var(--green-600)' },
+      UPDATE: { icon: '✎', bg: 'var(--blue-50)', color: 'var(--blue-600)' },
+      DELETE: { icon: '✕', bg: 'var(--red-50)', color: 'var(--red-600)' },
+      APPROVE: { icon: '✔', bg: 'var(--green-50)', color: 'var(--green-600)' },
+      REJECT:  { icon: '✕', bg: 'var(--red-50)', color: 'var(--red-600)' },
+      SIGN:    { icon: '✍', bg: 'var(--purple-50)', color: 'var(--purple-600)' },
+      APPLY_TEMPLATE: { icon: '⊞', bg: 'var(--yellow-100)', color: 'var(--yellow-600)' },
     };
-    const m = map[action] || { icon: '●', bg: '#f1f5f9', color: '#64748b' };
+    const m = map[action] || { icon: '●', bg: 'var(--gray-100)', color: 'var(--gray-500)' };
     return `<div style="width:30px;height:30px;border-radius:50%;background:${m.bg};
       display:flex;align-items:center;justify-content:center;
       font-size:.75rem;color:${m.color};flex-shrink:0;font-weight:700;">${m.icon}</div>`;
@@ -86,7 +86,7 @@ const ViewDashboard = (() => {
   function _initCharts(woStatuses, woCounts, tStatuses, tCounts, stepTrend) {
     const isDark = document.documentElement.classList.contains('dark');
     const gridColor  = isDark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.06)';
-    const textColor  = isDark ? '#94a3b8' : '#64748b';
+    const textColor  = isDark ? 'var(--gray-400)' : 'var(--gray-500)';
 
     Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
     Chart.defaults.font.size   = 11;
@@ -100,9 +100,9 @@ const ViewDashboard = (() => {
         data: {
           labels: woStatuses.map(s => s.replace(/_/g, ' ')),
           datasets: [{ data: woStatuses.map(s => woCounts[s]),
-            backgroundColor: ['#94a3b8','#3b82f6','#f59e0b','#a855f7','#22c55e','#475569'],
+            backgroundColor: ['var(--gray-400)','var(--blue-500)','var(--amber-500)','var(--purple-500)','var(--green-500)','var(--gray-600)'],
             borderWidth: 2,
-            borderColor: isDark ? '#1e293b' : '#fff',
+            borderColor: isDark ? 'var(--gray-800)' : '#fff',
           }],
         },
         options: {
@@ -115,7 +115,7 @@ const ViewDashboard = (() => {
     // — Transformer Fleet Bar
     const ctxFleet = document.getElementById('chart-fleet-bar');
     if (ctxFleet) {
-      const fleetColors = ['#64748b','#3b82f6','#f59e0b','#a855f7','#22c55e','#06b6d4','#16a34a'];
+      const fleetColors = ['var(--gray-500)','var(--blue-500)','var(--amber-500)','var(--purple-500)','var(--green-500)','var(--cyan-500)','var(--green-600)'];
       new Chart(ctxFleet, {
         type: 'bar',
         data: {
@@ -143,8 +143,8 @@ const ViewDashboard = (() => {
         data: {
           labels: stepTrend.map(m => m.label),
           datasets: [{ label: 'Steps Passed', data: stepTrend.map(m => m.count),
-            borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,.12)',
-            fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#6366f1',
+            borderColor: 'var(--brand-500)', backgroundColor: 'rgba(99,102,241,.12)',
+            fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: 'var(--brand-500)',
           }],
         },
         options: {
@@ -162,10 +162,25 @@ const ViewDashboard = (() => {
   /* ── Status color ─────────────────────────────────────────────────────── */
   function statusColor(status) {
     const m = {
-      PASSED: 'var(--green-500)', ACTIVE: 'var(--brand-500)',
-      ENERGIZED: 'var(--green-500)', COMMISSIONING: 'var(--brand-500)',
-      IN_PROGRESS: 'var(--blue-500)', DRAFT: 'var(--gray-400)',
-      PENDING: 'var(--gray-300)', FAILED: 'var(--red-500)',
+      // Work order & step statuses
+      PASSED:            'var(--green-500)',
+      ACTIVE:            'var(--brand-500)',
+      IN_PROGRESS:       'var(--blue-500)',
+      DRAFT:             'var(--gray-400)',
+      PENDING:           'var(--yellow-500)',
+      FAILED:            'var(--red-500)',
+      CLOSED:            'var(--gray-400)',
+      APPROVED:          'var(--green-600)',
+      WAIVED:            'var(--purple-500)',
+      // Transformer commissioning stages
+      IN_TRANSIT:        'var(--blue-500)',
+      RECEIVED:          'var(--orange-500)',
+      PRE_ERECTION:      'var(--amber-600)',
+      ERECTION:          'var(--orange-600)',
+      PRE_COMMISSIONING: 'var(--yellow-500)',
+      COMMISSIONING:     'var(--brand-500)',
+      ENERGIZED:         'var(--green-500)',
+      HANDED_OVER:       'var(--teal-600)',
     };
     return m[status] || 'var(--gray-300)';
   }
@@ -188,14 +203,100 @@ const ViewDashboard = (() => {
     const totalSteps   = steps.length || 1;
     const stepPct      = Math.round((passedSteps / totalSteps) * 100);
 
+    // My Tasks — WOs assigned to or created by the current user
+    const myTasks = workOrders.filter(w =>
+      (w.assignedTo === u.id || w.createdBy === u.id || w.assignedUserId === u.id) &&
+      !['CLOSED','APPROVED'].includes(w.status)
+    ).slice(0, 5);
+
+    // Overdue action items
+    const overdueWOList = workOrders.filter(w =>
+      w.dueDate && new Date(w.dueDate) < new Date() &&
+      !['COMPLETED','APPROVED','CLOSED'].includes(w.status)
+    ).sort((a,b) => new Date(a.dueDate) - new Date(b.dueDate)).slice(0, 6);
+
+    const expiredPTWList = PermitsToWork.all().filter(p =>
+      p.validTo && new Date(p.validTo) < new Date() && !['CLOSED'].includes(p.status)
+    ).slice(0, 4);
+
+    const critDefectList = (() => {
+      try { return DB.filter('defects', d => d.severity === 'CRITICAL' && d.status === 'OPEN').slice(0,4); }
+      catch { return []; }
+    })();
+
+    // DGA Alerts — readings with TDCG at concerning levels
+    const dgaAlerts = (() => {
+      try {
+        return DGAReadings.all()
+          .filter(r => r.tdcg && r.tdcg >= 720)
+          .sort((a, b) => b.tdcg - a.tdcg)
+          .slice(0, 4)
+          .map(r => ({
+            ...r,
+            transformer: Transformers.find(r.transformerId),
+            level: r.tdcg >= 4630 ? 4 : r.tdcg >= 1920 ? 3 : r.tdcg >= 720 ? 2 : 1,
+          }));
+      } catch(e) { return []; }
+    })();
+
+    // Upcoming Milestones — due within next 7 days
+    const upcomingMilestones = (() => {
+      try {
+        const now   = new Date();
+        const soon  = new Date(now.getTime() + 7 * 86400000);
+        return DB.all('milestones')
+          .filter(m => m.dueDate && !m.completedAt && new Date(m.dueDate) <= soon && new Date(m.dueDate) >= now)
+          .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+          .slice(0, 5);
+      } catch(e) { return []; }
+    })();
+
+    // Overdue milestones count
+    const overdueMilestones = (() => {
+      try {
+        const now = new Date();
+        return DB.all('milestones').filter(m => m.dueDate && !m.completedAt && new Date(m.dueDate) < now).length;
+      } catch(e) { return 0; }
+    })();
+
+    // Open defects count
+    const openDefects = (() => {
+      try { return DB.filter('defects', d => d.status !== 'CLOSED' && d.status !== 'RESOLVED').length; }
+      catch(e) { return 0; }
+    })();
+    const criticalDefects = (() => {
+      try { return DB.filter('defects', d => d.severity === 'CRITICAL' && d.status !== 'CLOSED').length; }
+      catch(e) { return 0; }
+    })();
+
+    // Completed WOs (APPROVED + CLOSED)
+    const completedWOs   = workOrders.filter(w => ['APPROVED','CLOSED'].includes(w.status)).length;
+    const approvedWOs    = workOrders.filter(w => w.status === 'APPROVED').length;
+    const closedWOs      = workOrders.filter(w => w.status === 'CLOSED').length;
+
     // WO status counts
     const woStatuses = ['DRAFT','ASSIGNED','IN_PROGRESS','PENDING_APPROVAL','APPROVED','CLOSED'];
     const woCounts   = {};
     woStatuses.forEach(s => { woCounts[s] = workOrders.filter(w => w.status === s).length; });
     const woMax = Math.max(...Object.values(woCounts), 1);
 
-    // Transformer status breakdown
-    const tStatuses = ['IN_TRANSIT','RECEIVED','ERECTION','PRE_COMMISSIONING','COMMISSIONING','ENERGIZED','HANDED_OVER'];
+    // Warranty expiry alerts (expiring within 90 days or already expired)
+    const now90 = new Date(Date.now() + 90 * 86400000);
+    const warrantyAlerts = transformers.filter(t => {
+      if (!t.warrantyExpiryDate) return false;
+      return new Date(t.warrantyExpiryDate) <= now90;
+    }).sort((a,b) => new Date(a.warrantyExpiryDate) - new Date(b.warrantyExpiryDate)).slice(0, 6);
+
+    // Long-duration storage flag: RECEIVED status for >90 days since arrival
+    const nowMs = Date.now();
+    const longStorageTransformers = transformers.filter(t => {
+      if (!['RECEIVED','IN_TRANSIT'].includes(t.status)) return false;
+      if (!t.arrivalDate) return false;
+      return (nowMs - new Date(t.arrivalDate).getTime()) > 90 * 86400000;
+    }).sort((a,b) => new Date(a.arrivalDate) - new Date(b.arrivalDate));
+
+    // Transformer status breakdown (matches transformers.js STATUS_ORDER)
+    const tStatuses = ['IN_TRANSIT','RECEIVED','PRE_ERECTION','ERECTION','PRE_COMMISSIONING','COMMISSIONING','ENERGIZED','HANDED_OVER'];
     const tCounts   = {};
     tStatuses.forEach(s => { tCounts[s] = transformers.filter(t => t.status === s).length; });
     const tMax = Math.max(...Object.values(tCounts), 1);
@@ -213,7 +314,7 @@ const ViewDashboard = (() => {
     const openPTWs        = DB.filter('permitsToWork', p => p.status === 'PENDING').length;
     const pendingPTWs     = PermitsToWork.all().filter(p => p.status === 'PENDING' || p.status === 'ISSUED').length;
     const unreadNotifs    = Notifications.unread().length;
-    const syncPending     = DB.filter('actionQueue', a => a.status === 'PENDING').length;
+    const syncPending     = (() => { try { return DB.filter('actionQueue', a => a.status === 'PENDING').length; } catch(e) { return 0; } })();
 
     // Recent incidents & defects
     const openIncidents   = DB.filter('incidents', i => i.status !== 'CLOSED').length;
@@ -274,10 +375,12 @@ const ViewDashboard = (() => {
 
     <!-- ── KPI Cards ────────────────────────────────────────────────── -->
     <div class="dash-kpi-grid">
-      ${kpiCard('Total Projects', projects.length, `${activeProj} active`, stepPct, 'var(--brand-600)', '📁')}
+      ${kpiCard('Total Projects', projects.length, `${activeProj} active`, Math.round(activeProj/(projects.length||1)*100), 'var(--brand-600)', '🏗️')}
       ${kpiCard('Transformers', transformers.length, `${transformers.filter(t=>t.status==='ENERGIZED').length} energized`, Math.round(transformers.filter(t=>t.status==='ENERGIZED').length / (transformers.length||1) * 100), 'var(--cyan-600)', '⚡')}
-      ${kpiCard('Work Orders', workOrders.length, `${activeWO} in progress`, Math.round(activeWO/(workOrders.length||1)*100), 'var(--orange-600)', '📋')}
-      ${kpiCard('Steps Passed', passedSteps, `${failedSteps} failed · ${pendingSteps} pending`, stepPct, failedSteps > 0 ? 'var(--red-500)' : 'var(--green-600)', '✅')}
+      ${kpiCard('Open Work Orders', activeWO, `${woCounts['PENDING_APPROVAL']||0} pending approval`, Math.round(activeWO/(workOrders.length||1)*100), 'var(--orange-600)', '📋')}
+      ${kpiCard('Completed WOs', completedWOs, `${approvedWOs} approved · ${closedWOs} closed`, Math.round(completedWOs/(workOrders.length||1)*100), 'var(--green-600)', '✅')}
+      ${kpiCard('Commissioning Steps', passedSteps, `${failedSteps} failed · ${pendingSteps} pending`, stepPct, failedSteps > 0 ? 'var(--red-500)' : 'var(--green-600)', '🔄')}
+      ${kpiCard('Open Defects', openDefects, `${criticalDefects} critical`, criticalDefects > 0 ? Math.round(criticalDefects/Math.max(openDefects,1)*100) : 0, criticalDefects > 0 ? 'var(--red-500)' : 'var(--gray-400)', '⚠️')}
     </div>
 
     <!-- ── System Health ─────────────────────────────────────────────── -->
@@ -291,13 +394,114 @@ const ViewDashboard = (() => {
       </div>
       <div class="card-body">
         <div class="health-grid">
-          ${healthItem('Overdue WOs',      overdueWOs,   overdueWOs > 0 ? 'warn' : 'ok',    '/workorders')}
-          ${healthItem('Pending PTWs',     pendingPTWs,  pendingPTWs > 0 ? 'warn' : 'ok',   '/ptw')}
-          ${healthItem('Open Incidents',   openIncidents,openIncidents > 0 ? 'warn' : 'ok', '/incidents')}
-          ${healthItem('Sync Queue',       syncPending,  syncPending > 5 ? 'warn' : 'ok',   '/sync')}
+          ${healthItem('Overdue WOs',        overdueWOs,       overdueWOs > 0 ? 'warn' : 'ok',         '/workorders')}
+          ${healthItem('Pending PTWs',       pendingPTWs,      pendingPTWs > 0 ? 'warn' : 'ok',        '/ptw')}
+          ${healthItem('Open Incidents',     openIncidents,    openIncidents > 0 ? 'warn' : 'ok',      '/incidents')}
+          ${healthItem('Critical Defects',   criticalDefects,  criticalDefects > 0 ? 'danger' : 'ok',  '/defects')}
+          ${healthItem('Overdue Milestones', overdueMilestones,overdueMilestones > 0 ? 'warn' : 'ok',  '/schedule')}
+          ${healthItem('Sync Queue',         syncPending,      syncPending > 5 ? 'warn' : 'ok',        '/sync')}
         </div>
       </div>
     </div>
+
+    <!-- ── v5: Fleet Health Index (evidence-computed) ────────────────── -->
+    ${(() => {
+      const scored = transformers
+        .map(t => ({ t, h: TransformerStandards.computeHealthIndex(t.id) }))
+        .filter(x => x.h)
+        .sort((a, b) => a.h.hi - b.h.hi);          // worst first
+      if (!scored.length) return '';
+      const BAND_COLOR = { VERY_GOOD: 'var(--green-600)', GOOD: 'var(--lime-600)',
+                           CAUTION: 'var(--amber-700)', POOR: 'var(--orange-600)', CRITICAL: 'var(--red-600)' };
+      return `
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-header">
+        <h3>Fleet Health Index</h3>
+        <span style="font-size:.72rem;color:var(--gray-400)">Computed from DGA (C57.104) · oil (IEC 60422) · tests · defects · age — worst first</span>
+      </div>
+      <div class="card-body">
+        ${scored.slice(0, 8).map(({ t, h }) => `
+          <div style="display:flex;align-items:center;gap:.75rem;padding:.4rem 0;border-bottom:1px solid var(--gray-100);cursor:pointer"
+               onclick="Router.navigate('/healthindex/${t.id}')"
+               title="${h.factors.map(f => `${f.label}: ${f.score} (${f.evidence})`).join(' · ')}">
+            <div style="min-width:110px;font-weight:600;font-size:.8rem">${t.tagNumber || t.serialNumber}</div>
+            <div style="flex:1;height:8px;background:var(--gray-100);border-radius:99px;overflow:hidden">
+              <div style="height:100%;width:${h.hi}%;background:${BAND_COLOR[h.band]};border-radius:99px"></div>
+            </div>
+            <div style="min-width:34px;text-align:right;font-weight:800;font-size:.85rem;color:${BAND_COLOR[h.band]}">${h.hi}</div>
+            <div style="min-width:150px;font-size:.72rem;color:var(--gray-500)">${h.bandLabel.split(' — ')[0]} · ${h.confidence}% evidence</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+    })()}
+
+    <!-- ── Overdue / Critical Action Items ─────────────────────────── -->
+    ${(overdueWOList.length > 0 || expiredPTWList.length > 0 || critDefectList.length > 0) ? `
+    <div class="card" style="margin-bottom:1.25rem;border-color:var(--red-200);background:var(--red-50)">
+      <div class="card-header" style="border-bottom-color:var(--red-200)">
+        <h3 style="color:var(--red-700)">🚨 Action Required</h3>
+        <span style="font-size:.78rem;color:var(--red-600)">${overdueWOList.length + expiredPTWList.length + critDefectList.length} item${overdueWOList.length + expiredPTWList.length + critDefectList.length > 1 ? 's' : ''} need attention</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem;padding:1rem 1.25rem">
+
+        ${overdueWOList.length > 0 ? `
+        <div>
+          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red-700);margin-bottom:.5rem">⏰ Overdue Work Orders</div>
+          ${overdueWOList.map(w => {
+            const t    = Transformers.find(w.transformerId);
+            const days = Math.ceil((new Date() - new Date(w.dueDate)) / 86400000);
+            return `<div style="display:flex;align-items:center;justify-content:space-between;
+              padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
+              border-radius:6px;margin-bottom:.3rem;cursor:pointer"
+              onclick="Router.navigate('/workorders/${w.id}')">
+              <div>
+                <span style="font-weight:700;font-size:.84375rem;color:var(--gray-800)">${w.workOrderCode}</span>
+                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t?.tagNumber||'—'}</span>
+              </div>
+              <span class="badge badge-red" style="font-size:.68rem">${days}d overdue</span>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
+
+        ${critDefectList.length > 0 ? `
+        <div>
+          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red-700);margin-bottom:.5rem">🔴 Critical Open Defects</div>
+          ${critDefectList.map(d => {
+            const wo = WorkOrders.find(d.workOrderId);
+            return `<div style="display:flex;align-items:center;justify-content:space-between;
+              padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
+              border-radius:6px;margin-bottom:.3rem;cursor:pointer"
+              onclick="Router.navigate('/defects/${d.workOrderId}')">
+              <div>
+                <span class="font-medium text-sm font-mono" style="color:var(--gray-800)">${d.defectCode}</span>
+                <span style="font-size:.75rem;color:var(--gray-600);margin-left:.35rem">${(d.title||'').slice(0,30)}${d.title?.length>30?'…':''}</span>
+              </div>
+              <span class="badge badge-red" style="font-size:.68rem">CRITICAL</span>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
+
+        ${expiredPTWList.length > 0 ? `
+        <div>
+          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red-700);margin-bottom:.5rem">🦺 Expired Permits</div>
+          ${expiredPTWList.map(p => {
+            const wo = WorkOrders.find(p.workOrderId);
+            const days = Math.ceil((new Date() - new Date(p.validTo)) / 86400000);
+            return `<div style="display:flex;align-items:center;justify-content:space-between;
+              padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
+              border-radius:6px;margin-bottom:.3rem;cursor:pointer"
+              onclick="Router.navigate('/ptw/${p.workOrderId}')">
+              <div>
+                <span style="font-weight:700;font-size:.84375rem;color:var(--gray-800)">${p.permitNumber}</span>
+                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${wo?.workOrderCode||'—'}</span>
+              </div>
+              <span class="badge badge-red" style="font-size:.68rem">${days}d expired</span>
+            </div>`;
+          }).join('')}
+        </div>` : ''}
+
+      </div>
+    </div>` : ''}
 
     <!-- ── Chart Row ─────────────────────────────────────────────────── -->
     <div class="chart-grid">
@@ -315,6 +519,94 @@ const ViewDashboard = (() => {
       </div>
     </div>
 
+    <!-- ── My Tasks ─────────────────────────────────────────────────── -->
+    ${myTasks.length > 0 ? `
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-header">
+        <h3>My Tasks</h3>
+        <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/workorders')">View all →</button>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="data-table" style="margin:0">
+          <thead><tr>
+            <th>Work Order</th><th>Type</th><th>Transformer</th><th>Due</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+            ${myTasks.map(w => {
+              const t   = Transformers.find(w.transformerId);
+              const due = w.dueDate ? new Date(w.dueDate) : null;
+              const overdue = due && due < new Date() && !['CLOSED','APPROVED'].includes(w.status);
+              return `<tr style="cursor:pointer" onclick="Router.navigate('/workorders/${w.id}')">
+                <td><span style="font-weight:700;color:var(--brand-600)">${w.workOrderCode}</span></td>
+                <td style="font-size:.8rem">${(w.type||'—').replace(/_/g,' ')}</td>
+                <td style="font-size:.8rem;color:var(--gray-500)">${t ? t.tagNumber : '—'}</td>
+                <td style="font-size:.8rem;color:${overdue ? 'var(--red-600)' : 'var(--gray-600)'}">
+                  ${due ? (overdue ? '⚠ ' : '') + Fmt.date(w.dueDate) : '—'}
+                </td>
+                <td>${badge(w.status)}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>` : ''}
+
+    <!-- ── DGA Alerts + Upcoming Milestones ──────────────────────────── -->
+    ${(dgaAlerts.length > 0 || upcomingMilestones.length > 0) ? `
+    <div style="display:grid;grid-template-columns:${dgaAlerts.length > 0 && upcomingMilestones.length > 0 ? '1fr 1fr' : '1fr'};gap:1.25rem;margin-bottom:1.25rem">
+
+      ${dgaAlerts.length > 0 ? `
+      <div class="card card-accent-red">
+        <div class="card-header">
+          <h3 style="color:var(--red-700)">⚡ DGA Alerts</h3>
+          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/dga')">View all →</button>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:.5rem;padding-top:.75rem">
+          ${dgaAlerts.map(r => {
+            const lvlColor = r.level >= 4 ? 'var(--red-600)' : r.level >= 3 ? 'var(--orange-600)' : 'var(--yellow-600)';
+            const lvlLabel = r.level >= 4 ? 'CRITICAL' : r.level >= 3 ? 'HIGH' : 'ELEVATED';
+            return `<div style="display:flex;align-items:center;justify-content:space-between;padding:.5rem .625rem;
+              background:var(--red-50);border:1px solid var(--red-200);border-radius:var(--radius-md);cursor:pointer"
+              onclick="Router.navigate('/dga/${r.transformerId}')">
+              <div>
+                <div style="font-size:.84375rem;font-weight:700;color:var(--gray-800)">${r.transformer ? r.transformer.tagNumber : '—'}</div>
+                <div style="font-size:.75rem;color:var(--gray-500)">${Fmt.date(r.sampleDate)} · TDCG ${r.tdcg} ppm</div>
+              </div>
+              <span class="badge" style="background:${lvlColor};color:#fff;font-size:.65rem">${lvlLabel}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>` : ''}
+
+      ${upcomingMilestones.length > 0 ? `
+      <div class="card card-accent-yellow">
+        <div class="card-header">
+          <h3>🎯 Upcoming Milestones</h3>
+          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/milestones')">View all →</button>
+        </div>
+        <div class="card-body" style="padding-top:.75rem">
+          <div class="timeline" style="--tl-gap:.625rem">
+            ${upcomingMilestones.map(m => {
+              const due      = new Date(m.dueDate);
+              const today    = new Date();
+              const daysLeft = Math.ceil((due - today) / 86400000);
+              const isToday  = daysLeft <= 0;
+              const isSoon   = daysLeft <= 2;
+              return `<div class="timeline-item">
+                <div class="timeline-dot ${isToday ? 'active' : isSoon ? 'warning' : 'pending'}"></div>
+                <div class="timeline-body" style="padding-bottom:.5rem">
+                  <div style="font-size:.84375rem;font-weight:700;color:var(--gray-800)">${m.title || 'Milestone'}</div>
+                  <div style="font-size:.75rem;color:${isSoon ? 'var(--orange-600)' : 'var(--gray-400)'}">
+                    ${isToday ? 'Due today' : `Due in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`} · ${Fmt.date(m.dueDate)}
+                  </div>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>` : ''}
+    </div>` : ''}
+
     <!-- ── Two column: WO breakdown + Commissioning progress ────────── -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
 
@@ -324,7 +616,16 @@ const ViewDashboard = (() => {
           <h3>Work Order Status</h3>
           <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/workorders')">View all →</button>
         </div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:.6rem">
+        <div class="card-body" style="display:flex;flex-direction:column;gap:.5rem">
+          <!-- Key operational highlights -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-bottom:.25rem">
+            ${[['ASSIGNED','Assigned','var(--blue-500)'],['IN_PROGRESS','In Progress','var(--brand-500)'],['PENDING_APPROVAL','Pending Approval','var(--yellow-600)']].map(([s,lbl,col]) => `
+            <div style="text-align:center;padding:.5rem .25rem;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;border-top:3px solid ${col}">
+              <div style="font-size:1.375rem;font-weight:800;color:var(--gray-900)">${woCounts[s]||0}</div>
+              <div style="font-size:.68rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.03em">${lbl}</div>
+            </div>`).join('')}
+          </div>
+          <!-- Full status breakdown bars -->
           ${woStatuses.map(s => {
             const cnt = woCounts[s];
             const pct = Math.round((cnt / woMax) * 100);
@@ -405,6 +706,105 @@ const ViewDashboard = (() => {
         </div>
       </div>
     </div>
+
+    <!-- ── Warranty & Long-Storage Alerts ───────────────────────────── -->
+    ${(warrantyAlerts.length > 0 || longStorageTransformers.length > 0) ? `
+    <div style="display:grid;grid-template-columns:${warrantyAlerts.length > 0 && longStorageTransformers.length > 0 ? '1fr 1fr' : '1fr'};gap:1.25rem;margin-bottom:1.25rem">
+
+      ${warrantyAlerts.length > 0 ? `
+      <div class="card">
+        <div class="card-header">
+          <h3>🛡️ Warranty Status</h3>
+          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/warranty')">View all →</button>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:.4rem;padding-top:.75rem">
+          ${warrantyAlerts.map(t => {
+            const exp  = new Date(t.warrantyExpiryDate);
+            const todayD = new Date();
+            const daysLeft = Math.ceil((exp - todayD) / 86400000);
+            const isExpired = daysLeft < 0;
+            const isSoon    = !isExpired && daysLeft <= 30;
+            const color     = isExpired ? 'var(--red-600)' : isSoon ? 'var(--orange-500)' : 'var(--yellow-600)';
+            const label     = isExpired ? `Expired ${Math.abs(daysLeft)}d ago` : `Expires in ${daysLeft}d`;
+            return `<div style="display:flex;align-items:center;justify-content:space-between;
+              padding:.4rem .6rem;background:var(--gray-50);border:1px solid var(--gray-200);
+              border-left:3px solid ${color};border-radius:6px;cursor:pointer"
+              onclick="Router.navigate('/transformers/${t.id}')">
+              <div>
+                <span style="font-weight:700;font-size:.84rem;color:var(--gray-800)">${t.tagNumber}</span>
+                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t.serialNumber||''}</span>
+              </div>
+              <span style="font-size:.75rem;font-weight:600;color:${color}">${label}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>` : ''}
+
+      ${longStorageTransformers.length > 0 ? `
+      <div class="card">
+        <div class="card-header">
+          <h3>⏳ Long-Duration Storage</h3>
+          <span style="font-size:.75rem;color:var(--gray-400)">&gt; 90 days at site</span>
+        </div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:.4rem;padding-top:.75rem">
+          ${longStorageTransformers.map(t => {
+            const daysSince = Math.floor((nowMs - new Date(t.arrivalDate).getTime()) / 86400000);
+            const color     = daysSince > 180 ? 'var(--red-600)' : daysSince > 120 ? 'var(--orange-500)' : 'var(--yellow-600)';
+            return `<div style="display:flex;align-items:center;justify-content:space-between;
+              padding:.4rem .6rem;background:var(--amber-50);border:1px solid var(--amber-200);
+              border-left:3px solid ${color};border-radius:6px;cursor:pointer"
+              onclick="Router.navigate('/transformers/${t.id}')">
+              <div>
+                <span style="font-weight:700;font-size:.84rem;color:var(--gray-800)">${t.tagNumber}</span>
+                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t.status?.replace(/_/g,' ')||''}</span>
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:.78rem;font-weight:700;color:${color}">${daysSince} days</div>
+                <div style="font-size:.68rem;color:var(--gray-400)">since ${Fmt.date(t.arrivalDate)}</div>
+              </div>
+            </div>`;
+          }).join('')}
+          <div style="font-size:.75rem;color:var(--gray-400);padding:.2rem .2rem 0;margin-top:.15rem">
+            Consider N₂/dry-air pressure checks &amp; moisture monitoring for stored units.
+          </div>
+        </div>
+      </div>` : ''}
+
+    </div>` : ''}
+
+    <!-- ── Project Summary ──────────────────────────────────────────── -->
+    ${projects.length > 0 ? `
+    <div class="card" style="margin-bottom:1.25rem">
+      <div class="card-header">
+        <h3>Project Progress Summary</h3>
+        <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/reports')">Full Report →</button>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:.65rem;padding-top:.875rem">
+        ${projects.slice(0,6).map(p => {
+          const pTrans = transformers.filter(t => t.projectId === p.id);
+          const pWOs   = workOrders.filter(w => pTrans.some(t => t.id === w.transformerId));
+          const pSteps = steps.filter(s => pWOs.some(w => w.id === s.workOrderId));
+          const pPass  = pSteps.filter(s => s.status === 'PASSED').length;
+          const prog   = pSteps.length > 0 ? Math.round((pPass / pSteps.length) * 100) : 0;
+          const pColor = prog === 100 ? 'var(--green-500)' : prog >= 60 ? 'var(--brand-500)' : prog >= 30 ? 'var(--orange-500)' : 'var(--gray-400)';
+          return `
+          <div style="cursor:pointer" onclick="Router.navigate('/projects/${p.id}')">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.2rem">
+              <div style="display:flex;align-items:center;gap:.5rem">
+                ${badge(p.status)}
+                <span style="font-size:.84375rem;font-weight:600;color:var(--gray-800)">${p.title}</span>
+                <span style="font-size:.75rem;color:var(--gray-400)">${p.clientName}</span>
+              </div>
+              <span style="font-size:.8125rem;font-weight:700;color:${pColor}">${prog}%</span>
+            </div>
+            <div style="height:5px;background:var(--gray-100);border-radius:99px;overflow:hidden">
+              <div style="height:100%;background:${pColor};border-radius:99px;width:${prog}%;transition:width .5s"></div>
+            </div>
+            <div style="font-size:.71875rem;color:var(--gray-400);margin-top:.15rem">${pPass} / ${pSteps.length} steps · ${pTrans.length} transformers</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>` : ''}
 
     <!-- ── Two column: Active WOs + Recent Activity ───────────────────── -->
     <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:1.25rem">

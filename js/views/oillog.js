@@ -13,14 +13,21 @@
 
 const ViewOilLog = (() => {
 
-  const ENTRY_TYPES = ['SAMPLE', 'FILTRATION', 'TOP_UP', 'DRAIN', 'REPLACEMENT'];
+  const ENTRY_TYPES = ['OIL_RECEIPT', 'SAMPLE', 'FILTRATION', 'TOP_UP', 'DRAIN', 'REPLACEMENT'];
 
   const ENTRY_ICONS = {
+    OIL_RECEIPT: '🚛',
     SAMPLE:      '🧪',
     FILTRATION:  '🔄',
     TOP_UP:      '⬆️',
     DRAIN:       '⬇️',
     REPLACEMENT: '🔃',
+  };
+
+  const CEA_COLORS = {
+    ACCEPTED:    'var(--color-success)',
+    CONDITIONAL: 'var(--color-warning)',
+    REJECTED:    'var(--color-danger)',
   };
 
   /* ── BDV quality thresholds (IS 1866) ───────────────────────────────── */
@@ -33,8 +40,8 @@ const ViewOilLog = (() => {
   }
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
-  function allEntries()              { return DB.all('oilLog').sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)); }
-  function byTransformer(tid)        { return DB.filter('oilLog', e => e.transformerId === tid).sort((a, b) => b.recordedAt.localeCompare(a.recordedAt)); }
+  function allEntries()              { return DB.all('oilLog').sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || ''))); }
+  function byTransformer(tid)        { return DB.filter('oilLog', e => e.transformerId === tid).sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || ''))); }
   function samplesByTransformer(tid) { return byTransformer(tid).filter(e => e.entryType === 'SAMPLE'); }
 
   /* ── Render entry point ──────────────────────────────────────────────── */
@@ -195,18 +202,19 @@ const ViewOilLog = (() => {
           : `<div class="table-wrap"><table>
                <thead><tr>
                  <th>Type</th><th>Date</th><th>BDV (kV)</th><th>Moisture (ppm)</th>
-                 <th>Acidity (mgKOH/g)</th><th>IFT</th><th>Volume (L)</th>
-                 <th>Lab Ref.</th><th>Operator</th><th>Notes</th>
+                 <th>Volume (L)</th><th>Reception Detail</th>
+                 <th>CEA</th><th>Lab Ref.</th><th>Operator</th><th>Notes</th>
                  ${isAdmin ? '<th></th>' : ''}
                </tr></thead>
                <tbody>
                  ${entries.map(e => {
-                   const op      = e.operatorId ? Users.find(e.operatorId) : null;
-                   const bq      = e.bdvKv != null ? bdvQuality(e.bdvKv) : null;
+                   const op        = e.operatorId ? Users.find(e.operatorId) : null;
+                   const bq        = e.bdvKv != null ? bdvQuality(e.bdvKv) : null;
+                   const isReceipt = e.entryType === 'OIL_RECEIPT';
                    return `<tr>
                      <td style="white-space:nowrap">
                        <span style="margin-right:.3rem">${ENTRY_ICONS[e.entryType] || ''}</span>
-                       <span class="badge badge-purple">${e.entryType.replace('_', ' ')}</span>
+                       <span class="badge badge-purple" style="font-size:.7rem">${e.entryType.replace(/_/g,' ')}</span>
                      </td>
                      <td class="text-sm">${fmtDateTime(e.recordedAt)}</td>
                      <td>
@@ -214,13 +222,26 @@ const ViewOilLog = (() => {
                          ? `<span class="font-medium" style="color:${bq ? bq.color : 'inherit'}">${e.bdvKv}</span> <span class="badge ${bq ? bq.cls : 'badge-gray'}" style="font-size:.65rem">${bq ? bq.label : ''}</span>`
                          : `<span style="color:var(--color-text-muted)">—</span>`}
                      </td>
-                     <td>${e.moisturePpm      != null ? e.moisturePpm      : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                     <td>${e.acidityMgKoh     != null ? e.acidityMgKoh     : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                     <td>${e.interfacialTension != null ? e.interfacialTension : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                     <td>${e.volumeLitres      != null ? `${Number(e.volumeLitres).toLocaleString()} L` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td>${e.moisturePpm != null ? e.moisturePpm : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td>${e.volumeLitres != null ? `${Number(e.volumeLitres).toLocaleString()} L` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td style="font-size:.73rem">
+                       ${isReceipt ? `
+                         <div><strong>${e.receptionMethod||'—'}</strong>${e.vehicleNumber ? ' · '+e.vehicleNumber : ''}</div>
+                         ${e.drumsTankersCount ? `<div>${e.drumsTankersCount} unit(s)</div>` : ''}
+                         ${e.leakageCheck ? `<span class="badge ${e.leakageCheck==='PASS'?'badge-success':'badge-danger'}" style="font-size:.65rem">${e.leakageCheck}</span>` : ''}
+                         ${e.preDrainBdvKv != null ? `<div style="margin-top:.2rem">BDV: <strong>${e.preDrainBdvKv} kV</strong> · PPM: <strong>${e.preDrainMoisturePpm??'—'}</strong></div>` : ''}
+                         ${(e.rcptAcidityMgKoh != null || e.rcptIfTension != null || e.rcptTanDelta != null) ? `
+                           <div>
+                             ${e.rcptAcidityMgKoh != null ? `Acid: <strong>${e.rcptAcidityMgKoh}</strong> ` : ''}
+                             ${e.rcptIfTension != null ? `IFT: <strong>${e.rcptIfTension}</strong> ` : ''}
+                             ${e.rcptTanDelta != null ? `Tan-δ: <strong>${e.rcptTanDelta}</strong>` : ''}
+                           </div>` : ''}
+                       ` : `<span style="color:var(--color-text-muted)">—</span>`}
+                     </td>
+                     <td>${e.ceaAcceptance ? `<span class="badge" style="background:${CEA_COLORS[e.ceaAcceptance]||'var(--gray-400)'};color:#fff;font-size:.68rem">${e.ceaAcceptance}</span>` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                      <td class="text-sm font-mono">${e.labReference || '<span style="color:var(--color-text-muted)">—</span>'}</td>
                      <td class="text-sm">${op ? op.fullName : '—'}</td>
-                     <td class="text-sm" style="max-width:160px;white-space:normal">${e.notes || '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td class="text-sm" style="max-width:130px;white-space:normal">${e.notes || '<span style="color:var(--color-text-muted)">—</span>'}</td>
                      ${isAdmin ? `<td><button class="btn btn-danger btn-sm" onclick="ViewOilLog.deleteEntry('${e.id}','${t.id}')">${iconTrash()}</button></td>` : ''}
                    </tr>`;
                  }).join('')}
@@ -331,87 +352,205 @@ const ViewOilLog = (() => {
       <form id="oillog-add-form">
         <div class="form-row">
           <div class="form-group">
-            <label>Entry Type *</label>
+            <label for="ol-entry-type">Entry Type *</label>
             <select name="entryType" id="ol-entry-type" required onchange="ViewOilLog._onTypeChange()">
-              ${ENTRY_TYPES.map(t => `<option value="${t}">${ENTRY_ICONS[t]} ${t.replace('_', ' ')}</option>`).join('')}
+              ${ENTRY_TYPES.map(t => `<option value="${t}">${ENTRY_ICONS[t]} ${t.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Recorded At *</label>
-            <input name="recordedAt" type="datetime-local" required value="${nowLocal}">
+            <label for="oillog-recordedAt-1">Recorded At *</label>
+            <input name="recordedAt" type="datetime-local" required value="${nowLocal}" id="oillog-recordedAt-1">
+          </div>
+        </div>
+
+        <!-- Oil Receipt fields (OIL_RECEIPT only) -->
+        <div id="ol-receipt-fields" class="hidden">
+          <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.04em">Reception Details</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ol-recv-method">Reception Method *</label>
+              <select name="receptionMethod" id="ol-recv-method">
+                <option value="TANKER">🚛 Tanker</option>
+                <option value="DRUMS">🛢 Drums</option>
+                <option value="ISO_CONTAINER">📦 ISO Container</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="oillog-vehicleNumber-2">Vehicle / Tanker No.</label>
+              <input name="vehicleNumber" type="text" placeholder="e.g. TN-39-C-1234" id="oillog-vehicleNumber-2">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="oillog-arrivalDatetime-3">Arrival Date/Time</label>
+              <input name="arrivalDatetime" type="datetime-local" id="oillog-arrivalDatetime-3">
+            </div>
+            <div class="form-group">
+              <label for="oillog-volumeLitres-4">Quantity Received (L) *</label>
+              <input name="volumeLitres" type="number" step="any" min="0" placeholder="e.g. 10000" id="oillog-volumeLitres-4">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="oillog-drumsTankersCount-5">Number of Drums / Tankers</label>
+              <input name="drumsTankersCount" type="number" step="1" min="0" placeholder="e.g. 4" id="oillog-drumsTankersCount-5">
+            </div>
+            <div class="form-group">
+              <label for="oillog-leakageCheck-6">Leakage / Seal Check</label>
+              <select name="leakageCheck" id="oillog-leakageCheck-6">
+                <option value="">— Not checked —</option>
+                <option value="PASS">✅ PASS — No leakage found</option>
+                <option value="FAIL">❌ FAIL — Leakage detected</option>
+              </select>
+            </div>
+          </div>
+          <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);margin:.75rem 0 .4rem;text-transform:uppercase;letter-spacing:.04em">Pre-Drain / Batch Quality Check</div>
+          <div style="font-size:.75rem;color:var(--slate-500);margin-bottom:.5rem;padding:.4rem .6rem;background:var(--slate-50);border-left:3px solid var(--slate-300);border-radius:.25rem">
+            Parameters to test at site per IS 335 / IEC 60296: BDV, Moisture, Acidity, IFT, Tan-delta.
+            No DGA interpretation for oil receipt — inference given only after first energisation.
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="oillog-preDrainBdvKv-7">Pre-Drain BDV (kV)</label>
+              <input name="preDrainBdvKv" type="number" step="any" min="0" placeholder="e.g. 65 — IS 1866 min 60kV" id="oillog-preDrainBdvKv-7">
+            </div>
+            <div class="form-group">
+              <label for="oillog-preDrainMoisturePpm-8">Pre-Drain Moisture (ppm)</label>
+              <input name="preDrainMoisturePpm" type="number" step="any" min="0" placeholder="e.g. 10 — CEA max 10ppm" id="oillog-preDrainMoisturePpm-8">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="oillog-rcptAcidityMgKoh-9">Acidity (mgKOH/g)</label>
+              <input name="rcptAcidityMgKoh" type="number" step="0.001" min="0" placeholder="e.g. 0.03 — max 0.05" id="oillog-rcptAcidityMgKoh-9">
+            </div>
+            <div class="form-group">
+              <label for="oillog-rcptIfTension-10">Interfacial Tension (mN/m)</label>
+              <input name="rcptIfTension" type="number" step="any" min="0" placeholder="e.g. 38 — min 28" id="oillog-rcptIfTension-10">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="oillog-rcptTanDelta-11">Tan-delta (at 90°C)</label>
+              <input name="rcptTanDelta" type="number" step="0.0001" min="0" placeholder="e.g. 0.001 — max 0.002" id="oillog-rcptTanDelta-11">
+            </div>
+            <div class="form-group"><!-- spacer --></div>
+          </div>
+
+          <!-- CEA drum sampling reference table -->
+          <details style="margin:.5rem 0 .75rem">
+            <summary style="font-size:.75rem;font-weight:600;color:var(--slate-600);cursor:pointer">
+              📋 CEA Drum Sampling Criteria (click to expand)
+            </summary>
+            <div style="margin-top:.5rem;overflow-x:auto">
+              <table style="width:100%;border-collapse:collapse;font-size:.75rem">
+                <thead><tr style="background:var(--slate-100)">
+                  <th style="padding:.3rem .5rem;border:1px solid var(--slate-200);text-align:left">Drums Delivered</th>
+                  <th style="padding:.3rem .5rem;border:1px solid var(--slate-200);text-align:center">Drums to Sample</th>
+                </tr></thead>
+                <tbody>
+                  ${[['2 – 5','2'],['6 – 20','3'],['21 – 50','4'],['51 – 100','7'],
+                     ['101 – 200','10'],['201 – 400','15']].map(([r,c]) =>
+                    `<tr><td style="padding:.25rem .5rem;border:1px solid var(--slate-200)">${r}</td>
+                          <td style="padding:.25rem .5rem;border:1px solid var(--slate-200);text-align:center;font-weight:600">${c}</td></tr>`
+                  ).join('')}
+                </tbody>
+              </table>
+              <div style="font-size:.7rem;color:var(--slate-400);margin-top:.3rem">Source: CEA Manual — acceptance criteria for drums received within India</div>
+            </div>
+          </details>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="oillog-ceaAcceptance-12">CEA Acceptance</label>
+              <select name="ceaAcceptance" id="oillog-ceaAcceptance-12">
+                <option value="">— Not assessed —</option>
+                <option value="ACCEPTED">✅ ACCEPTED</option>
+                <option value="CONDITIONAL">⚠️ CONDITIONAL</option>
+                <option value="REJECTED">❌ REJECTED</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="oillog-labReference-13">Lab Reference No.</label>
+              <input name="labReference" placeholder="e.g. LAB-2025-001" id="oillog-labReference-13">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="oillog-photoRef-14">Photo Record Reference</label>
+            <input name="photoRef" placeholder="Photo IDs — manual readings are photographed for record (R1 review)" id="oillog-photoRef-14">
           </div>
         </div>
 
         <!-- Sample fields (SAMPLE only) -->
-        <div id="ol-sample-fields">
+        <div id="ol-sample-fields" class="hidden">
           <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.04em">Oil Analysis Results</div>
           <div class="form-row">
             <div class="form-group">
-              <label>BDV (kV) — IS 1866</label>
-              <input name="bdvKv" type="number" step="any" min="0" placeholder="e.g. 65">
+              <label for="oillog-bdvKv-15">BDV (kV) — IS 1866</label>
+              <input name="bdvKv" type="number" step="any" min="0" placeholder="e.g. 65" id="oillog-bdvKv-15">
             </div>
             <div class="form-group">
-              <label>Moisture (ppm)</label>
-              <input name="moisturePpm" type="number" step="any" min="0" placeholder="e.g. 12">
+              <label for="oillog-moisturePpm-16">Moisture (ppm)</label>
+              <input name="moisturePpm" type="number" step="any" min="0" placeholder="e.g. 12" id="oillog-moisturePpm-16">
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Acidity (mgKOH/g)</label>
-              <input name="acidityMgKoh" type="number" step="any" min="0" placeholder="e.g. 0.05">
+              <label for="oillog-acidityMgKoh-17">Acidity (mgKOH/g)</label>
+              <input name="acidityMgKoh" type="number" step="any" min="0" placeholder="e.g. 0.05" id="oillog-acidityMgKoh-17">
             </div>
             <div class="form-group">
-              <label>Interfacial Tension (mN/m)</label>
-              <input name="interfacialTension" type="number" step="any" min="0" placeholder="e.g. 38">
+              <label for="oillog-interfacialTension-18">Interfacial Tension (mN/m)</label>
+              <input name="interfacialTension" type="number" step="any" min="0" placeholder="e.g. 38" id="oillog-interfacialTension-18">
             </div>
           </div>
           <div class="form-group">
-            <label>Lab Reference No.</label>
-            <input name="labReference" placeholder="e.g. LAB-2025-001">
+            <label for="oillog-labReference-19">Lab Reference No.</label>
+            <input name="labReference" placeholder="e.g. LAB-2025-001" id="oillog-labReference-19">
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Dielectric Strength (kV)</label>
-              <input name="dielectricStrengthKv" type="number" step="any" min="0" placeholder="e.g. 70">
+              <label for="oillog-dielectricStrengthKv-20">Dielectric Strength (kV)</label>
+              <input name="dielectricStrengthKv" type="number" step="any" min="0" placeholder="e.g. 70" id="oillog-dielectricStrengthKv-20">
             </div>
             <div class="form-group">
-              <label>Flash Point (°C)</label>
-              <input name="flashPointC" type="number" step="any" placeholder="e.g. 145">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Viscosity at 40°C (cSt)</label>
-              <input name="viscosityCst40" type="number" step="any" min="0" placeholder="e.g. 9.5">
-            </div>
-            <div class="form-group">
-              <label>Color (ASTM)</label>
-              <input name="colorAstm" placeholder="e.g. L1.0">
+              <label for="oillog-flashPointC-21">Flash Point (°C)</label>
+              <input name="flashPointC" type="number" step="any" placeholder="e.g. 145" id="oillog-flashPointC-21">
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Pour Point (°C)</label>
-              <input name="pourPointC" type="number" step="any" placeholder="e.g. -45">
+              <label for="oillog-viscosityCst40-22">Viscosity at 40°C (cSt)</label>
+              <input name="viscosityCst40" type="number" step="any" min="0" placeholder="e.g. 9.5" id="oillog-viscosityCst40-22">
             </div>
             <div class="form-group">
-              <label>Dissolved O₂ (ppm)</label>
-              <input name="dissolvedOxygenPpm" type="number" step="any" min="0" placeholder="e.g. 2000">
+              <label for="oillog-colorAstm-23">Color (ASTM)</label>
+              <input name="colorAstm" placeholder="e.g. L1.0" id="oillog-colorAstm-23">
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>TDG (%)</label>
-              <input name="tdgPercent" type="number" step="any" min="0" max="100" placeholder="e.g. 0.5">
+              <label for="oillog-pourPointC-24">Pour Point (°C)</label>
+              <input name="pourPointC" type="number" step="any" placeholder="e.g. -45" id="oillog-pourPointC-24">
             </div>
             <div class="form-group">
-              <label>Furan (ppb)</label>
-              <input name="furanPpb" type="number" step="any" min="0" placeholder="e.g. 50">
+              <label for="oillog-dissolvedOxygenPpm-25">Dissolved O₂ (ppm)</label>
+              <input name="dissolvedOxygenPpm" type="number" step="any" min="0" placeholder="e.g. 2000" id="oillog-dissolvedOxygenPpm-25">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="oillog-tdgPercent-26">TDG (%)</label>
+              <input name="tdgPercent" type="number" step="any" min="0" max="100" placeholder="e.g. 0.5" id="oillog-tdgPercent-26">
+            </div>
+            <div class="form-group">
+              <label for="oillog-furanPpb-27">Furan (ppb)</label>
+              <input name="furanPpb" type="number" step="any" min="0" placeholder="e.g. 50" id="oillog-furanPpb-27">
             </div>
           </div>
           <div class="form-group">
-            <label>Oil Condition Assessment</label>
-            <select name="oilCondition">
+            <label for="oillog-oilCondition-28">Oil Condition Assessment</label>
+            <select name="oilCondition" id="oillog-oilCondition-28">
               <option value="">— Not assessed —</option>
               <option>GOOD</option><option>SATISFACTORY</option><option>MARGINAL</option>
               <option>POOR</option><option>CRITICAL</option>
@@ -422,21 +561,21 @@ const ViewOilLog = (() => {
         <!-- Volume field (FILTRATION / TOP_UP / DRAIN) -->
         <div id="ol-volume-field" class="hidden">
           <div class="form-group">
-            <label>Volume (Litres)</label>
-            <input name="volumeLitres" type="number" step="any" min="0" placeholder="e.g. 500">
+            <label for="oillog-volumeLitres-29">Volume (Litres)</label>
+            <input name="volumeLitres" type="number" step="any" min="0" placeholder="e.g. 500" id="oillog-volumeLitres-29">
           </div>
         </div>
 
         <div class="form-group">
-          <label>Work Order (optional)</label>
-          <select name="workOrderId">
+          <label for="oillog-workOrderId-30">Work Order (optional)</label>
+          <select name="workOrderId" id="oillog-workOrderId-30">
             <option value="">— Not linked —</option>
             ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Notes</label>
-          <textarea name="notes" placeholder="Observations, conditions, remarks…"></textarea>
+          <label for="oillog-notes-31">Notes</label>
+          <textarea name="notes" placeholder="Observations, conditions, remarks…" id="oillog-notes-31"></textarea>
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
@@ -459,15 +598,17 @@ const ViewOilLog = (() => {
     const sel = document.getElementById('ol-entry-type');
     if (!sel) return;
     const type          = sel.value;
+    const receiptFields = document.getElementById('ol-receipt-fields');
     const sampleFields  = document.getElementById('ol-sample-fields');
     const volumeField   = document.getElementById('ol-volume-field');
-    if (!sampleFields || !volumeField) return;
 
+    const isReceipt = type === 'OIL_RECEIPT';
     const isSample  = type === 'SAMPLE';
     const isVolume  = ['FILTRATION', 'TOP_UP', 'DRAIN', 'REPLACEMENT'].includes(type);
 
-    sampleFields.classList.toggle('hidden', !isSample);
-    volumeField.classList.toggle('hidden', !isVolume);
+    if (receiptFields) receiptFields.classList.toggle('hidden', !isReceipt);
+    if (sampleFields)  sampleFields.classList.toggle('hidden', !isSample);
+    if (volumeField)   volumeField.classList.toggle('hidden', !isVolume);
   }
 
   /* ── Create entry ─────────────────────────────────────────────────────── */
@@ -475,31 +616,47 @@ const ViewOilLog = (() => {
     const u         = Auth.currentUser();
     const entryType = fd.get('entryType');
 
+    const isReceipt = entryType === 'OIL_RECEIPT';
     const isSample  = entryType === 'SAMPLE';
-    const isVolume  = ['FILTRATION', 'TOP_UP', 'DRAIN', 'REPLACEMENT'].includes(entryType);
+    const isVolume  = ['OIL_RECEIPT', 'FILTRATION', 'TOP_UP', 'DRAIN', 'REPLACEMENT'].includes(entryType);
+
+    const n = (key) => { const v = fd.get(key); return v && v.trim() !== '' ? parseFloat(v) : null; };
 
     const rec = DB.insert('oilLog', {
       transformerId,
       workOrderId:        fd.get('workOrderId')        || null,
       entryType,
-      bdvKv:              isSample && fd.get('bdvKv')           ? parseFloat(fd.get('bdvKv'))           : null,
-      moisturePpm:        isSample && fd.get('moisturePpm')      ? parseFloat(fd.get('moisturePpm'))      : null,
-      acidityMgKoh:       isSample && fd.get('acidityMgKoh')     ? parseFloat(fd.get('acidityMgKoh'))     : null,
-      interfacialTension: isSample && fd.get('interfacialTension') ? parseFloat(fd.get('interfacialTension')) : null,
-      volumeLitres:       isVolume && fd.get('volumeLitres')     ? parseFloat(fd.get('volumeLitres'))     : null,
+      bdvKv:              isSample ? n('bdvKv')           : null,
+      moisturePpm:        isSample ? n('moisturePpm')      : null,
+      acidityMgKoh:       isSample ? n('acidityMgKoh')     : null,
+      interfacialTension: isSample ? n('interfacialTension') : null,
+      volumeLitres:       isVolume  ? n('volumeLitres')     : null,
       operatorId:         u.id,
       recordedAt:         fd.get('recordedAt') ? new Date(fd.get('recordedAt')).toISOString() : now(),
       notes:              fd.get('notes') || null,
-      labReference:       fd.get('labReference') || null,
-      dielectricStrengthKv: isSample && fd.get('dielectricStrengthKv') ? parseFloat(fd.get('dielectricStrengthKv')) : null,
-      flashPointC:          isSample && fd.get('flashPointC')          ? parseFloat(fd.get('flashPointC'))          : null,
-      viscosityCst40:       isSample && fd.get('viscosityCst40')       ? parseFloat(fd.get('viscosityCst40'))       : null,
+      labReference:       (isSample || isReceipt) ? (fd.get('labReference') || null) : null,
+      dielectricStrengthKv: isSample ? n('dielectricStrengthKv') : null,
+      flashPointC:          isSample ? n('flashPointC')          : null,
+      viscosityCst40:       isSample ? n('viscosityCst40')       : null,
       colorAstm:            isSample ? (fd.get('colorAstm') || null) : null,
-      pourPointC:           isSample && fd.get('pourPointC')           ? parseFloat(fd.get('pourPointC'))           : null,
-      dissolvedOxygenPpm:   isSample && fd.get('dissolvedOxygenPpm')   ? parseFloat(fd.get('dissolvedOxygenPpm'))   : null,
-      tdgPercent:           isSample && fd.get('tdgPercent')           ? parseFloat(fd.get('tdgPercent'))           : null,
-      furanPpb:             isSample && fd.get('furanPpb')             ? parseFloat(fd.get('furanPpb'))             : null,
+      pourPointC:           isSample ? n('pourPointC')           : null,
+      dissolvedOxygenPpm:   isSample ? n('dissolvedOxygenPpm')   : null,
+      tdgPercent:           isSample ? n('tdgPercent')           : null,
+      furanPpb:             isSample ? n('furanPpb')             : null,  // NOT set for OIL_RECEIPT
       oilCondition:         isSample ? (fd.get('oilCondition') || null) : null,
+      // Reception-specific fields
+      receptionMethod:    isReceipt ? (fd.get('receptionMethod') || null) : null,
+      vehicleNumber:      isReceipt ? (fd.get('vehicleNumber') || null)   : null,
+      arrivalDatetime:    isReceipt && fd.get('arrivalDatetime') ? new Date(fd.get('arrivalDatetime')).toISOString() : null,
+      drumsTankersCount:  isReceipt ? n('drumsTankersCount')              : null,
+      leakageCheck:       isReceipt ? (fd.get('leakageCheck') || null)    : null,
+      preDrainBdvKv:      isReceipt ? n('preDrainBdvKv')                  : null,
+      preDrainMoisturePpm:isReceipt ? n('preDrainMoisturePpm')            : null,
+      rcptAcidityMgKoh:   isReceipt ? n('rcptAcidityMgKoh')               : null,
+      rcptIfTension:      isReceipt ? n('rcptIfTension')                  : null,
+      rcptTanDelta:       isReceipt ? n('rcptTanDelta')                   : null,
+      ceaAcceptance:      isReceipt ? (fd.get('ceaAcceptance') || null)   : null,
+      photoRef:           isReceipt ? (fd.get('photoRef') || null)        : null,   // R1 review
     });
 
     DB.audit(u.id, 'OilLog', rec.id, 'CREATE', null, rec);
@@ -514,13 +671,13 @@ const ViewOilLog = (() => {
     const e = DB.find('oilLog', entryId);
     if (!e) { toast('Entry not found', 'danger'); return; }
 
-    if (!confirm(`Delete this ${e.entryType} entry from ${fmtDate(e.recordedAt)}? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'OilLog', entryId, 'DELETE', e, null);
-    DB.delete('oilLog', entryId);
-    toast('Entry deleted', 'success');
-    renderForTransformer(transformerId || e.transformerId);
+    Modal.confirmDanger('Delete Oil Log Entry', `Delete this ${e.entryType} entry from ${fmtDate(e.recordedAt)}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'OilLog', entryId, 'DELETE', e, null);
+      DB.delete('oilLog', entryId);
+      toast('Entry deleted', 'success');
+      renderForTransformer(transformerId || e.transformerId);
+    });
   }
 
   // Expose type-change handler globally so the inline onchange attribute works

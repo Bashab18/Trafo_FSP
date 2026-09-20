@@ -8,7 +8,7 @@ const ViewShortCircuit = (() => {
   function users()        { return DB.all('users'); }
   function transformers() { return DB.all('transformers'); }
   function workOrders()   { return DB.all('workOrders'); }
-  function records()      { return DB.all('shortCircuitRecords').sort((a,b)=>b.testDate.localeCompare(a.testDate)); }
+  function records()      { return DB.all('shortCircuitRecords').sort((a,b)=>String(b.testDate || '').localeCompare(String(a.testDate || ''))); }
 
   function userName(id) {
     const u = users().find(x => x.id === id);
@@ -295,26 +295,26 @@ const ViewShortCircuit = (() => {
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
         <div class="form-group">
-          <label>Transformer *</label>
+          <label for="sc-trf">Transformer *</label>
           <select id="sc-trf" required onchange="ViewShortCircuit.loadWOs(this.value)">
             <option value="">Select transformer…</option>
             ${trfs.map(t=>`<option value="${t.id}">${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Work Order</label>
+          <label for="sc-wo">Work Order</label>
           <select id="sc-wo"><option value="">Select WO…</option></select>
         </div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>Record No</label><input id="sc-no" placeholder="SC-2025-001"/></div>
-        <div class="form-group"><label>Event Date *</label><input type="datetime-local" id="sc-date" required/></div>
+        <div class="form-group"><label for="sc-no">Record No</label><input id="sc-no" placeholder="SC-2025-001"/></div>
+        <div class="form-group"><label for="sc-date">Event Date *</label><input type="datetime-local" id="sc-date" required/></div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
         <div class="form-group">
-          <label>Fault Type *</label>
+          <label for="sc-type">Fault Type *</label>
           <select id="sc-type" required>
             <option value="">Select…</option>
             <option value="3-PHASE_SYMMETRICAL">3-Phase Symmetrical</option>
@@ -324,30 +324,30 @@ const ViewShortCircuit = (() => {
             <option value="INRUSH_TEST">Inrush Test (Laboratory)</option>
           </select>
         </div>
-        <div class="form-group"><label>System Voltage (kV)</label><input type="number" id="sc-sysvolt" step="0.1"/></div>
+        <div class="form-group"><label for="sc-sysvolt">System Voltage (kV)</label><input type="number" id="sc-sysvolt" step="0.1"/></div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>Sym. Fault Current (kA)</label><input type="number" id="sc-ikA" step="0.01" placeholder="e.g. 25.5"/></div>
-        <div class="form-group"><label>Peak Current (kA)</label><input type="number" id="sc-ipk" step="0.01"/></div>
-        <div class="form-group"><label>Duration (ms)</label><input type="number" id="sc-dur" step="1" placeholder="e.g. 150"/></div>
+        <div class="form-group"><label for="sc-ikA">Sym. Fault Current (kA)</label><input type="number" id="sc-ikA" step="0.01" placeholder="e.g. 25.5"/></div>
+        <div class="form-group"><label for="sc-ipk">Peak Current (kA)</label><input type="number" id="sc-ipk" step="0.01"/></div>
+        <div class="form-group"><label for="sc-dur">Duration (ms)</label><input type="number" id="sc-dur" step="1" placeholder="e.g. 150"/></div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>Number of Shots</label><input type="number" id="sc-shots" value="1" min="1" max="20"/></div>
-        <div class="form-group"><label>X/R Ratio</label><input type="number" id="sc-xr" step="0.1" placeholder="e.g. 14.0"/></div>
+        <div class="form-group"><label for="sc-shots">Number of Shots</label><input type="number" id="sc-shots" value="1" min="1" max="20"/></div>
+        <div class="form-group"><label for="sc-xr">X/R Ratio</label><input type="number" id="sc-xr" step="0.1" placeholder="e.g. 14.0"/></div>
       </div>
 
       <h4 style="font-weight:600;margin:.5rem 0 0;">Impedance Measurement (IEC 60076-5 Cl. 8.2)</h4>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>Z₁ Before Fault (%)</label><input type="number" id="sc-zb" step="0.001" placeholder="e.g. 12.145"/></div>
-        <div class="form-group"><label>Z₁ After Fault (%)</label><input type="number" id="sc-za" step="0.001" onchange="ViewShortCircuit.calcDZ()" placeholder="e.g. 12.182"/></div>
+        <div class="form-group"><label for="sc-zb">Z₁ Before Fault (%)</label><input type="number" id="sc-zb" step="0.001" placeholder="e.g. 12.145"/></div>
+        <div class="form-group"><label for="sc-za">Z₁ After Fault (%)</label><input type="number" id="sc-za" step="0.001" onchange="ViewShortCircuit.calcDZ()" placeholder="e.g. 12.182"/></div>
       </div>
       <div id="sc-dz-result" style="font-weight:600;color:var(--brand-600);"></div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label>Z₀ Before Fault (%)</label><input type="number" id="sc-z0b" step="0.001"/></div>
-        <div class="form-group"><label>Z₀ After Fault (%)</label><input type="number" id="sc-z0a" step="0.001"/></div>
+        <div class="form-group"><label for="sc-z0b">Z₀ Before Fault (%)</label><input type="number" id="sc-z0b" step="0.001"/></div>
+        <div class="form-group"><label for="sc-z0a">Z₀ After Fault (%)</label><input type="number" id="sc-z0a" step="0.001"/></div>
       </div>
 
       <h4 style="font-weight:600;margin:.5rem 0 0;">Post-Fault Checks</h4>
@@ -361,11 +361,11 @@ const ViewShortCircuit = (() => {
         ${checkRow('sc-chk-ir',     'IR test repeated')}
       </div>
 
-      <div class="form-group"><label>Fault Location</label><input id="sc-loc" placeholder="e.g. Bus-1 Bay 4, 400kV system"/></div>
-      <div class="form-group"><label>Observations</label><textarea id="sc-obs" rows="3" placeholder="Post-fault visual inspection findings…"></textarea></div>
+      <div class="form-group"><label for="sc-loc">Fault Location</label><input id="sc-loc" placeholder="e.g. Bus-1 Bay 4, 400kV system"/></div>
+      <div class="form-group"><label for="sc-obs">Observations</label><textarea id="sc-obs" rows="3" placeholder="Post-fault visual inspection findings…"></textarea></div>
 
       <div class="form-group">
-        <label>Recorded By</label>
+        <label for="sc-by">Recorded By</label>
         <select id="sc-by">
           ${users().map(u=>`<option value="${u.id}">${u.fullName} — ${roleLabel(u.role)}</option>`).join('')}
         </select>
@@ -461,13 +461,14 @@ const ViewShortCircuit = (() => {
   }
 
   function deleteRecord(id) {
-    if (!confirm('Delete this short circuit record?')) return;
-    const u = Auth.currentUser();
-    const rec = DB.find('shortCircuitRecords', id);
-    DB.audit(u.id, 'ShortCircuitRecord', id, 'DELETE', rec, null);
-    DB.delete('shortCircuitRecords', id);
-    toast('Record deleted', 'default');
-    renderList();
+    Modal.confirmDanger('Delete Short Circuit Record', 'Delete this short circuit record?', () => {
+      const u = Auth.currentUser();
+      const rec = DB.find('shortCircuitRecords', id);
+      DB.audit(u.id, 'ShortCircuitRecord', id, 'DELETE', rec, null);
+      DB.delete('shortCircuitRecords', id);
+      toast('Record deleted', 'default');
+      renderList();
+    });
   }
 
   /* ── Tab switcher helper ─────────────────────────────────────── */

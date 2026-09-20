@@ -137,7 +137,7 @@ const ViewCalibration = (() => {
 
       ${renderKPIs(instruments)}
 
-      <div class="card" style="padding:0; overflow:hidden">
+      <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>
@@ -170,26 +170,26 @@ const ViewCalibration = (() => {
       <form id="cal-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Name *</label>
+            <label for="cal-name" class="form-label">Name *</label>
             <input id="cal-name" class="form-control" type="text" placeholder="e.g. Digital Multimeter #1" value="${v('name')}" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Make / Brand</label>
+            <label for="cal-make" class="form-label">Make / Brand</label>
             <input id="cal-make" class="form-control" type="text" placeholder="e.g. Fluke" value="${v('make')}">
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Model</label>
+            <label for="cal-model" class="form-label">Model</label>
             <input id="cal-model" class="form-control" type="text" placeholder="e.g. 87V" value="${v('model')}">
           </div>
           <div class="form-group">
-            <label class="form-label">Serial Number</label>
+            <label for="cal-serial" class="form-label">Serial Number</label>
             <input id="cal-serial" class="form-control" type="text" placeholder="Manufacturer serial no." value="${v('serialNumber')}">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Instrument Type *</label>
+          <label for="cal-type" class="form-label">Instrument Type *</label>
           <select id="cal-type" class="form-control" required>
             <option value="">Select type</option>
             ${typeOptions}
@@ -197,16 +197,16 @@ const ViewCalibration = (() => {
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Last Calibrated</label>
+            <label for="cal-last" class="form-label">Last Calibrated</label>
             <input id="cal-last" class="form-control" type="date" value="${v('lastCalibratedAt') ? v('lastCalibratedAt').slice(0, 10) : ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Calibration Due Date *</label>
+            <label for="cal-due" class="form-label">Calibration Due Date *</label>
             <input id="cal-due" class="form-control" type="date" value="${v('calibrationDueDate') ? v('calibrationDueDate').slice(0, 10) : ''}" required>
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Certificate Reference</label>
+          <label for="cal-cert" class="form-label">Certificate Reference</label>
           <input id="cal-cert" class="form-control" type="text" placeholder="e.g. CAL-2024-00231" value="${v('calibrationCertRef')}">
         </div>
         <div class="form-group">
@@ -216,7 +216,7 @@ const ViewCalibration = (() => {
           </label>
         </div>
         <div class="form-group">
-          <label class="form-label">Notes</label>
+          <label for="cal-notes" class="form-label">Notes</label>
           <textarea id="cal-notes" class="form-control" rows="3" placeholder="Additional notes…">${v('notes')}</textarea>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">

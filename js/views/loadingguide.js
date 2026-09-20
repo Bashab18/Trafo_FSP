@@ -158,7 +158,7 @@ const ViewLoadingGuide = (() => {
       </div>
 
       <!-- Saved calculations table -->
-      <div class="card" style="margin-bottom:1.5rem;overflow:hidden">
+      <div class="card" style="margin-bottom:1.5rem;overflow-x:auto">
         <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center">
           <div style="font-weight:600;font-size:.9rem">Saved Calculations (${calcs.length})</div>
         </div>
@@ -267,57 +267,57 @@ const ViewLoadingGuide = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Transformer *</label>
+            <label for="lg-transformer">Transformer *</label>
             <select id="lg-transformer" required onchange="ViewLoadingGuide.onTransformerChange()">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${p.transformerId===t.id?'selected':''}>${t.tagNumber}${t.mvaRating?' — '+t.mvaRating+' MVA':''}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Calculation Date</label>
+            <label for="lg-date">Calculation Date</label>
             <input id="lg-date" type="date" value="${p.calcDate || _today()}">
           </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>MVA Rating</label>
+            <label for="lg-mva">MVA Rating</label>
             <input id="lg-mva" type="number" step="any" placeholder="Auto-filled" value="${p.mvaRating || ''}">
           </div>
           <div class="form-group">
-            <label>Cooling Type</label>
+            <label for="lg-cooling">Cooling Type</label>
             <select id="lg-cooling" onchange="ViewLoadingGuide.onCoolingChange()">
               ${COOLING_TYPES.map(c => `<option value="${c}" ${(p.coolingType||'ONAN')===c?'selected':''}>${c}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label>Oil Time Constant τ_o (min)</label>
+            <label for="lg-tauo">Oil Time Constant τ_o (min)</label>
             <input id="lg-tauo" type="number" step="1" value="${p.tauO || COOLING_DEFAULTS.ONAN.tauO}" placeholder="210">
           </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Rated Top Oil Rise Δθ_or (°C)</label>
+            <label for="lg-dtor">Rated Top Oil Rise Δθ_or (°C)</label>
             <input id="lg-dtor" type="number" step="any" value="${p.deltaTheta_or || COOLING_DEFAULTS.ONAN.deltaTheta_or}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
           <div class="form-group">
-            <label>Rated HS Gradient Δθ_hr (°C)</label>
+            <label for="lg-dthr">Rated HS Gradient Δθ_hr (°C)</label>
             <input id="lg-dthr" type="number" step="any" value="${p.deltaTheta_hr || COOLING_DEFAULTS.ONAN.deltaTheta_hr}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
           <div class="form-group">
-            <label>Hot Spot Factor H</label>
+            <label for="lg-H">Hot Spot Factor H</label>
             <input id="lg-H" type="number" step="any" value="${p.H || COOLING_DEFAULTS.ONAN.H}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Loss Ratio R (load loss / no-load loss)</label>
+            <label for="lg-R">Loss Ratio R (load loss / no-load loss)</label>
             <input id="lg-R" type="number" step="any" value="${p.R || COOLING_DEFAULTS.ONAN.R}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
           <div class="form-group">
-            <label style="font-size:.78rem;color:var(--color-text-muted)">Exponents (auto by cooling)</label>
+            <label for="lg-x" style="font-size:.78rem;color:var(--color-text-muted)">Exponents (auto by cooling)</label>
             <div style="display:flex;gap:.5rem">
               <input id="lg-x" type="number" step="any" value="${p.x || COOLING_DEFAULTS.ONAN.x}" placeholder="x" style="width:70px" oninput="ViewLoadingGuide.liveCalc()">
               <input id="lg-y" type="number" step="any" value="${p.y || COOLING_DEFAULTS.ONAN.y}" placeholder="y" style="width:70px" oninput="ViewLoadingGuide.liveCalc()">
@@ -330,15 +330,15 @@ const ViewLoadingGuide = (() => {
 
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label>Ambient Temp θ_a (°C) *</label>
+            <label for="lg-theta-a">Ambient Temp θ_a (°C) *</label>
             <input id="lg-theta-a" type="number" step="any" required placeholder="e.g. 35" value="${p.theta_a || ''}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
           <div class="form-group">
-            <label>Load Factor K (pu) *</label>
+            <label for="lg-K">Load Factor K (pu) *</label>
             <input id="lg-K" type="number" step="any" min="0" max="2" required placeholder="e.g. 0.85" value="${p.K || ''}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
           <div class="form-group">
-            <label>Operating Duration (hours)</label>
+            <label for="lg-hours">Operating Duration (hours)</label>
             <input id="lg-hours" type="number" step="any" placeholder="e.g. 8" value="${p.hours || ''}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
         </div>
@@ -355,15 +355,15 @@ const ViewLoadingGuide = (() => {
         <div id="lg-emg-panel" style="${p.emergencyEnabled ? '' : 'display:none'}">
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
             <div class="form-group">
-              <label>Emergency K_emg (pu)</label>
+              <label for="lg-K-emg">Emergency K_emg (pu)</label>
               <input id="lg-K-emg" type="number" step="any" min="0" max="2" placeholder="e.g. 1.3" value="${p.K_emg || ''}" oninput="ViewLoadingGuide.liveCalc()">
             </div>
             <div class="form-group">
-              <label>Emergency Duration (hours)</label>
+              <label for="lg-hours-emg">Emergency Duration (hours)</label>
               <input id="lg-hours-emg" type="number" step="any" placeholder="e.g. 4" value="${p.hours_emg || ''}" oninput="ViewLoadingGuide.liveCalc()">
             </div>
             <div class="form-group">
-              <label>Max Permissible Hotspot (°C)</label>
+              <label for="lg-max-hs">Max Permissible Hotspot (°C)</label>
               <input id="lg-max-hs" type="number" step="any" placeholder="98 / 120 / 140" value="${p.maxHotspot || 120}" oninput="ViewLoadingGuide.liveCalc()">
             </div>
           </div>
@@ -376,7 +376,7 @@ const ViewLoadingGuide = (() => {
         </div>
 
         <div class="form-group" style="margin-top:1rem">
-          <label>Notes</label>
+          <label for="lg-notes">Notes</label>
           <textarea id="lg-notes" rows="2" placeholder="Scenario description or additional notes…">${p.notes || ''}</textarea>
         </div>
 
@@ -725,12 +725,13 @@ const ViewLoadingGuide = (() => {
   function deleteCalc(id) {
     const c = DB.find('loadingCalculations', id);
     if (!c) { toast('Calculation not found', 'danger'); return; }
-    if (!confirm(`Delete calculation ${c.code}? This cannot be undone.`)) return;
-    const user = Auth.currentUser();
-    if (user) DB.audit(user.id, 'LoadingCalculation', id, 'DELETE', c, null);
-    DB.delete('loadingCalculations', id);
-    toast('Calculation deleted', 'success');
-    render();
+    Modal.confirmDanger('Delete Calculation', `Delete calculation ${c.code}? This cannot be undone.`, () => {
+      const user = Auth.currentUser();
+      if (user) DB.audit(user.id, 'LoadingCalculation', id, 'DELETE', c, null);
+      DB.delete('loadingCalculations', id);
+      toast('Calculation deleted', 'success');
+      render();
+    });
   }
 
   /* ── Public API ─────────────────────────────────────────────────────── */

@@ -3,15 +3,19 @@
  * Strategy: Cache-first for static assets, stale-while-revalidate for app shell.
  */
 
-const CACHE_NAME = 'tfsp-v19';
+const CACHE_NAME = 'tfsp-v52';
 const SHELL_FILES = [
   '/',
   '/index.html',
   '/styles.css',
+  '/styles.enterprise.css',   // v5.2: Enterprise Neutral template layer
   'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
   '/js/db.js',
   '/js/auth.js',
   '/js/router.js',
+  '/js/utils.js',          // v3 fix: was missing from the precache list — offline boot broke without it
+  '/js/standards.js',      // v5: IEC/IEEE acceptance-criteria engine (DGA, oil, tests)
+  '/js/lazyload.js',       // v4: on-demand view loader — all views below stay precached so lazy loads work offline
   '/js/app.js',
   '/js/views/dashboard.js',
   '/js/views/projects.js',
@@ -100,6 +104,11 @@ const SHELL_FILES = [
   '/js/views/tandinventory.js',
   '/js/views/deviation.js',
   '/js/views/attendance.js',
+  '/js/views/complaints.js',
+  '/js/views/dispatchdata.js',
+  '/js/views/adminpanel.js',
+  // v3 upgrade modules
+  '/js/views/datatools.js',
   '/manifest.webmanifest',
 ];
 
@@ -107,7 +116,9 @@ const SHELL_FILES = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(SHELL_FILES))
+      // v4: cache:'reload' bypasses the browser HTTP cache so a new SW version
+      // always precaches genuinely fresh files (fixes stale-upgrade loops).
+      .then(cache => cache.addAll(SHELL_FILES.map(u => new Request(u, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -131,7 +142,9 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin && !isCDN) return;
 
   event.respondWith(
-    caches.match(event.request).then(cached => {
+    // v4: ignoreSearch — app assets carry a ?v=N cache-busting query, but the
+    // precache list stores bare paths. Matching ignores the query string.
+    caches.match(event.request, { ignoreSearch: true }).then(cached => {
       if (cached) return cached;
       return fetch(event.request).then(response => {
         // Cache successful responses for shell files

@@ -109,7 +109,7 @@ const ViewLoadProfile = (() => {
           <div class="page-sub">Select a transformer to view its load data and charts</div>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -329,7 +329,7 @@ const ViewLoadProfile = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="overflow-x:auto">
           <table class="data-table">
             <thead><tr>
@@ -363,37 +363,37 @@ const ViewLoadProfile = (() => {
     Modal.open(`Add Reading — ${tx.name || tx.id}`, `
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
         <div class="form-group">
-          <label class="form-label">Recorded At *</label>
+          <label for="lr-date" class="form-label">Recorded At *</label>
           <input id="lr-date" class="form-control" type="datetime-local" value="${new Date().toISOString().slice(0,16)}">
         </div>
         <div class="form-group">
-          <label class="form-label">Period Type *</label>
+          <label for="lr-period" class="form-label">Period Type *</label>
           <select id="lr-period" class="form-control">${periodOpts}</select>
         </div>
         <div class="form-group">
-          <label class="form-label">Rated MVA <small style="color:var(--color-text-muted)">(for load%)</small></label>
+          <label for="lr-rated" class="form-label">Rated MVA <small style="color:var(--color-text-muted)">(for load%)</small></label>
           <input id="lr-rated" class="form-control" type="number" min="0" step="0.01" value="${ratedMva}" placeholder="${ratedMva || 'e.g. 31.5'}">
         </div>
 
         <div class="form-group">
-          <label class="form-label">MW *</label>
+          <label for="lr-mw" class="form-label">MW *</label>
           <input id="lr-mw" class="form-control" type="number" step="0.001" placeholder="0.000" oninput="ViewLoadProfile._calcLive()">
         </div>
         <div class="form-group">
-          <label class="form-label">MVAR *</label>
+          <label for="lr-mvar" class="form-label">MVAR *</label>
           <input id="lr-mvar" class="form-control" type="number" step="0.001" placeholder="0.000" oninput="ViewLoadProfile._calcLive()">
         </div>
         <div class="form-group">
-          <label class="form-label">MVA <small style="color:#10b981">(auto)</small></label>
+          <label for="lr-mva" class="form-label">MVA <small style="color:#10b981">(auto)</small></label>
           <input id="lr-mva" class="form-control" type="number" step="0.001" placeholder="—" readonly style="background:var(--color-bg-secondary)">
         </div>
 
         <div class="form-group">
-          <label class="form-label">Power Factor <small style="color:#10b981">(auto)</small></label>
+          <label for="lr-pf" class="form-label">Power Factor <small style="color:#10b981">(auto)</small></label>
           <input id="lr-pf" class="form-control" type="number" step="0.001" placeholder="—" readonly style="background:var(--color-bg-secondary)">
         </div>
         <div class="form-group" style="grid-column:2/4">
-          <label class="form-label">Load% <small style="color:#10b981">(auto)</small></label>
+          <label for="lr-loadpct" class="form-label">Load% <small style="color:#10b981">(auto)</small></label>
           <div style="display:flex;align-items:center;gap:.75rem">
             <input id="lr-loadpct" class="form-control" type="number" step="0.01" placeholder="—" readonly style="background:var(--color-bg-secondary)">
             <div id="lr-loadzone" style="font-weight:700;font-size:1rem;min-width:60px"></div>
@@ -401,35 +401,35 @@ const ViewLoadProfile = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label">HV Voltage (kV)</label>
+          <label for="lr-hvkv" class="form-label">HV Voltage (kV)</label>
           <input id="lr-hvkv" class="form-control" type="number" step="0.001" placeholder="e.g. 132.5">
         </div>
         <div class="form-group">
-          <label class="form-label">LV Voltage (kV)</label>
+          <label for="lr-lvkv" class="form-label">LV Voltage (kV)</label>
           <input id="lr-lvkv" class="form-control" type="number" step="0.001" placeholder="e.g. 33.1">
         </div>
         <div class="form-group">
-          <label class="form-label">HV Current (A)</label>
+          <label for="lr-hva" class="form-label">HV Current (A)</label>
           <input id="lr-hva" class="form-control" type="number" step="0.1" placeholder="0">
         </div>
         <div class="form-group">
-          <label class="form-label">LV Current (A)</label>
+          <label for="lr-lva" class="form-label">LV Current (A)</label>
           <input id="lr-lva" class="form-control" type="number" step="0.1" placeholder="0">
         </div>
         <div class="form-group">
-          <label class="form-label">Ambient Temp (°C)</label>
+          <label for="lr-amb" class="form-label">Ambient Temp (°C)</label>
           <input id="lr-amb" class="form-control" type="number" step="0.1" placeholder="e.g. 38">
         </div>
         <div class="form-group">
-          <label class="form-label">Oil Temp (°C)</label>
+          <label for="lr-oil" class="form-label">Oil Temp (°C)</label>
           <input id="lr-oil" class="form-control" type="number" step="0.1" placeholder="e.g. 65">
         </div>
         <div class="form-group">
-          <label class="form-label">Winding Temp (°C)</label>
+          <label for="lr-wdg" class="form-label">Winding Temp (°C)</label>
           <input id="lr-wdg" class="form-control" type="number" step="0.1" placeholder="e.g. 75">
         </div>
         <div class="form-group" style="grid-column:1/-1">
-          <label class="form-label">Notes</label>
+          <label for="lr-notes" class="form-label">Notes</label>
           <textarea id="lr-notes" class="form-control" rows="2" placeholder="Any remarks or observations…"></textarea>
         </div>
       </div>
@@ -526,11 +526,12 @@ const ViewLoadProfile = (() => {
     if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) { toast('Insufficient permissions', 'danger'); return; }
     const r = DB.all('loadReadings').find(x => x.id === readingId);
     if (!r) return;
-    if (!confirm('Delete this reading? This cannot be undone.')) return;
-    DB.audit(Auth.currentUser().id, 'LoadReading', readingId, 'DELETE', r, null);
-    DB.delete('loadReadings', readingId);
-    toast('Reading deleted', 'success');
-    _renderTransformerView();
+    Modal.confirmDanger('Delete Reading', 'Delete this reading? This cannot be undone.', () => {
+      DB.audit(Auth.currentUser().id, 'LoadReading', readingId, 'DELETE', r, null);
+      DB.delete('loadReadings', readingId);
+      toast('Reading deleted', 'success');
+      _renderTransformerView();
+    });
   }
 
   /* ── Date filter helpers ─────────────────────────────────────────────── */
@@ -546,6 +547,9 @@ const ViewLoadProfile = (() => {
     const ana = peakAnalysis(readings);
 
     const w = window.open('', '_blank');
+    // A blocked pop-up returned null and the next line threw, so the button
+    // appeared to do nothing at all. Tell the user what happened.
+    if (!w) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
     w.document.write(`<!DOCTYPE html><html><head><title>Load Profile — ${tx.name || tx.id}</title>
     <style>
       body { font-family: Arial, sans-serif; font-size: 12px; margin: 2rem; color: #111; }

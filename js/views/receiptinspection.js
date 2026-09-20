@@ -358,27 +358,27 @@ const ViewReceiptInspection = (() => {
       <div class="form-section-title">Identification</div>
       <div class="form-row">
         <div class="form-group">
-          <label>Transformer *</label>
-          <select name="transformerId" required>
+          <label for="receiptinspection-transformerId-1">Transformer *</label>
+          <select name="transformerId" required id="receiptinspection-transformerId-1">
             <option value="">— Select —</option>
             ${transformers.map(t => `<option value="${t.id}" ${(v.transformerId||presetTid)===t.id?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label>Inspection Type *</label>
-          <select name="inspectionType" required>
+          <label for="receiptinspection-inspectionType-2">Inspection Type *</label>
+          <select name="inspectionType" required id="receiptinspection-inspectionType-2">
             ${INSPECTION_TYPES.map(t => `<option value="${t.value}" ${v.inspectionType===t.value?'selected':''}>${t.label}</option>`).join('')}
           </select>
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Inspection Date *</label>
-          <input name="inspectionDate" type="date" required value="${(v.inspectionDate||today).slice(0,10)}">
+          <label for="receiptinspection-inspectionDate-3">Inspection Date *</label>
+          <input name="inspectionDate" type="date" required value="${(v.inspectionDate||today).slice(0,10)}" id="receiptinspection-inspectionDate-3">
         </div>
         <div class="form-group">
-          <label>Overall Status</label>
-          <select name="overallStatus">
+          <label for="receiptinspection-overallStatus-4">Overall Status</label>
+          <select name="overallStatus" id="receiptinspection-overallStatus-4">
             <option value="OK" ${(v.overallStatus||'OK')==='OK'?'selected':''}>OK</option>
             <option value="ATTENTION" ${v.overallStatus==='ATTENTION'?'selected':''}>Attention Required</option>
             <option value="FAIL" ${v.overallStatus==='FAIL'?'selected':''}>Fail / Action Needed</option>
@@ -386,88 +386,107 @@ const ViewReceiptInspection = (() => {
           </select>
         </div>
       </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="receiptinspection-fillingMedium-5">Filling Medium as Received</label>
+          <select name="fillingMedium" id="receiptinspection-fillingMedium-5">
+            <option value="">— Select —</option>
+            <option value="GAS_DRY_AIR" ${v.fillingMedium==='GAS_DRY_AIR'?'selected':''}>Gas / Dry Air Filled</option>
+            <option value="OIL_FILLED" ${v.fillingMedium==='OIL_FILLED'?'selected':''}>Oil Filled (Main Tank)</option>
+          </select>
+          <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">Gas/dry-air filled → record pressure, dew point, gas temp &amp; humidity below. Oil filled → record oil condition section.</div>
+        </div>
+        <div class="form-group">
+          <label for="receiptinspection-photoRef-6">Photo Record Reference</label>
+          <input name="photoRef" value="${v.photoRef||''}" placeholder="Photo IDs / Photo Log reference (manual readings)" id="receiptinspection-photoRef-6">
+        </div>
+      </div>
+      <div class="info-banner" style="margin-bottom:.75rem;font-size:.78rem">
+        Pre-erection storage must not exceed <strong>90 days including transportation time</strong>. Plan erection accordingly
+        and escalate if the storage clock approaches the limit.
+      </div>
 
       <div class="form-section-title">Dry Air Pressure & Dew Point (Procedure Part A)</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
         <div class="form-group">
-          <label>Dry Air Pressure (bar)</label>
-          <input name="dryAirPressureBar" type="number" step="0.01" min="0" value="${v.dryAirPressureBar||''}" placeholder="e.g. 0.35">
+          <label for="receiptinspection-dryAirPressureBar-7">Dry Air Pressure (bar)</label>
+          <input name="dryAirPressureBar" type="number" step="0.01" min="0" value="${v.dryAirPressureBar||''}" placeholder="e.g. 0.35" id="receiptinspection-dryAirPressureBar-7">
         </div>
         <div class="form-group">
-          <label>Dew Point (°C)</label>
-          <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -55">
+          <label for="receiptinspection-dewPointC-8">Dew Point (°C)</label>
+          <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -55" id="receiptinspection-dewPointC-8">
           <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">Acceptable: −55°C or lower</div>
         </div>
         <div class="form-group">
-          <label>Ambient Temp (°C)</label>
-          <input name="ambientTempC" type="number" step="0.5" value="${v.ambientTempC||''}" placeholder="e.g. 32">
+          <label for="receiptinspection-ambientTempC-9">Ambient Temp (°C)</label>
+          <input name="ambientTempC" type="number" step="0.5" value="${v.ambientTempC||''}" placeholder="e.g. 32" id="receiptinspection-ambientTempC-9">
         </div>
         <div class="form-group">
-          <label>Rel. Humidity (%)</label>
-          <input name="relativeHumidity" type="number" step="0.1" min="0" max="100" value="${v.relativeHumidity||''}" placeholder="e.g. 65">
+          <label for="receiptinspection-relativeHumidity-10">Rel. Humidity (%)</label>
+          <input name="relativeHumidity" type="number" step="0.1" min="0" max="100" value="${v.relativeHumidity||''}" placeholder="e.g. 65" id="receiptinspection-relativeHumidity-10">
           <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">Max allowed for open tank: 80%</div>
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>CFT-IR Values at 1.5 kV</label>
-          <input name="cftIrValues" value="${v.cftIrValues||''}" placeholder="e.g. 250 GΩ — record actual reading">
+          <label for="receiptinspection-cftIrValues-11">CFT-IR Values at 1.5 kV</label>
+          <input name="cftIrValues" value="${v.cftIrValues||''}" placeholder="e.g. 250 GΩ — record actual reading" id="receiptinspection-cftIrValues-11">
         </div>
         <div class="form-group">
-          <label>Measurement Performed By (Name)</label>
-          <input name="measuredByName" value="${v.measuredByName||''}" placeholder="Inspector name">
+          <label for="receiptinspection-measuredByName-12">Measurement Performed By (Name)</label>
+          <input name="measuredByName" value="${v.measuredByName||''}" placeholder="Inspector name" id="receiptinspection-measuredByName-12">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Dew Point Meter Make</label>
-          <input name="dewPointMeterMake" value="${v.dewPointMeterMake||''}" placeholder="e.g. Vaisala">
+          <label for="receiptinspection-dewPointMeterMake-13">Dew Point Meter Make</label>
+          <input name="dewPointMeterMake" value="${v.dewPointMeterMake||''}" placeholder="e.g. Vaisala" id="receiptinspection-dewPointMeterMake-13">
         </div>
         <div class="form-group">
-          <label>Dew Point Meter Model</label>
-          <input name="dewPointMeterModel" value="${v.dewPointMeterModel||''}" placeholder="Model no.">
+          <label for="receiptinspection-dewPointMeterModel-14">Dew Point Meter Model</label>
+          <input name="dewPointMeterModel" value="${v.dewPointMeterModel||''}" placeholder="Model no." id="receiptinspection-dewPointMeterModel-14">
         </div>
         <div class="form-group">
-          <label>Calibration Date</label>
-          <input name="dewPointMeterCalibDate" type="date" value="${(v.dewPointMeterCalibDate||'').slice(0,10)}">
+          <label for="receiptinspection-dewPointMeterCalibDate-15">Calibration Date</label>
+          <input name="dewPointMeterCalibDate" type="date" value="${(v.dewPointMeterCalibDate||'').slice(0,10)}" id="receiptinspection-dewPointMeterCalibDate-15">
         </div>
       </div>
 
       <div class="form-section-title">Oil Condition (if Oil-Filled Storage)</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>Oil Level in TOG</label>
-          <input name="oilLevelMm" type="number" step="any" value="${v.oilLevelMm||''}" placeholder="mm">
+          <label for="receiptinspection-oilLevelMm-16">Oil Level in TOG</label>
+          <input name="oilLevelMm" type="number" step="any" value="${v.oilLevelMm||''}" placeholder="mm" id="receiptinspection-oilLevelMm-16">
         </div>
         <div class="form-group">
-          <label>Oil BDV (kV)</label>
-          <input name="oilBdvKv" type="number" step="any" min="0" value="${v.oilBdvKv||''}" placeholder="e.g. 65">
+          <label for="receiptinspection-oilBdvKv-17">Oil BDV (kV)</label>
+          <input name="oilBdvKv" type="number" step="any" min="0" value="${v.oilBdvKv||''}" placeholder="e.g. 65" id="receiptinspection-oilBdvKv-17">
         </div>
         <div class="form-group">
-          <label>Oil Moisture (PPM)</label>
-          <input name="oilPpmValue" type="number" step="any" min="0" value="${v.oilPpmValue||''}" placeholder="e.g. 12">
+          <label for="receiptinspection-oilPpmValue-18">Oil Moisture (PPM)</label>
+          <input name="oilPpmValue" type="number" step="any" min="0" value="${v.oilPpmValue||''}" placeholder="e.g. 12" id="receiptinspection-oilPpmValue-18">
         </div>
       </div>
 
       <div class="form-section-title">Impact Recorder Record</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>No. of Impact Recorders</label>
-          <input name="impactRecorderCount" type="number" min="1" value="${v.impactRecorderCount||''}" placeholder="e.g. 2">
+          <label for="receiptinspection-impactRecorderCount-19">No. of Impact Recorders</label>
+          <input name="impactRecorderCount" type="number" min="1" value="${v.impactRecorderCount||''}" placeholder="e.g. 2" id="receiptinspection-impactRecorderCount-19">
         </div>
         <div class="form-group">
-          <label>Make & Model</label>
-          <input name="impactRecorderMake" value="${v.impactRecorderMake||''}" placeholder="Make and model">
+          <label for="receiptinspection-impactRecorderMake-20">Make & Model</label>
+          <input name="impactRecorderMake" value="${v.impactRecorderMake||''}" placeholder="Make and model" id="receiptinspection-impactRecorderMake-20">
         </div>
         <div class="form-group">
-          <label>Serial No.(s)</label>
-          <input name="impactRecorderSerial" value="${v.impactRecorderSerial||''}" placeholder="Comma-separated if multiple">
+          <label for="receiptinspection-impactRecorderSerial-21">Serial No.(s)</label>
+          <input name="impactRecorderSerial" value="${v.impactRecorderSerial||''}" placeholder="Comma-separated if multiple" id="receiptinspection-impactRecorderSerial-21">
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Status at Removal</label>
-          <select name="impactRecorderStatus">
+          <label for="receiptinspection-impactRecorderStatus-22">Status at Removal</label>
+          <select name="impactRecorderStatus" id="receiptinspection-impactRecorderStatus-22">
             <option value="">— N/A —</option>
             <option value="ON" ${v.impactRecorderStatus==='ON'?'selected':''}>ON (Normal)</option>
             <option value="OFF" ${v.impactRecorderStatus==='OFF'?'selected':''}>OFF</option>
@@ -475,8 +494,8 @@ const ViewReceiptInspection = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Date & Time of Removal</label>
-          <input name="impactRecorderRemovedAt" type="datetime-local" value="${v.impactRecorderRemovedAt ? new Date(v.impactRecorderRemovedAt).toISOString().slice(0,16) : ''}">
+          <label for="receiptinspection-impactRecorderRemovedAt-23">Date & Time of Removal</label>
+          <input name="impactRecorderRemovedAt" type="datetime-local" value="${v.impactRecorderRemovedAt ? new Date(v.impactRecorderRemovedAt).toISOString().slice(0,16) : ''}" id="receiptinspection-impactRecorderRemovedAt-23">
         </div>
       </div>
 
@@ -484,44 +503,44 @@ const ViewReceiptInspection = (() => {
       <div style="font-size:.8rem;color:var(--gray-500);margin-bottom:.5rem">Apply 1 kV DC with shorting link removed. Re-connect after measurement.</div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>CC-G @ 1 kV (MΩ)</label>
-          <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG||''}" placeholder="MΩ">
+          <label for="receiptinspection-coreIrCcG-24">CC-G @ 1 kV (MΩ)</label>
+          <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG||''}" placeholder="MΩ" id="receiptinspection-coreIrCcG-24">
         </div>
         <div class="form-group">
-          <label>CL-G @ 1 kV (MΩ)</label>
-          <input name="coreIrClG" type="number" step="any" min="0" value="${v.coreIrClG||''}" placeholder="MΩ">
+          <label for="receiptinspection-coreIrClG-25">CL-G @ 1 kV (MΩ)</label>
+          <input name="coreIrClG" type="number" step="any" min="0" value="${v.coreIrClG||''}" placeholder="MΩ" id="receiptinspection-coreIrClG-25">
         </div>
         <div class="form-group">
-          <label>CC-CL @ 1 kV (MΩ)</label>
-          <input name="coreIrCcCl" type="number" step="any" min="0" value="${v.coreIrCcCl||''}" placeholder="MΩ">
-        </div>
-      </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
-        <div class="form-group">
-          <label>Shield 1–Shield 2 @ 500V (MΩ)</label>
-          <input name="shield1Shield2" type="number" step="any" min="0" value="${v.shield1Shield2||''}" placeholder="MΩ (shunt reactors only)">
-        </div>
-        <div class="form-group">
-          <label>Shield 1–G @ 500V (MΩ)</label>
-          <input name="shield1G" type="number" step="any" min="0" value="${v.shield1G||''}" placeholder="MΩ">
-        </div>
-        <div class="form-group">
-          <label>Shield 2–G @ 500V (MΩ)</label>
-          <input name="shield2G" type="number" step="any" min="0" value="${v.shield2G||''}" placeholder="MΩ">
+          <label for="receiptinspection-coreIrCcCl-26">CC-CL @ 1 kV (MΩ)</label>
+          <input name="coreIrCcCl" type="number" step="any" min="0" value="${v.coreIrCcCl||''}" placeholder="MΩ" id="receiptinspection-coreIrCcCl-26">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
-          <label>IR Tester Make</label>
-          <input name="irTesterMake" value="${v.irTesterMake||''}" placeholder="e.g. Megger, Fluke">
+          <label for="receiptinspection-shield1Shield2-27">Shield 1–Shield 2 @ 500V (MΩ)</label>
+          <input name="shield1Shield2" type="number" step="any" min="0" value="${v.shield1Shield2||''}" placeholder="MΩ (shunt reactors only)" id="receiptinspection-shield1Shield2-27">
         </div>
         <div class="form-group">
-          <label>IR Tester Model</label>
-          <input name="irTesterModel" value="${v.irTesterModel||''}" placeholder="Model no.">
+          <label for="receiptinspection-shield1G-28">Shield 1–G @ 500V (MΩ)</label>
+          <input name="shield1G" type="number" step="any" min="0" value="${v.shield1G||''}" placeholder="MΩ" id="receiptinspection-shield1G-28">
         </div>
         <div class="form-group">
-          <label>IR Tester Calibration Date</label>
-          <input name="irTesterCalibDate" type="date" value="${(v.irTesterCalibDate||'').slice(0,10)}">
+          <label for="receiptinspection-shield2G-29">Shield 2–G @ 500V (MΩ)</label>
+          <input name="shield2G" type="number" step="any" min="0" value="${v.shield2G||''}" placeholder="MΩ" id="receiptinspection-shield2G-29">
+        </div>
+      </div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-group">
+          <label for="receiptinspection-irTesterMake-30">IR Tester Make</label>
+          <input name="irTesterMake" value="${v.irTesterMake||''}" placeholder="e.g. Megger, Fluke" id="receiptinspection-irTesterMake-30">
+        </div>
+        <div class="form-group">
+          <label for="receiptinspection-irTesterModel-31">IR Tester Model</label>
+          <input name="irTesterModel" value="${v.irTesterModel||''}" placeholder="Model no." id="receiptinspection-irTesterModel-31">
+        </div>
+        <div class="form-group">
+          <label for="receiptinspection-irTesterCalibDate-32">IR Tester Calibration Date</label>
+          <input name="irTesterCalibDate" type="date" value="${(v.irTesterCalibDate||'').slice(0,10)}" id="receiptinspection-irTesterCalibDate-32">
         </div>
       </div>
 
@@ -529,8 +548,8 @@ const ViewReceiptInspection = (() => {
       <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:.5rem">Record inspection results for each accessory</div>
       <div class="form-row">
         <div class="form-group">
-          <label>Cooler Pipeline Condition</label>
-          <select name="coolerPipelineStatus">
+          <label for="receiptinspection-coolerPipelineStatus-33">Cooler Pipeline Condition</label>
+          <select name="coolerPipelineStatus" id="receiptinspection-coolerPipelineStatus-33">
             <option value="">— Not checked —</option>
             <option value="OK" ${v.coolerPipelineStatus==='OK'?'selected':''}>OK — Clean & Paint Good</option>
             <option value="CLEANED" ${v.coolerPipelineStatus==='CLEANED'?'selected':''}>Cleaned & Touched Up</option>
@@ -538,8 +557,8 @@ const ViewReceiptInspection = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Radiators Condition</label>
-          <select name="radiatorsStatus">
+          <label for="receiptinspection-radiatorsStatus-34">Radiators Condition</label>
+          <select name="radiatorsStatus" id="receiptinspection-radiatorsStatus-34">
             <option value="">— Not checked —</option>
             <option value="OK" ${v.radiatorsStatus==='OK'?'selected':''}>OK — Pressure Maintained</option>
             <option value="FLUSHED" ${v.radiatorsStatus==='FLUSHED'?'selected':''}>Oil Flushed & Clean</option>
@@ -549,8 +568,8 @@ const ViewReceiptInspection = (() => {
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Conservator — Main Tank</label>
-          <select name="conservatorMainStatus">
+          <label for="receiptinspection-conservatorMainStatus-35">Conservator — Main Tank</label>
+          <select name="conservatorMainStatus" id="receiptinspection-conservatorMainStatus-35">
             <option value="">— Not checked —</option>
             <option value="OK" ${v.conservatorMainStatus==='OK'?'selected':''}>OK</option>
             <option value="CLEANED" ${v.conservatorMainStatus==='CLEANED'?'selected':''}>Cleaned & COPS Replaced</option>
@@ -558,8 +577,8 @@ const ViewReceiptInspection = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Conservator — OLTC</label>
-          <select name="conservatorOltcStatus">
+          <label for="receiptinspection-conservatorOltcStatus-36">Conservator — OLTC</label>
+          <select name="conservatorOltcStatus" id="receiptinspection-conservatorOltcStatus-36">
             <option value="">— Not checked —</option>
             <option value="OK" ${v.conservatorOltcStatus==='OK'?'selected':''}>OK</option>
             <option value="CLEANED" ${v.conservatorOltcStatus==='CLEANED'?'selected':''}>Cleaned</option>
@@ -569,8 +588,8 @@ const ViewReceiptInspection = (() => {
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Headers Condition</label>
-          <select name="headersStatus">
+          <label for="receiptinspection-headersStatus-37">Headers Condition</label>
+          <select name="headersStatus" id="receiptinspection-headersStatus-37">
             <option value="">— Not checked —</option>
             <option value="OK" ${v.headersStatus==='OK'?'selected':''}>OK — Positive Pressure</option>
             <option value="CLEANED" ${v.headersStatus==='CLEANED'?'selected':''}>Cleaned & Gaskets Replaced</option>
@@ -578,8 +597,8 @@ const ViewReceiptInspection = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label>Other Pipelines (BR, OSR, PRD)</label>
-          <select name="otherPipelinesStatus">
+          <label for="receiptinspection-otherPipelinesStatus-38">Other Pipelines (BR, OSR, PRD)</label>
+          <select name="otherPipelinesStatus" id="receiptinspection-otherPipelinesStatus-38">
             <option value="">— Not checked —</option>
             <option value="OK" ${v.otherPipelinesStatus==='OK'?'selected':''}>OK</option>
             <option value="CLEANED" ${v.otherPipelinesStatus==='CLEANED'?'selected':''}>Cleaned & Flushed</option>
@@ -589,8 +608,57 @@ const ViewReceiptInspection = (() => {
       </div>
       <div class="form-row">
         <div class="form-group">
-          <label>Pressure Test (5 PSI / 24h) Result</label>
-          <select name="pressureTestStatus">
+          <label for="receiptinspection-accessoriesReceivedStatus-39">Accessories Received Condition</label>
+          <select name="accessoriesReceivedStatus" id="receiptinspection-accessoriesReceivedStatus-39">
+            <option value="">— Not checked —</option>
+            <option value="OK" ${v.accessoriesReceivedStatus==='OK'?'selected':''}>OK — Complete &amp; Undamaged</option>
+            <option value="SHORTAGE" ${v.accessoriesReceivedStatus==='SHORTAGE'?'selected':''}>Shortage — Items Missing</option>
+            <option value="DAMAGED" ${v.accessoriesReceivedStatus==='DAMAGED'?'selected':''}>Damage Observed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="receiptinspection-bushingPackingStatus-40">Bushing Packing Cases Condition</label>
+          <select name="bushingPackingStatus" id="receiptinspection-bushingPackingStatus-40">
+            <option value="">— Not checked —</option>
+            <option value="OK" ${v.bushingPackingStatus==='OK'?'selected':''}>OK — Intact</option>
+            <option value="DAMAGED" ${v.bushingPackingStatus==='DAMAGED'?'selected':''}>Damaged — Inspect Contents</option>
+            <option value="ATTENTION" ${v.bushingPackingStatus==='ATTENTION'?'selected':''}>Attention Required</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="receiptinspection-controlCubiclesStatus-41">Control Cubicles Received Condition</label>
+          <select name="controlCubiclesStatus" id="receiptinspection-controlCubiclesStatus-41">
+            <option value="">— Not checked —</option>
+            <option value="OK" ${v.controlCubiclesStatus==='OK'?'selected':''}>OK</option>
+            <option value="DAMAGED" ${v.controlCubiclesStatus==='DAMAGED'?'selected':''}>Damaged</option>
+            <option value="ATTENTION" ${v.controlCubiclesStatus==='ATTENTION'?'selected':''}>Attention Required</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="receiptinspection-instrumentsValvesStatus-42">Instruments, Valves &amp; Gaskets Condition</label>
+          <select name="instrumentsValvesStatus" id="receiptinspection-instrumentsValvesStatus-42">
+            <option value="">— Not checked —</option>
+            <option value="OK" ${v.instrumentsValvesStatus==='OK'?'selected':''}>OK</option>
+            <option value="DAMAGED" ${v.instrumentsValvesStatus==='DAMAGED'?'selected':''}>Damaged / Short Supply</option>
+            <option value="ATTENTION" ${v.instrumentsValvesStatus==='ATTENTION'?'selected':''}>Attention Required</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="receiptinspection-smallPipelinesStatus-43">Small Pipelines &amp; Turrets Condition</label>
+          <select name="smallPipelinesStatus" id="receiptinspection-smallPipelinesStatus-43">
+            <option value="">— Not checked —</option>
+            <option value="OK" ${v.smallPipelinesStatus==='OK'?'selected':''}>OK</option>
+            <option value="DAMAGED" ${v.smallPipelinesStatus==='DAMAGED'?'selected':''}>Damaged</option>
+            <option value="ATTENTION" ${v.smallPipelinesStatus==='ATTENTION'?'selected':''}>Attention Required</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="receiptinspection-pressureTestStatus-44">Pressure Test (5 PSI / 24h) Result</label>
+          <select name="pressureTestStatus" id="receiptinspection-pressureTestStatus-44">
             <option value="">— Not done —</option>
             <option value="PASS" ${v.pressureTestStatus==='PASS'?'selected':''}>Pass — No Leakage</option>
             <option value="FAIL" ${v.pressureTestStatus==='FAIL'?'selected':''}>Fail — Leakage Found</option>
@@ -607,12 +675,12 @@ const ViewReceiptInspection = (() => {
 
       <div class="form-section-title">Notes & Observations</div>
       <div class="form-group">
-        <label>Notes</label>
-        <textarea name="notes" rows="3" placeholder="Physical damage, deviations, actions taken, photographs submitted to OEM…">${v.notes||''}</textarea>
+        <label for="receiptinspection-notes-45">Notes</label>
+        <textarea name="notes" rows="3" placeholder="Physical damage, deviations, actions taken, photographs submitted to OEM…" id="receiptinspection-notes-45">${v.notes||''}</textarea>
       </div>
       <div class="form-group">
-        <label>Inspector</label>
-        <select name="inspectedById">
+        <label for="receiptinspection-inspectedById-46">Inspector</label>
+        <select name="inspectedById" id="receiptinspection-inspectedById-46">
           <option value="">— Select —</option>
           ${Users.all().map(u => `<option value="${u.id}" ${v.inspectedById===u.id?'selected':''}>${u.fullName}</option>`).join('')}
         </select>
@@ -667,6 +735,14 @@ const ViewReceiptInspection = (() => {
       conservatorMainStatus:  fd.get('conservatorMainStatus') || null,
       conservatorOltcStatus:  fd.get('conservatorOltcStatus') || null,
       otherPipelinesStatus:   fd.get('otherPipelinesStatus') || null,
+      // R1 review (Section 04): filling medium, photo ref, receipt-condition fields
+      fillingMedium:            fd.get('fillingMedium') || null,
+      photoRef:                 fd.get('photoRef') || null,
+      accessoriesReceivedStatus: fd.get('accessoriesReceivedStatus') || null,
+      bushingPackingStatus:     fd.get('bushingPackingStatus') || null,
+      controlCubiclesStatus:    fd.get('controlCubiclesStatus') || null,
+      instrumentsValvesStatus:  fd.get('instrumentsValvesStatus') || null,
+      smallPipelinesStatus:     fd.get('smallPipelinesStatus') || null,
       pressureTestStatus:     fd.get('pressureTestStatus') || null,
       accessoriesChecked:     !!fd.get('accessoriesChecked'),
       inspectedById:          fd.get('inspectedById') || null,
@@ -678,10 +754,11 @@ const ViewReceiptInspection = (() => {
   function confirmDelete(id) {
     const r = RI.find(id);
     if (!r) return;
-    if (!confirm(`Delete inspection record dated ${fmtD(r.inspectionDate)}?`)) return;
-    RI.delete(id, Auth.currentUser().id);
-    toast('Record deleted', 'danger');
-    render(r.transformerId);
+    Modal.confirmDanger('Delete Inspection Record', `Delete inspection record dated ${fmtD(r.inspectionDate)}?`, () => {
+      RI.delete(id, Auth.currentUser().id);
+      toast('Record deleted', 'danger');
+      render(r.transformerId);
+    });
   }
 
   /* ── Public API ──────────────────────────────────────────────────── */

@@ -19,7 +19,7 @@ const ViewPhotoLog = (() => {
   const CATEGORIES = [
     'BEFORE_WORK', 'DURING_WORK', 'AFTER_WORK', 'DEFECT',
     'SAFETY_VIOLATION', 'EQUIPMENT', 'INSTALLATION', 'TEST_SETUP',
-    'MILESTONE', 'INCIDENT', 'OTHER',
+    'MILESTONE', 'INCIDENT', 'SAMPLE', 'OTHER',
   ];
 
   const CATEGORY_ICONS = {
@@ -33,6 +33,7 @@ const ViewPhotoLog = (() => {
     TEST_SETUP:       '🔬',
     MILESTONE:        '🏁',
     INCIDENT:         '🚨',
+    SAMPLE:           '🧪',
     OTHER:            '📷',
   };
 
@@ -47,6 +48,7 @@ const ViewPhotoLog = (() => {
     TEST_SETUP:       'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
     MILESTONE:        'linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)',
     INCIDENT:         'linear-gradient(135deg, #ff0844 0%, #ffb199 100%)',
+    SAMPLE:           'linear-gradient(135deg, #5ee7df 0%, #b490ca 100%)',
     OTHER:            'linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)',
   };
 
@@ -61,6 +63,7 @@ const ViewPhotoLog = (() => {
     TEST_SETUP:       'Test Setup',
     MILESTONE:        'Milestone',
     INCIDENT:         'Incident',
+    SAMPLE:           'Sample',
     OTHER:            'Other',
   };
 
@@ -90,7 +93,7 @@ const ViewPhotoLog = (() => {
 
   function photosForProject(projectId) {
     return DB.filter('photoLog', p => p.projectId === projectId)
-      .sort((a, b) => b.takenAt.localeCompare(a.takenAt));
+      .sort((a, b) => String(b.takenAt || '').localeCompare(String(a.takenAt || '')));
   }
 
   function nextPhotoCode() {
@@ -157,7 +160,7 @@ const ViewPhotoLog = (() => {
   function renderPicker() {
     setBreadcrumb([{ label: 'Photo Log' }]);
 
-    const projects = Projects.all().sort((a, b) => a.projectCode.localeCompare(b.projectCode));
+    const projects = Projects.all().sort((a, b) => String(a.projectCode || '').localeCompare(String(b.projectCode || '')));
 
     const cardsHtml = projects.length === 0
       ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
@@ -180,7 +183,7 @@ const ViewPhotoLog = (() => {
                    <div style="font-size:.83rem; color:var(--color-text-muted); margin-bottom:.6rem">${proj.title}</div>
                    <div style="font-size:.8rem; color:var(--color-text-muted); margin-bottom:.5rem">${proj.clientName || ''}</div>
                    <div style="display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.6rem">
-                     ${cats.map(c => `<span style="font-size:12px" title="${CATEGORY_LABELS[c]}">${CATEGORY_ICONS[c]}</span>`).join('')}
+                     ${cats.map(c => `<span style="font-size:12px" title="${CATEGORY_LABELS[c] || c}">${CATEGORY_ICONS[c]}</span>`).join('')}
                      ${cats.length === 0 ? `<span style="font-size:.78rem; color:var(--color-text-muted)">No photos yet</span>` : ''}
                    </div>
                  </div>
@@ -220,7 +223,7 @@ const ViewPhotoLog = (() => {
     ]);
 
     const catFilterOptions = CATEGORIES.map(c =>
-      `<option value="${c}" ${_currentCategory === c ? 'selected' : ''}>${CATEGORY_ICONS[c]} ${CATEGORY_LABELS[c]}</option>`
+      `<option value="${c}" ${_currentCategory === c ? 'selected' : ''}>${CATEGORY_ICONS[c] || "📷"} ${CATEGORY_LABELS[c] || c}</option>`
     ).join('');
 
     const tabBar = `
@@ -277,7 +280,7 @@ const ViewPhotoLog = (() => {
   function renderGallery(photos, projectId) {
     if (photos.length === 0) {
       return `<div class="empty-state">
-        <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory]}"` : 'No photos logged for this project yet.'}</p>
+        <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
         ${!_currentCategory ? `<button class="btn btn-primary" style="margin-top:.75rem"
             onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
       </div>`;
@@ -314,7 +317,7 @@ const ViewPhotoLog = (() => {
   function renderList(photos, projectId) {
     if (photos.length === 0) {
       return `<div class="empty-state">
-        <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory]}"` : 'No photos logged for this project yet.'}</p>
+        <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
         ${!_currentCategory ? `<button class="btn btn-primary" style="margin-top:.75rem"
             onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
       </div>`;
@@ -346,7 +349,7 @@ const ViewPhotoLog = (() => {
       </tr>`;
     }).join('');
 
-    return `<div class="card" style="padding:0; overflow:hidden">
+    return `<div class="card" style="padding:0; overflow-x:auto">
       <table class="data-table">
         <thead><tr>
           <th>Code</th>
@@ -404,53 +407,53 @@ const ViewPhotoLog = (() => {
       <form id="photolog-add-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Category *</label>
+            <label for="phl-category" class="form-label">Category *</label>
             <select id="phl-category" class="form-control" required>
               <option value="">Select category…</option>
-              ${CATEGORIES.map(c => `<option value="${c}">${CATEGORY_ICONS[c]} ${CATEGORY_LABELS[c]}</option>`).join('')}
+              ${CATEGORIES.map(c => `<option value="${c}">${CATEGORY_ICONS[c] || "📷"} ${CATEGORY_LABELS[c] || c}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Date & Time Taken *</label>
+            <label for="phl-taken-at" class="form-label">Date & Time Taken *</label>
             <input id="phl-taken-at" class="form-control" type="datetime-local" required value="${nowLocalValue()}">
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Title *</label>
+          <label for="phl-title" class="form-label">Title *</label>
           <input id="phl-title" class="form-control" type="text" placeholder="Short descriptive title for the photo" required>
         </div>
         <div class="form-group">
-          <label class="form-label">Description</label>
+          <label for="phl-description" class="form-label">Description</label>
           <textarea id="phl-description" class="form-control" rows="2"
                     placeholder="What does this photo show? Any relevant context…"></textarea>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Filename <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">Enter the filename of your photo</span></label>
+            <label for="phl-filename" class="form-label">Filename <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">Enter the filename of your photo</span></label>
             <input id="phl-filename" class="form-control" type="text" placeholder="e.g. IMG_20260328_142300.jpg">
           </div>
           <div class="form-group">
-            <label class="form-label">Location on Site</label>
+            <label for="phl-location" class="form-label">Location on Site</label>
             <input id="phl-location" class="form-control" type="text" placeholder="e.g. HV Bushing Bay, Panel Room">
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">GPS Coordinates <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
+            <label for="phl-gps" class="form-label">GPS Coordinates <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
             <input id="phl-gps" class="form-control" type="text" placeholder='e.g. 12.9716° N, 77.5946° E'>
           </div>
           <div class="form-group">
-            <label class="form-label">Tags <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(comma-separated)</span></label>
+            <label for="phl-tags" class="form-label">Tags <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(comma-separated)</span></label>
             <input id="phl-tags" class="form-control" type="text" placeholder="e.g. bushing, HV, pre-oil">
           </div>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Work Order <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
+            <label for="phl-wo-id" class="form-label">Work Order <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
             <select id="phl-wo-id" class="form-control"
                     onchange="ViewPhotoLog._onWOChange()">
               <option value="">— Not linked to a WO —</option>
@@ -458,7 +461,7 @@ const ViewPhotoLog = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Linked Step <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
+            <label for="phl-step-id" class="form-label">Linked Step <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
             <select id="phl-step-id" class="form-control">
               <option value="">— Select a work order first —</option>
             </select>
@@ -574,47 +577,47 @@ const ViewPhotoLog = (() => {
       <form id="photolog-edit-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Category *</label>
+            <label for="phl-edit-category" class="form-label">Category *</label>
             <select id="phl-edit-category" class="form-control" required>
-              ${CATEGORIES.map(c => `<option value="${c}" ${photo.category === c ? 'selected' : ''}>${CATEGORY_ICONS[c]} ${CATEGORY_LABELS[c]}</option>`).join('')}
+              ${CATEGORIES.map(c => `<option value="${c}" ${photo.category === c ? 'selected' : ''}>${CATEGORY_ICONS[c] || "📷"} ${CATEGORY_LABELS[c] || c}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Date & Time Taken *</label>
+            <label for="phl-edit-taken-at" class="form-label">Date & Time Taken *</label>
             <input id="phl-edit-taken-at" class="form-control" type="datetime-local" required value="${takenAtLocal}">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Title *</label>
+          <label for="phl-edit-title" class="form-label">Title *</label>
           <input id="phl-edit-title" class="form-control" type="text" required value="${photo.title || ''}">
         </div>
         <div class="form-group">
-          <label class="form-label">Description</label>
+          <label for="phl-edit-description" class="form-label">Description</label>
           <textarea id="phl-edit-description" class="form-control" rows="2">${photo.description || ''}</textarea>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Filename</label>
+            <label for="phl-edit-filename" class="form-label">Filename</label>
             <input id="phl-edit-filename" class="form-control" type="text" value="${photo.filename || ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Location on Site</label>
+            <label for="phl-edit-location" class="form-label">Location on Site</label>
             <input id="phl-edit-location" class="form-control" type="text" value="${photo.location || ''}">
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">GPS Coordinates</label>
+            <label for="phl-edit-gps" class="form-label">GPS Coordinates</label>
             <input id="phl-edit-gps" class="form-control" type="text" value="${photo.gpsCoords || ''}">
           </div>
           <div class="form-group">
-            <label class="form-label">Tags</label>
+            <label for="phl-edit-tags" class="form-label">Tags</label>
             <input id="phl-edit-tags" class="form-control" type="text" value="${photo.tags || ''}">
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
-            <label class="form-label">Work Order</label>
+            <label for="phl-edit-wo-id" class="form-label">Work Order</label>
             <select id="phl-edit-wo-id" class="form-control"
                     onchange="ViewPhotoLog._onEditWOChange('${id}')">
               <option value="">— Not linked —</option>
@@ -622,7 +625,7 @@ const ViewPhotoLog = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Linked Step</label>
+            <label for="phl-edit-step-id" class="form-label">Linked Step</label>
             <select id="phl-edit-step-id" class="form-control">${stepsOptions}</select>
           </div>
         </div>
@@ -726,12 +729,12 @@ const ViewPhotoLog = (() => {
       return;
     }
 
-    if (!confirm(`Delete photo ${photo.photoCode} — "${photo.title}"? This cannot be undone.`)) return;
-
-    DB.audit(u.id, 'PhotoLog', id, 'DELETE', photo, null);
-    DB.delete('photoLog', id);
-    toast('Photo deleted', 'success');
-    renderForProject(photo.projectId);
+    Modal.confirmDanger('Delete Photo', `Delete photo ${photo.photoCode} — "${photo.title}"? This cannot be undone.`, () => {
+      DB.audit(u.id, 'PhotoLog', id, 'DELETE', photo, null);
+      DB.delete('photoLog', id);
+      toast('Photo deleted', 'success');
+      renderForProject(photo.projectId);
+    });
   }
 
   /* ── Toggle key photo ───────────────────────────────────────────────── */
@@ -789,7 +792,7 @@ const ViewPhotoLog = (() => {
 
     const catSummary = CATEGORIES.map(c => {
       const cnt = photos.filter(p => p.category === c).length;
-      return cnt > 0 ? `<div class="kpi"><div class="kpi-label">${CATEGORY_ICONS[c]} ${CATEGORY_LABELS[c]}</div><div class="kpi-value">${cnt}</div></div>` : '';
+      return cnt > 0 ? `<div class="kpi"><div class="kpi-label">${CATEGORY_ICONS[c] || "📷"} ${CATEGORY_LABELS[c] || c}</div><div class="kpi-value">${cnt}</div></div>` : '';
     }).join('');
 
     const html = `<!DOCTYPE html>

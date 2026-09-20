@@ -41,12 +41,12 @@ const ViewEnergyMeter = (() => {
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
   function allReadings() {
-    return DB.all('meterReadings').sort((a, b) => b.readingDate.localeCompare(a.readingDate));
+    return DB.all('meterReadings').sort((a, b) => String(b.readingDate || '').localeCompare(String(a.readingDate || '')));
   }
 
   function readingsByTransformer(tid) {
     return DB.filter('meterReadings', r => r.transformerId === tid)
-      .sort((a, b) => b.readingDate.localeCompare(a.readingDate));
+      .sort((a, b) => String(b.readingDate || '').localeCompare(String(a.readingDate || '')));
   }
 
   function latestOfType(tid, type) {
@@ -72,7 +72,7 @@ const ViewEnergyMeter = (() => {
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <table class="data-table">
           <thead>
             <tr>
@@ -180,7 +180,7 @@ const ViewEnergyMeter = (() => {
       ${buildPrePostCard(pre, post)}
 
       <!-- Full readings table -->
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
           <h3 style="font-size:.9rem;margin:0;font-weight:600">All Readings (${readings.length})</h3>
         </div>
@@ -315,7 +315,7 @@ const ViewEnergyMeter = (() => {
         <!-- Reading type + date -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Reading Type *</label>
+            <label for="em-type" class="form-label">Reading Type *</label>
             <select id="em-type" name="readingType" class="form-control" required>
               ${READING_TYPES.map(type => {
                 const m = TYPE_META[type];
@@ -324,7 +324,7 @@ const ViewEnergyMeter = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label class="form-label">Reading Date *</label>
+            <label for="em-date" class="form-label">Reading Date *</label>
             <input id="em-date" name="readingDate" class="form-control" type="date" value="${today()}" required>
           </div>
         </div>
@@ -332,11 +332,11 @@ const ViewEnergyMeter = (() => {
         <!-- Meter number + work order -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
-            <label class="form-label">Meter Number</label>
+            <label for="em-meter" class="form-label">Meter Number</label>
             <input id="em-meter" name="meterNumber" class="form-control" type="text" placeholder="e.g. MTR-001">
           </div>
           <div class="form-group">
-            <label class="form-label">Work Order (optional)</label>
+            <label for="em-wo" class="form-label">Work Order (optional)</label>
             <select id="em-wo" name="workOrderId" class="form-control">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
@@ -349,15 +349,15 @@ const ViewEnergyMeter = (() => {
           <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Energy</legend>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem">
             <div class="form-group">
-              <label class="form-label">Active Energy (kWh) *</label>
+              <label for="em-kwh" class="form-label">Active Energy (kWh) *</label>
               <input id="em-kwh" name="activeEnergyKwh" class="form-control" type="number" step="any" min="0" required placeholder="e.g. 12540">
             </div>
             <div class="form-group">
-              <label class="form-label">Reactive Energy (kVAR)</label>
+              <label for="em-kvar" class="form-label">Reactive Energy (kVAR)</label>
               <input id="em-kvar" name="reactiveEnergyKvar" class="form-control" type="number" step="any" min="0" placeholder="e.g. 4200">
             </div>
             <div class="form-group">
-              <label class="form-label">Max Demand (kW)</label>
+              <label for="em-md" class="form-label">Max Demand (kW)</label>
               <input id="em-md" name="maxDemandKw" class="form-control" type="number" step="any" min="0" placeholder="e.g. 850">
             </div>
           </div>
@@ -368,15 +368,15 @@ const ViewEnergyMeter = (() => {
           <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Voltage (kV)</legend>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem">
             <div class="form-group">
-              <label class="form-label">Phase R</label>
+              <label for="em-vr" class="form-label">Phase R</label>
               <input id="em-vr" name="voltageR" class="form-control" type="number" step="0.001" min="0" placeholder="e.g. 11.0">
             </div>
             <div class="form-group">
-              <label class="form-label">Phase Y</label>
+              <label for="em-vy" class="form-label">Phase Y</label>
               <input id="em-vy" name="voltageY" class="form-control" type="number" step="0.001" min="0" placeholder="e.g. 11.0">
             </div>
             <div class="form-group">
-              <label class="form-label">Phase B</label>
+              <label for="em-vb" class="form-label">Phase B</label>
               <input id="em-vb" name="voltageB" class="form-control" type="number" step="0.001" min="0" placeholder="e.g. 11.0">
             </div>
           </div>
@@ -387,15 +387,15 @@ const ViewEnergyMeter = (() => {
           <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Current (A)</legend>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem">
             <div class="form-group">
-              <label class="form-label">Phase R</label>
+              <label for="em-ir" class="form-label">Phase R</label>
               <input id="em-ir" name="currentR" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 420">
             </div>
             <div class="form-group">
-              <label class="form-label">Phase Y</label>
+              <label for="em-iy" class="form-label">Phase Y</label>
               <input id="em-iy" name="currentY" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 420">
             </div>
             <div class="form-group">
-              <label class="form-label">Phase B</label>
+              <label for="em-ib" class="form-label">Phase B</label>
               <input id="em-ib" name="currentB" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 420">
             </div>
           </div>
@@ -406,18 +406,18 @@ const ViewEnergyMeter = (() => {
           <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Power Quality</legend>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:.85rem">
             <div class="form-group">
-              <label class="form-label">Power Factor (0–1)</label>
+              <label for="em-pf" class="form-label">Power Factor (0–1)</label>
               <input id="em-pf" name="powerFactor" class="form-control" type="number" step="0.001" min="0" max="1" placeholder="e.g. 0.92">
             </div>
             <div class="form-group">
-              <label class="form-label">Frequency (Hz)</label>
+              <label for="em-freq" class="form-label">Frequency (Hz)</label>
               <input id="em-freq" name="frequency" class="form-control" type="number" step="0.1" min="45" max="65" value="50">
             </div>
           </div>
         </fieldset>
 
         <div class="form-group">
-          <label class="form-label">Notes</label>
+          <label for="em-notes" class="form-label">Notes</label>
           <textarea id="em-notes" name="notes" class="form-control" rows="3" placeholder="Observations, conditions, remarks…"></textarea>
         </div>
 
@@ -523,13 +523,13 @@ const ViewEnergyMeter = (() => {
     const r = DB.find('meterReadings', readingId);
     if (!r) { toast('Reading not found', 'danger'); return; }
 
-    if (!confirm(`Delete ${TYPE_META[r.readingType]?.label || r.readingType} reading from ${fmtD(r.readingDate)}? This cannot be undone.`)) return;
-
-    const u = Auth.currentUser();
-    DB.audit(u.id, 'MeterReading', readingId, 'DELETE', r, null);
-    DB.delete('meterReadings', readingId);
-    toast('Reading deleted', 'success');
-    renderForTransformer(transformerId || r.transformerId);
+    Modal.confirmDanger('Delete Meter Reading', `Delete ${TYPE_META[r.readingType]?.label || r.readingType} reading from ${fmtD(r.readingDate)}? This cannot be undone.`, () => {
+      const u = Auth.currentUser();
+      DB.audit(u.id, 'MeterReading', readingId, 'DELETE', r, null);
+      DB.delete('meterReadings', readingId);
+      toast('Reading deleted', 'success');
+      renderForTransformer(transformerId || r.transformerId);
+    });
   }
 
   return {

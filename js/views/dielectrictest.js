@@ -93,7 +93,7 @@ const ViewDielectricTest = (() => {
 
   function _workOrderCode(woid) {
     if (!woid) return '—';
-    const wo = DB.find('workorders', woid);
+    const wo = DB.find('workOrders', woid);
     return wo ? wo.workOrderCode || wo.code || wo.id : woid;
   }
 
@@ -206,7 +206,7 @@ const ViewDielectricTest = (() => {
       </div>
 
       <!-- Table -->
-      <div class="card" style="padding:0;overflow:hidden">
+      <div class="card" style="padding:0;overflow-x:auto">
         ${tests.length === 0
           ? `<div class="card-body">
                <div class="empty-state">
@@ -597,7 +597,7 @@ const ViewDielectricTest = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Transformer *</label>
+            <label for="hvt-tf-sel">Transformer *</label>
             <select name="transformerId" id="hvt-tf-sel" required
               onchange="ViewDielectricTest._onTfChange(this.value)">
               ${transformers.map(t =>
@@ -607,17 +607,17 @@ const ViewDielectricTest = (() => {
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Work Order</label>
+            <label for="hvt-wo-sel">Work Order</label>
             <select name="workOrderId" id="hvt-wo-sel">
               <option value="">— Select Work Order —</option>
-              ${firstTf ? (DB.filter('workorders', w => w.transformerId === firstTf.id) || []).map(wo =>
+              ${firstTf ? (DB.filter('workOrders', w => w.transformerId === firstTf.id) || []).map(wo =>
                 `<option value="${wo.id}">${wo.workOrderCode || wo.id}</option>`
               ).join('') : ''}
             </select>
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Test Type *</label>
+            <label for="hvt-type-sel">Test Type *</label>
             <select name="testType" id="hvt-type-sel" required
               onchange="ViewDielectricTest._onTypeChange(this.value)">
               ${TEST_TYPES.map(tp =>
@@ -627,41 +627,41 @@ const ViewDielectricTest = (() => {
           </div>
 
           <div class="form-group">
-            <label>Test Date *</label>
-            <input name="testDate" type="date" required value="${_today()}">
+            <label for="dielectrictest-testDate-1">Test Date *</label>
+            <input name="testDate" type="date" required value="${_today()}" id="dielectrictest-testDate-1">
           </div>
 
           <div class="form-group">
-            <label>Standard</label>
-            <select name="standard">
+            <label for="dielectrictest-standard-2">Standard</label>
+            <select name="standard" id="dielectrictest-standard-2">
               ${STANDARDS.map(s => `<option value="${s}">${s}</option>`).join('')}
             </select>
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Instrument</label>
-            <input name="instrument" type="text" placeholder="e.g. HAEFELY PSURGE 2000">
+            <label for="dielectrictest-instrument-3">Instrument</label>
+            <input name="instrument" type="text" placeholder="e.g. HAEFELY PSURGE 2000" id="dielectrictest-instrument-3">
           </div>
 
           <div class="form-group">
-            <label>Ambient Temp (°C)</label>
-            <input name="ambientTemp_C" type="number" step="0.1" placeholder="e.g. 30">
+            <label for="dielectrictest-ambientTemp_C-4">Ambient Temp (°C)</label>
+            <input name="ambientTemp_C" type="number" step="0.1" placeholder="e.g. 30" id="dielectrictest-ambientTemp_C-4">
           </div>
 
           <div class="form-group">
-            <label>Oil Temp (°C)</label>
-            <input name="oilTemp_C" type="number" step="0.1" placeholder="e.g. 45">
+            <label for="dielectrictest-oilTemp_C-5">Oil Temp (°C)</label>
+            <input name="oilTemp_C" type="number" step="0.1" placeholder="e.g. 45" id="dielectrictest-oilTemp_C-5">
           </div>
 
           <!-- ACWT / IVWT fields -->
           <div id="hvt-acwt-fields" style="display:contents">
             <div class="form-group">
-              <label>Applied / Test Voltage (kVrms)</label>
-              <input name="testVoltage_kVrms" type="number" step="0.01" placeholder="e.g. 140">
+              <label for="dielectrictest-testVoltage_kVrms-6">Applied / Test Voltage (kVrms)</label>
+              <input name="testVoltage_kVrms" type="number" step="0.01" placeholder="e.g. 140" id="dielectrictest-testVoltage_kVrms-6">
             </div>
             <div class="form-group">
-              <label>Test Duration (s) <span style="color:var(--color-text-muted)">(standard: 60 s)</span></label>
-              <input name="duration_s" type="number" step="1" placeholder="60" value="60">
+              <label for="dielectrictest-duration_s-7">Test Duration (s) <span style="color:var(--color-text-muted)">(standard: 60 s)</span></label>
+              <input name="duration_s" type="number" step="1" placeholder="60" value="60" id="dielectrictest-duration_s-7">
             </div>
           </div>
 
@@ -669,16 +669,16 @@ const ViewDielectricTest = (() => {
           <div id="hvt-ivwt-fields" style="display:none;grid-column:1/-1">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
               <div class="form-group">
-                <label>Frequency (Hz) <span style="color:var(--color-text-muted)">(typically 100–120 Hz)</span></label>
-                <input name="frequency_Hz" type="number" step="1" placeholder="100">
+                <label for="dielectrictest-frequency_Hz-8">Frequency (Hz) <span style="color:var(--color-text-muted)">(typically 100–120 Hz)</span></label>
+                <input name="frequency_Hz" type="number" step="1" placeholder="100" id="dielectrictest-frequency_Hz-8">
               </div>
               <div class="form-group">
-                <label>PD Level at Vm (pC)</label>
-                <input name="pdAtVm_pC" type="number" step="0.1" placeholder="e.g. 80">
+                <label for="dielectrictest-pdAtVm_pC-9">PD Level at Vm (pC)</label>
+                <input name="pdAtVm_pC" type="number" step="0.1" placeholder="e.g. 80" id="dielectrictest-pdAtVm_pC-9">
               </div>
               <div class="form-group" style="grid-column:2">
-                <label>PD Level at 1.3×Vm (pC)</label>
-                <input name="pdAt13Vm_pC" type="number" step="0.1" placeholder="e.g. 150">
+                <label for="dielectrictest-pdAt13Vm_pC-10">PD Level at 1.3×Vm (pC)</label>
+                <input name="pdAt13Vm_pC" type="number" step="0.1" placeholder="e.g. 150" id="dielectrictest-pdAt13Vm_pC-10">
               </div>
             </div>
           </div>
@@ -687,35 +687,35 @@ const ViewDielectricTest = (() => {
           <div id="hvt-li-fields" style="display:none;grid-column:1/-1">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
               <div class="form-group">
-                <label>Crest Voltage (kVp)</label>
-                <input name="crestVoltage_kVp" type="number" step="0.1" placeholder="e.g. 650">
+                <label for="dielectrictest-crestVoltage_kVp-11">Crest Voltage (kVp)</label>
+                <input name="crestVoltage_kVp" type="number" step="0.1" placeholder="e.g. 650" id="dielectrictest-crestVoltage_kVp-11">
               </div>
               <div class="form-group">
-                <label>Front Time T1 (μs) <span style="color:var(--color-text-muted)">(std: 1.2 μs)</span></label>
-                <input name="frontTime_us" type="number" step="0.01" placeholder="1.2" value="1.2">
+                <label for="dielectrictest-frontTime_us-12">Front Time T1 (μs) <span style="color:var(--color-text-muted)">(std: 1.2 μs)</span></label>
+                <input name="frontTime_us" type="number" step="0.01" placeholder="1.2" value="1.2" id="dielectrictest-frontTime_us-12">
               </div>
               <div class="form-group">
-                <label>Tail Time T2 (μs) <span style="color:var(--color-text-muted)">(std: 50 μs)</span></label>
-                <input name="tailTime_us" type="number" step="0.1" placeholder="50" value="50">
+                <label for="dielectrictest-tailTime_us-13">Tail Time T2 (μs) <span style="color:var(--color-text-muted)">(std: 50 μs)</span></label>
+                <input name="tailTime_us" type="number" step="0.1" placeholder="50" value="50" id="dielectrictest-tailTime_us-13">
               </div>
               <div class="form-group">
-                <label>Number of Shots <span style="color:var(--color-text-muted)">(typically 3+3)</span></label>
-                <input name="shots" type="number" step="1" placeholder="6" value="6">
+                <label for="dielectrictest-shots-14">Number of Shots <span style="color:var(--color-text-muted)">(typically 3+3)</span></label>
+                <input name="shots" type="number" step="1" placeholder="6" value="6" id="dielectrictest-shots-14">
               </div>
               <div class="form-group">
-                <label>Chopped Wave</label>
-                <select name="choppedWave">
+                <label for="dielectrictest-choppedWave-15">Chopped Wave</label>
+                <select name="choppedWave" id="dielectrictest-choppedWave-15">
                   <option value="false">No</option>
                   <option value="true">Yes</option>
                 </select>
               </div>
               <div class="form-group">
-                <label>Chopping Time (μs)</label>
-                <input name="choppingTime_us" type="number" step="0.01" placeholder="e.g. 3">
+                <label for="dielectrictest-choppingTime_us-16">Chopping Time (μs)</label>
+                <input name="choppingTime_us" type="number" step="0.01" placeholder="e.g. 3" id="dielectrictest-choppingTime_us-16">
               </div>
               <div class="form-group">
-                <label>Oscillations</label>
-                <select name="oscillations">
+                <label for="dielectrictest-oscillations-17">Oscillations</label>
+                <select name="oscillations" id="dielectrictest-oscillations-17">
                   <option value="false">No</option>
                   <option value="true">Yes</option>
                 </select>
@@ -727,27 +727,27 @@ const ViewDielectricTest = (() => {
           <div id="hvt-si-fields" style="display:none;grid-column:1/-1">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
               <div class="form-group">
-                <label>Crest Voltage (kVp)</label>
-                <input name="si_crestVoltage_kVp" type="number" step="0.1" placeholder="e.g. 950">
+                <label for="dielectrictest-si_crestVoltage_kVp-18">Crest Voltage (kVp)</label>
+                <input name="si_crestVoltage_kVp" type="number" step="0.1" placeholder="e.g. 950" id="dielectrictest-si_crestVoltage_kVp-18">
               </div>
               <div class="form-group">
-                <label>Front Time T1 (μs) <span style="color:var(--color-text-muted)">(std: 250 μs)</span></label>
-                <input name="si_frontTime_us" type="number" step="1" placeholder="250" value="250">
+                <label for="dielectrictest-si_frontTime_us-19">Front Time T1 (μs) <span style="color:var(--color-text-muted)">(std: 250 μs)</span></label>
+                <input name="si_frontTime_us" type="number" step="1" placeholder="250" value="250" id="dielectrictest-si_frontTime_us-19">
               </div>
               <div class="form-group">
-                <label>Tail Time T2 (μs) <span style="color:var(--color-text-muted)">(std: 2500 μs)</span></label>
-                <input name="si_tailTime_us" type="number" step="1" placeholder="2500" value="2500">
+                <label for="dielectrictest-si_tailTime_us-20">Tail Time T2 (μs) <span style="color:var(--color-text-muted)">(std: 2500 μs)</span></label>
+                <input name="si_tailTime_us" type="number" step="1" placeholder="2500" value="2500" id="dielectrictest-si_tailTime_us-20">
               </div>
               <div class="form-group">
-                <label>Number of Shots</label>
-                <input name="si_shots" type="number" step="1" placeholder="3" value="3">
+                <label for="dielectrictest-si_shots-21">Number of Shots</label>
+                <input name="si_shots" type="number" step="1" placeholder="3" value="3" id="dielectrictest-si_shots-21">
               </div>
             </div>
           </div>
 
           <!-- Result -->
           <div class="form-group" style="grid-column:1/-1">
-            <label>Result *</label>
+            <label for="hvt-result-sel">Result *</label>
             <select name="result" id="hvt-result-sel" required>
               <option value="WITHSTAND">WITHSTAND (PASS)</option>
               <option value="FLASHOVER">FLASHOVER (FAIL)</option>
@@ -757,8 +757,8 @@ const ViewDielectricTest = (() => {
           </div>
 
           <div class="form-group">
-            <label>Conducted By</label>
-            <select name="conductedById">
+            <label for="dielectrictest-conductedById-22">Conducted By</label>
+            <select name="conductedById" id="dielectrictest-conductedById-22">
               <option value="${cu.id}" selected>${cu.fullName}</option>
               ${users.filter(u => u.id !== cu.id).map(u =>
                 `<option value="${u.id}">${u.fullName}</option>`
@@ -767,8 +767,8 @@ const ViewDielectricTest = (() => {
           </div>
 
           <div class="form-group" style="grid-column:1/-1">
-            <label>Notes / Observations</label>
-            <textarea name="notes" rows="3" placeholder="Test conditions, anomalies, findings…"></textarea>
+            <label for="dielectrictest-notes-23">Notes / Observations</label>
+            <textarea name="notes" rows="3" placeholder="Test conditions, anomalies, findings…" id="dielectrictest-notes-23"></textarea>
           </div>
 
         </div>
@@ -786,7 +786,7 @@ const ViewDielectricTest = (() => {
   function _onTfChange(tid) {
     const woSel = document.getElementById('hvt-wo-sel');
     if (woSel) {
-      const wos = DB.filter('workorders', w => w.transformerId === tid) || [];
+      const wos = DB.filter('workOrders', w => w.transformerId === tid) || [];
       woSel.innerHTML = `<option value="">— Select Work Order —</option>` +
         wos.map(wo => `<option value="${wo.id}">${wo.workOrderCode || wo.id}</option>`).join('');
     }
