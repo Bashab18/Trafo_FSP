@@ -135,7 +135,7 @@ const ViewTandPInventory = (() => {
           <option value="">All Categories</option>
           ${CATEGORIES.map(c=>`<option value="${c.value}">${c.label}</option>`).join('')}
         </select>
-        <select id="tp-status" onchange="ViewTandPInventory.applyFilter()">
+        <select id="tp-filter-status" aria-label="Filter by status" onchange="ViewTandPInventory.applyFilter()">
           <option value="">All Statuses</option>
           <option value="AVAILABLE">Available</option>
           <option value="IN_USE">In Use</option>
@@ -386,7 +386,7 @@ const ViewTandPInventory = (() => {
     if (resetPage) Paginator.resetPage('tandp');
     const q   = (document.getElementById('tp-search')?.value || '').toLowerCase().trim();
     const cat = document.getElementById('tp-category')?.value || '';
-    const sta = document.getElementById('tp-status')?.value || calFilter;
+    const sta = document.getElementById('tp-filter-status')?.value || calFilter;
 
     let list = TandPItems.all();
     if (q) list = list.filter(i => [i.itemCode||'',i.itemName||'',i.serialNumber||'',i.makeModel||''].some(f=>f.toLowerCase().includes(q)));

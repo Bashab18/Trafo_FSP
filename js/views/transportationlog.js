@@ -310,7 +310,7 @@ const ViewTransportationLog = (() => {
       <div class="form-section-title">Event Details</div>
       <div class="form-row">
         <div class="form-group"><label for="tl-tx">Transformer *</label><select id="tl-tx">${txOpts}</select></div>
-        <div class="form-group"><label>Phase</label><input type="text" value="${_phaseLabel(phase)}" readonly style="background:var(--gray-50)" /></div>
+        <div class="form-group"><label>Phase</label><input type="text" value="${_phaseLabel(phase)}" readonly style="background:var(--gray-50)" / aria-label="Phase"></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label for="tl-dt">Date &amp; Time *</label><input type="datetime-local" id="tl-dt" value="${existing?.eventDate?.slice(0,16)||nowDT}" required /></div>

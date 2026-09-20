@@ -338,7 +338,7 @@ const ViewErectionLog = (() => {
           <td>
             <div style="font-weight:600;cursor:pointer;color:var(--color-primary)"
                  onclick="ViewErectionLog.render('${t.id}')">${t.serialNumber || t.id}</div>
-            <div style="font-size:.8rem;color:var(--color-text-muted)">${t.rating || ''}</div>
+            <div style="font-size:.8rem;color:var(--color-text-muted)">${t.mvaRating ? t.mvaRating + ' MVA' : ''}</div>
           </td>
           <td style="text-align:center;font-weight:600">${logs.length}</td>
           <td style="font-size:.85rem">${latest}</td>
@@ -453,7 +453,7 @@ const ViewErectionLog = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Installation Log — ${t.serialNumber || transformerId}</div>
-          <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.rating || ''} ${t.manufacturer || ''}</div>
+          <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.mvaRating ? t.mvaRating + ' MVA' : ''} ${t.manufacturer || ''}</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-outline" onclick="ViewErectionLog.render()">← All Transformers</button>

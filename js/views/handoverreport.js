@@ -507,7 +507,7 @@ const ViewHandoverReport = (() => {
     const txRows = d.txs.map(t => `<tr>
       <td>${t.serialNumber || '—'}</td>
       <td>${t.manufacturer || '—'}</td>
-      <td>${t.rating || '—'}</td>
+      <td>${t.mvaRating ? t.mvaRating + ' MVA' : '—'}</td>
       <td>${t.voltage || t.primaryVoltage || '—'}</td>
       <td>${t.vectorGroup || '—'}</td>
       <td>${t.coolingType || '—'}</td>

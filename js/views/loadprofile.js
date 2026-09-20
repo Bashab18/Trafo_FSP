@@ -89,7 +89,7 @@ const ViewLoadProfile = (() => {
           return `<tr>
             <td>
               <strong>${tx.name || tx.id}</strong>
-              ${tx.voltageKv ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${tx.voltageKv} kV · ${tx.ratedMva || '?'} MVA</div>` : ''}
+              ${tx.kvPrimary ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${tx.kvPrimary} kV · ${tx.mvaRating || '?'} MVA</div>` : ''}
             </td>
             <td style="font-size:.82rem;color:var(--color-text-muted)">${latest ? fmtDateTime(latest.recordedAt) : '—'}</td>
             <td style="text-align:right">${latest ? `<span style="color:${loadZoneColor(Number(latest.loadPercent))};">${Number(latest.loadPercent || 0).toFixed(1)}%</span>` : '—'}</td>
@@ -146,7 +146,7 @@ const ViewLoadProfile = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">${tx.name || tx.id} — Load Profile</div>
-          <div class="page-sub">${tx.voltageKv ? tx.voltageKv + ' kV · ' : ''}${tx.ratedMva ? tx.ratedMva + ' MVA rated · ' : ''}${readings.length} readings</div>
+          <div class="page-sub">${tx.kvPrimary ? tx.kvPrimary + ' kV · ' : ''}${tx.mvaRating ? tx.mvaRating + ' MVA rated · ' : ''}${readings.length} readings</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           ${canEdit ? `<button class="btn btn-primary" onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add Reading</button>` : ''}
@@ -358,7 +358,7 @@ const ViewLoadProfile = (() => {
     if (!tx) { toast('Transformer not found', 'danger'); return; }
 
     const periodOpts = PERIOD_TYPES.map(p => `<option value="${p}" ${p === 'HOURLY' ? 'selected' : ''}>${p}</option>`).join('');
-    const ratedMva   = tx.ratedMva || '';
+    const ratedMva   = tx.mvaRating || '';
 
     Modal.open(`Add Reading — ${tx.name || tx.id}`, `
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
@@ -481,7 +481,7 @@ const ViewLoadProfile = (() => {
     const mva   = calcMva(mwN, mvarN);
     const pf    = calcPf(mwN, mva);
     const tx    = Transformers.find(transformerId);
-    const rated = ratedInput ? Number(ratedInput) : (tx ? Number(tx.ratedMva) : 0);
+    const rated = ratedInput ? Number(ratedInput) : (tx ? Number(tx.mvaRating) : 0);
     const lpct  = calcLoadPct(mva, rated);
 
     const u = Auth.currentUser();
@@ -563,7 +563,7 @@ const ViewLoadProfile = (() => {
       @media print { button { display: none; } }
     </style></head><body>
     <h1>Load Profile Report — ${tx.name || tx.id}</h1>
-    <p>Rated: ${tx.ratedMva || '?'} MVA · ${tx.voltageKv || '?'} kV &nbsp;|&nbsp; Readings: ${readings.length} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString()}</p>
+    <p>Rated: ${tx.mvaRating || '?'} MVA · ${tx.kvPrimary || '?'} kV &nbsp;|&nbsp; Readings: ${readings.length} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString()}</p>
     <h2>Summary</h2>
     <div>
       <div class="kpi">Peak Load: <span>${ana.peak.toFixed(1)}%</span></div>

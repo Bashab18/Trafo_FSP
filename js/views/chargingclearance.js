@@ -116,7 +116,7 @@ const ViewChargingClearance = (() => {
       <div class="filter-bar">
         <input type="search" id="cc-search" placeholder="Search transformer or clearance number…"
           oninput="ViewChargingClearance.applyFilter()" style="min-width:220px">
-        <select id="cc-status" onchange="ViewChargingClearance.applyFilter()">
+        <select id="cc-filter-status" aria-label="Filter by status" onchange="ViewChargingClearance.applyFilter()">
           <option value="">All Statuses</option>
           <option value="DRAFT">Draft</option>
           <option value="PENDING">Pending</option>
@@ -389,7 +389,7 @@ const ViewChargingClearance = (() => {
   function applyFilter(resetPage = false) {
     if (resetPage) Paginator.resetPage('charging');
     const q   = (document.getElementById('cc-search')?.value || '').toLowerCase().trim();
-    const sta = document.getElementById('cc-status')?.value || '';
+    const sta = document.getElementById('cc-filter-status')?.value || '';
 
     let list = ChargingClearances.all();
     if (q) list = list.filter(c => {

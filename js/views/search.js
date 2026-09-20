@@ -115,7 +115,7 @@ const GlobalSearch = (() => {
     /* Transformers */
     Transformers.all().forEach(t => {
       const s = score(t.tagNumber, qq) || score(t.serialNumber||'', qq) ||
-        (qq && [t.manufacturer||'',String(t.rating||'')].some(f=>f.toLowerCase().includes(qq)) ? 40 : 0);
+        (qq && [t.manufacturer||'',String(t.mvaRating||'')].some(f=>f.toLowerCase().includes(qq)) ? 40 : 0);
       if (!qq || s > 0) {
         const p = Projects.find(t.projectId);
         results.push({

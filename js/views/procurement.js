@@ -114,7 +114,7 @@ const ViewProcurement = (() => {
   function userName(userId) {
     if (!userId) return '—';
     const u = DB.find('users', userId);
-    return u ? (u.name || u.email) : userId;
+    return u ? (u.fullName || u.email) : userId;
   }
 
   function isThisMonth(dateStr) {

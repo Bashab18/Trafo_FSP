@@ -116,7 +116,7 @@ const ViewCableTests = (() => {
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
                         onclick="ViewCableTests.render('${tr.id}')">${tr.tagNumber}</td>
                     <td class="text-sm">${tr.serialNumber}</td>
-                    <td>${tr.voltageRating_kV != null ? tr.voltageRating_kV + ' kV' : (tr.hvVoltage || '—')}</td>
+                    <td>${tr.kvPrimary != null ? tr.kvPrimary + ' kV' : '—'}</td>
                     <td>${tr.mvaRating} MVA</td>
                     <td style="text-align:center">
                       ${tests.length > 0
@@ -167,7 +167,7 @@ const ViewCableTests = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Cable Tests — ${tr.tagNumber}</div>
-          <div class="page-sub">${tr.serialNumber} · ${tr.mvaRating} MVA · ${tr.hvVoltage || (tr.voltageRating_kV ? tr.voltageRating_kV + ' kV' : '')}</div>
+          <div class="page-sub">${tr.serialNumber} · ${tr.mvaRating} MVA · ${tr.kvPrimary ? tr.kvPrimary + ' kV' : ''}</div>
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" onclick="ViewCableTests.openAddModal('${tr.id}')">${iconPlus()} Add Test</button>
@@ -629,7 +629,7 @@ const ViewCableTests = (() => {
     <tr><td>Tag Number</td><td>${tr ? tr.tagNumber : '—'}</td></tr>
     <tr><td>Serial Number</td><td>${tr ? tr.serialNumber : '—'}</td></tr>
     <tr><td>MVA Rating</td><td>${tr ? tr.mvaRating + ' MVA' : '—'}</td></tr>
-    <tr><td>Voltage Rating</td><td>${tr ? (tr.hvVoltage || (tr.voltageRating_kV ? tr.voltageRating_kV + ' kV' : '—')) : '—'}</td></tr>
+    <tr><td>Voltage Rating</td><td>${tr && tr.kvPrimary ? tr.kvPrimary + ' kV' : '—'}</td></tr>
   </table>
 
   <div class="result-box">

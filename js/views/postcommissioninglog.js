@@ -108,7 +108,7 @@ const ViewPostCommissioningLog = (() => {
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:.78rem;color:var(--gray-400)">${logs.length} records</div>
@@ -143,7 +143,7 @@ const ViewPostCommissioningLog = (() => {
 
     const commEvent = logs.find(l => l.logType === 'COMMISSIONING_EVENT');
     const commissioned = commEvent?.logDateTime;
-    const warrantyMonths = tx.warrantyMonths;
+    const warrantyMonths = tx.warrantyMonths ?? (DB.find('projects', tx.projectId) || {}).warrantyMonths;
     const warrantyEnd = _warrantyDate(commissioned, warrantyMonths);
     const today = new Date().toISOString().slice(0, 10);
     const inWarranty = warrantyEnd && today <= warrantyEnd;
@@ -186,7 +186,7 @@ const ViewPostCommissioningLog = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Post-Commissioning Log</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
+          <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-secondary" onclick="Router.navigate('/postcommissioninglog')">← All</button>

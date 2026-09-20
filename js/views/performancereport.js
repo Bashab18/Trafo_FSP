@@ -571,7 +571,7 @@ const ViewPerformanceReport = (() => {
             <label for="performancereport-workOrderId-1">Work Order</label>
             <select name="workOrderId" id="performancereport-workOrderId-1">
               <option value="">None</option>
-              ${workOrders.map(w => `<option value="${w.id}">${w.woNumber}</option>`).join('')}
+              ${workOrders.map(w => `<option value="${w.id}">${w.workOrderCode || w.id}</option>`).join('')}
             </select>
           </div>
         </div>

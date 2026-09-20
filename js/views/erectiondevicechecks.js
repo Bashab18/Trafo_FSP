@@ -106,7 +106,7 @@ const ViewErectionDeviceChecks = (() => {
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:1rem;font-weight:700;color:${pct===100?'#10b981':'#6366f1'}">${done}/${DEVICE_LIST.length}</div>
@@ -174,7 +174,7 @@ const ViewErectionDeviceChecks = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Erection Device Checks</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''}</p>
+          <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</p>
         </div>
         <div style="display:flex;gap:.5rem">
           <button class="btn btn-secondary" onclick="Router.navigate('/erectiondevicechecks')">← All</button>

@@ -645,8 +645,11 @@ const ViewUsers = (() => {
             <label for="u-assigned-transformer">Assigned Transformer <span style="color:var(--red-500)">*</span></label>
             <select name="assignedTransformerId" id="u-assigned-transformer">
               <option value="">— Select transformer —</option>
-              ${(DB.query('transformers')||[]).sort((a,b)=>(a.serialNumber||'').localeCompare(b.serialNumber||'')).map(t => {
-                const label = [t.serialNumber, t.customerName, t.projectSiteName].filter(Boolean).join(' — ');
+              ${[...DB.all('transformers')].sort((a,b)=>String(a.tagNumber||a.serialNumber||'').localeCompare(String(b.tagNumber||b.serialNumber||''))).map(t => {
+                // DB.query() has never existed, so opening Add User threw and the
+                // whole dialog failed to appear. Copy before sorting: sorting the
+                // array DB.all() returns would reorder the live store in place.
+                const label = [t.tagNumber, t.serialNumber].filter(Boolean).join(' — ');
                 return `<option value="${t.id}" ${v.assignedTransformerId===t.id?'selected':''}>${label}</option>`;
               }).join('')}
             </select>

@@ -329,7 +329,7 @@ const ViewRiskAssessment = (() => {
     Modal.open('New Risk Assessment', `
       <div class="form-group">
         <label class="form-label">Work Order</label>
-        <input class="form-control" value="${wo.workOrderCode}" readonly>
+        <input class="form-control" value="${wo.workOrderCode}" readonly aria-label="Work Order">
       </div>
       <div class="form-group">
         <label for="ra-title" class="form-label">Title *</label>

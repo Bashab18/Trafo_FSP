@@ -435,7 +435,7 @@ const ViewFailureAnalysis = (() => {
                     <td style="font-size:.82rem">${modeLabel_(r.failureMode)}</td>
                     <td>${severityBadge(r.severity)}</td>
                     <td>${statusBadge(r.status)}</td>
-                    <td style="font-size:.82rem">${reporter ? reporter.name : '—'}</td>
+                    <td style="font-size:.82rem">${reporter ? reporter.fullName : '—'}</td>
                     <td>
                       <div style="display:flex;gap:.3rem;flex-wrap:wrap">
                         <button class="btn btn-sm btn-outline"
@@ -484,9 +484,9 @@ const ViewFailureAnalysis = (() => {
         <div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Status</div>
           <div>${statusBadge(r.status)}</div></div>
         <div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Reported By</div>
-          <div style="font-size:.85rem">${reporter ? reporter.name : '—'} on ${fmtD(r.reportedDate)}</div></div>
+          <div style="font-size:.85rem">${reporter ? reporter.fullName : '—'} on ${fmtD(r.reportedDate)}</div></div>
         ${r.closedById ? `<div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Closed By</div>
-          <div style="font-size:.85rem">${closer ? closer.name : '—'} on ${fmtD(r.closedDate)}</div></div>` : ''}
+          <div style="font-size:.85rem">${closer ? closer.fullName : '—'} on ${fmtD(r.closedDate)}</div></div>` : ''}
       </div>
 
       ${r.description ? `<div style="margin-bottom:.75rem">
@@ -539,7 +539,7 @@ const ViewFailureAnalysis = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
             <label class="form-label">Report Code</label>
-            <input class="form-control" value="${code}" disabled style="font-family:monospace">
+            <input class="form-control" value="${code}" disabled style="font-family:monospace" aria-label="Report Code">
           </div>
           <div class="form-group">
             <label for="failureanalysis-reportedDate-1" class="form-label">Reported Date *</label>
@@ -558,7 +558,7 @@ const ViewFailureAnalysis = (() => {
             <label for="failureanalysis-workOrderId-3" class="form-label">Work Order (optional)</label>
             <select name="workOrderId" class="form-control" id="failureanalysis-workOrderId-3">
               <option value="">None</option>
-              ${workOrders.map(w => `<option value="${w.id}">${w.woNumber || w.id}</option>`).join('')}
+              ${workOrders.map(w => `<option value="${w.id}">${w.workOrderCode || w.id}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -756,7 +756,7 @@ const ViewFailureAnalysis = (() => {
         <div class="meta-cell"><div class="meta-label">Serial No.</div><div class="meta-value">${t ? t.serialNumber : '—'}</div></div>
         <div class="meta-cell"><div class="meta-label">Failure Date</div><div class="meta-value">${fmtD(r.failureDate)}</div></div>
         <div class="meta-cell"><div class="meta-label">Reported Date</div><div class="meta-value">${fmtD(r.reportedDate)}</div></div>
-        <div class="meta-cell"><div class="meta-label">Reported By</div><div class="meta-value">${reporter ? reporter.name : '—'}</div></div>
+        <div class="meta-cell"><div class="meta-label">Reported By</div><div class="meta-value">${reporter ? reporter.fullName : '—'}</div></div>
         <div class="meta-cell"><div class="meta-label">Failure Mode</div><div class="meta-value">${modeLabel_(r.failureMode)}</div></div>
         <div class="meta-cell"><div class="meta-label">Severity</div><div class="meta-value">
           <span class="badge badge-${r.severity.toLowerCase()}">${r.severity}</span></div></div>
@@ -782,7 +782,7 @@ const ViewFailureAnalysis = (() => {
 
       ${r.status === 'CLOSED' ? `
       <h2>Closure</h2>
-      <div class="section-box">Closed by ${closer ? closer.name : '—'} on ${fmtD(r.closedDate)}</div>` : ''}
+      <div class="section-box">Closed by ${closer ? closer.fullName : '—'} on ${fmtD(r.closedDate)}</div>` : ''}
 
       <div class="footer">
         ${r.reportCode} · ${t ? t.tagNumber : ''} · Transformer FSP · Page 1 of 1

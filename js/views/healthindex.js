@@ -368,11 +368,11 @@ const ViewHealthIndex = (() => {
     ]);
 
     const breakdownTableRows = latest
-      ? Object.entries(latest.scoreBreakdown).map(([key, comp]) => {
+      ? Object.entries(latest.scoreBreakdown || {}).map(([key, comp]) => {
           const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
           return `<tr>
             <td style="font-size:.88rem">${label}</td>
-            <td style="font-size:.85rem;color:var(--color-text-muted)">${comp.details}</td>
+            <td style="font-size:.85rem;color:var(--color-text-muted)">${comp.details || '—'}</td>
             <td style="min-width:160px">${scoreBar(comp.score, comp.weight)}</td>
           </tr>`;
         }).join('')

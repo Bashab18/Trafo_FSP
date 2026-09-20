@@ -349,7 +349,7 @@ const ViewPTW = (() => {
         <div class="form-row">
           <div class="form-group">
             <label>Permit Number</label>
-            <input value="${p.permitNumber}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)">
+            <input value="${p.permitNumber}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)" aria-label="Permit Number">
           </div>
           <div class="form-group">
             <label for="ptw-workOrderId-11">Work Order *</label>

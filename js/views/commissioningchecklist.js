@@ -199,7 +199,7 @@ const ViewCommissioningChecklist = (() => {
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:1.1rem;font-weight:700;color:${barColor}">${pct}%</div>
@@ -249,7 +249,7 @@ const ViewCommissioningChecklist = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Commissioning Checklist</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
+          <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-secondary" onclick="Router.navigate('/commissioningchecklist')">← All</button>
