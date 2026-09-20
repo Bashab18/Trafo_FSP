@@ -394,7 +394,7 @@ const ViewReceiptInspection = (() => {
             <option value="GAS_DRY_AIR" ${v.fillingMedium==='GAS_DRY_AIR'?'selected':''}>Gas / Dry Air Filled</option>
             <option value="OIL_FILLED" ${v.fillingMedium==='OIL_FILLED'?'selected':''}>Oil Filled (Main Tank)</option>
           </select>
-          <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">Gas/dry-air filled → record pressure, dew point, gas temp &amp; humidity below. Oil filled → record oil condition section.</div>
+          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Gas/dry-air filled → record pressure, dew point, gas temp &amp; humidity below. Oil filled → record oil condition section.</div>
         </div>
         <div class="form-group">
           <label for="receiptinspection-photoRef-6">Photo Record Reference</label>
@@ -415,7 +415,7 @@ const ViewReceiptInspection = (() => {
         <div class="form-group">
           <label for="receiptinspection-dewPointC-8">Dew Point (°C)</label>
           <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -55" id="receiptinspection-dewPointC-8">
-          <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">Acceptable: −55°C or lower</div>
+          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Acceptable: −55°C or lower</div>
         </div>
         <div class="form-group">
           <label for="receiptinspection-ambientTempC-9">Ambient Temp (°C)</label>
@@ -424,7 +424,7 @@ const ViewReceiptInspection = (() => {
         <div class="form-group">
           <label for="receiptinspection-relativeHumidity-10">Rel. Humidity (%)</label>
           <input name="relativeHumidity" type="number" step="0.1" min="0" max="100" value="${v.relativeHumidity||''}" placeholder="e.g. 65" id="receiptinspection-relativeHumidity-10">
-          <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">Max allowed for open tank: 80%</div>
+          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Max allowed for open tank: 80%</div>
         </div>
       </div>
       <div class="form-row">

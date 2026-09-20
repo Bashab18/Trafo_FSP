@@ -196,7 +196,7 @@ const ViewEfficiencyCalc = (() => {
             <th>Load Loss (W)</th><th>Total Loss (W)</th><th>Input (MW)</th><th>Efficiency (%)</th>
           </tr></thead>
           <tbody id="ec-result-body">
-            <tr><td colspan="7" style="text-align:center;color:var(--gray-400);">Enter transformer parameters above…</td></tr>
+            <tr><td colspan="7" style="text-align:center;color:var(--gray-500);">Enter transformer parameters above…</td></tr>
           </tbody>
         </table>
       </div>

@@ -298,9 +298,9 @@ const ViewTransformers = (() => {
             <!-- Project + substation -->
             ${proj ? `
               <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--color-gray-400)"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--color-gray-500)"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                 <span style="font-size:12px;color:var(--color-gray-600);font-weight:500;">${proj.projectCode}</span>
-                ${proj.substationName ? `<span style="font-size:11px;color:var(--color-gray-400);">· ${proj.substationName}</span>` : ''}
+                ${proj.substationName ? `<span style="font-size:11px;color:var(--color-gray-500);">· ${proj.substationName}</span>` : ''}
               </div>` : ''}
 
             <!-- Vector group + cooling chips -->
@@ -321,11 +321,11 @@ const ViewTransformers = (() => {
                   <div class="progress-bar" style="width:${prog.pct}%;background:${prog.pct === 100 ? '#16a34a' : c.hex};border-radius:3px;height:100%;transition:width .4s;"></div>
                 </div>
               </div>` : `
-              <div style="margin-bottom:8px;font-size:11px;color:var(--color-gray-400);font-style:italic;">No work orders yet</div>`}
+              <div style="margin-bottom:8px;font-size:11px;color:var(--color-gray-500);font-style:italic;">No work orders yet</div>`}
 
             <!-- Last test date footer -->
             <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--color-gray-100);">
-              <span style="font-size:11px;color:var(--color-gray-400);">
+              <span style="font-size:11px;color:var(--color-gray-500);">
                 ${lastDt ? `Last test: ${fmtDate(lastDt)}` : 'No tests recorded'}
               </span>
               <span style="font-size:11px;color:${c.hex};font-weight:600;">${STAGE_LABELS[t.status]}</span>
@@ -367,7 +367,7 @@ const ViewTransformers = (() => {
                 <div class="progress-bar" style="width:${prog.pct}%;background:${c.hex};height:100%;border-radius:3px;"></div>
               </div>
               <span style="font-size:11px;color:var(--color-gray-500);white-space:nowrap;">${prog.pct}%</span>
-            </div>` : '<span style="font-size:11px;color:var(--color-gray-400);">—</span>'}
+            </div>` : '<span style="font-size:11px;color:var(--color-gray-500);">—</span>'}
         </td>
         <td onclick="event.stopPropagation()">
           <div class="table-action-cell">
@@ -501,7 +501,7 @@ const ViewTransformers = (() => {
       <div class="card" style="margin-top:1rem">
         <div class="card-header"><h3 class="card-title">Commissioning Modules</h3></div>
         <div class="card-body" style="padding:.75rem">
-          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Field Service Stages</div>
+          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Field Service Stages</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem;margin-bottom:1rem">
             <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/transportationlog/${t.id}')">Transport Log</button>
             <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/receiptinspection/${t.id}')">Receipt Insp.</button>
@@ -521,7 +521,7 @@ const ViewTransformers = (() => {
             <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/post-charging/${t.id}')">Post-Charging</button>
             <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/postcommissioninglog/${t.id}')">Post-Comm Log</button>
           </div>
-          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-400);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Diagnostics &amp; Analysis</div>
+          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Diagnostics &amp; Analysis</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem">
             <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${t.id}')">${iconChart()} DGA</button>
             <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/healthindex/${t.id}')">${iconHealth()} Health Index</button>
@@ -550,7 +550,7 @@ const ViewTransformers = (() => {
   function _specCard(label, value, color) {
     return `
       <div style="background:var(--color-gray-50);border-radius:10px;padding:12px 14px;border-left:3px solid ${color};">
-        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--color-gray-400);margin-bottom:4px;">${label}</div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--color-gray-500);margin-bottom:4px;">${label}</div>
         <div style="font-size:14px;font-weight:700;color:var(--color-gray-800);font-family:${label.includes('Vector')||label.includes('MVA')||label.includes('kV') ? 'monospace' : 'inherit'};">${value}</div>
       </div>`;
   }
@@ -616,7 +616,7 @@ const ViewTransformers = (() => {
                       <div class="progress-bar" style="width:${pct}%;height:100%;border-radius:3px;background:${accentColor};"></div>
                     </div>
                     <span style="font-size:11px;color:var(--color-gray-500);">${done}/${steps.length}</span>
-                  </div>` : '<span style="font-size:11px;color:var(--color-gray-400);">No steps</span>'}
+                  </div>` : '<span style="font-size:11px;color:var(--color-gray-500);">No steps</span>'}
               </td>
               <td>
                 <div class="table-action-cell">
@@ -668,7 +668,7 @@ const ViewTransformers = (() => {
         </tbody>
       </table>
     </div>
-    <div style="padding:8px 16px;font-size:11px;color:var(--color-gray-400);">
+    <div style="padding:8px 16px;font-size:11px;color:var(--color-gray-500);">
       Showing last ${allDGA.length} reading${allDGA.length !== 1 ? 's' : ''}.
       <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/dga/${transformerId}')" style="font-size:11px;padding:2px 8px;">View full history →</button>
     </div>`;
@@ -767,7 +767,7 @@ const ViewTransformers = (() => {
         <label for="new-tf-status">New Stage</label>
         <select id="new-tf-status">
           ${STATUS_ORDER.map((s, i) => `
-            <option value="${s}" ${t.status === s ? 'selected' : ''} ${i < sIdx ? 'style="color:var(--color-gray-400)"' : ''}>
+            <option value="${s}" ${t.status === s ? 'selected' : ''} ${i < sIdx ? 'style="color:var(--color-gray-500)"' : ''}>
               ${i < sIdx ? '✓ ' : i === sIdx ? '▶ ' : '  '}${STAGE_LABELS[s]}
             </option>`).join('')}
         </select>

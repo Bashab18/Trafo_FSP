@@ -203,7 +203,7 @@ const ViewUsers = (() => {
               <div style="font-weight:600;font-size:.875rem">${u.fullName}
                 ${u.id === me.id ? `<span class="badge badge-blue" style="font-size:.6rem;margin-left:.25rem">You</span>` : ''}
               </div>
-              <div style="font-size:.75rem;color:var(--slate-400)">${u.email} &middot; ${u.employeeCode}</div>
+              <div style="font-size:.75rem;color:var(--slate-500)">${u.email} &middot; ${u.employeeCode}</div>
             </div>
           </div>
         </td>
@@ -380,11 +380,11 @@ const ViewUsers = (() => {
       return `
         <div style="margin-bottom:1.25rem">
           <div style="font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;
-                      color:var(--slate-400);margin-bottom:.5rem">${group}</div>
+                      color:var(--slate-500);margin-bottom:.5rem">${group}</div>
           <div style="display:flex;flex-wrap:wrap;gap:.4rem">
             ${denied.map(k => {
               const pd = allPerms.find(p => p.key === k);
-              return `<span style="padding:.3rem .7rem;background:var(--slate-50);color:var(--slate-400);
+              return `<span style="padding:.3rem .7rem;background:var(--slate-50);color:var(--slate-500);
                                    border:1px solid var(--slate-200);border-radius:.375rem;font-size:.8rem">
                 — ${pd ? pd.label : k}
               </span>`;
@@ -413,9 +413,9 @@ const ViewUsers = (() => {
           </div>
         </div>
         <div style="margin-left:auto;text-align:right">
-          <div style="font-size:.75rem;color:var(--slate-400)">Permissions granted</div>
+          <div style="font-size:.75rem;color:var(--slate-500)">Permissions granted</div>
           <div style="font-size:2rem;font-weight:800;color:${rm.color}">${myPerms.length}</div>
-          <div style="font-size:.7rem;color:var(--slate-400)">of ${allPerms.length} total</div>
+          <div style="font-size:.7rem;color:var(--slate-500)">of ${allPerms.length} total</div>
         </div>
       </div>
 
@@ -425,14 +425,14 @@ const ViewUsers = (() => {
           <h3 style="font-size:.9375rem;font-weight:700;color:var(--slate-800);margin:0 0 1rem">
             ✓ What you can access (${myPerms.length})
           </h3>
-          ${grantedHtml || '<p style="color:var(--slate-400);font-size:.875rem">No permissions granted.</p>'}
+          ${grantedHtml || '<p style="color:var(--slate-500);font-size:.875rem">No permissions granted.</p>'}
         </div>
         <!-- Denied -->
         <div>
           <h3 style="font-size:.9375rem;font-weight:700;color:var(--slate-500);margin:0 0 1rem">
             — Not accessible (${allPerms.length - myPerms.length})
           </h3>
-          ${deniedGroups || '<p style="color:var(--slate-400);font-size:.875rem">Full access granted.</p>'}
+          ${deniedGroups || '<p style="color:var(--slate-500);font-size:.875rem">Full access granted.</p>'}
           <div style="margin-top:1.25rem;padding:.875rem 1rem;background:var(--slate-50);
                       border-radius:.5rem;border:1px solid var(--slate-200)">
             <p style="font-size:.8rem;color:var(--slate-500);margin:0">
@@ -486,12 +486,12 @@ const ViewUsers = (() => {
           </div>
         </div>
         <div>
-          <div style="font-size:.75rem;font-weight:700;color:var(--slate-400);text-transform:uppercase;
+          <div style="font-size:.75rem;font-weight:700;color:var(--slate-500);text-transform:uppercase;
                       letter-spacing:.05em;margin-bottom:.5rem">Restricted (${denied.length})</div>
           <div style="display:flex;flex-direction:column;gap:.3rem;max-height:260px;overflow-y:auto">
             ${denied.map(p => `
               <div style="padding:.3rem .6rem;background:var(--slate-50);border:1px solid var(--slate-200);
-                          border-radius:.375rem;font-size:.78rem;color:var(--slate-400)">— ${p.label}</div>
+                          border-radius:.375rem;font-size:.78rem;color:var(--slate-500)">— ${p.label}</div>
             `).join('')}
           </div>
         </div>

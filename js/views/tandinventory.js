@@ -250,7 +250,7 @@ const ViewTandPInventory = (() => {
                 ${CATEGORIES.filter(c => c.group === g.value).map(c=>`<option value="${c.value}">${c.label}</option>`).join('')}
               </optgroup>`).join('')}
           </select>
-          <div style="font-size:.72rem;color:var(--gray-400);margin-top:.2rem">
+          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">
             Grouped by function: mechanical (lifting &amp; fixing) · oil storage &amp; processing · electrical testing.
             Mainly used when the OEM is responsible for ETC completion and provides the complete T&amp;P for the project duration.
           </div>

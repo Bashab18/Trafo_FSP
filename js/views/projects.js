@@ -124,7 +124,7 @@ const ViewProjects = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Projects
-            <span style="font-size:.875rem;font-weight:500;color:var(--gray-400);margin-left:.5rem">${total}</span>
+            <span style="font-size:.875rem;font-weight:500;color:var(--gray-500);margin-left:.5rem">${total}</span>
           </div>
           <div class="page-sub">Field service projects across all sites</div>
         </div>
@@ -488,7 +488,7 @@ const ViewProjects = (() => {
     return `
       <div>
         <div style="font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
-          color:var(--gray-400);margin-bottom:.25rem">${label}</div>
+          color:var(--gray-500);margin-bottom:.25rem">${label}</div>
         <div style="font-size:.875rem;font-weight:500;color:${color || 'var(--gray-800)'};">${value}</div>
       </div>`;
   }
@@ -741,7 +741,7 @@ const ViewProjects = (() => {
       <div class="empty-state">
         <div style="font-size:2.5rem;margin-bottom:.75rem;opacity:.25">📁</div>
         <p style="font-weight:600;color:var(--gray-600);margin:0 0 .25rem">${title}</p>
-        <p style="font-size:.875rem;color:var(--gray-400);margin:0">${sub}</p>
+        <p style="font-size:.875rem;color:var(--gray-500);margin:0">${sub}</p>
       </div>`;
   }
 

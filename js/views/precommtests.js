@@ -112,7 +112,7 @@ const ViewPreCommTests = (() => {
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:1.1rem;font-weight:700;color:${barColor}">${s.pct}%</div>
-              <div style="font-size:.75rem;color:var(--gray-400)">${s.passed}/${s.total} pass</div>
+              <div style="font-size:.75rem;color:var(--gray-500)">${s.passed}/${s.total} pass</div>
             </div>
           </div>
           <div style="margin-top:.75rem;background:var(--gray-100);border-radius:4px;height:6px;overflow:hidden">
@@ -172,7 +172,7 @@ const ViewPreCommTests = (() => {
               <div class="card" style="padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem">
                 <div style="flex:1">
                   <div style="font-weight:500;color:var(--gray-800)">${item.label}</div>
-                  ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${cnt} record${cnt>1?'s':''} · Last: ${_fmtDate(latest.testDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-400)">No records yet</div>'}
+                  ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${cnt} record${cnt>1?'s':''} · Last: ${_fmtDate(latest.testDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-500)">No records yet</div>'}
                 </div>
                 <div style="display:flex;gap:.5rem;align-items:center;flex-shrink:0">
                   ${latest ? _resultBadge(latest.overallResult) : ''}
@@ -711,7 +711,7 @@ const ViewPreCommTests = (() => {
     Modal.open(`History: ${label}`, `
       <table class="data-table">
         <thead><tr><th>Date</th><th>Engineer</th><th>Witness</th><th>Result</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-400)">No records</td></tr>'}</tbody>
+        <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-500)">No records</td></tr>'}</tbody>
       </table>`);
   }
 

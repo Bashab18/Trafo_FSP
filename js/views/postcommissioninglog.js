@@ -111,7 +111,7 @@ const ViewPostCommissioningLog = (() => {
               <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:.78rem;color:var(--gray-400)">${logs.length} records</div>
+              <div style="font-size:.78rem;color:var(--gray-500)">${logs.length} records</div>
             </div>
           </div>
           <div style="margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.4rem">
@@ -220,7 +220,7 @@ const ViewPostCommissioningLog = (() => {
       <div class="card" style="overflow:auto">
         <table class="data-table">
           <thead><tr><th>Date/Time</th><th>Type</th><th>Recorded By</th><th>Data</th><th>Status</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-400)">No entries yet — add your first entry</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-500)">No entries yet — add your first entry</td></tr>'}</tbody>
         </table>
       </div>`;
   }

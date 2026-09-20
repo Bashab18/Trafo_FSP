@@ -170,7 +170,7 @@ const ViewDGA = (() => {
           <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.4rem;text-align:center">
             <div style="font-size:.7rem;color:var(--gray-500)">${gs.label}</div>
             <div style="font-weight:700;color:${CC[gs.condition]}">Condition ${gs.condition}</div>
-            <div style="font-size:.7rem;color:var(--gray-400)">${gs.ppm} ppm</div>
+            <div style="font-size:.7rem;color:var(--gray-500)">${gs.ppm} ppm</div>
           </div>`).join('')}
       </div>
       <div class="alert ${std.condition >= 3 ? 'alert-danger' : std.condition === 2 ? 'alert-warning' : 'alert-info'} mb-4">

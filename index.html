@@ -12,8 +12,8 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=32" />
-  <link rel="stylesheet" href="styles.enterprise.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=36" />
+  <link rel="stylesheet" href="styles.enterprise.css?v=36" />
   <script>
     // Template + dark mode — applied before first paint so the shell never
     // flashes the wrong skin. Dark mode MUST be set here: it is driven by the
@@ -39,6 +39,12 @@
 
 <!-- ── Login Screen ─────────────────────────────────────────────────────── -->
 <div id="login-screen" class="login-screen hidden">
+  <!-- The switch used to exist only inside the app, so a visitor whose OS is dark
+       could not change the theme until after signing in. -->
+  <button type="button" class="login-theme-toggle" data-theme-toggle title="Switch to dark theme" aria-label="Switch to dark theme" onclick="DarkMode.toggle()">
+    <svg class="theme-icon-moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+    <svg class="theme-icon-sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+  </button>
   <div class="login-card">
     <div class="login-logo">
       <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
@@ -157,11 +163,11 @@
           </svg>
         </button>
         <!-- Dark mode toggle -->
-        <button id="dark-toggle" class="dark-toggle" title="Toggle dark mode" onclick="DarkMode.toggle()">
-          <svg id="dark-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="dark-toggle" class="dark-toggle" data-theme-toggle title="Switch to dark theme" aria-label="Switch to dark theme" onclick="DarkMode.toggle()">
+          <svg id="dark-icon-moon" class="theme-icon-moon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
           </svg>
-          <svg id="dark-icon-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <svg id="dark-icon-sun" class="theme-icon-sun" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
             <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
           </svg>
         </button>
@@ -210,18 +216,18 @@
 <!-- v4: only the core boots eagerly. View modules are lazy-loaded per route
      by js/lazyload.js (with background preload after first paint). -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<!-- ?v=32 — version-busts browser/SW caches deterministically on upgrade -->
-<script src="js/db.js?v=32"></script>
-<script src="js/auth.js?v=32"></script>
-<script src="js/router.js?v=32"></script>
-<script src="js/utils.js?v=32"></script>
-<script src="js/standards.js?v=32"></script>
-<script src="js/lazyload.js?v=32"></script>
+<!-- ?v=36 — version-busts browser/SW caches deterministically on upgrade -->
+<script src="js/db.js?v=36"></script>
+<script src="js/auth.js?v=36"></script>
+<script src="js/router.js?v=36"></script>
+<script src="js/utils.js?v=36"></script>
+<script src="js/standards.js?v=36"></script>
+<script src="js/lazyload.js?v=36"></script>
 <!-- Infrastructure "views" needed by the shell itself — stay eager -->
-<script src="js/views/sync.js?v=32"></script>
-<script src="js/views/notifications.js?v=32"></script>
-<script src="js/views/search.js?v=32"></script>
-<script src="js/app.js?v=32"></script>
+<script src="js/views/sync.js?v=36"></script>
+<script src="js/views/notifications.js?v=36"></script>
+<script src="js/views/search.js?v=36"></script>
+<script src="js/app.js?v=36"></script>
 <script>
   // Register service worker.
   // sw.js calls skipWaiting() + clients.claim(), so a new worker takes over a
@@ -239,45 +245,59 @@
   }
 </script>
 <script>
-  // Dark mode — apply before paint to avoid FOUC
+  // Dark mode. The <head> bootstrap has already set html.dark before first paint;
+  // this module owns switching and keeps every control and the browser chrome in sync.
   const DarkMode = (() => {
     const KEY = 'tfsp_dark_mode';
+    let _session = null;          // holds the choice when storage is unavailable
     const sysDark = () => {
       try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
     };
-    // No stored choice → follow the OS. Previously the OS preference was applied
-    // by a CSS media query, which the toggle could not override: users on a dark
-    // OS were stuck in dark mode and the sun/moon icon showed the wrong state.
+    const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+    // Order: an explicit choice (stored, else this session's) beats the OS setting.
     function isDark() {
-      let v = null;
-      try { v = localStorage.getItem(KEY); } catch (e) {}
-      return v === null ? sysDark() : v === 'true';
+      const v = stored();
+      if (v !== null) return v === 'true';
+      if (_session !== null) return _session;
+      return sysDark();
     }
     function apply(dark) {
-      document.documentElement.classList.toggle('dark', dark);
-      const moon = document.getElementById('dark-icon-moon');
-      const sun  = document.getElementById('dark-icon-sun');
-      if (moon) moon.style.display = dark ? 'none' : '';
-      if (sun)  sun.style.display  = dark ? '' : 'none';
+      const root = document.documentElement;
+      root.classList.toggle('dark', dark);
+      // Any number of switches: the topbar one and the one on the login screen.
+      document.querySelectorAll('.theme-icon-moon').forEach(el => { el.style.display = dark ? 'none' : ''; });
+      document.querySelectorAll('.theme-icon-sun').forEach(el => { el.style.display = dark ? '' : 'none'; });
+      const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
+      document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+      });
+      // Browser UI (mobile address bar, installed-PWA title bar) follows the theme.
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) {
+        let light = '#4f46e5';
+        try { light = getComputedStyle(root).getPropertyValue('--brand-600').trim() || light; } catch (e) {}
+        meta.setAttribute('content', dark ? '#0f172a' : light);
+      }
     }
     function toggle() {
       const n = !isDark();
-      localStorage.setItem(KEY, n);
+      _session = n;
+      // setItem throws in private mode / when storage is blocked. It used to run
+      // unguarded BEFORE apply(), so there the switch did nothing at all.
+      try { localStorage.setItem(KEY, String(n)); } catch (e) {}
       const el = document.documentElement;
       el.classList.add('theme-transitioning');
       apply(n);
       setTimeout(() => el.classList.remove('theme-transitioning'), 320);
     }
-    // Follow the OS live, but only while the user has no explicit preference.
+    // Follow the OS live, but only while the user has made no explicit choice.
     try {
       matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        let v = null;
-        try { v = localStorage.getItem(KEY); } catch (e) {}
-        if (v === null) apply(sysDark());
+        if (stored() === null && _session === null) apply(sysDark());
       });
     } catch (e) {}
 
-    // Apply immediately on load
     apply(isDark());
     return { toggle, isDark, apply };
   })();
@@ -303,6 +323,7 @@
       const el = document.documentElement;
       el.classList.add('theme-transitioning');
       apply(name);
+      if (typeof DarkMode !== 'undefined') DarkMode.apply(DarkMode.isDark());   // refresh <meta theme-color>
       // Step accents are inlined per render, so the nav must be rebuilt.
       // App is a top-level `const`, so it is not on `window` — check the
       // binding itself rather than a window property that never exists.

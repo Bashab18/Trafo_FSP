@@ -137,7 +137,7 @@ const ViewWorkOrders = (() => {
           <div>
             <div style="font-size:.75rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em">Total</div>
             <div style="font-size:2rem;font-weight:700;color:var(--gray-900);line-height:1.1;margin-top:.2rem">${total}</div>
-            <div style="font-size:.75rem;color:var(--gray-400);margin-top:.25rem">work orders</div>
+            <div style="font-size:.75rem;color:var(--gray-500);margin-top:.25rem">work orders</div>
           </div>
           ${donutSvg(100, 'var(--gray-300)')}
         </div>
@@ -146,7 +146,7 @@ const ViewWorkOrders = (() => {
           <div>
             <div style="font-size:.75rem;font-weight:600;color:var(--blue-600,#2563eb);text-transform:uppercase;letter-spacing:.04em">In Progress</div>
             <div style="font-size:2rem;font-weight:700;color:var(--gray-900);line-height:1.1;margin-top:.2rem">${inProg}</div>
-            <div style="font-size:.75rem;color:var(--gray-400);margin-top:.25rem">${inProgPct}% of total</div>
+            <div style="font-size:.75rem;color:var(--gray-500);margin-top:.25rem">${inProgPct}% of total</div>
           </div>
           ${donutSvg(inProgPct, 'var(--blue-500,#3b82f6)')}
         </div>
@@ -155,7 +155,7 @@ const ViewWorkOrders = (() => {
           <div>
             <div style="font-size:.75rem;font-weight:600;color:var(--orange-600,#ea580c);text-transform:uppercase;letter-spacing:.04em">Pending Approval</div>
             <div style="font-size:2rem;font-weight:700;color:var(--gray-900);line-height:1.1;margin-top:.2rem">${pendAppr}</div>
-            <div style="font-size:.75rem;color:var(--gray-400);margin-top:.25rem">${pendApprPct}% of total</div>
+            <div style="font-size:.75rem;color:var(--gray-500);margin-top:.25rem">${pendApprPct}% of total</div>
           </div>
           ${donutSvg(pendApprPct, 'var(--orange-400,#fb923c)')}
         </div>
@@ -164,7 +164,7 @@ const ViewWorkOrders = (() => {
           <div>
             <div style="font-size:.75rem;font-weight:600;color:var(--green-600,#16a34a);text-transform:uppercase;letter-spacing:.04em">Closed</div>
             <div style="font-size:2rem;font-weight:700;color:var(--gray-900);line-height:1.1;margin-top:.2rem">${closed}</div>
-            <div style="font-size:.75rem;color:var(--gray-400);margin-top:.25rem">${closedPct}% of total</div>
+            <div style="font-size:.75rem;color:var(--gray-500);margin-top:.25rem">${closedPct}% of total</div>
           </div>
           ${donutSvg(closedPct, 'var(--green-400,#4ade80)')}
         </div>
@@ -185,7 +185,7 @@ const ViewWorkOrders = (() => {
           <option value="">All Types</option>
           ${WO_TYPES.map(t => `<option value="${t}">${typeLabel(t)}</option>`).join('')}
         </select>
-        <span class="ml-auto" style="font-size:.8125rem;color:var(--gray-400)">Sort by column header</span>
+        <span class="ml-auto" style="font-size:.8125rem;color:var(--gray-500)">Sort by column header</span>
       </div>
 
       <!-- ── Bulk action bar (hidden until rows selected) ──────────── -->
@@ -311,7 +311,7 @@ const ViewWorkOrders = (() => {
             <div class="empty-state empty-state-lg">
               ${emptyStateSvg()}
               <p style="margin-top:1rem;font-weight:500;color:var(--gray-600)">No work orders found</p>
-              <p style="font-size:.85rem;color:var(--gray-400);margin-top:.25rem">Try adjusting your filters or create a new work order</p>
+              <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">Try adjusting your filters or create a new work order</p>
             </div>
           </td>
         </tr>`;
@@ -411,7 +411,7 @@ const ViewWorkOrders = (() => {
           <div class="page-sub">
             <span class="badge badge-purple" style="font-size:.7rem;vertical-align:middle">${typeLabel(wo.type)}</span>
             ${t ? `<span style="margin-left:.5rem">${t.tagNumber}</span>` : ''}
-            ${proj ? `<span style="color:var(--gray-400)"> · </span><span>${proj.projectCode}</span>` : ''}
+            ${proj ? `<span style="color:var(--gray-500)"> · </span><span>${proj.projectCode}</span>` : ''}
           </div>
         </div>
         <div class="page-actions">
@@ -529,7 +529,7 @@ const ViewWorkOrders = (() => {
               </div>
               <div style="margin-top:.875rem;text-align:center">
                 <div style="font-size:.875rem;font-weight:600;color:var(--gray-700)">${done} of ${steps.length} steps</div>
-                <div style="font-size:.75rem;color:var(--gray-400);margin-top:.2rem">passed</div>
+                <div style="font-size:.75rem;color:var(--gray-500);margin-top:.2rem">passed</div>
               </div>
               ${steps.length > 0 ? `
                 <div class="progress-bar-wrap" style="width:100%;margin-top:.875rem">
@@ -671,7 +671,7 @@ const ViewWorkOrders = (() => {
           ${emptyStateSvg()}
           <p style="margin-top:1rem;font-weight:500;color:var(--gray-600)">No commissioning steps defined</p>
           ${canCreate ? `
-            <p style="font-size:.85rem;color:var(--gray-400);margin-top:.25rem">Add steps to track work progress</p>
+            <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">Add steps to track work progress</p>
             <button class="btn btn-primary" style="margin-top:1rem"
               onclick="ViewCommissioning.openAddStep('${wo.id}')">
               ${iconPlus()} Add First Step
@@ -720,8 +720,8 @@ const ViewWorkOrders = (() => {
           <div style="display:flex;align-items:center;gap:.75rem;flex-wrap:wrap">
             ${badge(s.status)}
             ${asgn ? `<span style="font-size:.75rem;color:var(--gray-500)">${asgn.fullName}</span>` : ''}
-            ${s.standardRef ? `<span style="font-size:.75rem;color:var(--gray-400)">Std: ${s.standardRef}</span>` : ''}
-            ${s.scheduledDate ? `<span style="font-size:.75rem;color:var(--gray-400)">${fmtDate(s.scheduledDate)}</span>` : ''}
+            ${s.standardRef ? `<span style="font-size:.75rem;color:var(--gray-500)">Std: ${s.standardRef}</span>` : ''}
+            ${s.scheduledDate ? `<span style="font-size:.75rem;color:var(--gray-500)">${fmtDate(s.scheduledDate)}</span>` : ''}
           </div>
           <div class="table-action-cell" style="margin-top:.4rem">
             <button class="btn btn-secondary btn-sm"
@@ -751,7 +751,7 @@ const ViewWorkOrders = (() => {
       return `
         <div class="empty-state" style="padding:3rem 2rem">
           <p style="font-weight:500;color:var(--gray-600)">No test records yet</p>
-          <p style="font-size:.85rem;color:var(--gray-400);margin-top:.25rem">Test records are created from within each commissioning step</p>
+          <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">Test records are created from within each commissioning step</p>
         </div>`;
     }
 
@@ -786,7 +786,7 @@ const ViewWorkOrders = (() => {
       return `
         <div class="empty-state" style="padding:3rem 2rem">
           <p style="font-weight:500;color:var(--gray-600)">No Permit to Work records</p>
-          <p style="font-size:.85rem;color:var(--gray-400);margin-top:.25rem">PTW records ensure safe work authorization</p>
+          <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">PTW records ensure safe work authorization</p>
           <button class="btn btn-primary" style="margin-top:1rem"
             onclick="Router.navigate('/ptw/${woId}')">
             Open PTW Module
@@ -827,7 +827,7 @@ const ViewWorkOrders = (() => {
       return `
         <div class="empty-state" style="padding:3rem 2rem">
           <p style="font-weight:500;color:var(--gray-600)">No signatures collected</p>
-          <p style="font-size:.85rem;color:var(--gray-400);margin-top:.25rem">Signatures confirm sign-off at each milestone</p>
+          <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">Signatures confirm sign-off at each milestone</p>
           <button class="btn btn-primary" style="margin-top:1rem"
             onclick="Router.navigate('/signatures/${woId}')">
             Open Signatures Module

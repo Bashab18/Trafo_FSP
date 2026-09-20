@@ -348,7 +348,7 @@ const ViewTankCheck = (() => {
                 const res = c.iicResults[iid];
                 const color = res.r === 'OK' ? 'var(--green-600)' : res.r === 'NC' ? 'var(--red-600)' : 'var(--gray-400)';
                 return `<div style="display:flex;gap:.5rem;font-size:.75rem;padding:.15rem 0;border-bottom:1px solid var(--gray-100)">
-                  <span style="min-width:34px;color:var(--gray-400);font-weight:600">${iid}</span>
+                  <span style="min-width:34px;color:var(--gray-500);font-weight:600">${iid}</span>
                   <span style="flex:1">${text}</span>
                   <span style="font-weight:700;color:${color};min-width:32px">${res.r === 'NC' ? 'N/C' : res.r === 'NA' ? 'N/A' : res.r}</span>
                   ${res.note ? `<span style="color:var(--gray-500);max-width:220px">${esc(res.note)}</span>` : ''}
@@ -469,7 +469,7 @@ const ViewTankCheck = (() => {
           <div style="font-weight:600;font-size:.78rem;margin:.6rem 0 .3rem;color:var(--gray-700)">${sec.key}. ${sec.title}</div>
           ${sec.items.map(([id, text]) => `
             <div style="display:grid;grid-template-columns:1fr 90px 160px;gap:.4rem;align-items:center;padding:.2rem 0;border-bottom:1px solid var(--gray-100)">
-              <div style="font-size:.75rem;color:var(--gray-700)"><span style="color:var(--gray-400);font-weight:600">${id}</span> ${text}</div>
+              <div style="font-size:.75rem;color:var(--gray-700)"><span style="color:var(--gray-500);font-weight:600">${id}</span> ${text}</div>
               <select id="tc-iic-r-${id}" style="font-size:.75rem;padding:.2rem">
                 <option value=""></option>
                 <option value="OK">OK</option>

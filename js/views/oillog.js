@@ -456,7 +456,7 @@ const ViewOilLog = (() => {
                   ).join('')}
                 </tbody>
               </table>
-              <div style="font-size:.7rem;color:var(--slate-400);margin-top:.3rem">Source: CEA Manual — acceptance criteria for drums received within India</div>
+              <div style="font-size:.7rem;color:var(--slate-500);margin-top:.3rem">Source: CEA Manual — acceptance criteria for drums received within India</div>
             </div>
           </details>
 

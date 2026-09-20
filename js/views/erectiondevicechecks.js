@@ -110,13 +110,13 @@ const ViewErectionDeviceChecks = (() => {
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:1rem;font-weight:700;color:${pct===100?'#10b981':'#6366f1'}">${done}/${DEVICE_LIST.length}</div>
-              <div style="font-size:.75rem;color:var(--gray-400)">devices checked</div>
+              <div style="font-size:.75rem;color:var(--gray-500)">devices checked</div>
             </div>
           </div>
           <div style="margin-top:.5rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">
             <div style="height:100%;width:${pct}%;background:${pct===100?'#10b981':'#6366f1'}"></div>
           </div>
-          ${latest ? `<div style="font-size:.78rem;color:var(--gray-400);margin-top:.4rem">${checks.length} record${checks.length!==1?'s':''} · Last: ${_fmtDate(latest.checkDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-400);margin-top:.4rem">No records yet</div>'}
+          ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.4rem">${checks.length} record${checks.length!==1?'s':''} · Last: ${_fmtDate(latest.checkDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-500);margin-top:.4rem">No records yet</div>'}
         </div>`;
     }).join('');
 
@@ -161,7 +161,7 @@ const ViewErectionDeviceChecks = (() => {
           <td style="font-size:.8rem">${c.ambientTempC != null ? c.ambientTempC + '°C' : '—'} · ${c.dewPointC != null ? c.dewPointC + '°C dp' : ''} · ${c.rh != null ? c.rh + '%RH' : ''}</td>
           <td style="font-size:.8rem">
             ${c.checkedBy || '—'}
-            ${mboxOk > 0 ? `<br><span style="font-size:.75rem;color:var(--gray-400)">MBox: ${mboxOk}/${MBOX_ITEMS.length} OK</span>` : ''}
+            ${mboxOk > 0 ? `<br><span style="font-size:.75rem;color:var(--gray-500)">MBox: ${mboxOk}/${MBOX_ITEMS.length} OK</span>` : ''}
           </td>
           <td>
             <button class="btn btn-sm btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')">Edit</button>
@@ -184,7 +184,7 @@ const ViewErectionDeviceChecks = (() => {
       <div class="card" style="overflow:auto">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Type</th><th>IR Results</th><th>Conditions</th><th>Checked By</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-400)">No checks yet</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-500)">No checks yet</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -242,7 +242,7 @@ const ViewErectionDeviceChecks = (() => {
           <td><input type="text" id="edc-contactid-${dev.id}" value="${d.contactId||''}" placeholder="e.g. 1,2" style="width:80px" /></td>
           <td>
             <input type="number" id="edc-ir-${dev.id}" value="${d.irValue!=null?d.irValue:''}" step="0.1" placeholder="MΩ" style="width:80px" />
-            <span style="font-size:.75rem;color:var(--gray-400)"> @500V</span>
+            <span style="font-size:.75rem;color:var(--gray-500)"> @500V</span>
           </td>
           ${dev.hasContactOp ? `<td>
             <select id="edc-contop-${dev.id}" style="font-size:.78rem;padding:.2rem;width:90px">

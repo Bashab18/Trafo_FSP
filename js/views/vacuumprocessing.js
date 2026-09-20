@@ -584,7 +584,7 @@ const ViewVacuumProcessing = (() => {
             <label for="vacuumprocessing-holdDurationHrs-5">Recorded Hold Duration (hrs)</label>
             <input name="holdDurationHrs" type="number" step="0.5" min="0" value="${v.holdDurationHrs||''}"
               placeholder="e.g. 60" id="vacuumprocessing-holdDurationHrs-5">
-            <div style="font-size:.75rem;color:var(--gray-400);margin-top:.2rem" id="vp-hold-hint"></div>
+            <div style="font-size:.75rem;color:var(--gray-500);margin-top:.2rem" id="vp-hold-hint"></div>
           </div>
         </div>
       </div>
