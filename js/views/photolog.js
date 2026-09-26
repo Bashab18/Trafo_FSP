@@ -111,6 +111,14 @@ const ViewPhotoLog = (() => {
     return u ? u.fullName : '—';
   }
 
+  function canLog() { return Auth.canDo('accessOperations'); }
+
+  function canModify(photo) {
+    if (!canLog()) return false;
+    const u = Auth.currentUser();
+    return Auth.can(['ADMIN']) || (!!u && photo.takenById === u.id);
+  }
+
   function photoCategoryBadge(cat) {
     return `<span class="badge badge-info" style="font-size:.72rem">${CATEGORY_ICONS[cat] || ''} ${CATEGORY_LABELS[cat] || cat}</span>`;
   }
@@ -263,7 +271,7 @@ const ViewPhotoLog = (() => {
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
           <button class="btn btn-outline" onclick="ViewPhotoLog.render()">← All Projects</button>
           <button class="btn btn-outline" onclick="ViewPhotoLog.exportPhotoRegister('${projectId}')">🖨 Export Register</button>
-          <button class="btn btn-primary"  onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log Photo</button>
+          ${canLog() ? `<button class="btn btn-primary"  onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log Photo</button>` : ''}
         </div>
       </div>
 
@@ -281,7 +289,7 @@ const ViewPhotoLog = (() => {
     if (photos.length === 0) {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
-        ${!_currentCategory ? `<button class="btn btn-primary" style="margin-top:.75rem"
+        ${!_currentCategory && canLog() ? `<button class="btn btn-primary" style="margin-top:.75rem"
             onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
       </div>`;
     }
@@ -299,10 +307,10 @@ const ViewPhotoLog = (() => {
               <div style="font-size:.78rem; color:var(--color-text-muted); margin-bottom:.4rem">${fmtDate(photo.takenAt)} · ${taker}</div>
               <div style="margin-bottom:.5rem">${photoCategoryBadge(photo.category)}${photo.isKeyPhoto ? ' <span style="font-size:.8rem">⭐</span>' : ''}</div>
               <div style="display:flex; gap:.3rem; flex-wrap:wrap">
-                <button class="btn btn-sm btn-outline" style="flex:1"
+                ${canModify(photo) ? `<button class="btn btn-sm btn-outline" style="flex:1"
                         onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>
                 <button class="btn btn-sm btn-outline" style="font-size:1rem; padding:.2rem .45rem"
-                        onclick="ViewPhotoLog.toggleKeyPhoto('${photo.id}')" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>
+                        onclick="ViewPhotoLog.toggleKeyPhoto('${photo.id}')" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>` : ''}
                 <button class="btn btn-sm btn-danger" style="padding:.2rem .45rem"
                         onclick="ViewPhotoLog.deletePhoto('${photo.id}')" title="Delete">✕</button>
               </div>
@@ -318,7 +326,7 @@ const ViewPhotoLog = (() => {
     if (photos.length === 0) {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
-        ${!_currentCategory ? `<button class="btn btn-primary" style="margin-top:.75rem"
+        ${!_currentCategory && canLog() ? `<button class="btn btn-primary" style="margin-top:.75rem"
             onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
       </div>`;
     }
@@ -342,7 +350,7 @@ const ViewPhotoLog = (() => {
         <td style="text-align:center">${photo.isKeyPhoto ? '⭐' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
         <td>
           <div style="display:flex; gap:.3rem">
-            <button class="btn btn-sm btn-outline" onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>
+            ${canModify(photo) ? `<button class="btn btn-sm btn-outline" onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>` : ''}
             <button class="btn btn-sm btn-danger"  onclick="ViewPhotoLog.deletePhoto('${photo.id}')">Delete</button>
           </div>
         </td>
@@ -397,6 +405,7 @@ const ViewPhotoLog = (() => {
   /* ── Add photo modal ────────────────────────────────────────────────── */
 
   function openAddModal(projectId) {
+    if (!canLog()) { toast('You do not have permission to log photos', 'danger'); return; }
     const proj = Projects.find(projectId);
     if (!proj) { toast('Project not found', 'danger'); return; }
 
@@ -557,6 +566,7 @@ const ViewPhotoLog = (() => {
   function openEditModal(id) {
     const photo = DB.find('photoLog', id);
     if (!photo) { toast('Photo record not found', 'danger'); return; }
+    if (!canModify(photo)) { toast('You can only edit your own photos (or be an Admin)', 'danger'); return; }
 
     const workOrders = WorkOrders.all().filter(wo => wo.projectId === photo.projectId);
 
@@ -678,6 +688,7 @@ const ViewPhotoLog = (() => {
   function updatePhoto(id) {
     const photo = DB.find('photoLog', id);
     if (!photo) { toast('Photo record not found', 'danger'); return; }
+    if (!canModify(photo)) { toast('You can only edit your own photos (or be an Admin)', 'danger'); return; }
 
     const title    = document.getElementById('phl-edit-title')?.value?.trim();
     const category = document.getElementById('phl-edit-category')?.value;
@@ -742,6 +753,7 @@ const ViewPhotoLog = (() => {
   function toggleKeyPhoto(id) {
     const photo = DB.find('photoLog', id);
     if (!photo) { toast('Photo record not found', 'danger'); return; }
+    if (!canModify(photo)) { toast('You can only edit your own photos (or be an Admin)', 'danger'); return; }
 
     const u       = Auth.currentUser();
     const newFlag = !photo.isKeyPhoto;

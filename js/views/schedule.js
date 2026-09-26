@@ -9,25 +9,29 @@ const ViewSchedule = (() => {
     ERECTION:          14,
     PRE_COMMISSIONING:  7,
     COMMISSIONING:     10,
-    ENERGIZATION:       3,
-    HANDOVER:           5,
+    TESTING:            5,
+    MAINTENANCE:        3,
+    REPAIR:             5,
+    INSPECTION:         2,
   };
 
   /* ── Status colours ──────────────────────────────────────────────── */
   const STATUS_COLOR = {
-    PENDING:     '#94a3b8',
-    IN_PROGRESS: '#3b82f6',
-    COMPLETED:   '#22c55e',
-    ON_HOLD:     '#f59e0b',
-    CANCELLED:   '#ef4444',
+    DRAFT:            '#cbd5e1',
+    ASSIGNED:         '#64748b',
+    IN_PROGRESS:      '#3b82f6',
+    PENDING_APPROVAL: '#f97316',
+    APPROVED:         '#22c55e',
+    CLOSED:           '#15803d',
   };
 
   const STATUS_LABEL = {
-    PENDING:     'Pending',
-    IN_PROGRESS: 'In Progress',
-    COMPLETED:   'Completed',
-    ON_HOLD:     'On Hold',
-    CANCELLED:   'Cancelled',
+    DRAFT:            'Draft',
+    ASSIGNED:         'Assigned',
+    IN_PROGRESS:      'In Progress',
+    PENDING_APPROVAL: 'Pending Approval',
+    APPROVED:         'Approved',
+    CLOSED:           'Closed',
   };
 
   /* ── Helpers ──────────────────────────────────────────────────────── */
@@ -291,7 +295,7 @@ const ViewSchedule = (() => {
         const barW    = Math.max(4, x2 - x1);
         const barY    = y + 8;
         const barH    = ROW_H - 16;
-        const color   = STATUS_COLOR[wo.status] || STATUS_COLOR.PENDING;
+        const color   = STATUS_COLOR[wo.status] || STATUS_COLOR.DRAFT;
 
         svg += `<rect x="${x1}" y="${barY}" width="${barW}" height="${barH}" fill="${color}" rx="3" opacity="0.85"/>`;
 
@@ -389,7 +393,7 @@ const ViewSchedule = (() => {
 
     return wos.map(wo => {
       const days    = durationDays(wo);
-      const color   = STATUS_COLOR[wo.status] || STATUS_COLOR.PENDING;
+      const color   = STATUS_COLOR[wo.status] || STATUS_COLOR.DRAFT;
       const startD  = wo.scheduledDate ? new Date(wo.scheduledDate) : null;
       const endD    = startD ? new Date(startD.getTime() + days * 86400000) : null;
       const statusLabel = (wo.status || '').replace(/_/g, ' ');

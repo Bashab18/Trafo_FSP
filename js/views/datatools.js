@@ -266,8 +266,12 @@ const ViewDataTools = (() => {
         'The current database will be replaced by the imported file and the app will reload. A safety snapshot of the current data is taken first.',
         async () => {
           try { await Backup.snapshot('Pre-import safety snapshot'); } catch (e) {}
-          await DB._setRaw(data);   // v4: wait for backend commit before reload
-          location.reload();
+          try {
+            await DB._setRaw(data);   // v4: wait for backend commit before reload
+            location.reload();
+          } catch (err) {
+            toast('Import failed: ' + err.message, 'danger');
+          }
         });
     };
     reader.readAsText(file);

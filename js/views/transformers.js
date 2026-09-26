@@ -82,7 +82,7 @@ const ViewTransformers = (() => {
   function lastTestDate(transformerId) {
     const allSteps  = WorkOrders.byTransformer(transformerId)
       .flatMap(wo => CommissioningSteps.byWorkOrder(wo.id));
-    const testRecs  = DB.all('tfsp_testRecords');
+    const testRecs  = DB.all('testRecords');
     const dates = allSteps
       .flatMap(s => testRecs.filter(r => r.stepId === s.id))
       .map(r => r.conductedAt || r.createdAt)
@@ -106,7 +106,7 @@ const ViewTransformers = (() => {
   ══════════════════════════════════════════════════════════════════════ */
   function renderAll() {
     setBreadcrumb([{ label: 'Transformer Fleet' }]);
-    const canManage = Auth.canDo('manageProjects');
+    const canManage = Auth.canDo('manageTransformers');
     const all       = Transformers.all();
     const projects  = Projects.all();
 
@@ -387,7 +387,7 @@ const ViewTransformers = (() => {
     const proj      = Projects.find(t.projectId || projectId);
     const mfr       = Users.find(t.manufacturerId);
     const workOrders= WorkOrders.byTransformer(id);
-    const canManage = Auth.canDo('manageProjects');
+    const canManage = Auth.canDo('manageTransformers');
     const canCreateWO = Auth.canDo('createWorkOrder');
     const prog      = commProgress(id);
     const sIdx      = stageIndex(t.status);
@@ -631,7 +631,7 @@ const ViewTransformers = (() => {
   }
 
   function _tabDGA(transformerId) {
-    const allDGA = DB.all('tfsp_dgaReadings')
+    const allDGA = DB.all('dgaReadings')
       .filter(r => r.transformerId === transformerId)
       .sort((a, b) => (b.sampledAt || b.createdAt || '').localeCompare(a.sampledAt || a.createdAt || ''))
       .slice(0, 10);
@@ -679,7 +679,7 @@ const ViewTransformers = (() => {
     const allSteps  = wos.flatMap(wo => CommissioningSteps.byWorkOrder(wo.id));
     const stepMap   = {};
     allSteps.forEach(s => { stepMap[s.id] = s; });
-    const testRecs  = DB.all('tfsp_testRecords')
+    const testRecs  = DB.all('testRecords')
       .filter(r => stepMap[r.stepId])
       .sort((a, b) => (b.conductedAt || b.createdAt || '').localeCompare(a.conductedAt || a.createdAt || ''))
       .slice(0, 20);
@@ -700,14 +700,15 @@ const ViewTransformers = (() => {
         <tbody>
           ${testRecs.map(r => {
             const step = stepMap[r.stepId];
-            const passed = r.result === 'PASS' || r.passed === true;
+            const st = r.resultStatus || r.result || (r.passed === true ? 'PASS' : '');
+            const stCls = st === 'PASS' ? 'badge-success' : st === 'MARGINAL' ? 'badge-warning' : st === 'FAIL' ? 'badge-danger' : 'badge-outline';
             return `<tr>
               <td style="font-size:12px;">${fmtDate(r.conductedAt || r.createdAt)}</td>
               <td style="font-size:12px;">${step ? step.name || step.stepCode || '—' : '—'}</td>
-              <td style="font-size:12px;">${r.result || '—'}</td>
+              <td style="font-size:12px;">${esc(st) || '—'}</td>
               <td style="font-size:12px;font-family:monospace;">${r.measuredValue ?? r.value ?? '—'}</td>
               <td style="font-size:12px;">${r.unit || '—'}</td>
-              <td><span class="badge ${passed ? 'badge-success' : 'badge-danger'}">${passed ? 'PASS' : 'FAIL'}</span></td>
+              <td><span class="badge ${stCls}">${esc(st) || '—'}</span></td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -725,6 +726,7 @@ const ViewTransformers = (() => {
     document.getElementById('tf-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = _collectForm();
+      if (!_validateForm(data, null)) return;
       const user = Auth.currentUser();
       const newT = Transformers.create(data, user.id);
       Modal.close();
@@ -744,6 +746,7 @@ const ViewTransformers = (() => {
     document.getElementById('tf-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = _collectForm();
+      if (!_validateForm(data, id)) return;
       const user = Auth.currentUser();
       Transformers.update(id, data, user.id);
       Modal.close();
@@ -796,6 +799,12 @@ const ViewTransformers = (() => {
 
   function confirmDelete(id) {
     const t = Transformers.find(id);
+    if (!t) return;
+    const woCount = WorkOrders.byTransformer(id).length;
+    if (woCount) {
+      toast(`Reassign or delete ${woCount} work order(s) first`, 'danger');
+      return;
+    }
     Modal.confirmDanger('Delete Transformer', `Delete transformer "${t.tagNumber}" (${t.serialNumber})? This cannot be undone.`, () => {
       const pid = t.projectId;
       Transformers.delete(id, Auth.currentUser().id);
@@ -868,15 +877,15 @@ const ViewTransformers = (() => {
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
           <label for="transformers-mvaRating-9">MVA Rating *</label>
-          <input name="mvaRating" type="number" step="any" min="0" required value="${v.mvaRating || ''}" id="transformers-mvaRating-9">
+          <input name="mvaRating" type="number" step="any" min="0.001" required value="${v.mvaRating || ''}" id="transformers-mvaRating-9">
         </div>
         <div class="form-group">
           <label for="transformers-kvPrimary-10">kV Primary (HV) *</label>
-          <input name="kvPrimary" type="number" step="any" min="0" required value="${v.kvPrimary || ''}" id="transformers-kvPrimary-10">
+          <input name="kvPrimary" type="number" step="any" min="0.001" required value="${v.kvPrimary || ''}" id="transformers-kvPrimary-10">
         </div>
         <div class="form-group">
           <label for="transformers-kvSecondary-11">kV Secondary (LV) *</label>
-          <input name="kvSecondary" type="number" step="any" min="0" required value="${v.kvSecondary || ''}" id="transformers-kvSecondary-11">
+          <input name="kvSecondary" type="number" step="any" min="0.001" required value="${v.kvSecondary || ''}" id="transformers-kvSecondary-11">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
@@ -959,15 +968,15 @@ const ViewTransformers = (() => {
         </div>
         <div class="form-group">
           <label for="transformers-tapMin-26">Tap Min (%)</label>
-          <input name="tapMin" type="number" step="any" value="${v.tapMin || ''}" placeholder="-10" id="transformers-tapMin-26">
+          <input name="tapMin" type="number" step="any" value="${v.tapMin ?? ''}" placeholder="-10" id="transformers-tapMin-26">
         </div>
         <div class="form-group">
           <label for="transformers-tapMax-27">Tap Max (%)</label>
-          <input name="tapMax" type="number" step="any" value="${v.tapMax || ''}" placeholder="+10" id="transformers-tapMax-27">
+          <input name="tapMax" type="number" step="any" value="${v.tapMax ?? ''}" placeholder="+10" id="transformers-tapMax-27">
         </div>
         <div class="form-group">
           <label for="transformers-tapNominal-28">Tap Nominal</label>
-          <input name="tapNominal" type="number" step="any" value="${v.tapNominal || ''}" placeholder="0" id="transformers-tapNominal-28">
+          <input name="tapNominal" type="number" step="any" value="${v.tapNominal ?? ''}" placeholder="0" id="transformers-tapNominal-28">
         </div>
         <div class="form-group">
           <label for="transformers-tapStepCount-29">No. of Steps</label>
@@ -1017,7 +1026,7 @@ const ViewTransformers = (() => {
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
           <label for="transformers-transitDurationDays-38">Transit Duration (days)</label>
-          <input name="transitDurationDays" type="number" min="0" value="${v.transitDurationDays || ''}" placeholder="Auto from dispatch → arrival" id="transformers-transitDurationDays-38">
+          <input name="transitDurationDays" type="number" min="0" value="${(() => { const a = (v.dispatchDate && v.arrivalDate) ? Math.round((new Date(v.arrivalDate) - new Date(v.dispatchDate)) / 86400000) : null; return (v.transitDurationDays && v.transitDurationDays !== a) ? v.transitDurationDays : ''; })()}" placeholder="Auto from dispatch → arrival" id="transformers-transitDurationDays-38">
         </div>
         <div class="form-group">
           <label for="transformers-foundationPlacementDate-39">Placement on Foundation</label>
@@ -1061,10 +1070,26 @@ const ViewTransformers = (() => {
     </form>`;
   }
 
+  function _validateForm(data, editingId) {
+    const lc = s => String(s || '').trim().toLowerCase();
+    const dup = Transformers.all().some(t => t.id !== editingId &&
+      ((lc(data.serialNumber) && lc(t.serialNumber) === lc(data.serialNumber)) ||
+       (lc(data.tagNumber) && lc(t.tagNumber) === lc(data.tagNumber))));
+    if (dup) { toast('Serial/Tag number already exists', 'error'); return false; }
+    if (!(data.mvaRating > 0) || !(data.kvPrimary > 0) || !(data.kvSecondary > 0)) {
+      toast('MVA rating and kV Primary/Secondary must be greater than 0', 'error'); return false;
+    }
+    if (data.dispatchDate && data.arrivalDate && new Date(data.arrivalDate) < new Date(data.dispatchDate)) {
+      toast('Arrival date cannot be before dispatch date', 'error'); return false;
+    }
+    return true;
+  }
+
   function _collectForm() {
     const f   = document.getElementById('tf-form');
     const fd  = new FormData(f);
     const sn  = fd.get('serialNumber').trim();
+    const numOrNull = k => { const s = fd.get(k); if (s === null || String(s).trim() === '') return null; const n = parseFloat(s); return isNaN(n) ? null : n; };
     return {
       projectId:           fd.get('projectId'),
       serialNumber:        sn,
@@ -1092,9 +1117,9 @@ const ViewTransformers = (() => {
       hvBIL:               parseFloat(fd.get('hvBIL')) || null,
       lvBIL:               parseFloat(fd.get('lvBIL')) || null,
       tapChangerType:      fd.get('tapChangerType') || 'NONE',
-      tapMin:              parseFloat(fd.get('tapMin')) || null,
-      tapMax:              parseFloat(fd.get('tapMax')) || null,
-      tapNominal:          parseFloat(fd.get('tapNominal')) || null,
+      tapMin:              numOrNull('tapMin'),
+      tapMax:              numOrNull('tapMax'),
+      tapNominal:          numOrNull('tapNominal'),
       tapStepCount:        parseInt(fd.get('tapStepCount')) || null,
       oilVolumeLitres:     parseFloat(fd.get('oilVolumeLitres')) || 0,
       totalWeightKg:       parseFloat(fd.get('totalWeightKg')) || null,

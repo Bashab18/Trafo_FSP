@@ -30,7 +30,10 @@ const Router = (() => {
     return { path, parts };
   }
 
+  let _navSeq = 0;
+
   function dispatch() {
+    const seq = ++_navSeq;
     if (!Auth.isAuthenticated()) {
       App.showLogin();
       return;
@@ -50,6 +53,7 @@ const Router = (() => {
 
     if (!handler) {
       navigate('/dashboard', true);
+      dispatch();
       return;
     }
 
@@ -90,8 +94,24 @@ const Router = (() => {
           try { renderMain(renderSkeleton()); } catch (e) {}
         }
         LazyViews.load(missing)
-          .then(() => handler(params))
+          .then(() => {
+            if (seq !== _navSeq) return;
+            try {
+              handler(params);
+            } catch (e) {
+              console.error('TFSP: view render failed', e);
+              if (typeof renderMain === 'function') {
+                renderMain(`
+                  <div class="empty-state" role="alert">
+                    <h3>This page could not be displayed</h3>
+                    <p>Something went wrong while opening this record. Go back and try again.</p>
+                    <button type="button" class="btn btn-primary" onclick="Router.dispatch()">Retry</button>
+                  </div>`);
+              }
+            }
+          })
           .catch(err => {
+            if (seq !== _navSeq) return;
             console.error('TFSP: view module failed to load', err);
             // A toast told the user to "retry" but offered no way to: the hash
             // is already this route, so re-clicking fires no hashchange and
@@ -129,7 +149,15 @@ const Router = (() => {
 
   function getCurrent() { return currentRoute; }
 
+  function permFor(href) {
+    const { parts } = parse(String(href || ''));
+    for (const [pattern, entry] of Object.entries(routes)) {
+      if (matchRoute(pattern, parts)) return entry.perm;
+    }
+    return null;
+  }
+
   window.addEventListener('hashchange', dispatch);
 
-  return { register, navigate, dispatch, getCurrent };
+  return { register, navigate, dispatch, getCurrent, permFor };
 })();

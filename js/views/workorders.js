@@ -91,8 +91,63 @@ const ViewWorkOrders = (() => {
     </svg>`;
   }
 
+  function _canMove(ns) {
+    return Auth.canDo(ns === 'APPROVED' || ns === 'CLOSED' ? 'approveWorkOrder' : 'createWorkOrder');
+  }
+
   // Bulk selection state
   let _selected = new Set();
+  let _filters  = { q: '', st: '', tp: '' };
+
+  // Tables keyed by workOrderId whose rows would otherwise be orphaned by a delete.
+  const _WO_DEP_TABLES = [
+    ['commissioningSteps', 'commissioning step'],
+    ['permitsToWork',      'permit to work'],
+    ['signatures',         'signature record'],
+    ['defects',            'defect'],
+    ['punchItems',         'punch item'],
+    ['materials',          'material issue'],
+    ['documents',          'document'],
+    ['chargingClearances', 'charging clearance'],
+    ['postChargingChecks', 'post-charging check'],
+    ['workCertificates',   'certificate'],
+    ['handoverReports',    'handover report'],
+    ['deviations',         'deviation'],
+    ['bushingTests',       'bushing test'],
+    ['photoLog',           'photo'],
+    ['tankChecks',         'tank check'],
+    ['foundationChecks',   'foundation check'],
+    ['riskAssessments',    'risk assessment'],
+  ];
+
+  function _woDependents(id) {
+    const parts = [];
+    let total = 0;
+    _WO_DEP_TABLES.forEach(([table, label]) => {
+      const count = DB.filter(table, r => r.workOrderId === id).length;
+      if (count) { parts.push({ table, label, count }); total += count; }
+    });
+    const stepIds = DB.filter('commissioningSteps', s => s.workOrderId === id).map(s => s.id);
+    if (stepIds.length) {
+      const testCount = DB.filter('testRecords', t => stepIds.includes(t.stepId)).length;
+      if (testCount) { parts.push({ table: 'testRecords', label: 'test record', count: testCount }); total += testCount; }
+    }
+    return { total, parts };
+  }
+
+  function _woDeleteCascade(id) {
+    const stepIds = DB.filter('commissioningSteps', s => s.workOrderId === id).map(s => s.id);
+    if (stepIds.length) {
+      DB.filter('testRecords', t => stepIds.includes(t.stepId)).forEach(t => DB.delete('testRecords', t.id));
+    }
+    _WO_DEP_TABLES.forEach(([table]) => {
+      DB.filter(table, r => r.workOrderId === id).forEach(r => DB.delete(table, r.id));
+    });
+  }
+
+  function _depSummary(parts) {
+    return parts.map(p => `${p.count} ${p.label}${p.count > 1 ? 's' : ''}`).join(', ');
+  }
 
   /* ════════════════════════════════════════════════════════════════════
      renderAll — Work Order list page
@@ -100,7 +155,7 @@ const ViewWorkOrders = (() => {
   function renderAll() {
     _selected.clear();
     setBreadcrumb([{ label: 'Work Orders' }]);
-    const canCreate = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canCreate = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     const allWOs   = WorkOrders.all();
     const total    = allWOs.length;
@@ -220,6 +275,12 @@ const ViewWorkOrders = (() => {
       </div>
     `);
 
+    const _fs = document.getElementById('wo-search');
+    const _fst = document.getElementById('wo-status');
+    const _ftp = document.getElementById('wo-type');
+    if (_fs)  _fs.value  = _filters.q;
+    if (_fst) _fst.value = _filters.st;
+    if (_ftp) _ftp.value = _filters.tp;
     applyFilter();
   }
 
@@ -228,6 +289,7 @@ const ViewWorkOrders = (() => {
     const q  = (document.getElementById('wo-search')?.value || '').toLowerCase().trim();
     const st = document.getElementById('wo-status')?.value || '';
     const tp = document.getElementById('wo-type')?.value || '';
+    _filters = { q: document.getElementById('wo-search')?.value || '', st, tp };
 
     let list = WorkOrders.all();
     if (q)  list = list.filter(w => {
@@ -240,9 +302,14 @@ const ViewWorkOrders = (() => {
 
     list = SortTable.sort(list, 'workorders', 'createdAt');
     const page = Paginator.paginate(list, 'workorders', 25);
+    const visibleIds = new Set(page.items.map(w => w.id));
+    [..._selected].forEach(sid => { if (!visibleIds.has(sid)) _selected.delete(sid); });
     renderTable(page.items, list.length);
     const pgEl = document.getElementById('wo-pagination');
     if (pgEl) pgEl.innerHTML = Paginator.renderBar(page, 'workorders');
+    updateBulkBar();
+    const chkAll = document.getElementById('wo-check-all');
+    if (chkAll) chkAll.checked = page.items.length > 0 && page.items.every(w => _selected.has(w.id));
   }
 
   function toggleAll(checked) {
@@ -278,10 +345,27 @@ const ViewWorkOrders = (() => {
 
   function bulkDelete() {
     if (_selected.size === 0) return;
-    const canDelete = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canDelete = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
     if (!canDelete) { toast('Insufficient permissions', 'error'); return; }
+
+    const ids = [..._selected];
+    let depTotal = 0, nonDraft = 0;
+    const depCounts = {};
+    ids.forEach(id => {
+      const wo = WorkOrders.find(id);
+      if (wo && wo.status !== 'DRAFT') nonDraft++;
+      const deps = _woDependents(id);
+      depTotal += deps.total;
+      deps.parts.forEach(p => { depCounts[p.label] = (depCounts[p.label] || 0) + p.count; });
+    });
+    const depSummary = Object.entries(depCounts).map(([label, count]) => `${count} ${label}${count > 1 ? 's' : ''}`).join(', ');
+    const warn = [
+      nonDraft ? `${nonDraft} of the selected work order${nonDraft > 1 ? 's are' : ' is'} not in DRAFT status.` : '',
+      depTotal ? `This will also permanently delete ${depTotal} linked record${depTotal > 1 ? 's' : ''} (${depSummary}).` : '',
+    ].filter(Boolean).join(' ');
+
     Modal.open('Delete Work Orders', `
-      <p>Delete <strong>${_selected.size}</strong> selected work order${_selected.size > 1 ? 's' : ''}? This cannot be undone.</p>
+      <p>Delete <strong>${_selected.size}</strong> selected work order${_selected.size > 1 ? 's' : ''}? ${warn} This cannot be undone.</p>
       <div class="form-actions">
         <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" onclick="ViewWorkOrders._doBulkDelete()">Delete</button>
@@ -291,7 +375,10 @@ const ViewWorkOrders = (() => {
 
   function _doBulkDelete() {
     const actor = Auth.currentUser();
-    _selected.forEach(id => WorkOrders.delete(id, actor?.id));
+    _selected.forEach(id => {
+      _woDeleteCascade(id);
+      WorkOrders.delete(id, actor?.id);
+    });
     _selected.clear();
     Modal.close();
     toast(`Deleted work orders`, 'success');
@@ -302,7 +389,7 @@ const ViewWorkOrders = (() => {
     const tbody = document.getElementById('wo-tbody');
     if (!tbody) return;
 
-    const canDelete = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canDelete = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     if (list.length === 0) {
       tbody.innerHTML = `
@@ -391,9 +478,8 @@ const ViewWorkOrders = (() => {
     const done  = steps.filter(s => s.status === 'PASSED').length;
     const pct   = steps.length ? Math.round((done / steps.length) * 100) : 0;
 
-    const canTransition = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
-    const canCreate     = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
-    const nextStatuses  = TRANSITIONS[wo.status] || [];
+    const canCreate     = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const nextStatuses  = (TRANSITIONS[wo.status] || []).filter(_canMove);
 
     setBreadcrumb([
       { label: 'Work Orders', href: '/workorders' },
@@ -415,7 +501,7 @@ const ViewWorkOrders = (() => {
           </div>
         </div>
         <div class="page-actions">
-          ${canTransition && nextStatuses.length ? nextStatuses.map(ns => {
+          ${nextStatuses.length ? nextStatuses.map(ns => {
             const meta = TRANSITION_META[ns] || { label: ns, icon: '→', cls: 'btn-secondary' };
             return `<button class="btn ${meta.cls} btn-sm"
               onclick="ViewWorkOrders.transition('${id}','${ns}')">
@@ -649,7 +735,7 @@ const ViewWorkOrders = (() => {
 
     const wo    = WorkOrders.find(woId);
     const steps = CommissioningSteps.byWorkOrder(woId).sort((a, b) => a.sequence - b.sequence);
-    const canCreate = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canCreate = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     if (tab === 'steps') {
       body.innerHTML = renderStepsTab(steps, wo, canCreate);
@@ -695,7 +781,7 @@ const ViewWorkOrders = (() => {
 
   function renderStepRow(s, wo) {
     const asgn = s.assignedToId ? Users.find(s.assignedToId) : null;
-    const canUpdate = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
+    const canUpdate = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
 
     const _dotCls = s.status === 'PASSED'   ? 'done'
       : s.status === 'FAILED'      ? 'danger'
@@ -766,11 +852,10 @@ const ViewWorkOrders = (() => {
               <tr>
                 <td class="text-sm">${r._stepCode || ''} ${r._stepTitle || ''}</td>
                 <td class="text-sm">${r.testType || '—'}</td>
-                <td>${badge(r.result || r.status || 'PENDING')}</td>
-                <td class="text-sm">${r.measuredValue !== undefined ? r.measuredValue + (r.unit ? ' ' + r.unit : '') : '—'}</td>
-                <td class="text-sm">${r.limitValue !== undefined ? r.limitValue + (r.unit ? ' ' + r.unit : '') : '—'}</td>
-                <td class="text-sm">${fmtDate(r.testDate || r.createdAt)}</td>
-                <td></td>
+                <td>${badge(r.resultStatus || 'PENDING')}</td>
+                <td class="text-sm">${r.measuredValue != null ? r.measuredValue + (r.unit ? ' ' + r.unit : '') : '—'}</td>
+                <td class="text-sm">${r.standardLimit != null ? r.standardLimit + (r.unit ? ' ' + r.unit : '') : '—'}</td>
+                <td class="text-sm">${fmtDate(r.conductedAt || r.createdAt)}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -778,10 +863,7 @@ const ViewWorkOrders = (() => {
   }
 
   function renderPtwTab(woId) {
-    let records = [];
-    if (typeof PTW !== 'undefined' && PTW.byWorkOrder) {
-      records = PTW.byWorkOrder(woId);
-    }
+    const records = PermitsToWork.byWorkOrder(woId);
     if (records.length === 0) {
       return `
         <div class="empty-state" style="padding:3rem 2rem">
@@ -807,7 +889,7 @@ const ViewWorkOrders = (() => {
                 <td class="text-sm">${fmtDate(r.validTo)}</td>
                 <td>
                   <div class="table-action-cell">
-                    <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/ptw/${r.id}')">
+                    <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/ptw/${woId}')">
                       ${iconEye()} View
                     </button>
                   </div>
@@ -819,10 +901,8 @@ const ViewWorkOrders = (() => {
   }
 
   function renderSignaturesTab(woId) {
-    let records = [];
-    if (typeof Signatures !== 'undefined' && Signatures.byWorkOrder) {
-      records = Signatures.byWorkOrder(woId);
-    }
+    const chain = (DB.filter('signatures', s => s.workOrderId === woId)[0] || {}).signingChain || [];
+    const records = chain.filter(step => step.status === 'SIGNED');
     if (records.length === 0) {
       return `
         <div class="empty-state" style="padding:3rem 2rem">
@@ -837,16 +917,16 @@ const ViewWorkOrders = (() => {
     return `
       <div class="table-wrap" style="margin:0">
         <table>
-          <thead><tr><th>Role</th><th>Signed By</th><th>Milestone</th><th>Date</th><th>Status</th></tr></thead>
+          <thead><tr><th>Role</th><th>Signed By</th><th>Method</th><th>Date</th><th>Status</th></tr></thead>
           <tbody>
             ${records.map(r => {
               const signer = Users.find(r.signedById);
               return `
                 <tr>
-                  <td class="text-sm">${r.role || '—'}</td>
+                  <td class="text-sm">${r.label || r.role || '—'}</td>
                   <td class="text-sm font-medium">${signer ? signer.fullName : '—'}</td>
-                  <td class="text-sm">${r.milestone || '—'}</td>
-                  <td class="text-sm">${fmtDate(r.signedAt || r.createdAt)}</td>
+                  <td class="text-sm">${r.method || '—'}</td>
+                  <td class="text-sm">${fmtDate(r.signedAt)}</td>
                   <td>${badge(r.status || 'SIGNED')}</td>
                 </tr>`;
             }).join('')}
@@ -867,6 +947,7 @@ const ViewWorkOrders = (() => {
       toast(`Cannot transition from ${wo.status} to ${newStatus}`, 'error');
       return;
     }
+    if (!_canMove(newStatus)) { toast('Permission denied', 'error'); return; }
 
     const u    = Auth.currentUser();
     const prev = { ...wo };
@@ -878,6 +959,14 @@ const ViewWorkOrders = (() => {
     if (newStatus === 'ASSIGNED' && !wo.assignedToId) {
       toast('Please assign an engineer before changing status', 'warning');
       return;
+    }
+    if (newStatus === 'PENDING_APPROVAL' && ['PRE_COMMISSIONING', 'COMMISSIONING'].includes(wo.type)) {
+      const blockers = CommissioningSteps.byWorkOrder(id)
+        .filter(s => s.isMandatory && s.status !== 'PASSED' && s.status !== 'WAIVED');
+      if (blockers.length) {
+        toast(`${blockers.length} mandatory step${blockers.length > 1 ? 's' : ''} not passed: ${blockers.map(s => s.stepCode).join(', ')}`, 'warning');
+        return;
+      }
     }
 
     DB.update('workOrders', id, patch);
@@ -891,7 +980,7 @@ const ViewWorkOrders = (() => {
      Create / Edit Work Order modal
   ════════════════════════════════════════════════════════════════════ */
   function openCreate(preTransformerId, preProjectId) {
-    const canCreate = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canCreate = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
     if (!canCreate) { toast('Permission denied', 'error'); return; }
 
     Modal.open('New Work Order', _buildForm(null, preTransformerId, preProjectId), 'lg');
@@ -902,7 +991,7 @@ const ViewWorkOrders = (() => {
     const wo = WorkOrders.find(id);
     if (!wo) { toast('Work order not found', 'error'); return; }
 
-    const canEdit = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canEdit = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
     if (!canEdit) { toast('Permission denied', 'error'); return; }
 
     Modal.open('Edit Work Order', _buildForm(wo, wo.transformerId, wo.projectId), 'lg');
@@ -912,14 +1001,20 @@ const ViewWorkOrders = (() => {
   function _buildForm(wo, preTransformerId, preProjectId) {
     const v         = wo || {};
     const projects  = Projects.all().filter(p => p.status !== 'ARCHIVED');
-    const engineers = Users.all().filter(u => ['MANUFACTURER_ENGINEER','QA_INSPECTOR','HQ_MANAGER','ADMIN'].includes(u.role));
+    const engineers = Users.all().filter(u => ['MANUFACTURER_ENGINEER','QA_INSPECTOR','SERVICE_MANAGER','ADMIN'].includes(u.role));
 
     // Auto-generate a WO code if new
     let autoCode = v.workOrderCode || '';
     if (!autoCode) {
       const yr    = new Date().getFullYear();
-      const count = WorkOrders.all().length + 1;
-      autoCode    = `WO-${yr}-${String(count).padStart(3, '0')}`;
+      const prefix = `WO-${yr}-`;
+      const nums   = WorkOrders.all()
+        .map(w => String(w.workOrderCode || ''))
+        .filter(c => c.startsWith(prefix))
+        .map(c => parseInt(c.slice(prefix.length), 10))
+        .filter(n => !isNaN(n));
+      const count  = nums.length ? Math.max(...nums) + 1 : 1;
+      autoCode     = `${prefix}${String(count).padStart(3, '0')}`;
     }
 
     // Transformers for pre-selected project
@@ -1070,6 +1165,14 @@ const ViewWorkOrders = (() => {
       if (!transformerId) { toast('Please select a transformer', 'warning'); return; }
       if (!projectId)     { toast('Please select a project', 'warning'); return; }
 
+      const codeVal = String(fd.get('workOrderCode') || '').trim();
+      if (WorkOrders.all().some(w => w.id !== wo?.id && String(w.workOrderCode || '').toLowerCase() === codeVal.toLowerCase())) {
+        toast('Another work order already uses this code', 'warning'); return;
+      }
+      const dPlan = fd.get('plannedStartDate') || '', dSched = fd.get('scheduledDate') || '', dDue = fd.get('dueDate') || '';
+      if (dPlan && dSched && dPlan > dSched) { toast('Planned start must be on or before the scheduled date', 'warning'); return; }
+      if (dSched && dDue && dDue < dSched)   { toast('Due date must be on or after the scheduled date', 'warning'); return; }
+
       const data = {
         workOrderCode:    fd.get('workOrderCode'),
         type:             fd.get('type'),
@@ -1114,13 +1217,19 @@ const ViewWorkOrders = (() => {
   function confirmDelete(id) {
     const wo = WorkOrders.find(id);
     if (!wo) return;
-    Modal.confirmDanger('Delete Work Order', `Delete work order "${wo.workOrderCode}"? This cannot be undone.`, () => {
+    const deps = _woDependents(id);
+    const statusNote = wo.status !== 'DRAFT' ? ` This work order is ${wo.status}.` : '';
+    const message = deps.total
+      ? `Delete work order "${wo.workOrderCode}"?${statusNote} This will also permanently delete ${deps.total} linked record${deps.total > 1 ? 's' : ''} (${_depSummary(deps.parts)}). This cannot be undone.`
+      : `Delete work order "${wo.workOrderCode}"?${statusNote} This cannot be undone.`;
+    Modal.confirmDanger('Delete Work Order', message, () => {
       const u = Auth.currentUser();
+      if (deps.total) _woDeleteCascade(id);
       DB.audit(u.id, 'WorkOrder', id, 'DELETE', { ...wo }, null);
       DB.delete('workOrders', id);
       toast('Work order deleted', 'success');
       Router.navigate('/workorders');
-    });
+    }, deps.total ? 'Delete Anyway' : 'Delete');
   }
 
   /* ── Public API ─────────────────────────────────────────────────── */

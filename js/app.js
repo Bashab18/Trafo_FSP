@@ -27,8 +27,10 @@ const Modal = {
     document.getElementById('modal-title').textContent = title;
     document.getElementById('modal-body').innerHTML = bodyHtml;
     document.getElementById('modal-overlay').classList.remove('hidden');
-    if (size === 'lg') document.getElementById('modal-box').classList.add('modal-lg');
-    else document.getElementById('modal-box').classList.remove('modal-lg');
+    const box = document.getElementById('modal-box');
+    box.classList.remove('modal-lg', 'modal-xl');
+    if (size === 'lg' || size === 'xl') box.classList.add('modal-lg');
+    if (size === 'xl') box.classList.add('modal-xl');
     Modal._dirty = false;
     // Remember what opened the dialog so focus can be handed back on close.
     Modal._returnTo = document.activeElement;
@@ -394,10 +396,21 @@ const App = {
     document.getElementById('login-screen').classList.remove('hidden');
     document.getElementById('app-shell').classList.add('hidden');
   },
+  _navSig: null,
+  _sidebarSig() {
+    try {
+      const u = Auth.currentUser();
+      if (!u) return null;
+      const cfg = AdminSettings.get();
+      return [u.id, u.role, JSON.stringify([cfg.sidebarConfig, cfg.moduleRoles, (cfg.userModuleHidden || {})[u.id]])].join('|');
+    } catch (e) { return null; }
+  },
   showShell() {
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
-    App.renderSidebar();
+    const navEl = document.getElementById('sidebar-nav');
+    const navSig = App._sidebarSig();
+    if (!navSig || !navEl || !navEl.querySelector('.nav-item') || App._navSig !== navSig) App.renderSidebar();
     App.renderUserChip();
     Notifications.seedFromState();
     Notifications.updateBadge();
@@ -488,7 +501,7 @@ const App = {
         sec = { label: item.section, key: item.section.replace(/[\s&/]+/g,'_').toLowerCase(), items: [] };
         sections.push(sec);
       } else if (sec) {
-        if (!item.roles || Auth.can(item.roles)) sec.items.push(item);
+        if ((!item.roles || Auth.can(item.roles)) && Auth.canDo(Router.permFor(item.href))) sec.items.push(item);
       }
     });
 
@@ -538,6 +551,12 @@ const App = {
     };
 
     const nav = document.getElementById('sidebar-nav');
+    const prevFocus = document.activeElement;
+    const prevSearch = document.getElementById('nav-search-input');
+    const keepSearch = prevSearch ? prevSearch.value : '';
+    const keepSearchFocus = !!prevSearch && prevFocus === prevSearch;
+    const keepHref = (prevFocus && prevFocus.tagName === 'A' && nav.contains(prevFocus)) ? prevFocus.getAttribute('href') : null;
+    const keepPin  = (prevFocus && prevFocus.classList && prevFocus.classList.contains('nav-pin') && nav.contains(prevFocus)) ? prevFocus.getAttribute('onclick') : null;
     nav.innerHTML = `
       <div class="nav-search-wrap">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -598,6 +617,18 @@ const App = {
 
     const inp = document.getElementById('nav-search-input');
     if (inp) inp.addEventListener('input', e => App.filterNav(e.target.value.trim().toLowerCase()));
+    if (inp && keepSearch.trim()) { inp.value = keepSearch; App.filterNav(keepSearch.trim().toLowerCase()); }
+    try {
+      if (keepSearchFocus && inp) inp.focus({ preventScroll: true });
+      else if (keepHref) {
+        const a = [...nav.querySelectorAll('a.nav-item')].find(x => x.getAttribute('href') === keepHref);
+        if (a) a.focus({ preventScroll: true });
+      } else if (keepPin) {
+        const b = [...nav.querySelectorAll('.nav-pin')].find(x => x.getAttribute('onclick') === keepPin);
+        if (b) b.focus({ preventScroll: true });
+      }
+    } catch (e) {}
+    App._navSig = App._sidebarSig();
 
     // UX: keep the active item visible in the (long) workflow nav
     const active = nav.querySelector('.nav-item.active');
@@ -651,6 +682,7 @@ const App = {
   /** Record a visit. Called on navigation; re-renders only when the list moves. */
   noteVisit(href) {
     if (!href) return;
+    if (!getSidebarBaseItems().some(i => i.href === href)) return;
     const list = App.navRecent();
     if (list[0] === href) return;              // already top — nothing to redraw
     const next = [href, ...list.filter(h => h !== href)].slice(0, App.NAV_RECENT_MAX);
@@ -900,6 +932,7 @@ Router.register('dashboard',                      ()          => ViewDashboard.r
 Router.register('projects',                       ()          => ViewProjects.render());
 Router.register('projects/:id',                   ({id})      => ViewProjects.renderDetail(id));
 Router.register('transformers',                   ()          => ViewTransformers.renderAll());
+Router.register('transformers/:id',               ({id})      => ViewTransformers.renderDetail(id));
 Router.register('projects/:pid/transformers/:id', ({pid,id})  => ViewTransformers.renderDetail(id, pid));
 Router.register('workorders',                     ()          => ViewWorkOrders.renderAll());
 Router.register('workorders/:id',                 ({id})      => ViewWorkOrders.renderDetail(id));
@@ -937,7 +970,7 @@ Router.register('cabletests/:tid',                ({tid})     => ViewCableTests.
 Router.register('tapchanger',                     ()          => ViewTapChanger.render(),                   'accessTesting');
 Router.register('tapchanger/:tid',                ({tid})     => ViewTapChanger.render(tid),                'accessTesting');
 Router.register('relaytest',                      ()          => ViewRelayTest.render(),                    'accessTesting');
-Router.register('relaytest/:woid',                ({woid})    => ViewRelayTest.render(woid),                'accessTesting');
+Router.register('relaytest/:woid',                ({woid})    => { const wo = DB.find('workOrders', woid); ViewRelayTest.render(wo ? wo.transformerId : woid); }, 'accessTesting');
 Router.register('thermal',                        ()          => ViewThermal.render(),                      'accessTesting');
 Router.register('thermal/:tid',                   ({tid})     => ViewThermal.render(tid),                   'accessTesting');
 Router.register('noisevib',                       ()          => ViewNoiseVib.render(),                     'accessTesting');
@@ -947,7 +980,9 @@ Router.register('energymeter/:tid',               ({tid})     => ViewEnergyMeter
 Router.register('loadprofile',                    ()          => ViewLoadProfile.render(),                  'accessTesting');
 Router.register('loadprofile/:tid',               ({tid})     => ViewLoadProfile.render(tid),               'accessTesting');
 Router.register('shortcircuit',                   ()          => ViewShortCircuit.render(),                 'accessTesting');
+Router.register('shortcircuit/:id',               ({id})      => ViewShortCircuit.render({id}),             'accessTesting');
 Router.register('protectionsettings',             ()          => ViewProtectionSettings.render(),           'accessTesting');
+Router.register('protectionsettings/:id',         ({id})      => ViewProtectionSettings.render({id}),       'accessTesting');
 Router.register('bushingtest',                    ()          => ViewBushingTest.render(),                  'accessTesting');
 Router.register('bushingtest/:id',                ({id})      => ViewBushingTest.render({id}),              'accessTesting');
 Router.register('pdtest',                         ()          => ViewPDTest.render(),                       'accessTesting');
@@ -962,6 +997,7 @@ Router.register('failureanalysis/:tid',           ({tid})     => ViewFailureAnal
 Router.register('oillog',                         ()          => ViewOilLog.render());
 Router.register('oillog/:tid',                    ({tid})     => ViewOilLog.render(tid));
 Router.register('oilquality',                     ()          => ViewOilQuality.render(),                   'manageOilOps');
+Router.register('oilquality/:id',                 ({id})      => ViewOilQuality.render({id}),               'manageOilOps');
 Router.register('oiltreatment',                   ()          => ViewOilTreatment.render(),                 'manageOilOps');
 Router.register('oiltreatment/:tid',              ({tid})     => ViewOilTreatment.render(tid),              'manageOilOps');
 
@@ -977,14 +1013,14 @@ Router.register('punchlist/:woid',                ({woid})    => ViewPunchList.r
 Router.register('deviations',                     ()          => ViewDeviation.render(),                    'manageDefects');
 Router.register('deviations/:woid',               ({woid})    => ViewDeviation.renderForWorkOrder(woid),    'manageDefects');
 Router.register('envgates',                       ()          => ViewEnvGates.render(),                     'accessSafety');
-Router.register('signatures',                     ()          => ViewSignatures.render(null),               'manageQuality');
-Router.register('signatures/:woid',               ({woid})    => ViewSignatures.render(woid),               'manageQuality');
+Router.register('signatures',                     ()          => ViewSignatures.render(null),               'accessSignatures');
+Router.register('signatures/:woid',               ({woid})    => ViewSignatures.render(woid),               'accessSignatures');
 
 // ── Safety & Compliance ───────────────────────────────────────────────────────
 Router.register('ptw',                            ()          => ViewPTW.render(),                          'accessPTW');
 Router.register('ptw/:woid',                      ({woid})    => ViewPTW.renderForWorkOrder(woid),          'accessPTW');
 Router.register('loto',                           ()          => ViewLOTO.render(),                         'manageLOTO');
-Router.register('loto/:pid',                      ({pid})     => ViewLOTO.render(pid),                      'manageLOTO');
+Router.register('loto/:permitId',                 ({permitId}) => ViewLOTO.render(permitId),                'manageLOTO');
 Router.register('incidents',                      ()          => ViewIncidents.render(),                    'accessSafety');
 Router.register('riskassessment',                 ()          => ViewRiskAssessment.render(),               'accessSafety');
 Router.register('riskassessment/:woid',           ({woid})    => ViewRiskAssessment.render(woid),           'accessSafety');

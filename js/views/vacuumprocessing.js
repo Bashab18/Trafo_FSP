@@ -15,7 +15,7 @@
  * Table: vacuumLogs
  *
  * Gate enforcement: All 10 prerequisite steps must be complete before
- * first log entry. ADMIN / PLANT_HEAD can override with mandatory reason
+ * first log entry. ADMIN can override with mandatory reason
  * (logged to audit trail).
  */
 
@@ -57,6 +57,14 @@ const ViewVacuumProcessing = (() => {
   function fmtD(iso) {
     if (!iso) return '—';
     return new Date(iso).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+  }
+  function canEditLogs() { return Auth.can(['ADMIN','SERVICE_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR']); }
+  function gateEnforced() { return AdminSettings.feature('vacuumGateEnforcement') !== false; }
+  function toLocalInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   }
   function typeMeta(v) { return PROCESS_TYPES.find(t => t.value === v) || { label: v, icon: '📋', seq: 99 }; }
   function statusBadge(s) { return `<span class="badge ${STATUS_MAP[s]||'badge-default'}">${s||'—'}</span>`; }
@@ -249,7 +257,7 @@ const ViewVacuumProcessing = (() => {
                     <td>${statusBadge(r.status)}</td>
                     <td>
                       <button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.openDetail('${r.id}')">View</button>
-                      <button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>
+                      ${canEditLogs() ? `<button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
                     </td>
                   </tr>`;
                 }).join('')}
@@ -385,7 +393,7 @@ const ViewVacuumProcessing = (() => {
       </div>
       <div class="form-actions">
         <button class="btn btn-secondary" onclick="Modal.close()">Close</button>
-        <button class="btn btn-primary" onclick="Modal.close();ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>
+        ${canEditLogs() ? `<button class="btn btn-primary" onclick="Modal.close();ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
       </div>
     `, 'lg');
   }
@@ -402,7 +410,7 @@ const ViewVacuumProcessing = (() => {
       { label: 'Transportation Log',            ok: DB.filter('transportationLogs',   r => r.transformerId === tid).length > 0 },
       { label: 'Receipt Inspection',            ok: DB.filter('receiptInspections',   r => r.transformerId === tid).length > 0 },
       { label: 'Oil Receipt (Oil Log)',         ok: DB.filter('oilLog',               r => r.transformerId === tid && r.entryType === 'OIL_RECEIPT').length > 0 },
-      { label: 'T&P Checks for Oil',            ok: DB.filter('tpChecks',             r => r.transformerId === tid).length > 0 },
+      { label: 'T&P Checks for Oil',            ok: DB.filter('tpReadinessChecks',            r => r.transformerId === tid).length > 0 },
       { label: 'Main Tank Internal Checks',     ok: DB.filter('erectionDeviceChecks', r => r.transformerId === tid).length > 0 },
       { label: 'Pre-Erection Tests & Checks',   ok: DB.filter('preCommTests',          r => r.transformerId === tid).length > 0 },
       { label: 'Erection Log',                  ok: DB.filter('erectionLogs',          r => r.transformerId === tid).length > 0 },
@@ -413,15 +421,15 @@ const ViewVacuumProcessing = (() => {
 
   /**
    * Gated entry point — replaces openAdd for UI buttons.
-   * Enforces prerequisite gate; ADMIN / PLANT_HEAD can override with reason.
+   * Enforces prerequisite gate; ADMIN can override with reason.
    */
   function openAddGated(presetTid) {
-    if (!presetTid) { openAdd(presetTid); return; }
+    if (!presetTid || !gateEnforced()) { openAdd(presetTid); return; }
     const checks = checkVacuumPrerequisites(presetTid);
     const failed  = checks.filter(c => !c.ok);
-    if (!failed.length) { openAdd(presetTid); return; }
+    if (!failed.length) { openAdd(presetTid, presetTid); return; }
 
-    const isDeptHead = Auth.can(['ADMIN','PLANT_HEAD']);
+    const isDeptHead = Auth.can(['ADMIN']);
     const t   = Transformers.find(presetTid);
     const tag = t ? t.tagNumber : presetTid;
 
@@ -465,17 +473,18 @@ const ViewVacuumProcessing = (() => {
 
   function _proceedWithOverride(presetTid) {
     const reason = (document.getElementById('vp-override-reason')?.value || '').trim();
+    if (!Auth.can(['ADMIN'])) { toast('Permission denied', 'error'); return; }
     if (!reason) { toast('Override reason is mandatory', 'error'); return; }
     const uid = Auth.currentUser().id;
     DB.audit(uid, 'VacuumProcessing', presetTid, 'GATE_OVERRIDE',
       { step: 'VACUUM_PROCESSING', reason: null },
       { step: 'VACUUM_PROCESSING', reason });
     Modal.close();
-    openAdd(presetTid);
+    openAdd(presetTid, presetTid);
   }
 
   /* ── Add / Edit Modal ─────────────────────────────────────────────── */
-  function openAdd(presetTid) {
+  function openAdd(presetTid, clearedTid) {
     if (!Auth.can(['ADMIN','SERVICE_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR'])) {
       toast('Permission denied', 'error'); return;
     }
@@ -484,6 +493,11 @@ const ViewVacuumProcessing = (() => {
       e.preventDefault();
       const data = collectForm();
       if (!data.transformerId) { toast('Select a transformer', 'error'); return; }
+      if (data.transformerId !== clearedTid && gateEnforced() && checkVacuumPrerequisites(data.transformerId).some(c => !c.ok)) {
+        Modal.close();
+        openAddGated(data.transformerId);
+        return;
+      }
       VL.create(data, Auth.currentUser().id);
       Modal.close();
       toast('Log entry saved ✓', 'success');
@@ -493,6 +507,7 @@ const ViewVacuumProcessing = (() => {
   }
 
   function openEdit(id) {
+    if (!canEditLogs()) { toast('Permission denied', 'error'); return; }
     const r = VL.find(id);
     if (!r) return;
     Modal.open('Edit Vacuum Processing Log', formHtml(r, r.transformerId), 'xl');
@@ -527,11 +542,18 @@ const ViewVacuumProcessing = (() => {
     };
     Object.keys(sections).forEach(sec => {
       const el = document.getElementById('vp-sec-' + sec);
-      if (el) el.style.display = sections[sec].includes(type) ? '' : 'none';
+      if (!el) return;
+      const show = sections[sec].includes(type);
+      el.style.display = show ? '' : 'none';
+      el.querySelectorAll('input,select,textarea').forEach(c => { c.disabled = !show; });
     });
     /* Show hold duration field for types that require it */
     const holdEl = document.getElementById('vp-sec-holdtime');
-    if (holdEl) holdEl.style.display = ['VACUUM_INITIAL','VACUUM_FINAL','OLTC_EQUALIZATION','DRY_AIR_REPRESSURIZE'].includes(type) ? '' : 'none';
+    if (holdEl) {
+      const showHold = ['VACUUM_INITIAL','VACUUM_FINAL','OLTC_EQUALIZATION','DRY_AIR_REPRESSURIZE'].includes(type);
+      holdEl.style.display = showHold ? '' : 'none';
+      holdEl.querySelectorAll('input,select,textarea').forEach(c => { c.disabled = !showHold; });
+    }
   }
 
   function formHtml(r, presetTid) {
@@ -569,11 +591,11 @@ const ViewVacuumProcessing = (() => {
         </div>
         <div class="form-group">
           <label for="vacuumprocessing-startTime-3">Start Date &amp; Time</label>
-          <input name="startTime" type="datetime-local" value="${v.startTime ? new Date(v.startTime).toISOString().slice(0,16) : nowLocal}" id="vacuumprocessing-startTime-3">
+          <input name="startTime" type="datetime-local" value="${toLocalInput(v.startTime) || nowLocal}" id="vacuumprocessing-startTime-3">
         </div>
         <div class="form-group">
           <label for="vacuumprocessing-endTime-4">End Date &amp; Time</label>
-          <input name="endTime" type="datetime-local" value="${v.endTime ? new Date(v.endTime).toISOString().slice(0,16) : ''}" id="vacuumprocessing-endTime-4">
+          <input name="endTime" type="datetime-local" value="${toLocalInput(v.endTime)}" id="vacuumprocessing-endTime-4">
         </div>
       </div>
 
@@ -608,7 +630,7 @@ const ViewVacuumProcessing = (() => {
         <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
           <div class="form-group">
             <label for="vacuumprocessing-oneMillibarAchievedAt-8">1 mbar Achieved At</label>
-            <input name="oneMillibarAchievedAt" type="datetime-local" value="${v.oneMillibarAchievedAt ? new Date(v.oneMillibarAchievedAt).toISOString().slice(0,16) : ''}" id="vacuumprocessing-oneMillibarAchievedAt-8">
+            <input name="oneMillibarAchievedAt" type="datetime-local" value="${toLocalInput(v.oneMillibarAchievedAt)}" id="vacuumprocessing-oneMillibarAchievedAt-8">
           </div>
           <div class="form-group">
             <label for="vacuumprocessing-vacuumLevelMbar-9">Final Vacuum Level (mbar)</label>
@@ -623,8 +645,8 @@ const ViewVacuumProcessing = (() => {
           <label for="vacuumprocessing-leakRatePass-11">Leak Rate Result</label>
           <select name="leakRatePass" id="vacuumprocessing-leakRatePass-11">
             <option value="">— Not checked —</option>
-            <option value="true" ${v.leakRatePass===true?'selected':''}>PASS (&le; 150 mmHg·L/min)</option>
-            <option value="false" ${v.leakRatePass===false?'selected':''}>FAIL (&gt; 150 mmHg·L/min)</option>
+            <option value="true" ${v.leakRatePass===true?'selected':''}>PASS (&lt; 150 mmHg·L/min)</option>
+            <option value="false" ${v.leakRatePass===false?'selected':''}>FAIL (&ge; 150 mmHg·L/min)</option>
           </select>
         </div>
       </div>
@@ -833,8 +855,8 @@ const ViewVacuumProcessing = (() => {
   function collectForm() {
     const f  = document.getElementById('vp-form');
     const fd = new FormData(f);
-    const pf = k => parseFloat(fd.get(k)) || null;
-    const pi = k => parseInt(fd.get(k)) || null;
+    const pf = k => { const s = fd.get(k); const n = parseFloat(s); return (s === '' || s == null || isNaN(n)) ? null : n; };
+    const pi = k => { const s = fd.get(k); const n = parseInt(s, 10); return (s === '' || s == null || isNaN(n)) ? null : n; };
     const leakRaw = fd.get('leakRatePass');
     return {
       transformerId:          fd.get('transformerId'),
@@ -850,7 +872,7 @@ const ViewVacuumProcessing = (() => {
       oneMillibarAchievedAt:  fd.get('oneMillibarAchievedAt') ? new Date(fd.get('oneMillibarAchievedAt')).toISOString() : null,
       vacuumLevelMbar:        pf('vacuumLevelMbar'),
       vacuumLeakRate:         pf('vacuumLeakRate'),
-      leakRatePass:           leakRaw === 'true' ? true : leakRaw === 'false' ? false : null,
+      leakRatePass:           pf('vacuumLeakRate') != null ? pf('vacuumLeakRate') < 150 : (leakRaw === 'true' ? true : leakRaw === 'false' ? false : null),
       /* OLTC Equalization */
       oltcModel:              fd.get('oltcModel') || null,
       oltcOilVolumeL:         pf('oltcOilVolumeL'),
@@ -886,6 +908,7 @@ const ViewVacuumProcessing = (() => {
 
   /* ── Delete ───────────────────────────────────────────────────────── */
   function confirmDelete(id) {
+    if (!canEditLogs()) { toast('Permission denied', 'error'); return; }
     const r = VL.find(id);
     if (!r) return;
     Modal.confirmDanger('Delete Log Entry', `Delete ${typeMeta(r.processType).label} log entry?`, () => {

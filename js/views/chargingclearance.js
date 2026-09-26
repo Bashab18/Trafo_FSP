@@ -33,6 +33,17 @@ const ViewChargingClearance = (() => {
 
   function statusBadge(s) { return `<span class="badge ${STATUS_MAP[s] || 'badge-gray'}">${s}</span>`; }
 
+  const _who = id => (id && Users.find(id)?.fullName) || id || '—';
+  const _canIssue = () => Auth.can(['ADMIN', 'SAFETY_OFFICER']);
+  const _canDeleteRole = () => Auth.can(['ADMIN']);
+  const _isFinal = c => !!c && (c.status === 'ISSUED' || c.status === 'REVOKED');
+
+  function _deleteAllowed(c) {
+    if (!_canDeleteRole()) { toast('Only Admin can delete charging clearances.', 'error'); return false; }
+    if (_isFinal(c)) { toast('Issued or revoked clearances cannot be deleted.', 'error'); return false; }
+    return true;
+  }
+
   /* ── Domain helpers ──────────────────────────────────────────── */
   const ChargingClearances = {
     all()             { return DB.all('chargingClearances').sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); },
@@ -41,8 +52,9 @@ const ViewChargingClearance = (() => {
     byWorkOrder(woid) { return DB.filter('chargingClearances', c => c.workOrderId === woid); },
     create(data, actor){ const r = DB.insert('chargingClearances', { ...data, createdAt: new Date().toISOString() }); DB.audit(actor,'ChargingClearance',r.id,'CREATE',null,r); return r; },
     update(id,patch,actor){ const p=DB.find('chargingClearances',id); const r=DB.update('chargingClearances',id,patch); DB.audit(actor,'ChargingClearance',id,'UPDATE',p,r); return r; },
-    delete(id,actor){ const p=DB.find('chargingClearances',id); DB.audit(actor,'ChargingClearance',id,'DELETE',p,null); return DB.delete('chargingClearances',id); },
+    delete(id,actor){ const p=DB.find('chargingClearances',id); if (!_deleteAllowed(p)) return null; DB.audit(actor,'ChargingClearance',id,'DELETE',p,null); return DB.delete('chargingClearances',id); },
     issue(id,actor){
+      if (!_canIssue()) { toast('Only Admin or Safety Officer can issue a charging clearance.', 'error'); return null; }
       const c = DB.find('chargingClearances', id);
       const allPassed = CHECKLIST_ITEMS.every(item => c[item.key]);
       if (!allPassed) { toast('All checklist items must be checked before issuing clearance.', 'error'); return null; }
@@ -50,10 +62,11 @@ const ViewChargingClearance = (() => {
       const r = DB.update('chargingClearances', id, patch);
       DB.audit(actor,'ChargingClearance',id,'ISSUE',c,r);
       // Trigger warranty start date calculation
-      _triggerWarrantyCalc(r.transformerId, r.issuedAt);
+      _triggerWarrantyCalc(r.transformerId, r.issuedAt, actor);
       return r;
     },
     revoke(id,reason,actor){
+      if (!_canIssue()) { toast('Only Admin or Safety Officer can revoke a charging clearance.', 'error'); return null; }
       const p = DB.find('chargingClearances',id);
       const r = DB.update('chargingClearances',id,{ status:'REVOKED', revokedAt:new Date().toISOString(), revokeReason:reason, revokedBy:actor });
       DB.audit(actor,'ChargingClearance',id,'REVOKE',p,r);
@@ -61,15 +74,18 @@ const ViewChargingClearance = (() => {
     },
   };
 
-  function _triggerWarrantyCalc(transformerId, issuedAt) {
-    // If a warranty record exists for this transformer, auto-set startDate
-    const warranties = DB.filter('warranties', w => w.transformerId === transformerId);
-    warranties.forEach(w => {
-      if (!w.startDate) {
-        DB.update('warranties', w.id, { startDate: issuedAt.slice(0,10), autoStartSource: 'CHARGING_CLEARANCE' });
-        toast('Warranty start date auto-set from charging clearance.', 'info');
-      }
-    });
+  function _triggerWarrantyCalc(transformerId, issuedAt, actor) {
+    const t = Transformers.find(transformerId);
+    if (!t || t.energizationDate) return;
+    const patch = { energizationDate: issuedAt };
+    const months = parseInt((DB.find('projects', t.projectId) || {}).warrantyMonths, 10);
+    if (!t.warrantyExpiryDate && months > 0) {
+      const d = new Date(issuedAt);
+      d.setMonth(d.getMonth() + months);
+      patch.warrantyExpiryDate = d.toISOString();
+    }
+    Transformers.update(transformerId, patch, actor);
+    toast('Warranty start date auto-set from charging clearance.', 'info');
   }
 
   /* ── Render main list ────────────────────────────────────────── */
@@ -175,7 +191,7 @@ const ViewChargingClearance = (() => {
                     <td>${statusBadge(c.status)}</td>
                     <td><span class="badge ${passed===CHECKLIST_ITEMS.length?'badge-green':'badge-yellow'}">${passed}/${CHECKLIST_ITEMS.length}</span></td>
                     <td>${c.issuedAt ? Fmt.datetime(c.issuedAt) : '—'}</td>
-                    <td>${c.issuedBy || '—'}</td>
+                    <td>${_who(c.issuedBy)}</td>
                     <td><button class="btn btn-xs btn-secondary" onclick="ViewChargingClearance.renderDetail('${c.id}')">View</button></td>
                   </tr>`;
                 }).join('')}
@@ -202,16 +218,17 @@ const ViewChargingClearance = (() => {
           <div class="page-sub">${t?.tagNumber || '—'} · ${statusBadge(c.status)}</div>
         </div>
         <div class="page-actions">
-          ${c.status !== 'ISSUED' && c.status !== 'REVOKED' ? `
-            <button class="btn btn-secondary" onclick="ViewChargingClearance.openEdit('${id}')">Edit</button>
+          ${!_isFinal(c) ? `
+            <button class="btn btn-secondary" onclick="ViewChargingClearance.openEdit('${id}')">Edit</button>` : ''}
+          ${!_isFinal(c) && _canIssue() ? `
             <button class="btn btn-primary ${allPassed?'':'btn-disabled'}"
               onclick="ViewChargingClearance.issueNow('${id}')"
               ${allPassed?'':'disabled title="All checklist items must pass first"'}>
               Issue Clearance
             </button>` : ''}
-          ${c.status === 'ISSUED' ? `
+          ${c.status === 'ISSUED' && _canIssue() ? `
             <button class="btn btn-danger" onclick="ViewChargingClearance.revokeModal('${id}')">Revoke</button>` : ''}
-          <button class="btn btn-secondary" onclick="ViewChargingClearance.confirmDelete('${id}')">Delete</button>
+          ${_canDeleteRole() && !_isFinal(c) ? `<button class="btn btn-secondary" onclick="ViewChargingClearance.confirmDelete('${id}')">Delete</button>` : ''}
         </div>
       </div>
 
@@ -225,7 +242,7 @@ const ViewChargingClearance = (() => {
             ${kv('Work Order',  wo?.workOrderCode || '—')}
             ${kv('Status',      statusBadge(c.status))}
             ${kv('Issued At',   c.issuedAt ? Fmt.datetime(c.issuedAt) : '—')}
-            ${kv('Issued By',   c.issuedBy || '—')}
+            ${kv('Issued By',   _who(c.issuedBy))}
             ${c.revokeReason ? kv('Revoke Reason', c.revokeReason) : ''}
           </div>
         </div>
@@ -262,7 +279,12 @@ const ViewChargingClearance = (() => {
   /* ── Add / Edit modal ────────────────────────────────────────── */
   function openAdd(transformerId) {
     const tOpts = Transformers.all().map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('');
-    const num   = 'CC-' + String(ChargingClearances.all().length + 1).padStart(4, '0');
+    const maxNo = ChargingClearances.all().reduce((m, c) => {
+      const mt = /^CC-(\d+)$/.exec(String(c.clearanceNumber || ''));
+      return mt ? Math.max(m, parseInt(mt[1], 10)) : m;
+    }, 0);
+    const num   = 'CC-' + String(maxNo + 1).padStart(4, '0');
+    const woTid = transformerId || (Transformers.all()[0] || {}).id;
 
     Modal.open('New Charging Clearance', `
       <form id="cc-form" onsubmit="ViewChargingClearance.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
@@ -278,7 +300,7 @@ const ViewChargingClearance = (() => {
           <label for="cc-workOrderId">Work Order</label>
           <select id="cc-workOrderId">
             <option value="">— none —</option>
-            ${transformerId ? WorkOrders.all().filter(w=>w.transformerId===transformerId).map(w=>`<option value="${w.id}">${w.workOrderCode}</option>`).join('') : ''}
+            ${woTid ? WorkOrders.all().filter(w=>w.transformerId===woTid).map(w=>`<option value="${w.id}">${w.workOrderCode}</option>`).join('') : ''}
           </select>
         </div>
         <div class="form-group">
@@ -358,6 +380,7 @@ const ViewChargingClearance = (() => {
   }
 
   function issueNow(id) {
+    if (!_canIssue()) { toast('Only Admin or Safety Officer can issue a charging clearance.', 'error'); return; }
     const actor = Auth.currentUser()?.id || 'system';
     const r = ChargingClearances.issue(id, actor);
     if (r) { toast('Charging clearance issued.', 'success'); renderDetail(id); }
@@ -380,7 +403,7 @@ const ViewChargingClearance = (() => {
     const reason = document.getElementById('revoke-reason')?.value.trim();
     if (!reason) { toast('Reason is required.', 'error'); return; }
     const actor = Auth.currentUser()?.id || 'system';
-    ChargingClearances.revoke(id, reason, actor);
+    if (!ChargingClearances.revoke(id, reason, actor)) return;
     Modal.close();
     toast('Clearance revoked.', 'success');
     renderDetail(id);
@@ -417,12 +440,12 @@ const ViewChargingClearance = (() => {
           <td>${wo?.workOrderCode || '—'}</td>
           <td>${statusBadge(c.status)}</td>
           <td>${c.issuedAt ? Fmt.datetime(c.issuedAt) : '—'}</td>
-          <td>${c.issuedBy || '—'}</td>
+          <td>${_who(c.issuedBy)}</td>
           <td><span class="badge ${passed===CHECKLIST_ITEMS.length?'badge-green':'badge-yellow'}">${passed}/${CHECKLIST_ITEMS.length}</span></td>
           <td style="white-space:nowrap">
             <button class="btn btn-xs btn-secondary" onclick="ViewChargingClearance.renderDetail('${c.id}')">View</button>
             ${c.status !== 'ISSUED' && c.status !== 'REVOKED' ? `<button class="btn btn-xs btn-secondary" onclick="ViewChargingClearance.openEdit('${c.id}')">Edit</button>` : ''}
-            <button class="btn btn-xs btn-danger" onclick="ViewChargingClearance.confirmDelete('${c.id}')">Del</button>
+            ${_canDeleteRole() && !_isFinal(c) ? `<button class="btn btn-xs btn-danger" onclick="ViewChargingClearance.confirmDelete('${c.id}')">Del</button>` : ''}
           </td>
         </tr>`;
       }).join('');
@@ -435,6 +458,7 @@ const ViewChargingClearance = (() => {
   function confirmDelete(id) {
     const c = ChargingClearances.find(id);
     if (!c) return;
+    if (!_deleteAllowed(c)) return;
     Modal.open('Confirm Delete', `
       <p>Delete charging clearance <strong>${c.clearanceNumber || id}</strong>?</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
@@ -444,6 +468,7 @@ const ViewChargingClearance = (() => {
   }
 
   function _doDelete(id) {
+    if (!_deleteAllowed(ChargingClearances.find(id))) return;
     const actor = Auth.currentUser()?.id || 'system';
     ChargingClearances.delete(id, actor);
     Modal.close();

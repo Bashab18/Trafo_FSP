@@ -61,6 +61,15 @@ const ViewPerformanceReport = (() => {
 
   function _allTests() {
     return DB.all('performanceTests')
+      .map(r => ({
+        ...r,
+        testCategory: r.testCategory ?? r.testType,
+        testLocation: r.testLocation ?? 'SITE',
+        noLoadLoss_kW: r.noLoadLoss_kW ?? r.noLoadKW,
+        loadLoss_kW: r.loadLoss_kW ?? r.loadKW,
+        impedance_pct_measured: r.impedance_pct_measured ?? r.impedancePct,
+        testedById: r.testedById ?? r.conductedById,
+      }))
       .sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
   }
 
@@ -105,7 +114,7 @@ const ViewPerformanceReport = (() => {
   /* ── Efficiency vs Load SVG curve ───────────────────────────────────── */
 
   function _buildEfficiencyCurve(mva, noLoadLoss, loadLoss) {
-    if (!(mva > 0) || !(noLoadLoss >= 0) || !(loadLoss > 0)) {
+    if (!(mva > 0) || noLoadLoss == null || !(noLoadLoss >= 0) || !(loadLoss > 0)) {
       return `<div style="color:var(--color-text-muted);font-size:.85rem;padding:1rem">
         Insufficient data — add a test record with no-load loss and load loss to generate curve.
       </div>`;
@@ -118,7 +127,7 @@ const ViewPerformanceReport = (() => {
 
     // Generate points: x = load% 0..120 step 5
     const points_pf1 = [], points_pf08 = [];
-    for (let loadPct = 0; loadPct <= 120; loadPct += 5) {
+    for (let loadPct = 5; loadPct <= 120; loadPct += 5) {
       const m = loadPct / 100;
       // At m p.u. load: iron loss = noLoadLoss (const), copper loss = m²×loadLoss
       const totalPF1   = noLoadLoss + m * m * loadLoss;
@@ -146,10 +155,10 @@ const ViewPerformanceReport = (() => {
 
     // Y axis ticks
     const yTicks = [];
-    const yStep  = (maxEff - minEff) > 2 ? 0.5 : 0.1;
+    const yStep  = [0.1, 0.2, 0.5, 1, 2, 5, 10].find(st => (maxEff - minEff) / st <= 8) || 10;
     for (let v = Math.ceil(minEff / yStep) * yStep; v <= maxEff + 0.001; v += yStep) {
       yTicks.push(parseFloat(v.toFixed(2)));
-      if (yTicks.length > 8) break;
+      if (yTicks.length > 50) break;
     }
 
     // X axis ticks every 20%
@@ -443,9 +452,10 @@ const ViewPerformanceReport = (() => {
     const isAdmin = Auth.can(['ADMIN']);
 
     // Derive curve data from latest heat-run or load-loss test
-    const latestLoadLoss = tests.find(r => r.testCategory === 'LOAD_LOSS' || r.testCategory === 'HEAT_RUN');
-    const noLoadLoss     = latestLoadLoss ? (latestLoadLoss.noLoadLoss_kW || 0) : null;
-    const loadLossKW     = latestLoadLoss ? (latestLoadLoss.loadLoss_kW || null) : null;
+    const nllTest        = tests.find(r => r.noLoadLoss_kW != null);
+    const llTest         = tests.find(r => r.loadLoss_kW != null);
+    const noLoadLoss     = nllTest ? nllTest.noLoadLoss_kW : null;
+    const loadLossKW     = llTest ? llTest.loadLoss_kW : null;
 
     setBreadcrumb([
       { label: 'Performance Reports', href: '/performancereport' },
@@ -654,7 +664,7 @@ const ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-tl">Total Loss (kW) <span id="prf-total-hint" style="color:var(--color-primary)"></span></label>
             <input type="number" name="totalLoss_kW" step="any" id="prf-tl"
-              placeholder="Auto-calc or enter" oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="Auto-calc or enter" oninput="ViewPerformanceReport._onTotalInput()">
           </div>
         </div>
         <div class="form-group">
@@ -723,7 +733,15 @@ const ViewPerformanceReport = (() => {
   }
 
   function _onTfChange(tfId) {
-    // Could refresh WO list; stub for extensibility
+    _onLossInput();
+  }
+
+  function _onTotalInput() {
+    const tlEl = document.getElementById('prf-tl');
+    const hint = document.getElementById('prf-total-hint');
+    if (tlEl) tlEl._manualEdit = tlEl.value !== '';
+    if (hint) hint.textContent = '';
+    _onLossInput();
   }
 
   function _onLossInput() {
@@ -754,9 +772,12 @@ const ViewPerformanceReport = (() => {
       if (eff !== null && effEl && effHid) {
         effEl.textContent = eff.toFixed(4) + '%';
         effHid.value = eff.toFixed(4);
+      } else if (effHid) {
+        effHid.value = '';
       }
-    } else if (effEl) {
-      effEl.textContent = 'Select transformer and enter losses';
+    } else {
+      if (effEl) effEl.textContent = 'Select transformer and enter losses';
+      if (effHid) effHid.value = '';
     }
   }
 
@@ -770,8 +791,8 @@ const ViewPerformanceReport = (() => {
     let   tl   = parseFloat(formData.get('totalLoss_kW'))  || null;
     if (tl == null && nll != null && ll != null) tl = nll + ll;
 
-    let eff = parseFloat(formData.get('efficiency_pct')) || null;
-    if (eff == null && tl != null) {
+    let eff = null;
+    if (tl != null) {
       const tfId = formData.get('transformerId');
       const tf   = tfId ? Transformers.find(tfId) : null;
       if (tf) eff = _calcEfficiency(tf.mvaRating, tl, 1.0);
@@ -909,6 +930,7 @@ const ViewPerformanceReport = (() => {
     printCertificate,
     _onTfChange,
     _onLossInput,
+    _onTotalInput,
   };
 
 })();

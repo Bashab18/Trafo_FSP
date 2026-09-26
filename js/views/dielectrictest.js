@@ -81,6 +81,11 @@ const ViewDielectricTest = (() => {
     return 'HVT-' + String(next).padStart(3, '0');
   }
 
+  function _levelFor(kv) {
+    const max = IEC_LEVELS[IEC_LEVELS.length - 1].um;
+    return kv && kv <= max ? IEC_LEVELS.find(l => l.um >= kv) : null;
+  }
+
   function _today() {
     return new Date().toISOString().slice(0, 10);
   }
@@ -132,7 +137,8 @@ const ViewDielectricTest = (() => {
 
     let tests        = _allTests();
     const transformers = DB.all('transformers').sort((a, b) => (a.tagNumber || '').localeCompare(b.tagNumber || ''));
-    const canManage  = Auth.canDo('manageProjects');
+    const canAdd     = Auth.canDo('addTestRecord');
+    const canManage  = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     if (filterType)   tests = tests.filter(t => t.testType   === filterType);
     if (filterTid)    tests = tests.filter(t => t.transformerId === filterTid);
@@ -152,7 +158,7 @@ const ViewDielectricTest = (() => {
           <div class="page-sub">IEC 60076-3 / IEC 60060-1 — ACWT, IVWT, LI and SI withstand tests</div>
         </div>
         <div class="page-actions">
-          ${canManage ? `<button class="btn btn-primary" onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
+          ${canAdd ? `<button class="btn btn-primary" onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
         </div>
       </div>
 
@@ -214,7 +220,7 @@ const ViewDielectricTest = (() => {
                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
                  </svg>
                  <p>No dielectric test records found.</p>
-                 ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
+                 ${canAdd ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
                </div>
              </div>`
           : `<div style="overflow-x:auto">
@@ -272,7 +278,7 @@ const ViewDielectricTest = (() => {
 
     const tf  = DB.find('transformers', t.transformerId);
     const kvP = tf ? (tf.kvPrimary || tf.voltageRating_kV || tf.hvVoltage_kV || 0) : 0;
-    const canManage = Auth.canDo('manageProjects');
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     setBreadcrumb([
       { label: 'Tests', href: '/dielectrictest' },
@@ -280,7 +286,7 @@ const ViewDielectricTest = (() => {
       { label: t.testCode || id },
     ]);
 
-    const insLevel = IEC_LEVELS.slice().reverse().find(l => kvP >= l.um) || null;
+    const insLevel = _levelFor(kvP);
 
     renderMain(`
       <div class="page-header">
@@ -297,7 +303,7 @@ const ViewDielectricTest = (() => {
       <!-- IEC insulation level banner -->
       ${insLevel ? `
         <div class="info-banner" style="margin-bottom:1.25rem">
-          <strong>IEC 60076-3 Reference for Um = ${kvP} kV:</strong>
+          <strong>IEC 60076-3 Reference for Um = ${insLevel.um} kV:</strong>
           &nbsp; ACWT = ${insLevel.acwt} kVrms
           &nbsp;|&nbsp; LI = ${insLevel.li} kVp
           ${insLevel.si !== '—' ? `&nbsp;|&nbsp; SI = ${insLevel.si} kVp` : ''}
@@ -493,14 +499,14 @@ const ViewDielectricTest = (() => {
   function _tabLevels(t) {
     const tf  = t.transformerId ? DB.find('transformers', t.transformerId) : null;
     const kvP = tf ? (tf.kvPrimary || tf.voltageRating_kV || tf.hvVoltage_kV || 0) : 0;
-    const matchRow = kvP ? IEC_LEVELS.slice().reverse().find(l => kvP >= l.um) : null;
+    const matchRow = _levelFor(kvP);
 
     return `
       <div style="padding:1.25rem">
         <h4 class="section-heading">IEC 60076-3 — Standard Insulation Levels</h4>
         ${matchRow ? `
           <div class="info-banner" style="margin-bottom:1rem">
-            <strong>Applicable row for ${tf ? tf.tagNumber : ''} (Um ≈ ${kvP} kV):</strong>
+            <strong>Applicable row for ${tf ? tf.tagNumber : ''} (Um = ${matchRow.um} kV):</strong>
             ACWT = ${matchRow.acwt} kVrms &nbsp;|&nbsp;
             LI = ${matchRow.li} kVp
             ${matchRow.si !== '—' ? `&nbsp;|&nbsp; SI = ${matchRow.si} kVp` : ''}
@@ -547,7 +553,7 @@ const ViewDielectricTest = (() => {
         </div>
         <div class="spec-grid" style="margin-bottom:1.25rem">
           <span class="spec-label">Test Code</span>
-          <span class="spec-value font-mono">${t.testCode}</span>
+          <span class="spec-value font-mono">${t.testCode || '—'}</span>
           <span class="spec-label">Transformer</span>
           <span class="spec-value">${tf ? tf.tagNumber + (tf.serialNumber ? ' · ' + tf.serialNumber : '') : '—'}</span>
           <span class="spec-label">Work Order</span>
@@ -585,7 +591,7 @@ const ViewDielectricTest = (() => {
   /* ── New test modal ───────────────────────────────────────────────────── */
 
   function openAddModal() {
-    if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
+    if (!Auth.canDo('addTestRecord')) { toast('Permission denied', 'error'); return; }
 
     const transformers = DB.all('transformers').sort((a, b) => (a.tagNumber || '').localeCompare(b.tagNumber || ''));
     const users        = DB.all('users').sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
@@ -809,6 +815,9 @@ const ViewDielectricTest = (() => {
     li.style.display   = isLi   ? 'grid' : 'none';
     si.style.display   = isSi   ? 'grid' : 'none';
 
+    const chopSel = document.getElementById('dielectrictest-choppedWave-15');
+    if (chopSel && isLi) chopSel.value = type === 'LI_CHOP' ? 'true' : 'false';
+
     // Adjust result options
     const resSel = document.getElementById('hvt-result-sel');
     if (!resSel) return;
@@ -830,6 +839,8 @@ const ViewDielectricTest = (() => {
     const type = get('testType');
     const isLi = ['LI_FULL','LI_CHOP'].includes(type);
     const isSi = type === 'SI';
+    const isAc = ['ACWT','IVWT','PD_IVWT'].includes(type);
+    const isIv = ['IVWT','PD_IVWT'].includes(type);
 
     const rawResult = get('result');
     const normResult = _normaliseResult(rawResult) || rawResult;
@@ -846,28 +857,28 @@ const ViewDielectricTest = (() => {
       oilTemp_C:       parseFloat(get('oilTemp_C'))      || null,
 
       // ACWT / IVWT
-      testVoltage_kVrms: parseFloat(get('testVoltage_kVrms')) || null,
-      frequency_Hz:      parseFloat(get('frequency_Hz'))      || null,
-      duration_s:        parseFloat(get('duration_s'))        || null,
-      pdAtVm_pC:         parseFloat(get('pdAtVm_pC'))         || null,
-      pdAt13Vm_pC:       parseFloat(get('pdAt13Vm_pC'))       || null,
+      testVoltage_kVrms: isAc ? parseFloat(get('testVoltage_kVrms')) || null : null,
+      frequency_Hz:      isIv ? parseFloat(get('frequency_Hz'))      || null : null,
+      duration_s:        isAc ? parseFloat(get('duration_s'))        || null : null,
+      pdAtVm_pC:         isIv ? parseFloat(get('pdAtVm_pC'))         || null : null,
+      pdAt13Vm_pC:       isIv ? parseFloat(get('pdAt13Vm_pC'))       || null : null,
 
       // LI
       crestVoltage_kVp: isSi
         ? parseFloat(get('si_crestVoltage_kVp')) || null
-        : parseFloat(get('crestVoltage_kVp')) || null,
+        : isLi ? parseFloat(get('crestVoltage_kVp')) || null : null,
       frontTime_us:     isSi
         ? parseFloat(get('si_frontTime_us')) || null
-        : parseFloat(get('frontTime_us')) || null,
+        : isLi ? parseFloat(get('frontTime_us')) || null : null,
       tailTime_us:      isSi
         ? parseFloat(get('si_tailTime_us')) || null
-        : parseFloat(get('tailTime_us')) || null,
+        : isLi ? parseFloat(get('tailTime_us')) || null : null,
       shots:            isSi
         ? parseFloat(get('si_shots')) || null
-        : parseFloat(get('shots')) || null,
-      choppedWave:      get('choppedWave') === 'true',
-      choppingTime_us:  parseFloat(get('choppingTime_us')) || null,
-      oscillations:     get('oscillations') === 'true',
+        : isLi ? parseFloat(get('shots')) || null : null,
+      choppedWave:      isLi ? type === 'LI_CHOP' : null,
+      choppingTime_us:  type === 'LI_CHOP' ? parseFloat(get('choppingTime_us')) || null : null,
+      oscillations:     isLi || isSi ? get('oscillations') === 'true' : null,
 
       result:           rawResult,
       conductedById:    get('conductedById') || u.id,
@@ -885,10 +896,11 @@ const ViewDielectricTest = (() => {
   }
 
   function confirmDelete(id) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Permission denied', 'error'); return; }
     const t = DB.find('dielectricTests', id);
     if (!t) return;
     Modal.open('Confirm Delete', `
-      <p>Delete test <strong>${t.testCode}</strong> (${TYPE_SHORT[t.testType]} · ${fmtDate(t.testDate)})? This cannot be undone.</p>
+      <p>Delete test <strong>${t.testCode || '—'}</strong> (${TYPE_SHORT[t.testType]} · ${fmtDate(t.testDate)})? This cannot be undone.</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.25rem">
         <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" onclick="ViewDielectricTest._doDelete('${id}')">Delete</button>
@@ -897,6 +909,7 @@ const ViewDielectricTest = (() => {
   }
 
   function _doDelete(id) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Permission denied', 'error'); return; }
     const t = DB.find('dielectricTests', id);
     if (!t) return;
     const u = Auth.currentUser();

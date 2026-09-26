@@ -74,6 +74,11 @@ const ViewToolboxTalk = (() => {
     return u ? u.fullName : '—';
   }
 
+  const toLines = v => Array.isArray(v) ? v.map(String) : String(v || '').split('\n');
+
+  const normAttendees = arr => (Array.isArray(arr) ? arr : []).map(a =>
+    typeof a === 'string' ? { name: userName(a), organisation: '', signature: 'SIGNED' } : a);
+
   function categoryLabel(cat) {
     return (CATEGORY_ICONS[cat] || '') + ' ' + (cat || '').replace(/_/g, ' ');
   }
@@ -318,7 +323,7 @@ const ViewToolboxTalk = (() => {
       { label: tbt.tbtCode },
     ]);
 
-    const attendees = Array.isArray(tbt.attendees) ? tbt.attendees : [];
+    const attendees = normAttendees(tbt.attendees);
     const attendeeRows = attendees.length === 0
       ? `<tr><td colspan="3"><div class="empty-state" style="padding:.75rem"><p style="margin:0;font-size:.85rem">No attendees recorded.</p></div></td></tr>`
       : attendees.map((a, i) => `<tr>
@@ -332,12 +337,14 @@ const ViewToolboxTalk = (() => {
           </td>
         </tr>`).join('');
 
-    const keyPointsHtml = tbt.keyPoints
-      ? tbt.keyPoints.split('\n').filter(Boolean).map(l => `<li>${escHtml(l)}</li>`).join('')
+    const keyPointLines = toLines(tbt.keyPoints).filter(Boolean);
+    const keyPointsHtml = keyPointLines.length
+      ? keyPointLines.map(l => `<li>${escHtml(l)}</li>`).join('')
       : '<li style="color:var(--color-text-muted)">None recorded.</li>';
 
-    const actionItemsHtml = tbt.actionItems
-      ? tbt.actionItems.split('\n').filter(Boolean).map(l => `<li>${escHtml(l)}</li>`).join('')
+    const actionItemLines = toLines(tbt.actionItems).filter(Boolean);
+    const actionItemsHtml = actionItemLines.length
+      ? actionItemLines.map(l => `<li>${escHtml(l)}</li>`).join('')
       : '<li style="color:var(--color-text-muted)">No action items.</li>';
 
     renderMain(`
@@ -519,6 +526,12 @@ const ViewToolboxTalk = (() => {
 
     _refreshAttendeeList();
 
+    ['tbt-att-name', 'tbt-att-org'].forEach(id => {
+      document.getElementById(id)?.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); _addAttendee(); }
+      });
+    });
+
     document.getElementById('tbt-add-form').addEventListener('submit', e => {
       e.preventDefault();
       createTBT(projectId);
@@ -561,6 +574,7 @@ const ViewToolboxTalk = (() => {
     if (nameEl) nameEl.value = '';
     if (orgEl)  orgEl.value  = '';
     _refreshAttendeeList();
+    nameEl?.focus();
   }
 
   function _removeAttendee(index) {
@@ -656,7 +670,7 @@ const ViewToolboxTalk = (() => {
     const project = Projects.find(tbt.projectId);
     const wo      = tbt.workOrderId ? WorkOrders.find(tbt.workOrderId) : null;
     const conductor = userName(tbt.conductedById);
-    const attendees = Array.isArray(tbt.attendees) ? tbt.attendees : [];
+    const attendees = normAttendees(tbt.attendees);
 
     const attendeeRows = attendees.length === 0
       ? `<tr><td colspan="4" style="text-align:center;padding:10px;color:#888">No attendees recorded.</td></tr>`
@@ -667,12 +681,14 @@ const ViewToolboxTalk = (() => {
           <td style="width:120px">&nbsp;</td>
         </tr>`).join('');
 
-    const kpLines = tbt.keyPoints
-      ? tbt.keyPoints.split('\n').filter(Boolean).map(l => `<li>${escHtml(l)}</li>`).join('')
+    const kpItems = toLines(tbt.keyPoints).filter(Boolean);
+    const kpLines = kpItems.length
+      ? kpItems.map(l => `<li>${escHtml(l)}</li>`).join('')
       : '<li>—</li>';
 
-    const aiLines = tbt.actionItems
-      ? tbt.actionItems.split('\n').filter(Boolean).map(l => `<li>${escHtml(l)}</li>`).join('')
+    const aiItems = toLines(tbt.actionItems).filter(Boolean);
+    const aiLines = aiItems.length
+      ? aiItems.map(l => `<li>${escHtml(l)}</li>`).join('')
       : '<li>—</li>';
 
     const html = `<!DOCTYPE html>

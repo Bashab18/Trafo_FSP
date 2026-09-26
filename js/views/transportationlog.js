@@ -113,7 +113,7 @@ const ViewTransportationLog = (() => {
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
             <div style="text-align:right;flex-shrink:0">
               ${typeMeta ? `<div style="font-size:1rem">${typeMeta.icon} <span style="font-size:.75rem;color:var(--gray-500)">${typeMeta.label.split(' — ')[0]}</span></div>` : '<div style="font-size:.78rem;color:var(--gray-500)">Not configured</div>'}
@@ -125,7 +125,7 @@ const ViewTransportationLog = (() => {
           </div>
           <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
             ${atDest ? '<span class="badge badge-success">Arrived at Site</span>' : ''}
-            ${tx.totalWeightKg ? `<span class="badge badge-default">${(tx.totalWeightKg/1000).toFixed(0)} t</span>` : ''}
+            ${(tx.totalWeightKg ?? tx.weightKg) ? `<span class="badge badge-default">${((tx.totalWeightKg ?? tx.weightKg)/1000).toFixed(0)} t</span>` : ''}
           </div>
         </div>`;
     }).join('');
@@ -155,6 +155,7 @@ const ViewTransportationLog = (() => {
     const transportType = _getTxConfig(tx.id);
     const typeMeta = TRANSPORT_TYPES.find(t => t.value === transportType);
     const phases = typeMeta?.phases || [];
+    const canEdit = Auth.canDo('manageOperations');
 
     /* ── Phase timeline ─── */
     const timeline = phases.map(phase => {
@@ -176,9 +177,9 @@ const ViewTransportationLog = (() => {
           </div>
           <div style="flex-shrink:0;display:flex;gap:.5rem;align-items:center">
             <span class="badge ${STATUS_MAP[status]||'badge-default'}">${status.replace('_',' ')}</span>
-            <button class="btn btn-sm btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')">
+            ${canEdit ? `<button class="btn btn-sm btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')">
               ${log ? 'Edit' : '+ Log'}
-            </button>
+            </button>` : ''}
           </div>
         </div>`;
     }).join('');
@@ -190,7 +191,7 @@ const ViewTransportationLog = (() => {
     const shockRemoved = afterUnload?.shockRecorderRemovedAt;
 
     /* ── In-transit pressure readings table ─── */
-    const transitLogs = logs.filter(l => l.phase === 'IN_TRANSIT' || l.phase?.startsWith('LEG_AT'));
+    const transitLogs = logs.filter(l => l.phase === 'IN_TRANSIT' || l.phase?.startsWith('LEG_AT') || l.phase === 'LEG_RAIL' || l.phase === 'LEG_AIR');
     const transitRows = transitLogs.map(l => `
       <tr>
         <td>${_fmtDT(l.eventDate)}</td>
@@ -200,7 +201,7 @@ const ViewTransportationLog = (() => {
         <td>${l.ambientTempC != null ? l.ambientTempC + '°C' : '—'}</td>
         <td>${l.performedBy || '—'}</td>
         <td>
-          <button class="btn btn-sm btn-secondary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${l.phase}','${l.id}')">Edit</button>
+          ${canEdit ? `<button class="btn btn-sm btn-secondary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${l.phase}','${l.id}')">Edit</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -208,12 +209,12 @@ const ViewTransportationLog = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Transportation Log</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.totalWeightKg ? (tx.totalWeightKg/1000).toFixed(1)+' t' : 'weight not set'}</p>
+          <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${(tx.totalWeightKg ?? tx.weightKg) ? ((tx.totalWeightKg ?? tx.weightKg)/1000).toFixed(1)+' t' : 'weight not set'}</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-secondary" onclick="Router.navigate('/transportationlog')">← All</button>
-          ${!transportType ? `<button class="btn btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')">Configure Transport</button>` : ''}
-          ${transportType ? `<button class="btn btn-secondary" onclick="ViewTransportationLog.openTransitReading('${tx.id}')">+ Transit Reading</button>` : ''}
+          ${canEdit && !transportType ? `<button class="btn btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')">Configure Transport</button>` : ''}
+          ${canEdit && transportType ? `<button class="btn btn-secondary" onclick="ViewTransportationLog.openTransitReading('${tx.id}')">+ Transit Reading</button>` : ''}
         </div>
       </div>
 
@@ -267,6 +268,7 @@ const ViewTransportationLog = (() => {
    *  PHASE FORM — adapts per phase
    * ════════════════════════════════════════════════════════════════════ */
   function openPhaseForm(transformerId, phase, existingId) {
+    if (!Auth.canDo('manageOperations')) { toast('Permission denied', 'error'); return; }
     const existing = existingId ? TL.find(existingId) : null;
     const tx = DB.find('transformers', transformerId);
     const transportType = existing?.transportType || _getTxConfig(transformerId) || 'ROAD';
@@ -290,14 +292,18 @@ const ViewTransportationLog = (() => {
   }
 
   function openTransitReading(transformerId) {
+    if (!Auth.canDo('manageOperations')) { toast('Permission denied', 'error'); return; }
     const transportType = _getTxConfig(transformerId);
-    const phase = transportType === 'ROAD' ? 'IN_TRANSIT' : 'LEG_AT_SEA';
+    const phase = transportType === 'ROAD' ? 'IN_TRANSIT'
+                : transportType === 'AIR' ? 'LEG_AIR'
+                : transportType === 'MULTIMODAL_RAIL' ? 'LEG_RAIL'
+                : 'LEG_AT_SEA';
     openPhaseForm(transformerId, phase, '');
   }
 
   function _buildPhaseForm(transformerId, phase, transportType, existing) {
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.tagNumber||''}</option>`).join('');
     const isMultimodal = ['MULTIMODAL_SEA','MULTIMODAL_RAIL'].includes(transportType);
     const isAir = transportType === 'AIR';
     const phMeta = PHASE_META[phase] || {};
@@ -342,7 +348,7 @@ const ViewTransportationLog = (() => {
           <div class="form-group"><label for="tl-vehicle">Vehicle / Vessel Type</label><input type="text" id="tl-vehicle" value="${existing?.vehicleType||''}" placeholder="e.g. Low-bed trailer, 18-axle SPMT" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label for="tl-weight">Transformer Weight (kg)</label><input type="number" id="tl-weight" value="${existing?.weightKg||DB.find('transformers',transformerId)?.totalWeightKg||''}" step="1" /></div>
+          <div class="form-group"><label for="tl-weight">Transformer Weight (kg)</label><input type="number" id="tl-weight" value="${existing?.weightKg || (DB.find('transformers',transformerId)?.totalWeightKg ?? DB.find('transformers',transformerId)?.weightKg) || ''}" step="1" /></div>
           <div class="form-group"><label for="tl-contractor">Transport Contractor</label><input type="text" id="tl-contractor" value="${existing?.transportContractor||''}" /></div>
         </div>
         <div class="form-row">
@@ -472,7 +478,7 @@ const ViewTransportationLog = (() => {
     }
 
     /* ── In-transit periodic reading ─── */
-    if (phase === 'IN_TRANSIT' || phase === 'LEG_AT_SEA' || phase === 'LEG_RAIL') {
+    if (phase === 'IN_TRANSIT' || phase === 'LEG_AT_SEA' || phase === 'LEG_RAIL' || phase === 'LEG_AIR') {
       html += `
         <div class="form-section-title">Transit Condition Reading</div>
         <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
@@ -675,6 +681,7 @@ const ViewTransportationLog = (() => {
   function _n(id) { const v = _v(id); return v === '' ? null : Number(v); }
 
   function _save(editId, phase) {
+    if (!Auth.canDo('manageOperations')) { toast('Permission denied', 'error'); return; }
     const tx  = _v('tl-tx');
     const dt  = _v('tl-dt');
     if (!tx || !dt) { toast('Transformer and date/time are required', 'error'); return; }
@@ -770,16 +777,13 @@ const ViewTransportationLog = (() => {
   }
 
   function confirmDelete(id, tid) {
-    Modal.setBody(`<p>Delete this transport log entry?</p>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewTransportationLog._doDelete('${id}','${tid}')">Delete</button>
-      </div>`);
+    if (!Auth.canDo('manageOperations')) { toast('Permission denied', 'error'); return; }
+    Modal.confirmDanger('Delete Entry', 'Delete this transport log entry?', () => _doDelete(id, tid));
   }
 
   function _doDelete(id, tid) {
+    if (!Auth.canDo('manageOperations')) { toast('Permission denied', 'error'); return; }
     TL.remove(id);
-    Modal.close();
     toast('Entry deleted', 'success');
     render(tid);
   }

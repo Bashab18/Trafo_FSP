@@ -11,29 +11,35 @@ const ViewAttendance = (() => {
     'Commissioning Engineer', 'Subcontractor', 'Visitor', 'Client Representative', 'Other',
   ];
 
+  const _localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
   /* ── Domain helpers ──────────────────────────────────────────── */
   const AttendanceRecords = {
     all()         { return DB.all('attendanceRecords').sort((a,b) => String(b.date || '').localeCompare(String(a.date || ''))); },
     find(id)      { return DB.find('attendanceRecords', id); },
     byDate(date)  { return DB.filter('attendanceRecords', r => r.date === date); },
     byProject(pid){ return DB.filter('attendanceRecords', r => r.projectId === pid); },
-    today()       { return AttendanceRecords.byDate(new Date().toISOString().slice(0,10)); },
+    today()       { return AttendanceRecords.byDate(_localDate()); },
     create(data,actor){ const r=DB.insert('attendanceRecords',data); DB.audit(actor,'Attendance',r.id,'CREATE',null,r); return r; },
     update(id,patch,actor){ const p=DB.find('attendanceRecords',id); const r=DB.update('attendanceRecords',id,patch); DB.audit(actor,'Attendance',id,'UPDATE',p,r); return r; },
     delete(id,actor){ const p=DB.find('attendanceRecords',id); DB.audit(actor,'Attendance',id,'DELETE',p,null); return DB.delete('attendanceRecords',id); },
     checkout(id,time,actor){
       const r = DB.find('attendanceRecords',id);
       if (!r) return null;
-      const hours = r.checkInTime && time ? _calcHours(r.checkInTime, time) : null;
-      return DB.update('attendanceRecords',id,{checkOutTime:time, hoursOnSite:hours});
+      const prev  = { ...r };
+      const days  = r.date ? Math.max(0, Math.round((new Date(_localDate() + 'T00:00:00') - new Date(r.date + 'T00:00:00')) / 86400000)) : 0;
+      const hours = r.checkInTime && time ? _calcHours(r.checkInTime, time, days) : null;
+      const updated = DB.update('attendanceRecords',id,{checkOutTime:time, hoursOnSite:hours});
+      DB.audit(actor,'Attendance',id,'UPDATE',prev,updated);
+      return updated;
     },
   };
 
-  function _calcHours(inTime, outTime) {
+  function _calcHours(inTime, outTime, extraDays = 0) {
     try {
       const [ih, im] = inTime.split(':').map(Number);
       const [oh, om] = outTime.split(':').map(Number);
-      const mins = (oh * 60 + om) - (ih * 60 + im);
+      const mins = (oh * 60 + om) - (ih * 60 + im) + extraDays * 1440;
       return mins > 0 ? Math.round(mins / 6) / 10 : null; // hours to 1dp
     } catch { return null; }
   }
@@ -41,7 +47,7 @@ const ViewAttendance = (() => {
   /* ── Render ──────────────────────────────────────────────────── */
   function render(projectId) {
     setBreadcrumb([{ label: 'Site Attendance' }]);
-    const today     = new Date().toISOString().slice(0,10);
+    const today     = _localDate();
     const todayRecs = AttendanceRecords.byDate(today);
     const allRecs   = AttendanceRecords.all();
     const presentNow = todayRecs.filter(r => r.checkInTime && !r.checkOutTime).length;
@@ -125,7 +131,7 @@ const ViewAttendance = (() => {
 
   /* ── Add modal ───────────────────────────────────────────────── */
   function openAdd() {
-    const today = new Date().toISOString().slice(0,10);
+    const today = _localDate();
     const now   = new Date().toTimeString().slice(0,5);
     const projects = DB.all('projects');
 
@@ -282,7 +288,12 @@ const ViewAttendance = (() => {
     }).join('');
 
     const pag = document.getElementById('att-pagination');
-    if (pag) pag.innerHTML = Paginator.renderBar(page, 'attendance');
+    if (pag) pag.innerHTML = Paginator.renderBar(page, 'attendance', 'ViewAttendance.goPage');
+  }
+
+  function goPage(key, p) {
+    Paginator.setPage(key, p);
+    applyFilter();
   }
 
   function confirmDelete(id) {
@@ -303,5 +314,5 @@ const ViewAttendance = (() => {
     render();
   }
 
-  return { render, openAdd, openEdit, save, quickCheckout, applyFilter, confirmDelete, _doDelete };
+  return { render, openAdd, openEdit, save, quickCheckout, applyFilter, goPage, confirmDelete, _doDelete };
 })();

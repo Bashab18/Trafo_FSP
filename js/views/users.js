@@ -58,6 +58,10 @@ const ViewUsers = (() => {
       group: 'Reports & Handover',
       perms: ['viewReports','viewHandover','manageReports'],
     },
+    {
+      group: 'Complaints',
+      perms: ['submitComplaint','manageComplaints','viewAllComplaints','resolveComplaints'],
+    },
   ];
 
   /* ── Active tab state ─────────────────────────────────────────────── */
@@ -352,6 +356,8 @@ const ViewUsers = (() => {
     const me       = Auth.currentUser();
     const myPerms  = Auth.myPerms();
     const allPerms = Auth.allPerms();
+    const labelled = new Set(allPerms.map(p => p.key));
+    const myPermsL = myPerms.filter(k => labelled.has(k));
     const rm       = ROLE_META[me?.role] || { label: me?.role, color: 'var(--gray-500)', bg: 'var(--gray-100)' };
 
     const grantedHtml = PERM_GROUPS.map(({ group, perms }) => {
@@ -414,7 +420,7 @@ const ViewUsers = (() => {
         </div>
         <div style="margin-left:auto;text-align:right">
           <div style="font-size:.75rem;color:var(--slate-500)">Permissions granted</div>
-          <div style="font-size:2rem;font-weight:800;color:${rm.color}">${myPerms.length}</div>
+          <div style="font-size:2rem;font-weight:800;color:${rm.color}">${myPermsL.length}</div>
           <div style="font-size:.7rem;color:var(--slate-500)">of ${allPerms.length} total</div>
         </div>
       </div>
@@ -423,14 +429,14 @@ const ViewUsers = (() => {
         <!-- Granted -->
         <div>
           <h3 style="font-size:.9375rem;font-weight:700;color:var(--slate-800);margin:0 0 1rem">
-            ✓ What you can access (${myPerms.length})
+            ✓ What you can access (${myPermsL.length})
           </h3>
           ${grantedHtml || '<p style="color:var(--slate-500);font-size:.875rem">No permissions granted.</p>'}
         </div>
         <!-- Denied -->
         <div>
           <h3 style="font-size:.9375rem;font-weight:700;color:var(--slate-500);margin:0 0 1rem">
-            — Not accessible (${allPerms.length - myPerms.length})
+            — Not accessible (${allPerms.length - myPermsL.length})
           </h3>
           ${deniedGroups || '<p style="color:var(--slate-500);font-size:.875rem">Full access granted.</p>'}
           <div style="margin-top:1.25rem;padding:.875rem 1rem;background:var(--slate-50);
@@ -508,13 +514,26 @@ const ViewUsers = (() => {
   /* ════════════════════════════════════════════════════════════════════
    * CRUD helpers
    * ════════════════════════════════════════════════════════════════════ */
+  const MIN_PASSWORD_LENGTH = 8;
+
+  function findDuplicate(data, excludeId) {
+    const email = String(data.email || '').toLowerCase();
+    const code  = String(data.employeeCode || '').trim().toLowerCase();
+    const others = Users.all().filter(x => x.id !== excludeId);
+    if (email && others.some(x => String(x.email || '').toLowerCase() === email)) return 'Email already in use';
+    if (code && others.some(x => String(x.employeeCode || '').trim().toLowerCase() === code)) return 'Employee code already in use';
+    return null;
+  }
+
   function openCreate() {
     Modal.open('Add User', formHtml(null));
     document.getElementById('user-form').addEventListener('submit', async e => {
       e.preventDefault();
       const data = collectForm();
       if (!data.passwordHash) { toast('Password is required', 'danger'); return; }
-      if (Users.byEmail(data.email)) { toast('Email already in use', 'danger'); return; }
+      if (data.passwordHash.length < MIN_PASSWORD_LENGTH) { toast(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`, 'danger'); return; }
+      const dup = findDuplicate(data, null);
+      if (dup) { toast(dup, 'danger'); return; }
       if (data.role === 'CUSTOMER_REP' && !data.assignedTransformerId) {
         toast('Customer Reps must have an assigned transformer', 'danger'); return;
       }
@@ -536,7 +555,11 @@ const ViewUsers = (() => {
       e.preventDefault();
       const data = collectForm();
       delete data.passwordHash;
+      delete data.isActive;
       const pw = document.getElementById('u-password').value;
+      if (pw && pw.length < MIN_PASSWORD_LENGTH) { toast(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`, 'danger'); return; }
+      const dup = findDuplicate(data, id);
+      if (dup) { toast(dup, 'danger'); return; }
       if (pw) data.passwordHash = await Auth.hashPassword(pw);  // v3: never store plaintext
       if (data.role === 'CUSTOMER_REP' && !data.assignedTransformerId) {
         toast('Customer Reps must have an assigned transformer', 'danger'); return;
@@ -582,7 +605,14 @@ const ViewUsers = (() => {
 
   function confirmDelete(id) {
     const u = Users.find(id);
-    Modal.confirmDanger('Delete User', `Delete user "${u.fullName}"? This cannot be undone.`, () => {
+    const refs =
+      DB.filter('workOrders', w => w.assignedToId === id).length +
+      DB.filter('complaints', c => c.assignedTo === id || c.submittedBy === id).length +
+      DB.filter('trainingRecords', r => r.userId === id).length;
+    const refNote = refs
+      ? ` This user is referenced by ${refs} work order, complaint or training record(s), which will then point at a missing user. Consider Deactivate instead.`
+      : '';
+    Modal.confirmDanger('Delete User', `Delete user "${u.fullName}"?${refNote} The user can be restored from the recycle bin.`, () => {
       Users.delete(id, Auth.currentUser().id);
       toast('User deleted', 'danger');
       render('users');
@@ -662,7 +692,7 @@ const ViewUsers = (() => {
         <div class="form-group" style="margin-top:.75rem">
           <label for="u-password">${u ? 'New Password (leave blank to keep)' : 'Password *'}</label>
           <input id="u-password" name="password" type="password"
-                 ${u ? '' : 'required'} placeholder="••••••••" autocomplete="new-password">
+                 ${u ? '' : 'required'} minlength="${MIN_PASSWORD_LENGTH}" placeholder="••••••••" autocomplete="new-password">
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
@@ -684,7 +714,6 @@ const ViewUsers = (() => {
       competencyLevel:        fd.get('competencyLevel') || null,
       passwordHash:           fd.get('password'),
       assignedTransformerId:  fd.get('role') === 'CUSTOMER_REP' ? (fd.get('assignedTransformerId') || null) : null,
-      isActive:               true,
     };
   }
 

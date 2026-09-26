@@ -66,10 +66,9 @@ const ViewDGA = (() => {
                 ${readings.map(r => {
                   const t = Transformers.find(r.transformerId);
                   const analysis = analyzeRogers(r);
-                  const tdcgSev  = tdcgSeverity(r.tdcg);
                   // IEEE C57.104-2008 Table 1: condition = worst of per-gas AND TDCG
                   const std = TransformerStandards.classifyDGA(r);
-                  const CMAP = { 1: 'NORMAL', 2: 'MONITOR', 3: 'INVESTIGATE', 4: 'CRITICAL' };
+                  const sev = severityOfCondition(std.condition);
                   return `<tr>
                     <td class="text-sm">${fmtDate(r.sampledAt)}</td>
                     <td class="text-sm">${t ? t.tagNumber : '—'}</td>
@@ -77,7 +76,7 @@ const ViewDGA = (() => {
                     <td>${r.c2h4}</td><td>${r.co}</td>
                     <td class="font-medium">${r.tdcg}</td>
                     <td class="text-sm">${analysis.faultCode}</td>
-                    <td><span class="badge severity-${CMAP[std.condition]} ${tdcgSev.cls}" title="Driven by: ${std.drivers.join(', ') || 'all gases C1'}">Cond. ${std.condition}</span></td>
+                    <td><span class="badge severity-${sev.level} ${sev.cls}" title="Driven by: ${std.drivers.join(', ') || 'all gases C1'}">Cond. ${std.condition}</span></td>
                     <td>
                       <div class="table-action-cell">
                         <button class="btn btn-secondary btn-sm" onclick="ViewDGA.showAnalysis('${r.id}')">Analyse</button>
@@ -97,8 +96,8 @@ const ViewDGA = (() => {
         <div class="card-body">
           <div class="dga-grid" style="grid-template-columns:repeat(4,1fr)">
             ${[
-              { range:'< 720 ppm',   level:'NORMAL',      desc:'Normal ageing. Continue routine monitoring.' },
-              { range:'720–1920 ppm',level:'MONITOR',     desc:'Increased gas generation. Increase sampling frequency.' },
+              { range:'≤ 720 ppm',   level:'NORMAL',      desc:'Normal ageing. Continue routine monitoring.' },
+              { range:'721–1920 ppm',level:'MONITOR',    desc:'Increased gas generation. Increase sampling frequency.' },
               { range:'1921–4630 ppm',level:'INVESTIGATE',desc:'High gas levels. Investigate and consider outage.' },
               { range:'> 4630 ppm',  level:'CRITICAL',    desc:'Very high levels. Plan immediate corrective action.' },
             ].map(r => `
@@ -121,7 +120,7 @@ const ViewDGA = (() => {
     const rogers   = analyzeRogers(r);
     const iec      = analyzeIEC(r);
     const duvall   = analyzeDuvall(r);
-    const tdcgSev  = tdcgSeverity(r.tdcg);
+    const tdcgSev  = severityOfCondition(TransformerStandards.classifyDGA(r).condition);
 
     Modal.open(`DGA Analysis — ${t ? t.tagNumber : 'Unknown'}`, `
       <div class="mb-3">
@@ -221,13 +220,12 @@ const ViewDGA = (() => {
     let faultCode = 'Unknown';
     let interpretation = 'Pattern does not match standard fault signatures.';
 
-    if (r1 < 0.1 && r2 < 0.1 && r3 < 0.1)         { faultCode = 'N'; interpretation = 'No fault (normal ageing).'; }
-    else if (r1 >= 0.1 && r1 < 1 && r2 < 0.1 && r3 < 0.1) { faultCode = 'PD'; interpretation = 'Partial discharge in gas-filled cavities.'; }
-    else if (r1 >= 0.1 && r1 < 1 && r2 < 0.1 && r3 >= 1 && r3 < 3) { faultCode = 'D1'; interpretation = 'Discharge of low energy (sparking).'; }
-    else if (r1 >= 0.1 && r1 < 1 && r2 >= 0.1 && r2 < 3 && r3 >= 3) { faultCode = 'D2'; interpretation = 'Discharge of high energy (arcing).'; }
-    else if (r1 >= 0.1 && r1 < 1 && r2 < 0.1 && r3 >= 1 && r3 < 3) { faultCode = 'T1'; interpretation = 'Thermal fault, temperature < 300°C.'; }
-    else if (r1 >= 1  && r1 < 3 && r2 < 0.1 && r3 >= 1 && r3 < 3)   { faultCode = 'T2'; interpretation = 'Thermal fault, temperature 300–700°C.'; }
-    else if (r1 >= 3  && r2 < 0.1 && r3 >= 3)                         { faultCode = 'T3'; interpretation = 'Thermal fault, temperature > 700°C.'; }
+    if (r1 >= 0.1 && r1 <= 1 && r2 < 0.1 && r3 < 1)         { faultCode = 'N'; interpretation = 'No fault (normal ageing).'; }
+    else if (r1 < 0.1 && r2 < 0.1 && r3 < 1)                { faultCode = 'PD'; interpretation = 'Partial discharge in gas-filled cavities.'; }
+    else if (r1 >= 0.1 && r1 <= 1 && r2 >= 0.1 && r2 <= 3 && r3 > 3) { faultCode = 'D2'; interpretation = 'Discharge of high energy (arcing).'; }
+    else if (r1 >= 0.1 && r1 <= 1 && r2 < 0.1 && r3 >= 1 && r3 <= 3) { faultCode = 'T1'; interpretation = 'Thermal fault, temperature < 300°C.'; }
+    else if (r1 > 1 && r2 < 0.1 && r3 >= 1 && r3 <= 3)      { faultCode = 'T2'; interpretation = 'Thermal fault, temperature 300–700°C.'; }
+    else if (r1 > 1 && r2 < 0.1 && r3 > 3)                  { faultCode = 'T3'; interpretation = 'Thermal fault, temperature > 700°C.'; }
 
     return { r1, r2, r3, faultCode, interpretation };
   }
@@ -244,18 +242,13 @@ const ViewDGA = (() => {
     const r2 = ch4  / h2;    // CH4/H2
     const r3 = c2h4 / c2h6;  // C2H4/C2H6
 
-    let faultType = 'Normal / PD';
-    let interpretation = 'No significant fault detected. Monitor at standard intervals.';
+    const res = TransformerStandards.iecRatioFault(r);
+    const faultType = res.code === 'NS' ? 'Not significant' : res.code === 'UNRESOLVED' ? 'Unresolved' : res.code;
+    const interpretation = res.label;
 
-    if (r1 < 0.1 && r2 < 0.1 && r3 < 0.1) { faultType = 'Normal'; interpretation = 'Normal transformer operation. No fault signature.'; }
-    else if (r1 < 0.1 && r2 >= 0.1 && r3 < 1) { faultType = 'PD';   interpretation = 'Partial discharge. Check insulation quality.'; }
-    else if (r1 >= 0.1 && r1 < 3 && r2 < 0.1 && r3 < 1) { faultType = 'D1'; interpretation = 'Low-energy electrical discharge.'; }
-    else if (r1 >= 3 && r2 < 0.1 && r3 < 1)   { faultType = 'D2';   interpretation = 'High-energy arc discharge. Immediate investigation required.'; }
-    else if (r1 < 0.1 && r2 < 1 && r3 >= 1)   { faultType = 'T1';   interpretation = 'Low-temperature thermal fault (< 300°C).'; }
-    else if (r1 < 0.1 && r2 >= 1 && r3 < 4)   { faultType = 'T2';   interpretation = 'Medium-temperature thermal fault (300–700°C).'; }
-    else if (r1 < 0.1 && r2 >= 1 && r3 >= 4)  { faultType = 'T3';   interpretation = 'High-temperature thermal fault (> 700°C).'; }
-
-    return { r1, r2, r3, faultType, interpretation };
+    return res.r
+      ? { r1: res.r.r1, r2: res.r.r2, r3: res.r.r3, faultType, interpretation }
+      : { r1, r2, r3, faultType, interpretation };
   }
 
   /* ── Duval Triangle ──────────────────────────────────────────────── */
@@ -271,14 +264,14 @@ const ViewDGA = (() => {
   }
 
   function getDuvalFaultType(pch4, pc2h4, pc2h2) {
-    if (pc2h2 >= 29)                return 'D2'; // High-energy arc discharge
-    if (pc2h2 >= 4 && pc2h4 < 23)  return 'D1'; // Low-energy discharge (sparking)
-    if (pc2h4 >= 50 && pc2h2 < 15) return 'T3'; // Thermal fault > 700°C
-    if (pc2h2 >= 13 && pc2h4 >= 23)return 'DT'; // Mixed electrical + thermal
-    if (pc2h4 >= 20 && pc2h2 < 13) return 'T2'; // Thermal fault 300-700°C
-    if (pc2h2 >= 4  && pc2h4 >= 23)return 'DT'; // Mixed
-    if (pch4 >= 98)                 return 'PD'; // Partial discharge
-    return 'T1'; // Thermal fault < 300°C
+    if (pch4 + pc2h4 + pc2h2 <= 0) return 'N/A';
+    if (pch4 >= 98)                       return 'PD';
+    if (pc2h2 < 4  && pc2h4 < 20)         return 'T1';
+    if (pc2h2 < 4  && pc2h4 < 50)         return 'T2';
+    if (pc2h2 < 15 && pc2h4 >= 50)        return 'T3';
+    if (pc2h2 >= 13 && pc2h4 < 23)        return 'D1';
+    if (pc2h2 >= 13 && pc2h4 >= 23)       return (pc2h4 < 40 || pc2h2 >= 29) ? 'D2' : 'DT';
+    return 'DT';
   }
 
   function duvallTriangleSVG(r) {
@@ -298,8 +291,9 @@ const ViewDGA = (() => {
     const FAULT_LABEL = {
       PD:'Partial Discharge', T1:'Thermal < 300°C', T2:'Thermal 300-700°C',
       T3:'Thermal > 700°C', DT:'Mixed D+T', D1:'Low Energy Discharge', D2:'High Energy Discharge',
+      'N/A':'No fault gases detected',
     };
-    const FAULT_COLOR = { PD:'#9333ea', T1:'#16a34a', T2:'#ca8a04', T3:'#ea580c', DT:'#0284c7', D1:'#2563eb', D2:'#dc2626' };
+    const FAULT_COLOR = { PD:'#9333ea', T1:'#16a34a', T2:'#ca8a04', T3:'#ea580c', DT:'#0284c7', D1:'#2563eb', D2:'#dc2626', 'N/A':'#6b7280' };
     const color = FAULT_COLOR[faultType] || '#6b7280';
 
     return `
@@ -351,12 +345,23 @@ const ViewDGA = (() => {
   }
 
   /* ── TDCG Severity ─────────────────────────────────────────────────── */
+  const SEVERITY_BY_CONDITION = {
+    1: { level:'NORMAL',      cls:'badge-green',  desc:'Normal ageing. Routine monitoring.' },
+    2: { level:'MONITOR',     cls:'badge-blue',   desc:'Elevated gases. Increase sampling frequency.' },
+    3: { level:'INVESTIGATE', cls:'badge-yellow', desc:'High gas levels. Investigate promptly.' },
+    4: { level:'CRITICAL',    cls:'badge-red',    desc:'Critical levels. Immediate action required.' },
+  };
+
+  function severityOfCondition(cond) {
+    return SEVERITY_BY_CONDITION[cond] || SEVERITY_BY_CONDITION[1];
+  }
+
   function tdcgSeverity(tdcg) {
     const v = +tdcg;
-    if (v < 720)  return { level:'NORMAL',      cls:'badge-green',  desc:'Normal ageing. Routine monitoring.' };
-    if (v < 1920) return { level:'MONITOR',     cls:'badge-blue',   desc:'Elevated gases. Increase sampling frequency.' };
-    if (v < 4630) return { level:'INVESTIGATE', cls:'badge-yellow', desc:'High gas levels. Investigate promptly.' };
-    return           { level:'CRITICAL',    cls:'badge-red',    desc:'Critical levels. Immediate action required.' };
+    if (v <= 720)  return SEVERITY_BY_CONDITION[1];
+    if (v <= 1920) return SEVERITY_BY_CONDITION[2];
+    if (v <= 4630) return SEVERITY_BY_CONDITION[3];
+    return SEVERITY_BY_CONDITION[4];
   }
 
   /* ── Add reading modal ──────────────────────────────────────────────── */
@@ -389,19 +394,19 @@ const ViewDGA = (() => {
           <select name="sampleMethod" id="dga-sampleMethod-3"><option>MANUAL</option><option>ONLINE</option></select>
         </div>
         <div class="form-row-3" style="margin-bottom:.5rem">
-          <div class="form-group"><label for="dga-h2-4">H₂ (ppm) *</label><input name="h2" type="number" step="any" required value="0" id="dga-h2-4"></div>
-          <div class="form-group"><label for="dga-ch4-5">CH₄ (ppm) *</label><input name="ch4" type="number" step="any" required value="0" id="dga-ch4-5"></div>
-          <div class="form-group"><label for="dga-c2h6-6">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" value="0" id="dga-c2h6-6"></div>
+          <div class="form-group"><label for="dga-h2-4">H₂ (ppm) *</label><input name="h2" type="number" step="any" min="0" required value="0" id="dga-h2-4"></div>
+          <div class="form-group"><label for="dga-ch4-5">CH₄ (ppm) *</label><input name="ch4" type="number" step="any" min="0" required value="0" id="dga-ch4-5"></div>
+          <div class="form-group"><label for="dga-c2h6-6">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" min="0" value="0" id="dga-c2h6-6"></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label for="dga-c2h4-7">C₂H₄ (ppm)</label><input name="c2h4" type="number" step="any" value="0" id="dga-c2h4-7"></div>
-          <div class="form-group"><label for="dga-c2h2-8">C₂H₂ (ppm)</label><input name="c2h2" type="number" step="any" value="0" id="dga-c2h2-8"></div>
-          <div class="form-group"><label for="dga-co-9">CO (ppm)</label><input name="co" type="number" step="any" value="0" id="dga-co-9"></div>
+          <div class="form-group"><label for="dga-c2h4-7">C₂H₄ (ppm)</label><input name="c2h4" type="number" step="any" min="0" value="0" id="dga-c2h4-7"></div>
+          <div class="form-group"><label for="dga-c2h2-8">C₂H₂ (ppm)</label><input name="c2h2" type="number" step="any" min="0" value="0" id="dga-c2h2-8"></div>
+          <div class="form-group"><label for="dga-co-9">CO (ppm)</label><input name="co" type="number" step="any" min="0" value="0" id="dga-co-9"></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label for="dga-co2-10">CO₂ (ppm)</label><input name="co2" type="number" step="any" value="0" id="dga-co2-10"></div>
-          <div class="form-group"><label for="dga-o2-11">O₂ (ppm)</label><input name="o2" type="number" step="any" value="0" id="dga-o2-11"></div>
-          <div class="form-group"><label for="dga-n2-12">N₂ (ppm)</label><input name="n2" type="number" step="any" value="0" id="dga-n2-12"></div>
+          <div class="form-group"><label for="dga-co2-10">CO₂ (ppm)</label><input name="co2" type="number" step="any" min="0" value="0" id="dga-co2-10"></div>
+          <div class="form-group"><label for="dga-o2-11">O₂ (ppm)</label><input name="o2" type="number" step="any" min="0" value="0" id="dga-o2-11"></div>
+          <div class="form-group"><label for="dga-n2-12">N₂ (ppm)</label><input name="n2" type="number" step="any" min="0" value="0" id="dga-n2-12"></div>
         </div>
         <div class="form-section-title" style="margin-top:.75rem">Operating Conditions</div>
         <div class="form-row-3">
@@ -432,17 +437,19 @@ const ViewDGA = (() => {
       const g = k => parseFloat(fd.get(k)) || 0;
       const h2=g('h2'), ch4=g('ch4'), c2h6=g('c2h6'), c2h4=g('c2h4'), c2h2=g('c2h2'),
             co=g('co'), co2=g('co2'), o2=g('o2'), n2=g('n2');
+      if ([h2, ch4, c2h6, c2h4, c2h2, co, co2, o2, n2].some(v => v < 0)) { toast('Gas concentrations cannot be negative', 'error'); return; }
+      const num = k => { const s = fd.get(k); const v = parseFloat(s); return (s === '' || s == null || isNaN(v)) ? null : v; };
       const tdcg = h2 + ch4 + c2h6 + c2h4 + c2h2 + co;
       DGAReadings.create({
         transformerId: fd.get('transformerId'),
         h2, ch4, c2h6, c2h4, c2h2, co, co2, o2, n2, tdcg,
         sampledAt: fd.get('sampledAt') ? new Date(fd.get('sampledAt')).toISOString() : now(),
         sampleMethod: fd.get('sampleMethod'),
-        oilTempC:        parseFloat(fd.get('oilTempC'))        || null,
-        ambientTempC:    parseFloat(fd.get('ambientTempC'))    || null,
-        oilLevelPct:     parseFloat(fd.get('oilLevelPct'))     || null,
-        tankPressureKpa: parseFloat(fd.get('tankPressureKpa')) || null,
-        loadPct:         parseFloat(fd.get('loadPct'))         || null,
+        oilTempC:        num('oilTempC'),
+        ambientTempC:    num('ambientTempC'),
+        oilLevelPct:     num('oilLevelPct'),
+        tankPressureKpa: num('tankPressureKpa'),
+        loadPct:         num('loadPct'),
         lab:             fd.get('lab')         || null,
         labReportNo:     fd.get('labReportNo') || null,
         sampledByName:   fd.get('sampledByName') || null,
@@ -486,19 +493,19 @@ const ViewDGA = (() => {
           </select>
         </div>
         <div class="form-row-3" style="margin-bottom:.5rem">
-          <div class="form-group"><label for="dga-h2-25">H₂ (ppm)</label><input name="h2" type="number" step="any" value="${r.h2||0}" id="dga-h2-25"></div>
-          <div class="form-group"><label for="dga-ch4-26">CH₄ (ppm)</label><input name="ch4" type="number" step="any" value="${r.ch4||0}" id="dga-ch4-26"></div>
-          <div class="form-group"><label for="dga-c2h6-27">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" value="${r.c2h6||0}" id="dga-c2h6-27"></div>
+          <div class="form-group"><label for="dga-h2-25">H₂ (ppm)</label><input name="h2" type="number" step="any" min="0" value="${r.h2||0}" id="dga-h2-25"></div>
+          <div class="form-group"><label for="dga-ch4-26">CH₄ (ppm)</label><input name="ch4" type="number" step="any" min="0" value="${r.ch4||0}" id="dga-ch4-26"></div>
+          <div class="form-group"><label for="dga-c2h6-27">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" min="0" value="${r.c2h6||0}" id="dga-c2h6-27"></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label for="dga-c2h4-28">C₂H₄ (ppm)</label><input name="c2h4" type="number" step="any" value="${r.c2h4||0}" id="dga-c2h4-28"></div>
-          <div class="form-group"><label for="dga-c2h2-29">C₂H₂ (ppm)</label><input name="c2h2" type="number" step="any" value="${r.c2h2||0}" id="dga-c2h2-29"></div>
-          <div class="form-group"><label for="dga-co-30">CO (ppm)</label><input name="co" type="number" step="any" value="${r.co||0}" id="dga-co-30"></div>
+          <div class="form-group"><label for="dga-c2h4-28">C₂H₄ (ppm)</label><input name="c2h4" type="number" step="any" min="0" value="${r.c2h4||0}" id="dga-c2h4-28"></div>
+          <div class="form-group"><label for="dga-c2h2-29">C₂H₂ (ppm)</label><input name="c2h2" type="number" step="any" min="0" value="${r.c2h2||0}" id="dga-c2h2-29"></div>
+          <div class="form-group"><label for="dga-co-30">CO (ppm)</label><input name="co" type="number" step="any" min="0" value="${r.co||0}" id="dga-co-30"></div>
         </div>
         <div class="form-row-3">
-          <div class="form-group"><label for="dga-co2-31">CO₂ (ppm)</label><input name="co2" type="number" step="any" value="${r.co2||0}" id="dga-co2-31"></div>
-          <div class="form-group"><label for="dga-o2-32">O₂ (ppm)</label><input name="o2" type="number" step="any" value="${r.o2||0}" id="dga-o2-32"></div>
-          <div class="form-group"><label for="dga-n2-33">N₂ (ppm)</label><input name="n2" type="number" step="any" value="${r.n2||0}" id="dga-n2-33"></div>
+          <div class="form-group"><label for="dga-co2-31">CO₂ (ppm)</label><input name="co2" type="number" step="any" min="0" value="${r.co2||0}" id="dga-co2-31"></div>
+          <div class="form-group"><label for="dga-o2-32">O₂ (ppm)</label><input name="o2" type="number" step="any" min="0" value="${r.o2||0}" id="dga-o2-32"></div>
+          <div class="form-group"><label for="dga-n2-33">N₂ (ppm)</label><input name="n2" type="number" step="any" min="0" value="${r.n2||0}" id="dga-n2-33"></div>
         </div>
         <div class="form-section-title" style="margin-top:.75rem">Operating Conditions</div>
         <div class="form-row-3">
@@ -530,6 +537,8 @@ const ViewDGA = (() => {
       const g  = k => parseFloat(fd.get(k)) || 0;
       const h2=g('h2'), ch4=g('ch4'), c2h6=g('c2h6'), c2h4=g('c2h4'), c2h2=g('c2h2'),
             co=g('co'), co2=g('co2'), o2=g('o2'), n2=g('n2');
+      if ([h2, ch4, c2h6, c2h4, c2h2, co, co2, o2, n2].some(v => v < 0)) { toast('Gas concentrations cannot be negative', 'error'); return; }
+      const num = k => { const s = fd.get(k); const v = parseFloat(s); return (s === '' || s == null || isNaN(v)) ? null : v; };
       const tdcg = h2 + ch4 + c2h6 + c2h4 + c2h2 + co;
       const prev = { ...r };
       const patch = {
@@ -537,11 +546,11 @@ const ViewDGA = (() => {
         h2, ch4, c2h6, c2h4, c2h2, co, co2, o2, n2, tdcg,
         sampledAt:       fd.get('sampledAt') ? new Date(fd.get('sampledAt')).toISOString() : r.sampledAt,
         sampleMethod:    fd.get('sampleMethod'),
-        oilTempC:        parseFloat(fd.get('oilTempC'))        || null,
-        ambientTempC:    parseFloat(fd.get('ambientTempC'))    || null,
-        oilLevelPct:     parseFloat(fd.get('oilLevelPct'))     || null,
-        tankPressureKpa: parseFloat(fd.get('tankPressureKpa')) || null,
-        loadPct:         parseFloat(fd.get('loadPct'))         || null,
+        oilTempC:        num('oilTempC'),
+        ambientTempC:    num('ambientTempC'),
+        oilLevelPct:     num('oilLevelPct'),
+        tankPressureKpa: num('tankPressureKpa'),
+        loadPct:         num('loadPct'),
         lab:             fd.get('lab')         || null,
         labReportNo:     fd.get('labReportNo') || null,
         sampledByName:   fd.get('sampledByName') || null,

@@ -205,7 +205,7 @@ const ViewSignatures = (() => {
       <tr>
         <td>${s.stepCode}</td>
         <td>${s.title}</td>
-        <td style="color:${s.status==='PASS'?'green':s.status==='FAIL'?'red':'gray'}">${s.status}</td>
+        <td style="color:${s.status==='PASSED'?'green':s.status==='FAILED'?'red':s.status==='WAIVED'?'#b45309':'gray'}">${s.status}</td>
         <td>${s.completedAt ? fmtDate(s.completedAt) : '—'}</td>
         <td>${s.notes || '—'}</td>
       </tr>`).join('');

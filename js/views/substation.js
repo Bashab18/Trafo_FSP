@@ -87,7 +87,27 @@ const ViewSubstation = (() => {
     return 'BAY-' + String(next).padStart(3, '0');
   }
 
+  const _SEED_BAY_TYPES    = { TRANSFORMER: 'TRANSFORMER_BAY' };
+  const _SEED_BAY_STATUSES = { COMMISSIONED: 'ENERGIZED', COMMISSIONING: 'UNDER_CONSTRUCTION' };
+  const _SEED_BAY_EQUIP    = [['cbTag', 'CIRCUIT_BREAKER'], ['ds1Tag', 'DISCONNECTOR'], ['ds2Tag', 'DISCONNECTOR'], ['earthSwitchTag', 'EARTH_SWITCH']];
+
+  function _normaliseBays() {
+    DB.all('substationBays').forEach(b => {
+      const patch = {};
+      if (b.bayType && !BAY_TYPES.includes(b.bayType) && _SEED_BAY_TYPES[b.bayType]) patch.bayType = _SEED_BAY_TYPES[b.bayType];
+      if (b.status && !BAY_STATUSES.includes(b.status) && _SEED_BAY_STATUSES[b.status]) patch.status = _SEED_BAY_STATUSES[b.status];
+      if (b.voltageLevel_kV == null && b.voltageKV != null) patch.voltageLevel_kV = b.voltageKV;
+      if (!b.linkedTransformerId && b.transformerId) patch.linkedTransformerId = b.transformerId;
+      if (!b.equipmentList && _SEED_BAY_EQUIP.some(([k]) => b[k])) {
+        patch.equipmentList = _SEED_BAY_EQUIP.filter(([k]) => b[k])
+          .map(([k, type]) => ({ tag: b[k], type, make: '', rating: '', status: '' }));
+      }
+      if (Object.keys(patch).length) DB.update('substationBays', b.id, patch);
+    });
+  }
+
   function _allBays() {
+    _normaliseBays();
     return DB.all('substationBays')
       .sort((a, b) => (a.bayId || '').localeCompare(b.bayId || ''));
   }
@@ -472,7 +492,7 @@ const ViewSubstation = (() => {
     if (!p) { toast('Project not found', 'danger'); return; }
 
     const bays    = _baysByProject(projectId);
-    const isAdmin = Auth.can(['ADMIN', 'ENGINEER']);
+    const isAdmin = Auth.can(['ADMIN']);
 
     setBreadcrumb([
       { label: 'Substation Register', href: '/substation' },
@@ -537,7 +557,7 @@ const ViewSubstation = (() => {
                       <td>${_statusBadge(b.status)}</td>
                       <td style="font-size:.82rem">
                         ${linked
-                          ? `<a href="#" onclick="ViewTransformers.render('${linked.id}');return false"
+                          ? `<a href="#" onclick="Router.navigate('/projects/${linked.projectId}/transformers/${linked.id}');return false"
                                style="color:var(--color-primary)">${linked.tagNumber}</a>`
                           : '<span style="color:var(--color-text-muted)">—</span>'}
                       </td>
@@ -664,6 +684,7 @@ const ViewSubstation = (() => {
           <div class="form-group">
             <label for="substation-bayType-2">Bay Type *</label>
             <select name="bayType" required id="substation-bayType-2">
+              ${bay && bay.bayType && !BAY_TYPES.includes(bay.bayType) ? `<option value="${bay.bayType}" selected>${bay.bayType}</option>` : ''}
               ${BAY_TYPES.map(t =>
                 `<option value="${t}" ${bay && bay.bayType === t ? 'selected' : ''}>
                   ${BAY_TYPE_LABELS[t]}
@@ -691,6 +712,7 @@ const ViewSubstation = (() => {
           <div class="form-group">
             <label for="substation-status-5">Status *</label>
             <select name="status" required id="substation-status-5">
+              ${bay && bay.status && !BAY_STATUSES.includes(bay.status) ? `<option selected>${bay.status}</option>` : ''}
               ${BAY_STATUSES.map(s =>
                 `<option ${bay && bay.status === s ? 'selected' : ''}>${s}</option>`
               ).join('')}

@@ -48,7 +48,8 @@ const ViewFailureAnalysis = (() => {
   }
 
   function todayIso() {
-    return new Date().toISOString().slice(0, 10);
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
   /* ── Data helpers ───────────────────────────────────────────────────── */
@@ -365,7 +366,7 @@ const ViewFailureAnalysis = (() => {
     if (!t) { toast('Transformer not found', 'danger'); return; }
 
     const reports  = reportsByTransformer(transformerId);
-    const isAdmin  = Auth.can(['ADMIN', 'ENGINEER']);
+    const isAdmin  = Auth.can(['ADMIN']);
 
     // Active filters
     const fSev  = window._fraFilters?.sev  || '';
@@ -440,6 +441,9 @@ const ViewFailureAnalysis = (() => {
                       <div style="display:flex;gap:.3rem;flex-wrap:wrap">
                         <button class="btn btn-sm btn-outline"
                           onclick="ViewFailureAnalysis.viewReport('${r.id}')">View</button>
+                        ${r.status !== 'CLOSED' || isAdmin ? `
+                        <button class="btn btn-sm btn-secondary"
+                          onclick="ViewFailureAnalysis.openEditModal('${r.id}','${t.id}')">Edit</button>` : ''}
                         ${r.status !== 'CLOSED' ? `
                         <button class="btn btn-sm btn-secondary"
                           onclick="ViewFailureAnalysis.updateStatus('${r.id}','${t.id}')">Advance</button>` : ''}
@@ -543,7 +547,7 @@ const ViewFailureAnalysis = (() => {
           </div>
           <div class="form-group">
             <label for="failureanalysis-reportedDate-1" class="form-label">Reported Date *</label>
-            <input name="reportedDate" class="form-control" type="date" required value="${todayIso()}" id="failureanalysis-reportedDate-1">
+            <input name="reportedDate" class="form-control" type="date" required max="${todayIso()}" value="${todayIso()}" id="failureanalysis-reportedDate-1">
           </div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
@@ -565,7 +569,7 @@ const ViewFailureAnalysis = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
             <label for="failureanalysis-failureDate-4" class="form-label">Failure Date *</label>
-            <input name="failureDate" class="form-control" type="date" required value="${todayIso()}" id="failureanalysis-failureDate-4">
+            <input name="failureDate" class="form-control" type="date" required max="${todayIso()}" value="${todayIso()}" id="failureanalysis-failureDate-4">
           </div>
           <div class="form-group">
             <label for="failureanalysis-failureMode-5" class="form-label">Failure Mode *</label>
@@ -636,11 +640,128 @@ const ViewFailureAnalysis = (() => {
     });
   }
 
+  function checkDates(failureDate, reportedDate) {
+    const today = todayIso();
+    if (!failureDate || !reportedDate) return 'Failure date and reported date are required';
+    if (failureDate > today || reportedDate > today) return 'Dates cannot be in the future';
+    if (failureDate > reportedDate) return 'Failure date cannot be after the reported date';
+    return null;
+  }
+
+  /* ── Edit report modal ───────────────────────────────────────────────── */
+  function openEditModal(reportId, returnTransformerId) {
+    const r = allReports().find(x => x.id === reportId);
+    if (!r) { toast('Report not found', 'danger'); return; }
+    const factors = Array.isArray(r.contributingFactors) ? r.contributingFactors.join(', ') : (r.contributingFactors || '');
+    const modes   = FAILURE_MODES.includes(r.failureMode) ? FAILURE_MODES : [r.failureMode, ...FAILURE_MODES].filter(Boolean);
+    const sevs    = SEVERITIES.includes(r.severity) ? SEVERITIES : [r.severity, ...SEVERITIES].filter(Boolean);
+
+    Modal.open(`Edit RCA Report — ${esc(r.reportCode)}`, `
+      <form id="fra-edit-form">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label for="fra-edit-reportedDate" class="form-label">Reported Date *</label>
+            <input name="reportedDate" class="form-control" type="date" required max="${todayIso()}" value="${esc(r.reportedDate || '')}" id="fra-edit-reportedDate">
+          </div>
+          <div class="form-group">
+            <label for="fra-edit-failureDate" class="form-label">Failure Date *</label>
+            <input name="failureDate" class="form-control" type="date" required max="${todayIso()}" value="${esc(r.failureDate || '')}" id="fra-edit-failureDate">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label for="fra-edit-failureMode" class="form-label">Failure Mode *</label>
+            <select name="failureMode" class="form-control" required id="fra-edit-failureMode">
+              ${modes.map(m => `<option value="${esc(m)}" ${r.failureMode === m ? 'selected' : ''}>${esc(modeLabel_(m))}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="fra-edit-severity" class="form-label">Severity *</label>
+            <select name="severity" class="form-control" required id="fra-edit-severity">
+              ${sevs.map(sv => `<option value="${esc(sv)}" ${r.severity === sv ? 'selected' : ''}>${esc(sv)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fra-edit-description" class="form-label">Description *</label>
+          <textarea name="description" class="form-control" rows="3" required id="fra-edit-description">${esc(r.description || '')}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="fra-edit-immediateAction" class="form-label">Immediate Action Taken</label>
+          <textarea name="immediateAction" class="form-control" rows="2" id="fra-edit-immediateAction">${esc(r.immediateAction || '')}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="fra-edit-rootCause" class="form-label">Root Cause</label>
+          <textarea name="rootCause" class="form-control" rows="2" id="fra-edit-rootCause">${esc(r.rootCause || '')}</textarea>
+        </div>
+        <div class="form-group">
+          <label for="fra-edit-contributingFactors" class="form-label">Contributing Factors (comma-separated)</label>
+          <input name="contributingFactors" class="form-control" value="${esc(factors)}" id="fra-edit-contributingFactors">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="form-group">
+            <label for="fra-edit-correctiveAction" class="form-label">Corrective Action</label>
+            <textarea name="correctiveAction" class="form-control" rows="2" id="fra-edit-correctiveAction">${esc(r.correctiveAction || '')}</textarea>
+          </div>
+          <div class="form-group">
+            <label for="fra-edit-preventiveAction" class="form-label">Preventive Action</label>
+            <textarea name="preventiveAction" class="form-control" rows="2" id="fra-edit-preventiveAction">${esc(r.preventiveAction || '')}</textarea>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="fra-edit-lessonsLearned" class="form-label">Lessons Learned</label>
+          <textarea name="lessonsLearned" class="form-control" rows="2" id="fra-edit-lessonsLearned">${esc(r.lessonsLearned || '')}</textarea>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.75rem">
+          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    `, 'lg');
+
+    document.getElementById('fra-edit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      updateReport(new FormData(e.target), reportId, returnTransformerId || r.transformerId);
+    });
+  }
+
+  function updateReport(fd, reportId, returnTransformerId) {
+    const r = allReports().find(x => x.id === reportId);
+    if (!r) { toast('Report not found', 'danger'); return; }
+    const dateErr = checkDates(fd.get('failureDate'), fd.get('reportedDate'));
+    if (dateErr) { toast(dateErr, 'error'); return; }
+
+    const u    = Auth.currentUser();
+    const prev = { ...r };
+    const patch = {
+      reportedDate:        fd.get('reportedDate'),
+      failureDate:         fd.get('failureDate'),
+      failureMode:         fd.get('failureMode'),
+      severity:            fd.get('severity'),
+      description:         fd.get('description') || '',
+      immediateAction:     fd.get('immediateAction') || '',
+      rootCause:           fd.get('rootCause') || '',
+      contributingFactors: (fd.get('contributingFactors') || '').split(',').map(x => x.trim()).filter(Boolean),
+      correctiveAction:    fd.get('correctiveAction') || '',
+      preventiveAction:    fd.get('preventiveAction') || '',
+      lessonsLearned:      fd.get('lessonsLearned') || '',
+      updatedAt:           now(),
+    };
+
+    DB.update('failureReports', reportId, patch);
+    DB.audit(u.id, 'FailureReport', reportId, 'UPDATE', prev, { ...r, ...patch });
+    Modal.close();
+    toast(`Report ${r.reportCode} updated`, 'success');
+    render(returnTransformerId || r.transformerId);
+  }
+
   /* ── Create report ───────────────────────────────────────────────────── */
   function createReport(fd, code, returnTransformerId) {
     const u   = Auth.currentUser();
     const tid = fd.get('transformerId');
     if (!tid) { toast('Select a transformer', 'error'); return; }
+    const dateErr = checkDates(fd.get('failureDate'), fd.get('reportedDate'));
+    if (dateErr) { toast(dateErr, 'error'); return; }
 
     const factors = (fd.get('contributingFactors') || '')
       .split(',').map(s => s.trim()).filter(Boolean);
@@ -683,6 +804,10 @@ const ViewFailureAnalysis = (() => {
                : r.status === 'UNDER_INVESTIGATION' ? 'CLOSED'
                : null;
     if (!next) { toast('Report is already closed', 'info'); return; }
+    if (next === 'CLOSED' && (!(r.rootCause || '').trim() || !(r.correctiveAction || '').trim())) {
+      toast('Record the root cause and corrective action (use Edit) before closing this report', 'warning');
+      return;
+    }
 
     const u    = Auth.currentUser();
     const prev = { ...r };
@@ -803,6 +928,8 @@ const ViewFailureAnalysis = (() => {
   return {
     render,
     openAddModal,
+    openEditModal,
+    updateReport,
     createReport,
     updateStatus,
     deleteReport,

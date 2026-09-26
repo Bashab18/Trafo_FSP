@@ -231,7 +231,7 @@ const TransformerStandards = (() => {
     const open = DB.filter('defects', d => d.transformerId === txId &&
       !['CLOSED', 'RESOLVED', 'VERIFIED'].includes((d.status || '').toUpperCase()));
     const sevRank = { CRITICAL: 10, MAJOR: 40, HIGH: 40, MEDIUM: 70, MINOR: 85, LOW: 85 };
-    factors.push({ key: 'defects', label: 'Open defects', weight: 15,
+    if (factors.length || DB.filter('defects', d => d.transformerId === txId).length) factors.push({ key: 'defects', label: 'Open defects', weight: 15,
       score: open.length ? Math.min(...open.map(d => sevRank[(d.severity || '').toUpperCase()] ?? 70)) : 100,
       evidence: open.length ? `${open.length} open (worst: ${open.map(d => d.severity).join(', ')})` : 'none open' });
     // Age — 10 %: linear derating 100 → 30 between 10 and 40 years

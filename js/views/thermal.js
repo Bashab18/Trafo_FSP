@@ -91,13 +91,19 @@ const ViewThermal = (() => {
     return 'THR-' + String(next).padStart(3, '0');
   }
 
+  function _norm(r) {
+    if (!r) return r;
+    const d = r.deltaTempC != null ? r.deltaTempC : r.deltaT;
+    return { ...r, severity: r.severity || _getSeverity(d), status: r.status || 'CLOSED' };
+  }
+
   function _allRecords() {
-    return DB.all('thermalRecords').sort((a, b) =>
+    return DB.all('thermalRecords').map(_norm).sort((a, b) =>
       (b.inspectionDate || '').localeCompare(a.inspectionDate || ''));
   }
 
   function _recordsByTransformer(tid) {
-    return DB.filter('thermalRecords', r => r.transformerId === tid)
+    return DB.filter('thermalRecords', r => r.transformerId === tid).map(_norm)
       .sort((a, b) => (b.inspectionDate || '').localeCompare(a.inspectionDate || ''));
   }
 
@@ -533,7 +539,7 @@ const ViewThermal = (() => {
   /* ── Update modal (status / action taken / recommendation) ──────────── */
 
   function openUpdateModal(id) {
-    const r = DB.find('thermalRecords', id);
+    const r = _norm(DB.find('thermalRecords', id));
     if (!r) { toast('Record not found', 'danger'); return; }
 
     Modal.open(`Update Record — ${r.recCode}`, `

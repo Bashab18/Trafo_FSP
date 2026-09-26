@@ -393,6 +393,21 @@ const ViewIncidents = (() => {
       <div class="alert alert-info" style="margin-bottom:1rem">
         <strong>${typeLbl(inc.type)}</strong> — ${inc.title}
       </div>
+      ${(() => {
+        const items = [
+          ['Immediate action', inc.immediateAction],
+          ['Witnesses', inc.witnesses],
+          ['First aid administered', inc.firstAidAdministered ? 'Yes' : null],
+          ['Lost time (days)', inc.lostTimeDays],
+          ['Property damage', inc.propertyDamage ? (inc.propertyDamageValue ? `Yes — ${inc.propertyDamageValue}` : 'Yes') : null],
+          ['Investigation target date', inc.investigationTargetDate ? fmtDate(inc.investigationTargetDate) : null],
+        ].filter(([, v]) => v !== null && v !== undefined && v !== '');
+        return items.length
+          ? `<div style="margin-bottom:1rem;font-size:.8125rem;display:grid;grid-template-columns:1fr 1fr;gap:.35rem .75rem">
+              ${items.map(([k, v]) => `<div><span style="color:var(--color-text-muted)">${k}:</span> ${esc(String(v))}</div>`).join('')}
+            </div>`
+          : '';
+      })()}
       <form id="inc-update-form">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
@@ -410,11 +425,11 @@ const ViewIncidents = (() => {
         </div>
         <div class="form-group">
           <label for="upd-root" class="form-label">Root Cause Summary</label>
-          <textarea id="upd-root" class="form-control" rows="3" placeholder="Root cause analysis findings…">${inc.rootCause || ''}</textarea>
+          <textarea id="upd-root" class="form-control" rows="3" placeholder="Root cause analysis findings…">${esc(inc.rootCause || inc.rootCausePreliminary || '')}</textarea>
         </div>
         <div class="form-group">
           <label for="upd-actions" class="form-label">Corrective Actions</label>
-          <textarea id="upd-actions" class="form-control" rows="4" placeholder="Corrective and preventive actions taken or planned…">${inc.correctionAction || ''}</textarea>
+          <textarea id="upd-actions" class="form-control" rows="4" placeholder="Corrective and preventive actions taken or planned…">${esc(inc.correctionAction || inc.correctiveActionsRequired || '')}</textarea>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
           <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>

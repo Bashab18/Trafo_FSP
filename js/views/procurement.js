@@ -11,7 +11,7 @@ const ViewProcurement = (() => {
 
   const CATEGORIES = [
     'TRANSFORMER_OIL', 'SPARE_PARTS', 'CONSUMABLES',
-    'SAFETY_EQUIPMENT', 'TEST_EQUIPMENT', 'CIVIL',
+    'SAFETY_EQUIPMENT', 'TEST_EQUIPMENT', 'CIVIL', 'GENERAL',
   ];
 
   const CATEGORY_LABELS = {
@@ -21,11 +21,12 @@ const ViewProcurement = (() => {
     SAFETY_EQUIPMENT: 'Safety Equipment',
     TEST_EQUIPMENT:   'Test Equipment',
     CIVIL:            'Civil',
+    GENERAL:          'General',
   };
 
   const UNITS = ['nos', 'litres', 'kg', 'metres', 'sets', 'lot', 'MT'];
 
-  const STATUSES = ['DRAFT', 'RAISED', 'APPROVED', 'ORDERED', 'RECEIVED', 'CANCELLED'];
+  const STATUSES = ['DRAFT', 'RAISED', 'APPROVED', 'ORDERED', 'RECEIVED', 'DELIVERED', 'CANCELLED'];
 
   const STATUS_FLOW = {
     DRAFT:     ['RAISED', 'CANCELLED'],
@@ -33,6 +34,7 @@ const ViewProcurement = (() => {
     APPROVED:  ['ORDERED', 'CANCELLED'],
     ORDERED:   ['RECEIVED', 'CANCELLED'],
     RECEIVED:  [],
+    DELIVERED: [],
     CANCELLED: [],
   };
 
@@ -42,6 +44,7 @@ const ViewProcurement = (() => {
     APPROVED:  'badge-info',
     ORDERED:   'badge-warning',
     RECEIVED:  'badge-success',
+    DELIVERED: 'badge-success',
     CANCELLED: 'badge-danger',
   };
 
@@ -126,16 +129,16 @@ const ViewProcurement = (() => {
 
   /* ── Main render ──────────────────────────────────────────────────────── */
   function render(projectId) {
-    if (projectId !== undefined) _activeProject = projectId || null;
+    _activeProject = projectId || null;
 
     setBreadcrumb(
       _activeProject
-        ? [{ label: 'Projects', onclick: "router.go('projects')" }, { label: projectName(_activeProject) }, { label: 'Procurement' }]
+        ? [{ label: 'Projects', href: '/projects' }, { label: projectName(_activeProject) }, { label: 'Procurement' }]
         : [{ label: 'Procurement' }]
     );
 
-    const canManage  = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
-    const canApprove = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canManage  = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canApprove = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     let orders = allOrders();
     if (_activeProject)  orders = orders.filter(o => o.projectId === _activeProject);
@@ -147,7 +150,7 @@ const ViewProcurement = (() => {
     const thisMonth     = orders.filter(o => isThisMonth(o.orderDate)).length;
 
     const projects   = Projects.all();
-    const projFilter = _activeProject ? '' : `
+    const projFilter = `
       <select class="form-control" style="max-width:220px" onchange="ViewProcurement.setProjectFilter(this.value)">
         <option value="">All Projects</option>
         ${projects.map(p => `<option value="${p.id}" ${_activeProject === p.id ? 'selected' : ''}>${esc(p.title || p.projectCode || "Project")}</option>`).join('')}
@@ -195,7 +198,7 @@ const ViewProcurement = (() => {
           <option value="">All Categories</option>
           ${CATEGORIES.map(c => `<option value="${c}" ${_filterCat === c ? 'selected' : ''}>${CATEGORY_LABELS[c] || c}</option>`).join('')}
         </select>
-        ${(_filterStatus || _filterCat || (_activeProject && !projectId))
+        ${(_filterStatus || _filterCat || _activeProject)
           ? `<button class="btn btn-sm btn-outline" onclick="ViewProcurement.clearFilters()">Clear Filters</button>`
           : ''}
       </div>
@@ -243,7 +246,7 @@ const ViewProcurement = (() => {
         <td style="font-size:.8rem">${projectName(po.projectId)}</td>
         <td style="font-size:.8rem">${CATEGORY_LABELS[po.category] || po.category}</td>
         <td style="font-size:.8rem">${po.supplierName || '—'}</td>
-        <td style="text-align:right;font-size:.8rem">${po.qty ? `${Number(po.qty).toLocaleString('en-IN')} ${po.unit || ''}` : '—'}</td>
+        <td style="text-align:right;font-size:.8rem">${(po.qty || po.items?.[0]?.qty) ? `${Number(po.qty || po.items[0].qty).toLocaleString('en-IN')} ${po.unit || po.items?.[0]?.unit || ''}` : '—'}</td>
         <td style="text-align:right;font-weight:600;white-space:nowrap">${po.totalAmount ? formatINR(po.totalAmount) : '—'}</td>
         <td>
           <span class="badge ${STATUS_BADGE[po.status] || 'badge-secondary'}" style="font-size:.7rem">
@@ -275,7 +278,7 @@ const ViewProcurement = (() => {
   /* ── Filters ──────────────────────────────────────────────────────────── */
   function setProjectFilter(val) {
     _activeProject = val || null;
-    render();
+    render(_activeProject);
   }
 
   function setStatusFilter(val) {
@@ -291,7 +294,8 @@ const ViewProcurement = (() => {
   function clearFilters() {
     _filterStatus  = '';
     _filterCat     = '';
-    render(_activeProject);
+    _activeProject = null;
+    render(null);
   }
 
   /* ── FSM advance ──────────────────────────────────────────────────────── */
@@ -348,7 +352,7 @@ const ViewProcurement = (() => {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
           <label for="po-desc" class="form-label">Description *</label>
-          <input id="po-desc" class="form-control" value="${po?.description || ''}" placeholder="e.g. Transformer Oil — Diala S4 ZX-I">
+          <input id="po-desc" class="form-control" value="${esc(po?.title || po?.description || '')}" placeholder="e.g. Transformer Oil — Diala S4 ZX-I">
         </div>
         <div class="form-group">
           <label for="po-project" class="form-label">Project *</label>
@@ -363,11 +367,12 @@ const ViewProcurement = (() => {
         </div>
         <div class="form-group" style="grid-column:1/-1">
           <label for="po-supplierName" class="form-label">Vendor</label>
-          <input id="po-supplierName" class="form-control" value="${po?.supplierName || ''}" placeholder="Vendor / supplier name">
+          <input id="po-supplierName" class="form-control" value="${esc(po?.supplierName || '')}" placeholder="Vendor / supplier name">
         </div>
         <div class="form-group">
           <label for="po-qty" class="form-label">Quantity</label>
-          <input id="po-qty" type="number" min="0" step="any" class="form-control" value="${po?.qty || ''}">
+          <input id="po-qty" type="number" min="0" step="any" class="form-control" value="${po?.qty || ''}"
+            oninput="ViewProcurement.updateTotal()">
         </div>
         <div class="form-group">
           <label for="po-unit" class="form-label">Unit</label>
@@ -393,11 +398,11 @@ const ViewProcurement = (() => {
         </div>
         <div class="form-group">
           <label for="po-invoice" class="form-label">Invoice Ref</label>
-          <input id="po-invoice" class="form-control" value="${po?.invoiceRef || ''}" placeholder="Invoice number">
+          <input id="po-invoice" class="form-control" value="${esc(po?.invoiceRef || '')}" placeholder="Invoice number">
         </div>
         <div class="form-group" style="grid-column:1/-1">
           <label for="po-notes" class="form-label">Notes</label>
-          <textarea id="po-notes" class="form-control" rows="2">${po?.notes || ''}</textarea>
+          <textarea id="po-notes" class="form-control" rows="2">${esc(po?.notes || '')}</textarea>
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
@@ -421,6 +426,10 @@ const ViewProcurement = (() => {
     const proj = document.getElementById('po-project')?.value;
     if (!desc) { toast('Description is required', 'error'); return; }
     if (!proj) { toast('Please select a project', 'error'); return; }
+    const negQty   = parseFloat(document.getElementById('po-qty')?.value);
+    const negRate  = parseFloat(document.getElementById('po-unit-rate')?.value);
+    const negTotal = parseFloat(document.getElementById('po-total')?.value);
+    if (negQty < 0 || negRate < 0 || negTotal < 0) { toast('Quantity, rate and total cannot be negative', 'error'); return; }
 
     const user = Auth.currentUser();
     const isEdit = !!poId;
@@ -453,8 +462,8 @@ const ViewProcurement = (() => {
       data.raisedById  = user?.id || null;
       data.approvedById = null;
       data.receivedDate = null;
-      const id = DB.insert('procurementOrders', data);
-      DB.audit(user?.id, 'procurementOrders', id, 'CREATE', null, data);
+      const created = DB.insert('procurementOrders', data);
+      DB.audit(user?.id, 'procurementOrders', created.id, 'CREATE', null, data);
       Modal.close();
       toast(`${data.poNumber} raised`, 'success');
     }

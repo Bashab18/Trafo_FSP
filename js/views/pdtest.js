@@ -41,6 +41,16 @@ const ViewPDTest = (() => {
     return 'PDT-' + String(next).padStart(3, '0');
   }
 
+  const STD_UM_KV = [3.6, 7.2, 12, 17.5, 24, 36, 52, 72.5, 123, 145, 170, 245, 300, 362, 420, 550, 800];
+
+  function _umKv(tf) {
+    if (!tf) return 0;
+    if (tf.umKv) return tf.umKv;
+    const kv = tf.kvPrimary || tf.voltageRating_kV || tf.hvVoltage_kV || 0;
+    if (!kv) return 0;
+    return STD_UM_KV.find(u => u >= kv) || kv;
+  }
+
   function _today() {
     return new Date().toISOString().slice(0, 10);
   }
@@ -71,8 +81,8 @@ const ViewPDTest = (() => {
   }
 
   function _autoResult(pdUm, pd15Um) {
-    if (pdUm == null) return null;
-    const umOk  = pdUm  <= PD_LIMIT_UM;
+    if (pdUm == null && pd15Um == null) return null;
+    const umOk  = (pdUm == null) ? true : pdUm  <= PD_LIMIT_UM;
     const um15Ok = (pd15Um == null) ? true : pd15Um <= PD_LIMIT_15UM;
     return (umOk && um15Ok) ? 'PASS' : 'FAIL';
   }
@@ -92,9 +102,10 @@ const ViewPDTest = (() => {
 
     let tests       = _allTests();
     const transformers = DB.all('transformers').sort((a, b) => (a.tagNumber || '').localeCompare(b.tagNumber || ''));
-    const canManage = Auth.canDo('manageProjects');
+    const canRecord = Auth.canDo('addTestRecord') || Auth.can(['SERVICE_MANAGER']);
+    const canDelete = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
-    if (filterTid)     tests = tests.filter(t => t.transformerId === filterTid);
+    if (filterTid)    tests = tests.filter(t => t.transformerId === filterTid);
     if (filterResult)  tests = tests.filter(t => t.result === filterResult);
 
     const total   = tests.length;
@@ -109,7 +120,7 @@ const ViewPDTest = (() => {
           <div class="page-sub">IEC 60270 / IEC 60076-3</div>
         </div>
         <div class="page-actions">
-          ${canManage ? `<button class="btn btn-primary" onclick="ViewPDTest.openAddModal()">+ New PD Test</button>` : ''}
+          ${canRecord ? `<button class="btn btn-primary" onclick="ViewPDTest.openAddModal()">+ New PD Test</button>` : ''}
         </div>
       </div>
 
@@ -160,7 +171,7 @@ const ViewPDTest = (() => {
                    <line x1="9" y1="15" x2="15" y2="15"/>
                  </svg>
                  <p>No partial discharge tests recorded yet.</p>
-                 ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewPDTest.openAddModal()">+ New PD Test</button>` : ''}
+                 ${canRecord ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewPDTest.openAddModal()">+ New PD Test</button>` : ''}
                </div>
              </div>`
           : `<div style="overflow-x:auto">
@@ -199,7 +210,7 @@ const ViewPDTest = (() => {
                        <td onclick="event.stopPropagation()">
                          <div style="display:flex;gap:.3rem">
                            <button class="btn btn-sm btn-secondary" onclick="Router.navigate('/pdtest/${t.id}')">View</button>
-                           ${canManage ? `<button class="btn btn-sm btn-danger" onclick="ViewPDTest.confirmDelete('${t.id}')">Delete</button>` : ''}
+                           ${canDelete ? `<button class="btn btn-sm btn-danger" onclick="ViewPDTest.confirmDelete('${t.id}')">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -215,7 +226,11 @@ const ViewPDTest = (() => {
 
   function _renderDetail(id) {
     const t = DB.find('pdTests', id);
-    if (!t) { toast('PD Test record not found', 'error'); Router.navigate('/pdtest'); return; }
+    if (!t) {
+      toast('PD Test record not found', 'error');
+      if (location.hash.replace(/^#/, '') === '/pdtest') { _renderList(null, null); } else { Router.navigate('/pdtest'); }
+      return;
+    }
 
     const tf  = DB.find('transformers', t.transformerId);
     const kvPrimary = tf ? (tf.kvPrimary || tf.voltageRating_kV || tf.hvVoltage_kV || 0) : 0;
@@ -226,7 +241,7 @@ const ViewPDTest = (() => {
       { label: t.testCode || id },
     ]);
 
-    const canManage = Auth.canDo('manageProjects');
+    const canDelete = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     renderMain(`
       <div class="page-header">
@@ -236,7 +251,7 @@ const ViewPDTest = (() => {
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" onclick="Router.navigate('/pdtest')">← Back to List</button>
-          ${canManage ? `<button class="btn btn-danger btn-sm" onclick="ViewPDTest.confirmDelete('${t.id}')">Delete</button>` : ''}
+          ${canDelete ? `<button class="btn btn-danger btn-sm" onclick="ViewPDTest.confirmDelete('${t.id}')">Delete</button>` : ''}
         </div>
       </div>
 
@@ -397,7 +412,7 @@ const ViewPDTest = (() => {
 
   function _tabLimits(t) {
     const tf  = t.transformerId ? DB.find('transformers', t.transformerId) : null;
-    const kvP = tf ? (tf.kvPrimary || tf.voltageRating_kV || tf.hvVoltage_kV || 0) : 0;
+    const kvP = _umKv(tf);
     return `
       <div style="padding:1.25rem">
         <h4 class="section-heading">IEC 60076-3 Partial Discharge Limits by Voltage Class</h4>
@@ -460,13 +475,13 @@ const ViewPDTest = (() => {
   /* ── New PD Test modal ───────────────────────────────────────────────── */
 
   function openAddModal() {
-    if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
+    if (!(Auth.canDo('addTestRecord') || Auth.can(['SERVICE_MANAGER']))) { toast('Permission denied', 'error'); return; }
 
     const transformers = DB.all('transformers').sort((a, b) => (a.tagNumber || '').localeCompare(b.tagNumber || ''));
     const users        = DB.all('users').sort((a, b) => (a.fullName || '').localeCompare(b.fullName || ''));
     const cu           = Auth.currentUser();
     const firstTf      = transformers[0];
-    const firstKvP     = firstTf ? (firstTf.kvPrimary || firstTf.voltageRating_kV || firstTf.hvVoltage_kV || 0) : 0;
+    const firstKvP     = _umKv(firstTf);
     const umSqrt3      = firstKvP ? (firstKvP / Math.sqrt(3)).toFixed(2) : '';
     const um15Sqrt3    = firstKvP ? (1.5 * firstKvP / Math.sqrt(3)).toFixed(2) : '';
 
@@ -594,8 +609,8 @@ const ViewPDTest = (() => {
 
   function _onTfChange(tid) {
     const tf    = DB.find('transformers', tid);
-    const kvP   = tf ? (tf.kvPrimary || tf.voltageRating_kV || tf.hvVoltage_kV || 0) : 0;
-    const umV   = document.getElementById('pdt-umv');
+    const kvP   = _umKv(tf);
+    const umV  = document.getElementById('pdt-umv');
     const um15V = document.getElementById('pdt-15umv');
     if (umV  && kvP) umV.value  = (kvP / Math.sqrt(3)).toFixed(2);
     if (um15V && kvP) um15V.value = (1.5 * kvP / Math.sqrt(3)).toFixed(2);
@@ -633,14 +648,17 @@ const ViewPDTest = (() => {
 
   function createTest(event) {
     event.preventDefault();
+    if (!(Auth.canDo('addTestRecord') || Auth.can(['SERVICE_MANAGER']))) { toast('Permission denied', 'error'); return; }
     const form = event.target;
     const fd   = new FormData(form);
     const get  = k => fd.get(k);
     const u    = Auth.currentUser();
+    const num  = k => { const v = parseFloat(get(k)); return isNaN(v) ? null : v; };
 
     const pdUm  = parseFloat(get('pdAtUm_pC'));
     const pd15  = parseFloat(get('pdAt15Um_pC'));
-    const result = _autoResult(isNaN(pdUm) ? null : pdUm, isNaN(pd15) ? null : pd15) || 'PASS';
+    const result = _autoResult(isNaN(pdUm) ? null : pdUm, isNaN(pd15) ? null : pd15);
+    if (!result) { toast('Enter at least one PD level to record a result', 'error'); return; }
 
     const rec = {
       testCode:           _nextCode(),
@@ -650,14 +668,14 @@ const ViewPDTest = (() => {
       standard:           get('standard'),
       instrument:         get('instrument') || null,
       testCircuit:        get('testCircuit') || null,
-      backgroundNoise_pC: parseFloat(get('backgroundNoise_pC')) || null,
-      testVoltageUm_kV:   parseFloat(get('testVoltageUm_kV'))   || null,
+      backgroundNoise_pC: num('backgroundNoise_pC'),
+      testVoltageUm_kV:   num('testVoltageUm_kV'),
       pdAtUm_pC:          isNaN(pdUm)  ? null : pdUm,
-      testVoltage15Um_kV: parseFloat(get('testVoltage15Um_kV')) || null,
+      testVoltage15Um_kV: num('testVoltage15Um_kV'),
       pdAt15Um_pC:        isNaN(pd15)  ? null : pd15,
-      pdiv_kV:            parseFloat(get('pdiv_kV'))   || null,
-      pdev_kV:            parseFloat(get('pdev_kV'))   || null,
-      oilTemp_C:          parseFloat(get('oilTemp_C')) || null,
+      pdiv_kV:            num('pdiv_kV'),
+      pdev_kV:            num('pdev_kV'),
+      oilTemp_C:          num('oilTemp_C'),
       result,
       observations:       get('observations') || null,
       conductedById:      get('conductedById') || u.id,
@@ -674,6 +692,7 @@ const ViewPDTest = (() => {
   }
 
   function confirmDelete(id) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Permission denied', 'error'); return; }
     const t = DB.find('pdTests', id);
     if (!t) return;
     Modal.open('Confirm Delete', `
@@ -686,6 +705,7 @@ const ViewPDTest = (() => {
   }
 
   function _doDelete(id) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Permission denied', 'error'); return; }
     const t = DB.find('pdTests', id);
     if (!t) return;
     const u = Auth.currentUser();
@@ -693,7 +713,7 @@ const ViewPDTest = (() => {
     DB.audit(u.id, 'PDTest', id, 'DELETE', t, null);
     Modal.close();
     toast('PD Test deleted', 'success');
-    Router.navigate('/pdtest');
+    if (location.hash.replace(/^#/, '') === '/pdtest') { render(); } else { Router.navigate('/pdtest'); }
   }
 
   /* ── Filter handler ──────────────────────────────────────────────────── */

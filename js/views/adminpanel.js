@@ -87,7 +87,7 @@ const ViewAdminPanel = (() => {
   function switchTab(id) {
     _tab = id;
     _sidebarRows = null; // reset working copy
-    document.getElementById('ap-content').innerHTML = renderTab(id);
+    render(id);
   }
 
   function renderTab(id) {
@@ -341,16 +341,25 @@ const ViewAdminPanel = (() => {
     const flags = Object.assign({}, cfg.featureFlags || {});
     flags[key]  = value;
     AdminSettings.save({ featureFlags: flags });
+    document.getElementById('ap-content').innerHTML = renderTab('features');
     toast(`${key} ${value ? 'enabled' : 'disabled'}`, 'success');
   }
 
   function saveFeatureNum(key, rawValue) {
-    const val   = Number(rawValue);
-    if (isNaN(val)) return;
+    const def = FEATURE_DEFS.flatMap(g => g.flags).find(f => f.key === key);
+    const num = String(rawValue).trim() === '' ? NaN : Number(rawValue);
+    if (isNaN(num)) {
+      document.getElementById('ap-content').innerHTML = renderTab('features');
+      return;
+    }
+    const min   = def && def.min !== undefined ? def.min : -Infinity;
+    const max   = def && def.max !== undefined ? def.max : Infinity;
+    const val   = Math.min(max, Math.max(min, Math.round(num)));
     const cfg   = AdminSettings.get();
     const flags = Object.assign({}, cfg.featureFlags || {});
     flags[key]  = val;
     AdminSettings.save({ featureFlags: flags });
+    document.getElementById('ap-content').innerHTML = renderTab('features');
     toast(`${key} set to ${val}`, 'success');
   }
 
@@ -403,8 +412,8 @@ const ViewAdminPanel = (() => {
 
     return `
       <p style="margin:0 0 1.25rem;color:var(--slate-600);font-size:.875rem">
-        Click role chips to grant or revoke access to each module.
-        Highlighted chips = access granted. Changes take effect immediately.
+        Click role chips to show or hide each module in that role's sidebar.
+        Highlighted chips = link shown. Granting a role a module does not override the module's own permission requirement. Changes take effect immediately.
       </p>
       <div class="table-wrap">
         <table style="width:100%;border-collapse:collapse">
@@ -735,13 +744,25 @@ const ViewAdminPanel = (() => {
       () => {
         const reader = new FileReader();
         reader.onload = async e => {
+          let data;
           try {
-            const data = JSON.parse(e.target.result);
+            data = JSON.parse(e.target.result);
+          } catch(err) {
+            toast('Invalid JSON file: ' + err.message, 'danger');
+            return;
+          }
+          if (!data || typeof data !== 'object' || Array.isArray(data) ||
+              !Array.isArray(data.users) || !data.users.length || !Array.isArray(data.projects)) {
+            toast('File does not look like a Transformer FSP export (missing users or projects table)', 'danger');
+            return;
+          }
+          try { await Backup.snapshot('Pre-import safety snapshot'); } catch (err) {}
+          try {
             await DB._setRaw(data);   // v4: wait for backend commit before reload
             toast('Data imported — reloading…', 'success');
             setTimeout(() => location.reload(), 1200);
           } catch(err) {
-            toast('Invalid JSON file: ' + err.message, 'danger');
+            toast('Import failed: ' + err.message, 'danger');
           }
         };
         reader.readAsText(file);

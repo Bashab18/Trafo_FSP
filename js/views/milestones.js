@@ -58,7 +58,7 @@ const ViewMilestones = (() => {
   }
 
   function computeRag(m) {
-    if (m.actualDate) return 'COMPLETED';
+    if (m.actualDate || m.ragStatus === 'COMPLETED') return 'COMPLETED';
     if (!m.plannedDate) return 'NOT_STARTED';
     const today    = new Date(); today.setHours(0,0,0,0);
     const planned  = new Date(m.plannedDate);
@@ -88,10 +88,10 @@ const ViewMilestones = (() => {
 
   function kpiBar(milestones) {
     const total     = milestones.length;
-    const completed = milestones.filter(m => m.actualDate || m.ragStatus === 'COMPLETED').length;
-    const green     = milestones.filter(m => !m.actualDate && computeRag(m) === 'GREEN').length;
-    const amber     = milestones.filter(m => !m.actualDate && computeRag(m) === 'AMBER').length;
-    const red       = milestones.filter(m => !m.actualDate && computeRag(m) === 'RED').length;
+    const completed = milestones.filter(m => computeRag(m) === 'COMPLETED').length;
+    const green     = milestones.filter(m => computeRag(m) === 'GREEN').length;
+    const amber     = milestones.filter(m => computeRag(m) === 'AMBER').length;
+    const red       = milestones.filter(m => computeRag(m) === 'RED').length;
     return `
       <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
         <div class="card" style="flex:1; min-width:100px; padding:.75rem 1rem; text-align:center;">
@@ -130,6 +130,7 @@ const ViewMilestones = (() => {
     ]);
 
     const milestones = byProject(projectId);
+    const canEdit = Auth.canDo('manageProjects');
 
     renderMain(`
       <div class="page-header">
@@ -139,7 +140,7 @@ const ViewMilestones = (() => {
         </div>
         <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="ViewMilestones.exportMilestones('${projectId}')">Export</button>
-          <button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add Milestone</button>
+          ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add Milestone</button>` : ''}
         </div>
       </div>
 
@@ -152,7 +153,7 @@ const ViewMilestones = (() => {
           onclick="ViewMilestones.switchView('table')">Table</button>
       </div>
 
-      <div id="ms-content">
+      <div id="ms-content" data-project="${projectId}">
         ${_currentView === 'timeline' ? renderTimeline(milestones, projectId) : renderTable(milestones, projectId)}
       </div>
     `);
@@ -174,7 +175,7 @@ const ViewMilestones = (() => {
     const cards = projects.map(p => {
       const pMs       = allMs.filter(m => m.projectId === p.id);
       const total     = pMs.length;
-      const completed = pMs.filter(m => m.actualDate || m.ragStatus === 'COMPLETED').length;
+      const completed = pMs.filter(m => computeRag(m) === 'COMPLETED').length;
       const redCount  = pMs.filter(m => computeRag(m) === 'RED').length;
       const pct       = total ? Math.round((completed / total) * 100) : 0;
       return `
@@ -212,10 +213,11 @@ const ViewMilestones = (() => {
 
   /* ── timeline view ──────────────────────────────────────────────────── */
   function renderTimeline(milestones, projectId) {
+    const canEdit = Auth.canDo('manageProjects');
     if (milestones.length === 0) {
       return `<div class="empty-state">
         <p>No milestones yet.</p>
-        <button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>
+        ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
       </div>`;
     }
 
@@ -252,9 +254,9 @@ const ViewMilestones = (() => {
             ${m.notes ? `<div style="font-size:.8125rem; color:var(--color-text-muted); margin-top:.35rem;">${m.notes}</div>` : ''}
           </div>
           <div style="flex-shrink:0; display:flex; gap:.25rem; align-items:flex-start;">
-            ${rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
+            ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
               onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button>` : ''}
-            <button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>
+            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
             ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
           </div>
         </div>`;
@@ -265,10 +267,11 @@ const ViewMilestones = (() => {
 
   /* ── table view ─────────────────────────────────────────────────────── */
   function renderTable(milestones, projectId) {
+    const canEdit = Auth.canDo('manageProjects');
     if (milestones.length === 0) {
       return `<div class="empty-state">
         <p>No milestones yet.</p>
-        <button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>
+        ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
       </div>`;
     }
 
@@ -288,9 +291,9 @@ const ViewMilestones = (() => {
           <td>${wo ? `<span class="badge badge-info font-mono" style="font-size:.75rem;">${wo.workOrderCode}</span>` : '—'}</td>
           <td>${ragBadge(rag)}</td>
           <td style="white-space:nowrap;">
-            ${rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
+            ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
               onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button> ` : ''}
-            <button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>
+            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
             ${Auth.can(['ADMIN']) ? ` <button class="btn btn-sm btn-danger" onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
           </td>
         </tr>`;
@@ -326,12 +329,8 @@ const ViewMilestones = (() => {
     const content = document.getElementById('ms-content');
     if (!content) return;
 
-    // Retrieve projectId from page context by querying a known element's onclick
-    const addBtn = document.querySelector('[onclick^="ViewMilestones.openAddModal"]');
-    if (!addBtn) return;
-    const match = addBtn.getAttribute('onclick').match(/openAddModal\('([^']+)'\)/);
-    if (!match) return;
-    const projectId  = match[1];
+    const projectId  = content.dataset.project;
+    if (!projectId) return;
     const milestones = byProject(projectId);
     content.innerHTML = view === 'timeline'
       ? renderTimeline(milestones, projectId)
@@ -340,6 +339,7 @@ const ViewMilestones = (() => {
 
   /* ── add modal ──────────────────────────────────────────────────────── */
   function openAddModal(projectId) {
+    if (!Auth.canDo('manageProjects')) { toast('Not permitted', 'error'); return; }
     const workOrders = DB.filter('workOrders', wo => wo.projectId === projectId);
     const woOptions  = workOrders.map(wo =>
       `<option value="${wo.id}">${wo.workOrderCode}</option>`
@@ -408,6 +408,7 @@ const ViewMilestones = (() => {
 
   /* ── createMilestone ────────────────────────────────────────────────── */
   function createMilestone(projectId) {
+    if (!Auth.canDo('manageProjects')) { toast('Not permitted', 'error'); return; }
     const title       = document.getElementById('ms-title')?.value?.trim();
     const category    = document.getElementById('ms-category')?.value;
     const description = document.getElementById('ms-description')?.value?.trim();
@@ -452,6 +453,7 @@ const ViewMilestones = (() => {
 
   /* ── edit modal ─────────────────────────────────────────────────────── */
   function openEditModal(id) {
+    if (!Auth.canDo('manageProjects')) { toast('Not permitted', 'error'); return; }
     const m = DB.find('milestones', id);
     if (!m) { toast('Milestone not found', 'error'); return; }
 
@@ -487,7 +489,7 @@ const ViewMilestones = (() => {
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem;">
         <div class="form-group">
-          <label for="ms-planned" class="form-label">Planned Date</label>
+          <label for="ms-planned" class="form-label">Planned Date <span style="color:#ef4444">*</span></label>
           <input type="date" id="ms-planned" class="form-control" value="${m.plannedDate || ''}" />
         </div>
         <div class="form-group">
@@ -527,17 +529,20 @@ const ViewMilestones = (() => {
 
   /* ── updateMilestone ────────────────────────────────────────────────── */
   function updateMilestone(id) {
+    if (!Auth.canDo('manageProjects')) { toast('Not permitted', 'error'); return; }
     const m     = DB.find('milestones', id);
     if (!m) return;
     const u     = Auth.currentUser();
     const title = document.getElementById('ms-title')?.value?.trim();
     if (!title) { toast('Title is required', 'error'); return; }
+    const plannedDate = document.getElementById('ms-planned')?.value;
+    if (!plannedDate) { toast('Planned date is required', 'error'); return; }
 
     const patch = {
       title,
       category:          document.getElementById('ms-category')?.value,
       description:       document.getElementById('ms-description')?.value?.trim() || null,
-      plannedDate:       document.getElementById('ms-planned')?.value || null,
+      plannedDate,
       forecastDate:      document.getElementById('ms-forecast')?.value || null,
       actualDate:        document.getElementById('ms-actual')?.value   || null,
       owner:             document.getElementById('ms-owner')?.value?.trim() || null,
@@ -551,6 +556,8 @@ const ViewMilestones = (() => {
     // Auto-set COMPLETED if actualDate provided
     if (patch.actualDate && patch.ragStatus !== 'COMPLETED') {
       patch.ragStatus = 'COMPLETED';
+    } else if (!patch.actualDate && m.actualDate && patch.ragStatus === 'COMPLETED') {
+      patch.ragStatus = 'NOT_STARTED';
     }
 
     DB.update('milestones', id, patch);
@@ -563,6 +570,7 @@ const ViewMilestones = (() => {
 
   /* ── completeMilestone ──────────────────────────────────────────────── */
   function completeMilestone(id) {
+    if (!Auth.canDo('manageProjects')) { toast('Not permitted', 'error'); return; }
     const m = DB.find('milestones', id);
     if (!m) return;
     const u   = Auth.currentUser();

@@ -44,7 +44,8 @@ const ViewMaterials = (() => {
 
   function nextItemCode() {
     const all = DB.all('materialCatalog');
-    const num = all.length + 1;
+    let num = all.reduce((m, r) => { const x = /^MAT-(\d+)$/.exec(r.materialCode || ''); return x ? Math.max(m, parseInt(x[1], 10)) : m; }, 0) + 1;
+    while (all.some(r => r.materialCode === `MAT-${String(num).padStart(3, '0')}`)) num++;
     return `MAT-${String(num).padStart(3, '0')}`;
   }
 
@@ -66,7 +67,7 @@ const ViewMaterials = (() => {
     const lowStockCount = items.filter(isLowStock).length;
     const totalCategories = new Set(items.map(i => i.category)).size;
 
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     renderMain(`
       <div class="page-header">
@@ -110,7 +111,7 @@ const ViewMaterials = (() => {
     const issues = allIssues();
     const lowStockCount   = items.filter(isLowStock).length;
     const totalCategories = new Set(items.map(i => i.category)).size;
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     // Update tab button styles
     const tabs = document.querySelectorAll('[onclick^="ViewMaterials.switchTab"]');
@@ -123,7 +124,7 @@ const ViewMaterials = (() => {
 
     // Update add button
     const pageActions = document.querySelector('.page-header .btn-primary');
-    if (tab === 'catalog' && canManage && !pageActions) {
+    if ((tab === 'catalog' && canManage) !== !!pageActions) { render(tab); return;
       // re-render fully to show the button
     }
 
@@ -222,7 +223,7 @@ const ViewMaterials = (() => {
             <td style="text-align:right;font-weight:600;color:${balance > 0 ? 'var(--color-warning,#f59e0b)' : 'inherit'}">${balance.toLocaleString()} ${item ? item.unit : ''}</td>
             <td style="font-size:.8rem;max-width:160px;color:var(--color-text-muted)">${iss.purposeNote || '—'}</td>
             <td>
-              ${balance > 0 && Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER'])
+              ${balance > 0 && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'])
                 ? `<button class="btn btn-sm btn-outline" onclick="ViewMaterials.openReturnModal('${iss.id}')">Return</button>`
                 : balance === 0 ? '<span class="badge badge-success" style="font-size:.7rem">Returned</span>' : ''}
             </td>
@@ -324,7 +325,7 @@ const ViewMaterials = (() => {
 
     const u   = Auth.currentUser();
     const now = nowISO();
-    const id  = DB.insert('materialCatalog', {
+    const created = DB.insert('materialCatalog', {
       materialCode:        nextItemCode(),
       name,
       description:     desc || null,
@@ -337,7 +338,7 @@ const ViewMaterials = (() => {
       updatedAt:       now,
     });
 
-    DB.audit(u.id, 'MaterialCatalog', id, 'CREATE', null, { name, category });
+    DB.audit(u.id, 'MaterialCatalog', created.id, 'CREATE', null, { name, category });
     Modal.close();
     toast(`Item "${name}" added to catalog`, 'success');
     render('catalog');
@@ -408,7 +409,7 @@ const ViewMaterials = (() => {
     const u   = Auth.currentUser();
     const now = nowISO();
 
-    const issId = DB.insert('materialIssues', {
+    const issRec = DB.insert('materialIssues', {
       catalogId,
       workOrderId:  woId,
       quantityIssued:     qty,
@@ -428,7 +429,7 @@ const ViewMaterials = (() => {
       updatedAt:       now,
     });
 
-    DB.audit(u.id, 'MaterialIssue', issId, 'CREATE', null, { catalogId, qty, woId });
+    DB.audit(u.id, 'MaterialIssue', issRec.id, 'CREATE', null, { catalogId, qty, woId });
     DB.audit(u.id, 'MaterialCatalog', catalogId, 'STOCK_DECREMENT', { currentStockQty: prevStock }, { currentStockQty: Number(item.currentStockQty) - qty });
 
     Modal.close();

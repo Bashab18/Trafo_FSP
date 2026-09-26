@@ -84,33 +84,48 @@ function loadFault() { return _loadFault; }
 
 function loadStore() {
   if (_storeCache) return _storeCache;
+  let raw = null;
   try {
-    const raw = localStorage.getItem(DB_KEY);
+    raw = localStorage.getItem(DB_KEY);
     if (raw) { _storeCache = JSON.parse(raw); return _storeCache; }
   } catch(e) {
     console.error('TFSP: stored data could not be parsed', e);
     _loadFault = 'CORRUPT';
+    if (raw) { try { localStorage.setItem(DB_KEY + '_corrupt_' + Date.now(), raw); } catch(err) {} }
   }
   return null;
 }
 
-function _persistToIDB(json) {
+function _persistToIDBResult(json) {
+  let ok = false;
   _idbWriteChain = _idbWriteChain
     .then(() => _PrimaryIDB.set(DB_KEY, json))
+    .then(() => { ok = true; })
     .catch(e => {
       console.error('TFSP: IndexedDB persist failed', e);
       if (typeof toast === 'function') toast('Failed to save data — export a backup now.', 'danger', 8000);
     });
-  return _idbWriteChain;
+  return _idbWriteChain.then(() => ok);
+}
+
+function _persistToIDB(json) {
+  return _persistToIDBResult(json).then(() => undefined);
 }
 
 function _switchToIDB(json) {
   _backend = 'idb';
-  try { localStorage.setItem(BACKEND_KEY, 'idb'); } catch(e) {}
   console.warn('TFSP: database migrated from localStorage to IndexedDB');
-  const done = _persistToIDB(json);
-  // Free the localStorage copy only after the IDB write has committed.
-  done.then(() => { try { localStorage.removeItem(DB_KEY); } catch(e) {} });
+  const done = _persistToIDBResult(json).then(ok => {
+    if (ok) {
+      // Route the next boot to IndexedDB and free the localStorage copy only
+      // after the IDB write has committed.
+      try { localStorage.setItem(BACKEND_KEY, 'idb'); } catch(e) {}
+      try { localStorage.removeItem(DB_KEY); } catch(e) {}
+    } else {
+      _backend = 'ls';
+      try { localStorage.removeItem(BACKEND_KEY); } catch(e) {}
+    }
+  });
   if (typeof toast === 'function') toast('Database moved to IndexedDB for higher capacity.', 'default', 5000);
   return done;
 }
@@ -153,7 +168,11 @@ const _readyPromise = new Promise(r => { _readyResolve = r; });
   _PrimaryIDB.get(DB_KEY).then(raw => {
     if (raw) {
       try { _storeCache = JSON.parse(raw); }
-      catch(e) { console.error('TFSP: corrupt IDB store', e); _loadFault = 'CORRUPT'; }
+      catch(e) {
+        console.error('TFSP: corrupt IDB store', e);
+        _loadFault = 'CORRUPT';
+        _PrimaryIDB.set(DB_KEY + '_corrupt_' + Date.now(), raw).catch(() => {});
+      }
     }
     _idbLoaded = true;
     _readyResolve();
@@ -264,10 +283,15 @@ function getStore() {
     // it would shadow the real database. Serve a transient store instead
     // (bootstrap awaits DB.ready() before rendering, so this is a safety net).
     if (_backend === 'idb' && !_idbLoaded) return buildInitialStore();
-    s = buildInitialStore(); saveStore(s); _migrationsDone = true; return s;
+    s = buildInitialStore(); _migrateStore(s); saveStore(s); _migrationsDone = true; return s;
   }
   if (_migrationsDone) return s;   // v3: migrations run once per session, not per call
   _migrationsDone = true;
+  if (_migrateStore(s)) saveStore(s);
+  return s;
+}
+
+function _migrateStore(s) {
   // Forward-migration: add any missing tables introduced in Rev 1 spec
   let migrated = false;
   _NEW_TABLES.forEach(t => { if (!s[t]) { s[t] = []; migrated = true; } });
@@ -289,8 +313,7 @@ function getStore() {
   // had, and normalise enum values that predate the current vocabulary.
   if (_reconcileSchema(s)) migrated = true;
 
-  if (migrated) saveStore(s);
-  return s;
+  return migrated;
 }
 
 /* ── Seed → view vocabulary aliases ─────────────────────────────────────────
@@ -313,7 +336,10 @@ const _SEED_ALIASES = (() => {
   // would make their parseInt(code.replace('PREFIX-','')) read the year as the sequence.
   const codeFor = (prefix, rec, i) => `${prefix}-${String(i + 1).padStart(3, '0')}`;
   return {
-    alarmEvents:     { raisedAt: 'triggeredAt' },
+    alarmConfigs:    { alarmType: r => ({ OIL_TEMP: 'TEMP_HIGH', WINDING_TEMP: 'TEMP_HIGH', OIL_MOISTURE: 'MOISTURE_HIGH' })[r.parameter],
+                       threshold: 'warningThreshold', isEnabled: 'isActive' },
+    alarmEvents:     { raisedAt: 'triggeredAt',
+                       severity: r => ['INFO', 'WARNING', 'CRITICAL'].includes(r.alarmType) ? r.alarmType : undefined },
     cableTests:      { testCode: (r, s, i) => codeFor('CBT', r, i), cableId: 'cableTag',
                        voltage_kV: 'testVoltageKV', result: 'resultStatus',
                        transformerId: (r, s) => (byId(s, 'workOrders', r.workOrderId) || {}).transformerId },
@@ -321,12 +347,13 @@ const _SEED_ALIASES = (() => {
     costBudgets:     { budgetedAmount: 'budgetAmount' },
     defects:         { foundAt: 'reportedAt', foundById: 'reportedById' },
     dgaReadings:     { recordedAt: 'sampledAt' },
-    dielectricTests: { crestVoltage_kVp: 'crestVoltageKVp', shots: 'numberOfShots',
-                       testVoltage_kVrms: 'appliedVoltageKVrms', duration_s: 'testDurationS' },
+    dielectricTests: { testCode: (r, s, i) => codeFor('HVT', r, i), crestVoltage_kVp: 'crestVoltageKVp', shots: 'numberOfShots',
+                       testVoltage_kVrms: 'appliedVoltageKVrms', duration_s: 'testDurationS',
+                       ambientTemp_C: 'ambientTempC', oilTemp_C: 'oilTempC', frontTime_us: 'frontTimeUs', tailTime_us: 'tailTimeUs' },
     documents:       { docType: 'category', revision: 'version', issueDate: 'uploadedAt' },
     equipmentLog:    { timestamp: 'logDate', action: 'activityType', byId: 'operatedById',
                        projectId: (r, s) => (byId(s, 'siteEquipment', r.equipmentId) || {}).projectId },
-    erectionLogs:    { logDate: 'activityDate' },
+    erectionLogs:    { logDate: 'activityDate', logCode: (r, s, i) => codeFor('ERL', r, i) },
     failureReports:  { reportedDate: 'failureDate', reportCode: 'reportNo', reportedById: 'detectedById' },
     handoverReports: { generatedDate: 'createdAt' },
     healthSnapshots: {
@@ -342,6 +369,12 @@ const _SEED_ALIASES = (() => {
         return Object.keys(out).length ? out : undefined;
       },
     },
+    hotWorkPermits:  { hwpCode: (r, s, i) => codeFor('HWP', r, i), workType: 'hotWorkType', issuedById: 'authorizedById',
+                       fireWatcherId: 'fireWatchPersonId', requestedById: 'issuedToId' },
+    dailyReports:    { reportCode: (r, s, i) => codeFor('DPR', r, i), progressPct: 'progress' },
+    shiftHandovers:  { handoverCode: (r, s, i) => codeFor('SHO', r, i), handingOverById: 'outgoingEngineer',
+                       takingOverById: 'incomingEngineer', outstandingWork: 'workPending' },
+    photoLog:        { photoCode: (r, s, i) => codeFor('PHO', r, i), title: 'caption' },
     instruments:     { calibrationDueDate: 'calibrationDueAt', serialNumber: 'serialNo',
                        lastCalibratedAt: 'calibratedAt', calibrationCertRef: 'calibrationCert' },
     insulationAssessments: { assessedDate: 'assessmentDate', degreeOfPolymerization: 'dpValue',
@@ -351,20 +384,23 @@ const _SEED_ALIASES = (() => {
     loadingCalculations: { K: 'loadFactorPu', theta_a: 'ambientTempC', mvaRating: 'mva', hours: 'operatingHours',
                        deltaTheta_or: 'ratedTopOilRiseDegC', deltaTheta_hr: 'ratedWindingGradientDegC',
                        H: 'hotSpotFactor', R: 'ratioR', tauO: 'oilTimeconstantMin', calcDate: 'createdAt' },
+    transformers:    { totalWeightKg: 'weightKg' },
     lotoRecords:     { notes: 'description' },
     meterReadings:   { activeEnergyKwh: 'kwhImport', reactiveEnergyKvar: 'kvarh', powerFactor: 'pf',
-                       voltageR: 'voltageL1', voltageY: 'voltageL2', voltageB: 'voltageL3', currentR: 'currentL1' },
+                       voltageR: 'voltageL1', voltageY: 'voltageL2', voltageB: 'voltageL3', currentR: 'currentL1',
+                       meterNumber: 'meterTag',
+                       readingType: r => (Number(r.kwhImport) === 0 && /pre-energ/i.test(r.notes || '')) ? 'PRE_COMMISSIONING' : 'PERIODIC' },
     milestones:      { completedAt: 'completedDate', actualDate: 'completedDate', plannedDate: 'dueDate' },
-    noiseVibRecords: { valueDb: 'noiseLevelDB' },
+    noiseVibRecords: { valueDb: 'noiseLevelDB', recCode: (r, s, i) => codeFor('NVR', r, i) },
     oilQualityTests: { bdvAvgKv: 'bdvAvgKV', waterPpm: 'waterContentPpm', tanMgkohG: 'tan_mgKOHg',
                        tanDelta90: 'tanDelta90C', iftMnM: 'iftMNm', pcbMgkg: 'pcbMgKg' },
-    oilTreatmentLogs:{ finalBDV_kV: 'bdvAfterKV', finalMoisture_ppm: 'moistureAfterPpm',
+    oilTreatmentLogs:{ logCode: (r, s, i) => codeFor('OTL', r, i), finalBDV_kV: 'bdvAfterKV', finalMoisture_ppm: 'moistureAfterPpm',
                        initialBDV_kV: 'bdvBeforeKV', initMois: 'moistureBeforePpm' },
     oltcLog:         { tapPosition: 'toPosition', entryType: 'operationType', performedById: 'operatedById' },
     oltcSettings:    { nominalTapPosition: 'nominalPosition', maintenanceIntervalOps: 'maxOpsBeforeService' },
-    pdTests:         { result: 'resultStatus', pdiv_kV: 'pdivKV', testVoltageUm_kV: 'umKV',
+    pdTests:         { testCode: (r, s, i) => codeFor('PDT', r, i), result: 'resultStatus', pdiv_kV: 'pdivKV', testVoltageUm_kV: 'umKV',
                        pdAtUm_pC: 'pdAtUmSqrt3Pc', pdAt15Um_pC: 'pdAt15UmPc' },
-    performanceTests:{ result: 'resultStatus' },
+    performanceTests:{ result: 'resultStatus', testCode: (r, s, i) => codeFor('PRT', r, i) },
     permitsToWork:   { ptwNumber: 'permitNumber' },
     protectionSettings: (() => {
       const g  = (sec, k) => r => (r[sec] || {})[k];
@@ -397,7 +433,7 @@ const _SEED_ALIASES = (() => {
     // description; the seed stored only the description.
     punchItems:      { priority: 'severity', targetDate: 'dueDate',
                        title: r => r.description ? String(r.description).split(/ — |\. /)[0].slice(0, 80) : undefined },
-    relayTests:      { overallResult: 'testStatus' },
+    relayTests:      { overallResult: 'testStatus', testCode: (r, s, i) => codeFor('RLY', r, i) },
     riskAssessments: { raCode: 'raNumber', conductedAt: 'createdAt',
                        overallRiskLevel: r => (r.hazards && r.hazards.length)
                          ? level(Math.max(...r.hazards.map(h => Number(h.riskRating) || 0))) : undefined },
@@ -408,13 +444,15 @@ const _SEED_ALIASES = (() => {
     testRecords:     { workOrderId: (r, s) => (byId(s, 'commissioningSteps', r.stepId) || {}).workOrderId },
     thermalRecords:  { hotspotTempC: 'maxHotspotC', deltaTempC: 'deltaT', inspectedById: 'performedById',
                        component: 'hotspotLocation', recCode: (r, s, i) => codeFor('THR', r, i) },
-    toolboxTalks:    { talkDate: 'date' },
+    toolboxTalks:    { talkDate: 'date', tbtCode: (r, s, i) => codeFor('TBT', r, i) },
     trainingCourses: { name: 'title', validityMonths: 'expiryMonths' },
     trainingRecords: { expiresAt: 'expiryDate', completedAt: 'trainingDate' },
-    visitors:        { checkOutAt: 'exitTime' },
+    visitors:        { checkInAt: 'entryTime', checkOutAt: 'exitTime', visitCode: (r, s, i) => codeFor('VIS', r, i),
+                       purposeOfVisit: 'purpose', vehicleNumber: 'vehicleNo', inductionDone: 'inductionCompleted',
+                       hostUserId: 'escortedById', securityBadgeNumber: 'badgeNo' },
     warrantyClaims:  { claimCode: 'claimNo', raisedDate: 'claimDate', defectDescription: 'description', defectCategory: 'claimType',
                        dlpEndDate: 'warrantyExpiryDate', estimatedCostINR: 'claimedAmount' },
-    weatherLogs:     { recordedAt: 'logDate' },
+    weatherLogs:     { recordedAt: 'logDate', logCode: (r, s, i) => codeFor('WTH', r, i) },
     workCertificates:{ certCode: 'certNo', certType: 'type', issueDate: r => r.approvedAt || r.createdAt },
     // Seeded work orders predate the completedDate stamp that workorders.js
     // writes on completion; a finished order's last update is the best available.
@@ -447,8 +485,31 @@ function _aliasSigningChains(s) {
   return changed;
 }
 
+/* Seeded toolbox talks store attendees as user-id strings and keyPoints /
+   actionItems as arrays; the view reads attendees as { name, organisation,
+   signature } objects and the two lists as newline-separated strings. */
+function _normaliseToolboxTalks(s) {
+  let changed = false;
+  (s.toolboxTalks || []).forEach(t => {
+    if (!t || typeof t !== 'object') return;
+    if (Array.isArray(t.attendees) && t.attendees.some(a => typeof a === 'string')) {
+      t.attendees = t.attendees.map(a => {
+        if (typeof a !== 'string') return a;
+        const u = (s.users || []).find(x => x.id === a);
+        return { name: u ? u.fullName : 'Unknown', organisation: u ? (u.department || '') : '', signature: 'SIGNED' };
+      });
+      changed = true;
+    }
+    ['keyPoints', 'actionItems'].forEach(k => {
+      if (Array.isArray(t[k])) { t[k] = t[k].join('\n'); changed = true; }
+    });
+  });
+  return changed;
+}
+
 function _applySeedAliases(s) {
   let changed = _aliasSigningChains(s);
+  if (_normaliseToolboxTalks(s)) changed = true;
   Object.entries(_SEED_ALIASES).forEach(([table, map]) => {
     (s[table] || []).forEach((rec, i) => {
       if (!rec || typeof rec !== 'object') return;
@@ -532,6 +593,23 @@ function _reconcileSchema(s) {
   });
 
   if (_applySeedAliases(s)) changed = true;
+
+  // Alarm events: the seed stored the severity in alarmType and used a CLOSED
+  // status; the view expects a real alarm type, a severity and RESOLVED.
+  const CFG_TYPE = { OIL_TEMP: 'TEMP_HIGH', WINDING_TEMP: 'TEMP_HIGH', OIL_MOISTURE: 'MOISTURE_HIGH' };
+  (s.alarmEvents || []).forEach(e => {
+    if (['INFO', 'WARNING', 'CRITICAL'].includes(e.alarmType)) {
+      if (!e.severity) e.severity = e.alarmType;
+      const cfg = (s.alarmConfigs || []).find(c => c.id === e.alarmConfigId);
+      e.alarmType = (cfg && CFG_TYPE[cfg.parameter]) || 'SENSOR_FAULT';
+      changed = true;
+    }
+    if (e.status === 'CLOSED') {
+      e.status = 'RESOLVED';
+      if (!e.resolvedAt) e.resolvedAt = e.acknowledgedAt || e.triggeredAt || null;
+      changed = true;
+    }
+  });
 
   // Incidents: the view records a location, the injured person's name and a
   // closure timestamp; the seed carried none of them.
@@ -721,6 +799,10 @@ const DB = {
       v4: async-safe — returns a promise that resolves once the new store has
       been committed to the active backend (await it before location.reload). */
   _setRaw(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        !Array.isArray(data.users) || data.users.length === 0 || !Array.isArray(data.projects)) {
+      throw new Error('Not a valid Transformer FSP database (missing users/projects tables)');
+    }
     if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
     _storeCache = data;
     _migrationsDone = false;     // re-run forward migrations on imported data
@@ -861,24 +943,28 @@ const ChecklistItems = {
   },
 };
 
+function _scrubUser(u) {
+  return u && u.passwordHash !== undefined ? { ...u, passwordHash: '[redacted]' } : u;
+}
+
 const Users = {
   all()        { return DB.all('users'); },
   find(id)     { return DB.find('users', id); },
   byEmail(e)   { return DB.filter('users', u => u.email === e)[0] || null; },
   create(data, actorId) {
     const u = DB.insert('users', { ...data, isActive: true });
-    if (actorId) DB.audit(actorId, 'User', u.id, 'CREATE', null, u);
+    if (actorId) DB.audit(actorId, 'User', u.id, 'CREATE', null, _scrubUser(u));
     return u;
   },
   update(id, patch, actorId) {
     const prev = DB.find('users', id);
     const u = DB.update('users', id, patch);
-    if (actorId) DB.audit(actorId, 'User', id, 'UPDATE', prev, u);
+    if (actorId) DB.audit(actorId, 'User', id, 'UPDATE', _scrubUser(prev), _scrubUser(u));
     return u;
   },
   delete(id, actorId) {
     const prev = DB.find('users', id);
-    if (actorId) DB.audit(actorId, 'User', id, 'DELETE', prev, null);
+    if (actorId) DB.audit(actorId, 'User', id, 'DELETE', _scrubUser(prev), null);
     return DB.delete('users', id);
   },
 };

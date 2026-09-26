@@ -31,6 +31,7 @@ const Notifications = (() => {
   };
 
   function all()    { return (DB.all('notifications') || []).sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
+  let _newIds = new Set();
   function unread() { return all().filter(n => !n.readAt); }
 
   function add(type, message, entityId, entityType, link) {
@@ -44,7 +45,7 @@ const Notifications = (() => {
   }
 
   function markRead(id)    { DB.update('notifications', id, { readAt: new Date().toISOString() }); updateBadge(); }
-  function markAllRead()   { all().filter(n => !n.readAt).forEach(n => markRead(n.id)); updateBadge(); }
+  function markAllRead()   { _newIds = new Set(); all().filter(n => !n.readAt).forEach(n => markRead(n.id)); updateBadge(); }
   function deleteNotif(id) { DB.delete('notifications', id); updateBadge(); }
   function clearAll() {
     const n = all().length;
@@ -146,7 +147,9 @@ const Notifications = (() => {
   /* ── Page render ──────────────────────────────────────────────────── */
   function renderPage() {
     setBreadcrumb([{ label: 'Notifications' }]);
+    const newIds = new Set(unread().map(n => n.id));
     markAllRead();
+    _newIds = newIds;
     updateBadge();
     drawPage('ALL');
   }
@@ -156,20 +159,21 @@ const Notifications = (() => {
     let notifs = all();
     if (filterCat !== 'ALL') notifs = notifs.filter(n => (CAT_MAP[n.type] || 'SYSTEM') === filterCat);
 
-    const totalUnread = all().filter(n => !n.readAt).length;
+    const isNew = n => !n.readAt || _newIds.has(n.id);
+    const totalUnread = all().filter(isNew).length;
 
     const rows = notifs.length === 0
       ? `<div class="empty-state" style="padding:3rem"><p>No notifications${filterCat!=='ALL' ? ' in this category' : ''}</p></div>`
       : notifs.map(n => {
           const meta = TYPES[n.type] || TYPES.INFO;
           const cat  = CAT_MAP[n.type] || 'SYSTEM';
-          return `<div class="notif-item ${n.readAt ? '' : 'notif-unread'}" onclick="${n.link ? `Router.navigate('${n.link}')` : ''}">
+          return `<div class="notif-item ${isNew(n) ? 'notif-unread' : ''}" onclick="${n.link ? `Router.navigate('${n.link}')` : ''}">
             <div class="notif-icon" style="color:${meta.color}">${meta.icon}</div>
             <div class="notif-body">
               <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
                 <span class="notif-label">${meta.label}</span>
                 <span style="font-size:.7rem;background:var(--gray-100);color:var(--gray-500);padding:.1rem .4rem;border-radius:99px">${cat}</span>
-                ${!n.readAt ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--blue-500);flex-shrink:0"></span>' : ''}
+                ${isNew(n) ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--blue-500);flex-shrink:0"></span>' : ''}
               </div>
               <div class="notif-message">${n.message}</div>
               <div class="notif-time">${fmtDateTime(n.createdAt)}</div>

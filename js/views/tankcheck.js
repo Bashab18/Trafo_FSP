@@ -261,7 +261,7 @@ const ViewTankCheck = (() => {
     const actor = Users.find(c.conductedById);
 
     setBreadcrumb([
-      { label: 'Tank Checks', href: '/tankcheck' },
+      { label: 'Tank Checks', href: '/tank-checks' },
       { label: `${typeMeta(c.checkType).label} — ${t?.tagNumber || id}` },
     ]);
 
@@ -275,7 +275,7 @@ const ViewTankCheck = (() => {
           <div class="page-sub">${t ? `${t.tagNumber} · ${t.serialNumber}` : ''} · ${fmtDate(c.checkDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="Router.navigate('/tankcheck')">← Back</button>
+          <button class="btn btn-outline" onclick="Router.navigate('/tank-checks')">← Back</button>
           <button class="btn btn-primary" onclick="ViewTankCheck.openEdit('${id}')">Edit</button>
         </div>
       </div>
@@ -599,6 +599,7 @@ const ViewTankCheck = (() => {
   }
 
   function save(existingId) {
+    if (!Auth.canDo('accessTesting')) { toast('Insufficient permissions', 'danger'); return; }
     const g = id => document.getElementById(id);
     const num = id => { const v = g(id)?.value; return v !== '' && v != null ? parseFloat(v) : null; };
 
@@ -647,8 +648,8 @@ const ViewTankCheck = (() => {
       data.iicFrameTankIrMOhm  = num('tc-iic-frtank');
       data.iicCoreEarthCont    = g('tc-iic-earthcont')?.value || null;
       const ncCount = Object.values(results).filter(x => x.r === 'NC').length;
-      if (ncCount && data.overallStatus === 'PASS') {
-        toast(`${ncCount} N/C item(s) recorded — status set to Observation. Raise NCR(s) and disposition before closure.`, 'warning', 6000);
+      if ((ncCount || data.iicCoreEarthCont === 'FAIL') && data.overallStatus === 'PASS') {
+        toast(`${ncCount} N/C item(s)${data.iicCoreEarthCont === 'FAIL' ? ' and a failed core earth continuity' : ''} recorded — status set to Observation. Raise NCR(s) and disposition before closure.`, 'warning', 6000);
         data.overallStatus = 'OBSERVATION';
       }
     }
@@ -676,6 +677,7 @@ const ViewTankCheck = (() => {
   }
 
   function _doDelete(id) {
+    if (!Auth.canDo('accessTesting')) { toast('Insufficient permissions', 'danger'); return; }
     const actor = Auth.currentUser();
     TankChecks.delete(id, actor?.id);
     Modal.close();

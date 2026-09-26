@@ -43,6 +43,13 @@ const ViewDispatchData = (() => {
 
   function _canWrite() { return Auth.canDo('manageDispatchData'); }
 
+  function _toLocalInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (isNaN(d)) return '';
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  }
+
   /* ─────────────────────────────────────────────────────────────────────
    * Page render
    * ───────────────────────────────────────────────────────────────────── */
@@ -51,16 +58,16 @@ const ViewDispatchData = (() => {
 
     const transformers = Transformers.all();
     const me = Auth.currentUser();
-    const selTid = preselectedTid || (transformers[0]?.id ?? '');
+    const selTid = preselectedTid || '';
 
     const txOptions = transformers.map(t =>
       `<option value="${t.id}" ${t.id === selTid ? 'selected' : ''}>${t.tagNumber} — ${t.serialNumber}</option>`
     ).join('');
 
-    const records = selTid ? FDD.forTx(selTid) : [];
+    const records = selTid ? FDD.forTx(selTid) : FDD.all();
 
     const rows = records.length === 0
-      ? `<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--gray-500)">No dispatch records yet${selTid ? ' for this transformer' : ''}</td></tr>`
+      ? `<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--gray-500)">No dispatch records yet${selTid ? ' for this transformer' : ''}</td></tr>`
       : records.map(r => {
           const shockOk = _assessShock(r);
           const irOk    = _assessIR(r);
@@ -68,6 +75,7 @@ const ViewDispatchData = (() => {
           const presOk  = r.dryAirPressureKpa !== null && r.dryAirPressureKpa > 0;
           return `
           <tr>
+            <td>${Transformers.find(r.transformerId)?.tagNumber || '—'}</td>
             <td><span class="badge badge-outline" style="font-size:.7rem">${r.dispatchRefNo || '—'}</span></td>
             <td>${fmtDate(r.dispatchDate)}</td>
             <td>
@@ -115,7 +123,7 @@ const ViewDispatchData = (() => {
       <div class="card" style="margin-bottom:1rem;padding:.75rem 1rem">
         <label style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-right:.5rem">Transformer</label>
         <select onchange="Router.navigate('/dispatchdata/' + this.value)" style="min-width:300px" aria-label="Transformer">
-          <option value="">— All Transformers —</option>
+          <option value="" ${!selTid ? 'selected' : ''}>— All Transformers —</option>
           ${txOptions}
         </select>
       </div>
@@ -144,6 +152,7 @@ const ViewDispatchData = (() => {
       <div class="table-wrap">
         <table>
           <thead><tr>
+            <th>Transformer</th>
             <th>Dispatch Ref</th>
             <th>Dispatch Date</th>
             <th>Shock Recorder</th>
@@ -162,7 +171,8 @@ const ViewDispatchData = (() => {
    * Stats helpers
    * ───────────────────────────────────────────────────────────────────── */
   function _assessShock(r) {
-    const limit = 3.0; // g — CIGRE recommendation
+    const lim = parseFloat(r.shockAlarmLimitG);
+    const limit = (isFinite(lim) && lim > 0) ? lim : 3.0; // g — CIGRE default
     const x = parseFloat(r.shockMaxGX) || 0;
     const y = parseFloat(r.shockMaxGY) || 0;
     const z = parseFloat(r.shockMaxGZ) || 0;
@@ -236,7 +246,7 @@ const ViewDispatchData = (() => {
           ${field('Max G — X-axis', r.shockMaxGX !== null ? r.shockMaxGX + ' g' : null)}
           ${field('Max G — Y-axis', r.shockMaxGY !== null ? r.shockMaxGY + ' g' : null)}
           ${field('Max G — Z-axis', r.shockMaxGZ !== null ? r.shockMaxGZ + ' g' : null)}
-          ${field('Alarm Limit (CIGRE)', '3.0 g')}
+          ${field('Alarm Limit', (r.shockAlarmLimitG ?? 3.0) + ' g')}
           ${field('Overall Assessment', shockOk ? 'ACCEPTABLE ✅' : 'EXCEEDED — INVESTIGATE ❌',
             shockOk ? 'var(--color-success)' : 'var(--color-danger)')}
         </div>
@@ -292,7 +302,7 @@ const ViewDispatchData = (() => {
           </div>
           <div class="form-group">
             <label for="fdd-loaddt" class="form-label">Loading Date/Time</label>
-            <input id="fdd-loaddt" class="form-control" type="datetime-local" value="${r?.loadingDatetime ? r.loadingDatetime.slice(0,16) : ''}">
+            <input id="fdd-loaddt" class="form-control" type="datetime-local" value="${_toLocalInput(r?.loadingDatetime)}">
           </div>
           <div class="form-group">
             <label for="fdd-by" class="form-label">Dispatched By (Name)</label>
@@ -351,7 +361,7 @@ const ViewDispatchData = (() => {
             </div>
             <div class="form-group" style="grid-column:3/-1">
               <label for="fdd-sr-start" class="form-label">Recorder Start Date &amp; Time</label>
-              <input id="fdd-sr-start" class="form-control" type="datetime-local" value="${r?.shockRecorderStart ? r.shockRecorderStart.slice(0,16) : ''}">
+              <input id="fdd-sr-start" class="form-control" type="datetime-local" value="${_toLocalInput(r?.shockRecorderStart)}">
             </div>
             <div class="form-group">
               <label for="fdd-sr-gx" class="form-label">Max G — X axis</label>
@@ -399,7 +409,7 @@ const ViewDispatchData = (() => {
             </div>
             <div class="form-group">
               <label for="fdd-ir-dt" class="form-label">Test Date/Time</label>
-              <input id="fdd-ir-dt" class="form-control" type="datetime-local" value="${r?.cftTestDatetime ? r.cftTestDatetime.slice(0,16) : ''}">
+              <input id="fdd-ir-dt" class="form-control" type="datetime-local" value="${_toLocalInput(r?.cftTestDatetime)}">
             </div>
           </div>
         </div>
@@ -462,7 +472,7 @@ const ViewDispatchData = (() => {
   function _enrouteRowHtml(er = {}) {
     return `
       <div class="fdd-er-row" style="display:grid;grid-template-columns:1.4fr .8fr .8fr .8fr 1fr auto;gap:.4rem;margin-bottom:.35rem;align-items:center">
-        <input class="form-control er-dt"    type="datetime-local" title="Date & time" value="${er.datetime ? er.datetime.slice(0,16) : ''}">
+        <input class="form-control er-dt"    type="datetime-local" title="Date & time" value="${_toLocalInput(er.datetime)}">
         <input class="form-control er-day"   type="number" step="any" min="0" placeholder="km today"      title="Distance travelled this day (km)" value="${er.distanceDayKm ?? ''}">
         <input class="form-control er-cum"   type="number" step="any" min="0" placeholder="km cumulative" title="Cumulative distance (km)"          value="${er.distanceCumKm ?? ''}">
         <input class="form-control er-press" type="number" step="any"          placeholder="kPa"          title="Pressure value (kPa)"              value="${er.pressureKpa ?? ''}">
@@ -515,7 +525,7 @@ const ViewDispatchData = (() => {
           pressureKpa:   num('.er-press'),
           photoRef:      row.querySelector('.er-photo').value.trim() || null,
         };
-      }).filter(er => er.datetime || er.pressureKpa !== null || er.distanceDayKm !== null),
+      }).filter(er => er.datetime || er.distanceDayKm !== null || er.distanceCumKm !== null || er.pressureKpa !== null || er.photoRef),
       // Shock recorder
       shockRecorderSerial: v('fdd-sr-serial'),
       shockRecorderStart:  v('fdd-sr-start') ? new Date(v('fdd-sr-start')).toISOString() : null,

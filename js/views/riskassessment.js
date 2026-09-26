@@ -11,7 +11,12 @@ const ViewRiskAssessment = (() => {
 
   /* ── Risk matrix helpers ───────────────────────────────────────────── */
   function riskScore(likelihood, severity) {
-    return Number(likelihood) * Number(severity);
+    const s = Number(likelihood) * Number(severity);
+    return Number.isFinite(s) ? s : 0;
+  }
+
+  function resScoreOf(h) {
+    return riskScore(h.residualLikelihood ?? h.likelihood, h.residualSeverity ?? h.severity);
   }
 
   function riskLevel(score) {
@@ -32,7 +37,7 @@ const ViewRiskAssessment = (() => {
 
   function computeOverallRisk(hazards) {
     if (!hazards || hazards.length === 0) return 'LOW';
-    const worst = Math.max(...hazards.map(h => riskScore(h.residualLikelihood, h.residualSeverity)));
+    const worst = Math.max(...hazards.map(h => resScoreOf(h)));
     return riskLevel(worst);
   }
 
@@ -40,9 +45,7 @@ const ViewRiskAssessment = (() => {
   function todayDate() { return new Date().toISOString().slice(0, 10); }
 
   function nextRaCode() {
-    const all = DB.all('riskAssessments');
-    const num = all.length + 1;
-    return `RA-${String(num).padStart(3, '0')}`;
+    return CodeSeq.next(DB.all('riskAssessments'), 'raCode', 'RA');
   }
 
   function uuid() {
@@ -126,7 +129,7 @@ const ViewRiskAssessment = (() => {
       { label: 'Risk Assessments' },
     ]);
 
-    const canCreate = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
+    const canCreate = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
 
     const raRows = ras.length === 0
       ? ''
@@ -189,10 +192,10 @@ const ViewRiskAssessment = (() => {
 
     const wo = WorkOrders.find(ra.workOrderId);
     const hazards = ra.hazards || [];
-    const canApprove = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canApprove = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
-    const critCount = hazards.filter(h => riskLevel(riskScore(h.residualLikelihood, h.residualSeverity)) === 'CRITICAL').length;
-    const highCount  = hazards.filter(h => riskLevel(riskScore(h.residualLikelihood, h.residualSeverity)) === 'HIGH').length;
+    const critCount = hazards.filter(h => riskLevel(resScoreOf(h)) === 'CRITICAL').length;
+    const highCount  = hazards.filter(h => riskLevel(resScoreOf(h)) === 'HIGH').length;
 
     setBreadcrumb([
       { label: 'Work Orders', href: '/workorders' },
@@ -206,7 +209,7 @@ const ViewRiskAssessment = (() => {
       : hazards.map((h, i) => {
           const initScore = riskScore(h.likelihood, h.severity);
           const initLevel = riskLevel(initScore);
-          const resScore  = riskScore(h.residualLikelihood, h.residualSeverity);
+          const resScore  = resScoreOf(h);
           const resLevel  = riskLevel(resScore);
           return `<tr>
             <td style="color:var(--color-text-muted);font-size:.8rem">${i+1}</td>
@@ -225,7 +228,7 @@ const ViewRiskAssessment = (() => {
           </tr>`;
         }).join('');
 
-    const approvalBar = canApprove && ra.status === 'DRAFT' ? `
+    const approvalBar = canApprove && ra.status === 'DRAFT' && hazards.length > 0 ? `
       <div class="alert alert-warning" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
         <span><strong>Awaiting approval.</strong> Review hazards and controls before approving.</span>
         <div style="display:flex;gap:.5rem">
@@ -233,7 +236,7 @@ const ViewRiskAssessment = (() => {
         </div>
       </div>` : '';
 
-    const activateBar = ra.status === 'APPROVED' && Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER']) ? `
+    const activateBar = ra.status === 'APPROVED' && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']) ? `
       <div class="alert alert-info" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
         <span>This RA is approved. Activate it to begin work.</span>
         <button class="btn btn-primary" onclick="ViewRiskAssessment.activateRA('${raId}')">Activate RA</button>
@@ -360,7 +363,7 @@ const ViewRiskAssessment = (() => {
 
     const u  = Auth.currentUser();
     const now = nowISO();
-    const id  = DB.insert('riskAssessments', {
+    const rec = DB.insert('riskAssessments', {
       raCode:           nextRaCode(),
       workOrderId:      woId,
       title,
@@ -378,6 +381,7 @@ const ViewRiskAssessment = (() => {
       updatedAt:        now,
     });
 
+    const id = rec.id;
     DB.audit(u.id, 'RiskAssessment', id, 'CREATE', null, { title, woId });
     Modal.close();
     toast('Risk assessment created', 'success');
@@ -556,10 +560,11 @@ const ViewRiskAssessment = (() => {
 
   /* ── Approve ─────────────────────────────────────────────────────────── */
   function approveRA(raId) {
-    if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) { toast('Insufficient permissions', 'danger'); return; }
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Insufficient permissions', 'danger'); return; }
     const ra = DB.find('riskAssessments', raId);
     if (!ra) return;
     if (ra.status !== 'DRAFT') { toast('Only DRAFT RAs can be approved', 'danger'); return; }
+    if (!(ra.hazards || []).length) { toast('Add at least one hazard before approving', 'danger'); return; }
 
     const u = Auth.currentUser();
     const now = nowISO();
@@ -587,6 +592,10 @@ const ViewRiskAssessment = (() => {
     const now = nowISO();
     const prev = { status: ra.status };
 
+    DB.filter('riskAssessments', r => r.workOrderId === ra.workOrderId && r.id !== raId && r.status === 'ACTIVE').forEach(r => {
+      DB.update('riskAssessments', r.id, { status: 'SUPERSEDED', updatedAt: now });
+      DB.audit(u.id, 'RiskAssessment', r.id, 'SUPERSEDE', { status: 'ACTIVE' }, { status: 'SUPERSEDED' });
+    });
     DB.update('riskAssessments', raId, { status: 'ACTIVE', updatedAt: now });
     DB.audit(u.id, 'RiskAssessment', raId, 'ACTIVATE', prev, { status: 'ACTIVE' });
     toast('Risk assessment activated', 'success');

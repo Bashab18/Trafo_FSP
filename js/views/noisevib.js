@@ -46,6 +46,7 @@ const ViewNoiseVib = (() => {
     SOUND_LEVEL:            '🔊',
     VIBRATION_ACCELERATION: '📳',
     SOUND_POWER:            '📢',
+    OTHER:                  '📋',
   };
 
   const MEASUREMENT_TYPE_UNITS = {
@@ -123,8 +124,18 @@ const ViewNoiseVib = (() => {
     return 'MARGINAL';
   }
 
+  function _effVal(r) {
+    if (r.result === 'INVALID') return NaN;
+    return parseFloat(r.correctedValueDb != null ? r.correctedValueDb : r.valueDb);
+  }
+
+  function _isSoundLevel(r) {
+    return !r.measurementType || r.measurementType === 'SOUND_LEVEL';
+  }
+
   function _resultBadge(result) {
     const map = {
+      INVALID:  '<span class="badge badge-outline" title="Background noise too close to measured value">INVALID</span>',
       PASS:     '<span class="badge badge-success">PASS</span>',
       FAIL:     '<span class="badge badge-danger">FAIL</span>',
       MARGINAL: '<span class="badge badge-warning">MARGINAL</span>',
@@ -182,7 +193,7 @@ const ViewNoiseVib = (() => {
               <tbody>
                 ${transformers.map(t => {
                   const recs   = allRecs.filter(r => r.transformerId === t.id);
-                  const vals   = recs.map(r => parseFloat(r.correctedValueDb != null ? r.correctedValueDb : r.valueDb)).filter(v => !isNaN(v));
+                  const vals   = recs.filter(_isSoundLevel).map(_effVal).filter(v => !isNaN(v));
                   const maxDb  = vals.length > 0 ? Math.max(...vals).toFixed(1) : null;
                   const last   = recs[0] || null;
                   const worst  = _worstResult(recs.map(r => r.result).filter(Boolean));
@@ -226,13 +237,13 @@ const ViewNoiseVib = (() => {
     const recs     = _recordsByTransformer(transformerId);
     const isAdmin  = Auth.can(['ADMIN']);
 
-    const allVals  = recs.map(r => parseFloat(r.correctedValueDb != null ? r.correctedValueDb : r.valueDb)).filter(v => !isNaN(v));
+    const allVals  = recs.filter(_isSoundLevel).map(_effVal).filter(v => !isNaN(v));
     const maxDb    = allVals.length > 0 ? Math.max(...allVals).toFixed(1) : null;
     const failCount = recs.filter(r => r.result === 'FAIL').length;
 
     // Average at 100% load
-    const fullLoadRecs = recs.filter(r => r.loadCondition === '100_PCT');
-    const fullLoadVals = fullLoadRecs.map(r => parseFloat(r.correctedValueDb != null ? r.correctedValueDb : r.valueDb)).filter(v => !isNaN(v));
+    const fullLoadRecs = recs.filter(r => r.loadCondition === '100_PCT' && _isSoundLevel(r));
+    const fullLoadVals = fullLoadRecs.map(_effVal).filter(v => !isNaN(v));
     const avgFullLoad  = fullLoadVals.length > 0
       ? (fullLoadVals.reduce((s, v) => s + v, 0) / fullLoadVals.length).toFixed(1)
       : null;
@@ -243,6 +254,8 @@ const ViewNoiseVib = (() => {
       const typeRecs = recs.filter(r => r.measurementType === mt);
       if (typeRecs.length > 0) byType[mt] = typeRecs;
     });
+    const otherRecs = recs.filter(r => !MEASUREMENT_TYPES.includes(r.measurementType));
+    if (otherRecs.length > 0) byType.OTHER = otherRecs;
 
     setBreadcrumb([
       { label: 'Noise & Vibration Log', href: '/noisevib' },
@@ -300,7 +313,7 @@ const ViewNoiseVib = (() => {
             return `
               <div class="card" style="margin-bottom:1.25rem">
                 <div class="card-header">
-                  <h3>${MEASUREMENT_TYPE_ICONS[mt] || ''} ${(mt || '').replace(/_/g, ' ')}
+                  <h3>${MEASUREMENT_TYPE_ICONS[mt] || ''} ${mt === 'OTHER' ? 'Other / unspecified' : (mt || '').replace(/_/g, ' ')}
                     <span style="font-weight:400;font-size:.85rem;color:var(--color-text-muted);margin-left:.4rem">(${typeRecs.length} record${typeRecs.length !== 1 ? 's' : ''})</span>
                   </h3>
                 </div>
@@ -315,12 +328,12 @@ const ViewNoiseVib = (() => {
                     </tr></thead>
                     <tbody>
                       ${typeRecs.map(r => `<tr>
-                        <td class="font-mono" style="font-size:.82rem">${r.recCode}</td>
+                        <td class="font-mono" style="font-size:.82rem">${r.recCode || '—'}</td>
                         <td style="font-size:.85rem;white-space:nowrap">${_fmtDate(r.measurementDate)}</td>
                         <td style="font-size:.82rem;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.location || ''}">${r.location || '—'}</td>
                         <td>
                           <span style="display:inline-block;padding:.15rem .45rem;border-radius:4px;font-size:.8rem;font-weight:600;background:${LOAD_CONDITION_COLOURS[r.loadCondition] || '#eee'};color:${['NO_LOAD','25_PCT'].includes(r.loadCondition) ? '#333' : '#fff'}">
-                            ${LOAD_CONDITION_LABELS[r.loadCondition] || r.loadCondition}
+                            ${r.loadCondition ? (LOAD_CONDITION_LABELS[r.loadCondition] || r.loadCondition) : '—'}
                           </span>
                         </td>
                         <td style="text-align:right">${r.valueDb != null ? r.valueDb : '—'}</td>
@@ -345,13 +358,15 @@ const ViewNoiseVib = (() => {
 
   /* ── Bar chart SVG (400×160px) by load condition ─────────────────────── */
 
-  function _buildBarChart(recs) {
+  function _buildBarChart(allRecs) {
+    const recs = allRecs.filter(_isSoundLevel);
+    if (recs.length === 0) return '';
     // Average measured/corrected dB per load condition
     const avgByLoad = {};
     LOAD_CONDITIONS.forEach(lc => {
       const lcRecs = recs.filter(r => r.loadCondition === lc);
       if (lcRecs.length === 0) { avgByLoad[lc] = null; return; }
-      const vals = lcRecs.map(r => parseFloat(r.correctedValueDb != null ? r.correctedValueDb : r.valueDb)).filter(v => !isNaN(v));
+      const vals = lcRecs.map(_effVal).filter(v => !isNaN(v));
       avgByLoad[lc] = vals.length > 0 ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
     });
 
@@ -373,7 +388,8 @@ const ViewNoiseVib = (() => {
     const chartW = svgW - padL - padR;
     const chartH = svgH - padT - padB;
 
-    const maxY   = 80;
+    const dataMax = Math.max(0, limitLine || 0, ...Object.values(avgByLoad).filter(v => v !== null));
+    const maxY   = Math.max(40, Math.ceil((dataMax + 10) / 20) * 20);
     const minY   = 0;
     const range  = maxY - minY;
 
@@ -382,8 +398,8 @@ const ViewNoiseVib = (() => {
     const barW     = Math.max(barSlot * 0.6, 12);
     const barGap   = (barSlot - barW) / 2;
 
-    // Y gridlines at 0, 20, 40, 60, 80
-    const gridLines = [0, 20, 40, 60, 80].map(v => {
+    // Y gridlines every 20 dB up to maxY
+    const gridLines = Array.from({ length: maxY / 20 + 1 }, (_, k) => k * 20).map(v => {
       const y = padT + chartH - (v / range) * chartH;
       return `
         <line x1="${padL}" y1="${y.toFixed(1)}" x2="${svgW - padR}" y2="${y.toFixed(1)}"
@@ -396,8 +412,7 @@ const ViewNoiseVib = (() => {
     const bars = LOAD_CONDITIONS.map((lc, i) => {
       const avg = avgByLoad[lc];
       if (avg === null) return '';
-      const clampedAvg = Math.min(Math.max(avg, minY), maxY);
-      const barH = (clampedAvg / range) * chartH;
+      const barH = (Math.max(avg, minY) / range) * chartH;
       const x    = padL + i * barSlot + barGap;
       const y    = padT + chartH - barH;
       const col  = LOAD_CONDITION_COLOURS[lc];
@@ -416,7 +431,7 @@ const ViewNoiseVib = (() => {
     }).join('');
 
     // Limit line
-    const limitLineSvg = (limitLine != null && limitLine > 0 && limitLine <= maxY)
+    const limitLineSvg = (limitLine != null && limitLine > 0)
       ? (() => {
           const ly = padT + chartH - (limitLine / range) * chartH;
           return `
@@ -645,18 +660,19 @@ const ViewNoiseVib = (() => {
 
     // Apply IEC correction
     let correctedValueDb = null;
+    let bgInvalid = false;
     if (backgroundNoiseDb !== null) {
       const corr = _applyBgCorrection(valueDb, backgroundNoiseDb);
       if (corr && corr.warning) {
         toast(corr.warning, 'warning');
-        // Allow save anyway — store raw only
+        bgInvalid = true;
       } else if (corr) {
         correctedValueDb = parseFloat(corr.correctedValue.toFixed(2));
       }
     }
 
     const effectiveVal = correctedValueDb != null ? correctedValueDb : valueDb;
-    const result = limitDb !== null ? _deriveResult(effectiveVal, limitDb) : null;
+    const result = bgInvalid ? 'INVALID' : (limitDb !== null ? _deriveResult(effectiveVal, limitDb) : null);
 
     const rec = DB.insert('noiseVibRecords', {
       recCode:          _nextCode(),
@@ -693,7 +709,7 @@ const ViewNoiseVib = (() => {
     const r = DB.find('noiseVibRecords', id);
     if (!r) { toast('Record not found', 'danger'); return; }
 
-    Modal.confirmDanger('Delete Measurement Record', `Delete measurement ${r.recCode} (${_fmtDate(r.measurementDate)})? This cannot be undone.`, () => {
+    Modal.confirmDanger('Delete Measurement Record', `Delete measurement ${r.recCode || _fmtDate(r.measurementDate)} (${_fmtDate(r.measurementDate)})? This cannot be undone.`, () => {
       const u = Auth.currentUser();
       DB.audit(u.id, 'NoiseVibRecord', id, 'DELETE', r, null);
       DB.delete('noiseVibRecords', id);
@@ -715,7 +731,7 @@ const ViewNoiseVib = (() => {
     const summaryByLoad = LOAD_CONDITIONS.map(lc => {
       const lcRecs = recs.filter(r => r.loadCondition === lc);
       if (lcRecs.length === 0) return null;
-      const vals = lcRecs.map(r => parseFloat(r.correctedValueDb != null ? r.correctedValueDb : r.valueDb)).filter(v => !isNaN(v));
+      const vals = lcRecs.filter(_isSoundLevel).map(_effVal).filter(v => !isNaN(v));
       const avg  = vals.length > 0 ? (vals.reduce((s, v) => s + v, 0) / vals.length).toFixed(1) : '—';
       const max  = vals.length > 0 ? Math.max(...vals).toFixed(1) : '—';
       const worst = _worstResult(lcRecs.map(r => r.result).filter(Boolean));
@@ -733,10 +749,10 @@ const ViewNoiseVib = (() => {
 
     const fullRows = recs.map(r => `
       <tr>
-        <td>${r.recCode}</td>
+        <td>${r.recCode || '—'}</td>
         <td>${_fmtDate(r.measurementDate)}</td>
         <td>${(r.measurementType || '').replace(/_/g, ' ')}</td>
-        <td>${LOAD_CONDITION_LABELS[r.loadCondition] || r.loadCondition}</td>
+        <td>${r.loadCondition ? (LOAD_CONDITION_LABELS[r.loadCondition] || r.loadCondition) : '—'}</td>
         <td>${r.location || '—'}</td>
         <td style="text-align:right">${r.valueDb != null ? r.valueDb : '—'}</td>
         <td style="text-align:right">${r.backgroundNoiseDb != null ? r.backgroundNoiseDb : '—'}</td>

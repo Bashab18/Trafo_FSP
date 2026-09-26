@@ -31,7 +31,7 @@ const ViewEquipment = (() => {
     LOST:              'badge-danger',
   };
 
-  const LOG_ACTIONS = ['CHECKOUT', 'CHECKIN', 'MAINTENANCE', 'RETIRE'];
+  const LOG_ACTIONS = ['CHECKOUT', 'CHECKIN', 'MAINTENANCE', 'RETURN_TO_SERVICE', 'RETIRE'];
 
   /* ── State ────────────────────────────────────────────────────────────── */
   let _activeTab = 'list';
@@ -47,8 +47,8 @@ const ViewEquipment = (() => {
 
   function nextEquipmentCode() {
     const all = DB.all('siteEquipment');
-    const num = all.length + 1;
-    return `EQP-${String(num).padStart(3, '0')}`;
+    const max = Math.max(0, ...all.map(e => parseInt(String(e.equipCode || '').replace(/\D/g, ''), 10) || 0));
+    return `EQP-${String(max + 1).padStart(3, '0')}`;
   }
 
   function allEquipment() {
@@ -92,7 +92,7 @@ const ViewEquipment = (() => {
     setBreadcrumb([{ label: 'Equipment Registry' }]);
 
     const equipment = allEquipment();
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'SITE_ENGINEER']);
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     const total       = equipment.length;
     const available   = equipment.filter(e => e.status === 'AVAILABLE').length;
@@ -164,7 +164,7 @@ const ViewEquipment = (() => {
       btn.style.marginBottom = t === tab ? '-2px' : '0';
     });
 
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'SITE_ENGINEER']);
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
     el.innerHTML = tab === 'list'
       ? renderListContent(allEquipment(), canManage)
       : renderLogContent(allLogs());
@@ -213,6 +213,13 @@ const ViewEquipment = (() => {
                 ${canManage && !['RETIRED', 'LOST'].includes(eq.status)
                   ? `<button class="btn btn-sm btn-outline" onclick="ViewEquipment.openMaintenanceModal('${eq.id}')" title="Log maintenance">Maint.</button>`
                   : ''}
+                ${canManage && eq.status === 'UNDER_MAINTENANCE'
+                  ? `<button class="btn btn-sm btn-primary" onclick="ViewEquipment.returnToService('${eq.id}')">Return to Service</button>`
+                  : ''}
+                ${canManage && !['RETIRED', 'LOST'].includes(eq.status)
+                  ? `<button class="btn btn-sm btn-outline" onclick="ViewEquipment.retireEquipment('${eq.id}', 'RETIRED')">Retire</button>
+                     <button class="btn btn-sm btn-outline" onclick="ViewEquipment.retireEquipment('${eq.id}', 'LOST')">Mark Lost</button>`
+                  : ''}
               </div>
             </td>
             <td>
@@ -249,6 +256,7 @@ const ViewEquipment = (() => {
             CHECKOUT:    'badge-primary',
             CHECKIN:     'badge-success',
             MAINTENANCE: 'badge-warning',
+            RETURN_TO_SERVICE: 'badge-success',
             RETIRE:      'badge-secondary',
           }[entry.action] || 'badge-secondary';
           return `<tr>
@@ -501,6 +509,55 @@ const ViewEquipment = (() => {
     render();
   }
 
+  /* ── Return to service / retire ───────────────────────────────────────── */
+  function returnToService(equipmentId) {
+    const eq   = DB.find('siteEquipment', equipmentId);
+    const user = Auth.currentUser();
+    if (!eq || eq.status !== 'UNDER_MAINTENANCE') return;
+
+    const prev  = { ...eq };
+    const patch = { status: 'AVAILABLE', operatorId: null, projectId: null };
+    DB.update('siteEquipment', equipmentId, patch);
+
+    DB.insert('equipmentLog', {
+      equipmentId,
+      action:    'RETURN_TO_SERVICE',
+      byId:      user?.id || null,
+      projectId: eq.projectId || null,
+      notes:     '',
+      timestamp: nowIso(),
+    });
+    DB.audit(user?.id, 'siteEquipment', equipmentId, 'RETURN_TO_SERVICE', prev, patch);
+
+    toast(`${eq.equipCode} returned to service`, 'success');
+    render();
+  }
+
+  function retireEquipment(equipmentId, newStatus) {
+    const eq = DB.find('siteEquipment', equipmentId);
+    if (!eq || !['RETIRED', 'LOST'].includes(newStatus) || ['RETIRED', 'LOST'].includes(eq.status)) return;
+    const label = newStatus === 'LOST' ? 'Mark Lost' : 'Retire';
+    Modal.confirmDanger(`${label} Equipment`, `${label}: ${eq.equipCode} — ${eq.name}?`, () => {
+      const user  = Auth.currentUser();
+      const prev  = { ...eq };
+      const patch = { status: newStatus, operatorId: null, projectId: null };
+      DB.update('siteEquipment', equipmentId, patch);
+
+      DB.insert('equipmentLog', {
+        equipmentId,
+        action:    'RETIRE',
+        byId:      user?.id || null,
+        projectId: eq.projectId || null,
+        notes:     newStatus === 'LOST' ? 'Marked as lost' : 'Retired from service',
+        timestamp: nowIso(),
+      });
+      DB.audit(user?.id, 'siteEquipment', equipmentId, 'RETIRE', prev, patch);
+
+      toast(`${eq.equipCode} ${newStatus === 'LOST' ? 'marked as lost' : 'retired'}`, 'success');
+      render();
+    });
+  }
+
   /* ── Delete ───────────────────────────────────────────────────────────── */
   function deleteEquipment(equipmentId) {
     const eq = DB.find('siteEquipment', equipmentId);
@@ -524,6 +581,8 @@ const ViewEquipment = (() => {
     checkin,
     openMaintenanceModal,
     saveMaintenance,
+    returnToService,
+    retireEquipment,
     deleteEquipment,
   };
 

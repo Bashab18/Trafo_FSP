@@ -15,8 +15,21 @@ const ViewLoadProfile = (() => {
   let _dateTo        = '';
 
   /* ── Domain helpers ──────────────────────────────────────────────────── */
+  function withSeedFields(r) {
+    if (r.loadMVA == null && r.pf == null && r.hvVoltKV == null && r.lvVoltKV == null) return r;
+    const o = { ...r };
+    const has = r.loadMVA != null && r.pf != null;
+    if (o.mva == null && r.loadMVA != null) o.mva = r.loadMVA;
+    if (o.powerFactor == null && r.pf != null) o.powerFactor = r.pf;
+    if (o.hvVoltageKv == null && r.hvVoltKV != null) o.hvVoltageKv = r.hvVoltKV;
+    if (o.lvVoltageKv == null && r.lvVoltKV != null) o.lvVoltageKv = r.lvVoltKV;
+    if (o.mw == null && has) o.mw = +(r.loadMVA * r.pf).toFixed(2);
+    if (o.mvar == null && has) o.mvar = +(r.loadMVA * Math.sqrt(Math.max(0, 1 - r.pf * r.pf))).toFixed(2);
+    return o;
+  }
+
   function allReadings(txId) {
-    let rows = DB.all('loadReadings').filter(r => r.transformerId === txId);
+    let rows = DB.all('loadReadings').filter(r => r.transformerId === txId).map(withSeedFields);
     if (_dateFrom) rows = rows.filter(r => r.recordedAt >= _dateFrom);
     if (_dateTo)   rows = rows.filter(r => r.recordedAt <= _dateTo + 'T23:59:59');
     return rows.sort((a, b) => (b.recordedAt || '').localeCompare(a.recordedAt || ''));
@@ -63,9 +76,12 @@ const ViewLoadProfile = (() => {
   /* ── Main render ─────────────────────────────────────────────────────── */
   function render(transformerId) {
     if (transformerId) {
+      if (transformerId !== _transformerId) { _dateFrom = ''; _dateTo = ''; }
       _transformerId = transformerId;
       _renderTransformerView();
     } else {
+      _dateFrom = '';
+      _dateTo   = '';
       _transformerId = null;
       _renderPicker();
     }
@@ -88,7 +104,7 @@ const ViewLoadProfile = (() => {
           const avg    = pcts.length ? (pcts.reduce((s, v) => s + v, 0) / pcts.length).toFixed(1) : '—';
           return `<tr>
             <td>
-              <strong>${tx.name || tx.id}</strong>
+              <strong>${tx.tagNumber || tx.serialNumber || tx.id}</strong>
               ${tx.kvPrimary ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${tx.kvPrimary} kV · ${tx.mvaRating || '?'} MVA</div>` : ''}
             </td>
             <td style="font-size:.82rem;color:var(--color-text-muted)">${latest ? fmtDateTime(latest.recordedAt) : '—'}</td>
@@ -134,18 +150,19 @@ const ViewLoadProfile = (() => {
     if (!tx) { toast('Transformer not found', 'danger'); render(); return; }
 
     setBreadcrumb([
-      { label: 'Load Profile', onclick: 'ViewLoadProfile.render()' },
-      { label: tx.name || tx.id },
+      { label: 'Load Profile', href: '/loadprofile' },
+      { label: tx.tagNumber || tx.serialNumber || tx.id },
     ]);
 
     const readings = allReadings(_transformerId);
     const ana      = peakAnalysis(readings);
-    const canEdit  = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'SITE_ENGINEER']);
+    const canEdit  = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canDelete = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">${tx.name || tx.id} — Load Profile</div>
+          <div class="page-title">${tx.tagNumber || tx.serialNumber || tx.id} — Load Profile</div>
           <div class="page-sub">${tx.kvPrimary ? tx.kvPrimary + ' kV · ' : ''}${tx.mvaRating ? tx.mvaRating + ' MVA rated · ' : ''}${readings.length} readings</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
@@ -198,7 +215,7 @@ const ViewLoadProfile = (() => {
         </div>
       </div>
 
-      ${_renderReadingsTable(readings, tx, canEdit)}
+      ${_renderReadingsTable(readings, tx, canEdit, canDelete)}
     `);
   }
 
@@ -302,7 +319,7 @@ const ViewLoadProfile = (() => {
   }
 
   /* ── Readings table ──────────────────────────────────────────────────── */
-  function _renderReadingsTable(readings, tx, canEdit) {
+  function _renderReadingsTable(readings, tx, canEdit, canDelete) {
     const rows = readings.length === 0
       ? `<tr><td colspan="12"><div class="empty-state"><p>No readings recorded${_dateFrom || _dateTo ? ' for the selected date range' : ''}.</p>
            ${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add First Reading</button>` : ''}
@@ -323,7 +340,7 @@ const ViewLoadProfile = (() => {
             <td style="text-align:right;font-size:.82rem">${r.oilTempC != null ? Number(r.oilTempC).toFixed(1) + '°C' : '—'}</td>
             <td style="text-align:right;font-size:.82rem">${r.windingTempC != null ? Number(r.windingTempC).toFixed(1) + '°C' : '—'}</td>
             <td>
-              ${canEdit ? `<button class="btn btn-sm btn-danger" onclick="ViewLoadProfile.deleteReading('${r.id}')">✕</button>` : ''}
+              ${canDelete ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" onclick="ViewLoadProfile.deleteReading('${r.id}')">✕</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -357,14 +374,17 @@ const ViewLoadProfile = (() => {
     const tx   = Transformers.find(txId);
     if (!tx) { toast('Transformer not found', 'danger'); return; }
 
+    const _d = new Date();
+    const _pad = n => String(n).padStart(2, '0');
+    const localNow = `${_d.getFullYear()}-${_pad(_d.getMonth() + 1)}-${_pad(_d.getDate())}T${_pad(_d.getHours())}:${_pad(_d.getMinutes())}`;
     const periodOpts = PERIOD_TYPES.map(p => `<option value="${p}" ${p === 'HOURLY' ? 'selected' : ''}>${p}</option>`).join('');
     const ratedMva   = tx.mvaRating || '';
 
-    Modal.open(`Add Reading — ${tx.name || tx.id}`, `
+    Modal.open(`Add Reading — ${tx.tagNumber || tx.serialNumber || tx.id}`, `
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
         <div class="form-group">
           <label for="lr-date" class="form-label">Recorded At *</label>
-          <input id="lr-date" class="form-control" type="datetime-local" value="${new Date().toISOString().slice(0,16)}">
+          <input id="lr-date" class="form-control" type="datetime-local" value="${localNow}">
         </div>
         <div class="form-group">
           <label for="lr-period" class="form-label">Period Type *</label>
@@ -487,7 +507,7 @@ const ViewLoadProfile = (() => {
     const u = Auth.currentUser();
     const n = now();
 
-    const id = DB.insert('loadReadings', {
+    const rec = DB.insert('loadReadings', {
       transformerId,
       recordedAt:      recordedAt + (recordedAt.length === 16 ? ':00' : ''),
       periodType:      period,
@@ -508,7 +528,7 @@ const ViewLoadProfile = (() => {
       createdAt:       n,
     });
 
-    DB.audit(u.id, 'LoadReading', id, 'CREATE', null, { transformerId, mwN, mvarN, mva, lpct });
+    DB.audit(u.id, 'LoadReading', rec.id, 'CREATE', null, { transformerId, mwN, mvarN, mva, lpct });
     Modal.close();
     toast(`Reading recorded: ${mwN} MW · ${lpct.toFixed(1)}% load`, 'success');
     _transformerId = transformerId;
@@ -523,7 +543,7 @@ const ViewLoadProfile = (() => {
 
   /* ── Delete Reading ──────────────────────────────────────────────────── */
   function deleteReading(readingId) {
-    if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) { toast('Insufficient permissions', 'danger'); return; }
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Insufficient permissions', 'danger'); return; }
     const r = DB.all('loadReadings').find(x => x.id === readingId);
     if (!r) return;
     Modal.confirmDanger('Delete Reading', 'Delete this reading? This cannot be undone.', () => {
@@ -550,7 +570,7 @@ const ViewLoadProfile = (() => {
     // A blocked pop-up returned null and the next line threw, so the button
     // appeared to do nothing at all. Tell the user what happened.
     if (!w) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
-    w.document.write(`<!DOCTYPE html><html><head><title>Load Profile — ${tx.name || tx.id}</title>
+    w.document.write(`<!DOCTYPE html><html><head><title>Load Profile — ${tx.tagNumber || tx.serialNumber || tx.id}</title>
     <style>
       body { font-family: Arial, sans-serif; font-size: 12px; margin: 2rem; color: #111; }
       h1   { font-size: 1.4rem; }
@@ -562,7 +582,7 @@ const ViewLoadProfile = (() => {
       .kpi span { font-size: 1.5rem; font-weight: 700; }
       @media print { button { display: none; } }
     </style></head><body>
-    <h1>Load Profile Report — ${tx.name || tx.id}</h1>
+    <h1>Load Profile Report — ${tx.tagNumber || tx.serialNumber || tx.id}</h1>
     <p>Rated: ${tx.mvaRating || '?'} MVA · ${tx.kvPrimary || '?'} kV &nbsp;|&nbsp; Readings: ${readings.length} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString()}</p>
     <h2>Summary</h2>
     <div>

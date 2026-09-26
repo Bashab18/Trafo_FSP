@@ -70,14 +70,28 @@ const ViewErectionLog = (() => {
     return new Date(str).toLocaleDateString('en-ZA', { day: '2-digit', month: 'short', year: 'numeric' });
   }
 
+  const SEED_ACTIVITY_CATEGORY = { FOUNDATION_CIVIL_CHECK: 'FOUNDATION', MAIN_TANK_PLACEMENT: 'TANK_POSITIONING' };
+
+  function withSeedFields(l) {
+    if (l.activityCategory) return l;
+    const o = { ...l };
+    o.activityCategory = ACTIVITY_CATEGORIES.includes(l.activity) ? l.activity : (SEED_ACTIVITY_CATEGORY[l.activity] || 'MISC');
+    if (o.activityDescription == null && l.description != null) o.activityDescription = l.description;
+    if (!o.supervisorId && l.supervisedById) o.supervisorId = l.supervisedById;
+    if (!o.shift) o.shift = 'DAY';
+    if (o.completionPercent == null) o.completionPercent = l.status === 'COMPLETED' ? 100 : 0;
+    return o;
+  }
+
   function logsForTransformer(transformerId) {
     return DB.all('erectionLogs')
       .filter(l => l.transformerId === transformerId)
+      .map(withSeedFields)
       .sort((a, b) => (b.logDate || '').localeCompare(a.logDate || ''));
   }
 
   function logsForProject(projectId) {
-    return DB.all('erectionLogs').filter(l => l.projectId === projectId);
+    return DB.all('erectionLogs').filter(l => l.projectId === projectId).map(withSeedFields);
   }
 
   function nextLogCode() {
@@ -90,16 +104,8 @@ const ViewErectionLog = (() => {
   }
 
   function overallProgress(transformerId) {
-    const logs = logsForTransformer(transformerId);
-    if (!logs.length) return 0;
-    const latest = {};
-    logs.forEach(l => {
-      if (!(l.activityCategory in latest) || l.logDate > latest[l.activityCategory].logDate) {
-        latest[l.activityCategory] = l;
-      }
-    });
-    const vals = Object.values(latest).map(l => l.completionPercent || 0);
-    return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+    const cp = categoryProgress(transformerId);
+    return Math.round(ACTIVITY_CATEGORIES.reduce((s, c) => s + (cp[c] || 0), 0) / ACTIVITY_CATEGORIES.length);
   }
 
   function categoryProgress(transformerId) {
@@ -130,8 +136,8 @@ const ViewErectionLog = (() => {
   }
 
   function statusBadge(st) {
-    return st === 'CLOSED'
-      ? `<span class="badge badge-success">CLOSED</span>`
+    return st === 'CLOSED' || st === 'COMPLETED'
+      ? `<span class="badge badge-success">${st === 'COMPLETED' ? 'COMPLETED' : 'CLOSED'}</span>`
       : `<span class="badge badge-outline">OPEN</span>`;
   }
 
@@ -224,6 +230,7 @@ const ViewErectionLog = (() => {
       byDate[l.logDate].push(l.completionPercent || 0);
     });
     const days = Object.keys(byDate).sort();
+    if (days.length < 2) return `<div class="empty-state" style="padding:1rem"><p>Insufficient data for S-curve</p></div>`;
     const cumulative = [];
     let runningAvg = 0;
     days.forEach(d => {
@@ -237,14 +244,14 @@ const ViewErectionLog = (() => {
     const cH = H - PAD_B - PAD_T;
     const n  = cumulative.length;
 
-    const pts = cumulative.map((c, i) => {
+    const ptArr = cumulative.map((c, i) => {
       const x = PAD_L + (i / Math.max(1, n - 1)) * cW;
       const y = PAD_T + cH - (c.pct / 100) * cH;
       return `${x},${y}`;
-    }).join(' ');
+    });
+    const pts = ptArr.join(' ');
 
-    const areaBottom = `${PAD_L + cW},${PAD_T + cH} ${PAD_L},${PAD_T + cH}`;
-    const areaPath   = `M ${PAD_L},${PAD_T + cH} L ${pts.replace(/,/g, ' L ').split(' L ').slice(1).join(' L ')} L ${PAD_L + cW},${PAD_T + cH} Z`;
+    const areaPath = `M ${PAD_L},${PAD_T + cH} L ${ptArr.join(' L ')} L ${PAD_L + cW},${PAD_T + cH} Z`;
 
     // Y axis ticks
     const yTicks = [0, 25, 50, 75, 100].map(v => {
@@ -391,7 +398,7 @@ const ViewErectionLog = (() => {
     const logs   = logsForTransformer(transformerId);
     const overall = overallProgress(transformerId);
     const catPct  = categoryProgress(transformerId);
-    const canEdit = Auth.can(['ADMIN', 'ENGINEER', 'SITE_MANAGER']);
+    const canEdit = Auth.canDo('manageTransformers');
 
     setBreadcrumb([
       { label: 'Erection Log', href: '/erectionlog' },
@@ -430,7 +437,7 @@ const ViewErectionLog = (() => {
               <span style="font-weight:700;font-size:.9rem">${_fmtDate(l.logDate)}</span>
               ${shiftBadge(l.shift)}
               ${statusBadge(l.status)}
-              <span class="badge badge-outline" style="font-size:.75rem">${CATEGORY_LABELS[l.activityCategory] || l.activityCategory}</span>
+              <span class="badge badge-outline" style="font-size:.75rem">${CATEGORY_LABELS[l.activityCategory] || l.activityCategory || 'Miscellaneous'}</span>
               ${delay}
             </div>
             <div style="font-size:.88rem;color:#374151;margin-bottom:.25rem">${l.activityDescription || '—'}</div>
@@ -442,7 +449,7 @@ const ViewErectionLog = (() => {
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;min-width:90px">
             <div style="font-size:.85rem;font-weight:700;color:${CATEGORY_COLORS[l.activityCategory] || '#6366f1'}">${l.completionPercent || 0}%</div>
-            <div style="font-size:.75rem;color:var(--color-text-muted)">${l.logCode}</div>
+            <div style="font-size:.75rem;color:var(--color-text-muted)">${l.logCode || '—'}</div>
             ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewErectionLog.deleteLog('${l.id}','${transformerId}')">Delete</button>` : ''}
           </div>
         </div>
@@ -453,7 +460,7 @@ const ViewErectionLog = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Installation Log — ${t.serialNumber || transformerId}</div>
-          <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.mvaRating ? t.mvaRating + ' MVA' : ''} ${t.manufacturer || ''}</div>
+          <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.mvaRating ? t.mvaRating + ' MVA' : ''} ${t.manufacturer || t.make || ''}</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
           <button class="btn btn-outline" onclick="ViewErectionLog.render()">← All Transformers</button>
@@ -559,7 +566,7 @@ const ViewErectionLog = (() => {
 
   function openAddModalGated(transformerId, projectId) {
     // Only Department Heads (ADMIN, PLANT_HEAD) can override prerequisite gate
-    const isDeptHead = Auth.can(['ADMIN', 'PLANT_HEAD']);
+    const isDeptHead = Auth.canDo('gateOverride');
     const gate = checkPrerequisites(transformerId);
 
     if (!gate.allPassed && !isDeptHead) {
@@ -728,6 +735,15 @@ const ViewErectionLog = (() => {
 
     if (!logDate || !desc || !category) { toast('Date, category and description are required', 'danger'); return; }
     if (isNaN(pct) || pct < 0 || pct > 100) { toast('Completion % must be 0–100', 'danger'); return; }
+    const delayRaw  = document.getElementById('erl-delay')?.value;
+    const crewRaw   = document.getElementById('erl-crew')?.value;
+    const photosRaw = document.getElementById('erl-photos')?.value;
+    const delay  = delayRaw === '' || delayRaw == null ? 0 : parseFloat(delayRaw);
+    const crew   = crewRaw === '' || crewRaw == null ? 1 : parseInt(crewRaw, 10);
+    const photos = photosRaw === '' || photosRaw == null ? 0 : parseInt(photosRaw, 10);
+    if (isNaN(delay) || delay < 0) { toast('Delay hours must be 0 or more', 'danger'); return; }
+    if (isNaN(crew) || crew < 1) { toast('Crew size must be at least 1', 'danger'); return; }
+    if (isNaN(photos) || photos < 0) { toast('Photos count must be 0 or more', 'danger'); return; }
 
     const actor = Auth.currentUser();
     const id    = uid();
@@ -740,18 +756,18 @@ const ViewErectionLog = (() => {
       logDate,
       shift:               document.getElementById('erl-shift')?.value || 'DAY',
       supervisorId:        document.getElementById('erl-supervisor')?.value || null,
-      crewSize:            parseInt(document.getElementById('erl-crew')?.value, 10) || 1,
+      crewSize:            crew,
       activityCategory:    category,
       activityDescription: desc,
       completionPercent:   pct,
       materialUsed:        document.getElementById('erl-materials')?.value?.trim() || '',
       equipmentUsed:       document.getElementById('erl-equipment')?.value?.trim() || '',
       issuesEncountered:   document.getElementById('erl-issues')?.value?.trim() || '',
-      delayHours:          parseFloat(document.getElementById('erl-delay')?.value) || 0,
+      delayHours:          delay,
       weatherCondition:    document.getElementById('erl-weather')?.value || '',
       nextDayPlan:         document.getElementById('erl-nextday')?.value?.trim() || '',
       safetyObservations:  document.getElementById('erl-safety')?.value?.trim() || '',
-      photosCount:         parseInt(document.getElementById('erl-photos')?.value, 10) || 0,
+      photosCount:         photos,
       status:              'OPEN',
       createdById:         actor?.id,
       createdAt:           now(),
@@ -799,7 +815,7 @@ const ViewErectionLog = (() => {
     const logRows = logs.map(l => `<tr>
       <td>${_fmtDate(l.logDate)}</td>
       <td>${l.shift}</td>
-      <td>${CATEGORY_LABELS[l.activityCategory] || l.activityCategory}</td>
+      <td>${CATEGORY_LABELS[l.activityCategory] || l.activityCategory || 'Miscellaneous'}</td>
       <td>${l.activityDescription || '—'}</td>
       <td style="text-align:right">${l.completionPercent || 0}%</td>
       <td style="text-align:right">${l.delayHours || 0}h</td>
@@ -826,7 +842,7 @@ const ViewErectionLog = (() => {
       <div class="meta">
         <span>Transformer: <strong>${t.serialNumber || transformerId}</strong></span>
         <span>Project: <strong>${proj ? proj.projectCode : '—'}</strong></span>
-        <span>Rating: <strong>${t.rating || '—'}</strong></span>
+        <span>Rating: <strong>${t.mvaRating ? t.mvaRating + ' MVA' : '—'}</strong></span>
         <span>Printed: <strong>${_fmtDate(new Date().toISOString().slice(0,10))}</strong></span>
       </div>
       <div style="margin-bottom:12px">Overall Erection Progress: <span class="overall">${overall}%</span></div>

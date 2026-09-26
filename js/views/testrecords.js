@@ -15,7 +15,7 @@ const ViewTestRecords = (() => {
 
   /* dir: HIGHER = measured must be ≥ limit · LOWER = measured must be ≤ limit */
   const TEST_META = {
-    PTR:           { label: 'PTR — Turns Ratio (error %)',        unit: '%',   dir: 'LOWER',  limit: 0.5,  std: 'IEC 60076-1',
+    PTR:           { label: 'PTR — Turns Ratio (error %)',        unit: '%',   dir: 'LOWER',  signed: true, limit: 0.5,  std: 'IEC 60076-1',
                      hint: 'Ratio error vs nameplate, worst tap; acceptance ±0.5 %' },
     SFRA:          { label: 'SFRA — Sweep Response (corr.)',      unit: 'CC',  dir: 'HIGHER', limit: 0.95, std: 'IEC 60076-18',
                      hint: 'Worst-band correlation coefficient vs baseline / sister unit' },
@@ -29,9 +29,9 @@ const ViewTestRecords = (() => {
                      hint: 'Max phase-to-phase divergence, temperature-corrected' },
     TAN_DELTA:     { label: 'Tan δ — Dissipation Factor (%)',     unit: '%',   dir: 'LOWER',  limit: 0.5,  std: 'IEC 60247 / IEC 60422',
                      hint: 'Correct to 20 °C using the unit’s own curve, not a generic table' },
-    DC_RESISTANCE: { label: 'DC Resistance (deviation %)',        unit: '%',   dir: 'LOWER',  limit: 2,    std: 'IEC 60076-1',
+    DC_RESISTANCE: { label: 'DC Resistance (deviation %)',        unit: '%',   dir: 'LOWER',  signed: true, limit: 2,    std: 'IEC 60076-1',
                      hint: 'Deviation vs factory / reference value at reference temperature' },
-    CAPACITANCE:   { label: 'Capacitance (ΔC %)',                 unit: '%',   dir: 'LOWER',  limit: 5,    std: 'IEEE C57.152',
+    CAPACITANCE:   { label: 'Capacitance (ΔC %)',                 unit: '%',   dir: 'LOWER',  signed: true, limit: 5,    std: 'IEEE C57.152',
                      hint: 'ΔC vs nameplate / fingerprint; any step change after work → investigate' },
   };
   const MARGINAL_BAND = 0.05;          // within ±5 % of the limit
@@ -44,14 +44,15 @@ const ViewTestRecords = (() => {
   function evaluate(type, measured, limit) {
     const meta = TEST_META[type];
     if (!meta || measured == null || limit == null || isNaN(measured) || isNaN(limit)) return null;
+    const m = meta.signed ? Math.abs(measured) : measured;
     const band = Math.abs(limit) * MARGINAL_BAND;
     if (meta.dir === 'HIGHER') {
-      if (measured >= limit + band) return 'PASS';
-      if (measured >= limit - band) return 'MARGINAL';
+      if (m >= limit + band) return 'PASS';
+      if (m >= limit - band) return 'MARGINAL';
       return 'FAIL';
     }
-    if (measured <= limit - band) return 'PASS';
-    if (measured <= limit + band) return 'MARGINAL';
+    if (m <= limit - band) return 'PASS';
+    if (m <= limit + band) return 'MARGINAL';
     return 'FAIL';
   }
 
@@ -315,8 +316,9 @@ const ViewTestRecords = (() => {
       let raw = {};
       try { raw = JSON.parse(fd.get('rawData')); } catch { raw = { notes: fd.get('rawData') }; }
 
+      const num = k => { const x = parseFloat(fd.get(k)); return isNaN(x) ? null : x; };
       const type      = fd.get('testType');
-      const measured  = parseFloat(fd.get('measuredValue'));
+      const measured = parseFloat(fd.get('measuredValue'));
       const limit     = parseFloat(fd.get('standardLimit'));
       const oilTemp   = parseFloat(fd.get('oilTempC'));
       const ir10      = parseFloat(fd.get('ir10min'));
@@ -325,6 +327,10 @@ const ViewTestRecords = (() => {
       const chosen    = fd.get('resultStatus');
       const expired   = calibExpired(fd.get('calibrationDate'), fd.get('conductedAt'));
 
+      if (isNaN(measured) && chosen === 'PASS' && !(fd.get('testNotes') || '').trim()) {
+        toast('Enter a measured value, or explain in the notes why none is recorded.', 'warning', 5000);
+        return;
+      }
       if (expired && !window.confirm('The instrument calibration is older than 12 months at the test date. Save anyway?')) return;
       if (autoVerdict && chosen !== autoVerdict && !(fd.get('testNotes') || '').trim()) {
         toast(`Result overrides the ${autoVerdict} evaluation — add a justification note.`, 'warning', 5000);
@@ -333,6 +339,7 @@ const ViewTestRecords = (() => {
 
       TestRecords.create({
         stepId,
+        workOrderId,
         testType:       type,
         conductedById:  u.id,
         conductedAt:    fd.get('conductedAt') ? new Date(fd.get('conductedAt')).toISOString() : now(),
@@ -355,10 +362,10 @@ const ViewTestRecords = (() => {
         testInstrument:   fd.get('testInstrument')   || null,
         instrumentSerial: fd.get('instrumentSerial') || null,
         calibrationDate:  fd.get('calibrationDate') ? new Date(fd.get('calibrationDate')).toISOString() : null,
-        ambientTempC:     parseFloat(fd.get('ambientTempC'))   || null,
-        humidityPct:      parseFloat(fd.get('humidityPct'))    || null,
-        testVoltageKv:    parseFloat(fd.get('testVoltageKv'))  || null,
-        testFrequencyHz:  parseFloat(fd.get('testFrequencyHz'))|| null,
+        ambientTempC:     num('ambientTempC'),
+        humidityPct:      num('humidityPct'),
+        testVoltageKv:    num('testVoltageKv'),
+        testFrequencyHz:  num('testFrequencyHz'),
         witnessedBy:      fd.get('witnessedBy')   || null,
         standardRef:      fd.get('standardRef')   || null,
         retestRequired:   !!fd.get('retestRequired'),

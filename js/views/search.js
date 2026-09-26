@@ -50,6 +50,17 @@ const GlobalSearch = (() => {
 
     overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
 
+    const resultsEl = document.getElementById('search-results');
+    resultsEl.addEventListener('click', e => {
+      const item = e.target.closest('.search-result-item, .search-quick-item');
+      if (item && resultsEl.contains(item)) _activate(item);
+    });
+    resultsEl.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const item = e.target.closest('.search-result-item, .search-quick-item');
+      if (item && resultsEl.contains(item)) _activate(item);
+    });
+
     const inp = document.getElementById('search-input');
     inp.addEventListener('input', e => {
       clearTimeout(_debounceTimer);
@@ -90,10 +101,11 @@ const GlobalSearch = (() => {
 
   /* ── Highlight query in text ─────────────────────────────────────────── */
   function hl(text, query) {
-    if (!query || !text) return text || '';
+    if (!query || !text) return esc(text || '');
+    text = String(text);
     const i = text.toLowerCase().indexOf(query.toLowerCase());
-    if (i === -1) return text;
-    return `${text.slice(0, i)}<mark class="search-hl">${text.slice(i, i + query.length)}</mark>${text.slice(i + query.length)}`;
+    if (i === -1) return esc(text);
+    return `${esc(text.slice(0, i))}<mark class="search-hl">${esc(text.slice(i, i + query.length))}</mark>${esc(text.slice(i + query.length))}`;
   }
 
   /* ── Build result set ────────────────────────────────────────────────── */
@@ -150,21 +162,21 @@ const GlobalSearch = (() => {
     });
 
     /* Defects */
-    if (qq) DB.all('defects').forEach(d => {
+    if (qq && Auth.canDo('manageDefects')) DB.all('defects').forEach(d => {
       if ([d.title||'',d.description||'',d.defectCode||''].some(f=>f.toLowerCase().includes(qq)))
         results.push({ group: 'Defects', icon: '⚠️', label: d.title||d.defectCode||'Defect',
           sub: `${d.severity||'—'} · ${d.status||'—'}`, href: `/defects`, score: 40 });
     });
 
     /* Incidents */
-    if (qq) DB.all('incidents').forEach(i => {
-      if ([i.title||'',i.description||'',i.incidentNumber||''].some(f=>f.toLowerCase().includes(qq)))
-        results.push({ group: 'Incidents', icon: '🚨', label: i.title||i.incidentNumber||'Incident',
+    if (qq && Auth.canDo('accessSafety')) DB.all('incidents').forEach(i => {
+      if ([i.title||'',i.description||'',i.incidentNo||''].some(f=>f.toLowerCase().includes(qq)))
+        results.push({ group: 'Incidents', icon: '🚨', label: i.title||i.incidentNo||'Incident',
           sub: `${i.severity||'—'} · ${i.status||'—'}`, href: `/incidents`, score: 40 });
     });
 
     /* Permits to Work */
-    if (qq) PermitsToWork.all().forEach(p => {
+    if (qq && Auth.canDo('accessPTW')) PermitsToWork.all().forEach(p => {
       if ([p.ptwNumber||'',p.status||'',p.workType||''].some(f=>f.toLowerCase().includes(qq)))
         results.push({ group: 'PTW', icon: '🦺', label: p.ptwNumber||'PTW',
           sub: `${p.status} · ${p.workType||'—'}`, href: `/ptw/${p.workOrderId}`, score: 40 });
@@ -173,15 +185,16 @@ const GlobalSearch = (() => {
     /* DGA Readings */
     if (qq) DGAReadings.all().forEach(r => {
       const t = Transformers.find(r.transformerId);
-      if (t && [t.tagNumber, r.sampleDate||''].some(f=>f.toLowerCase().includes(qq)))
+      if (t && [t.tagNumber||'', r.sampledAt||''].some(f=>String(f).toLowerCase().includes(qq)))
         results.push({ group: 'DGA', icon: '🔬', label: `DGA – ${t.tagNumber}`,
-          sub: `${Fmt.date(r.sampleDate)} · TDCG ${r.tdcg ?? '—'} ppm`, href: `/dga/${r.transformerId}`, score: 40 });
+          sub: `${Fmt.date(r.sampledAt)} · TDCG ${r.tdcg ?? '—'} ppm`, href: `/dga/${r.transformerId}`, score: 40 });
     });
 
     /* Documents */
     if (qq) DB.all('documents').forEach(d => {
-      if ([d.title||'',d.documentNumber||'',d.tags||''].some(f=>f.toLowerCase().includes(qq)))
-        results.push({ group: 'Documents', icon: '📄', label: d.title||d.documentNumber||'Document',
+      const tags = Array.isArray(d.tags) ? d.tags.join(' ') : String(d.tags||'');
+      if ([d.title||'',d.docCode||'',tags].some(f=>String(f).toLowerCase().includes(qq)))
+        results.push({ group: 'Documents', icon: '📄', label: d.title||d.docCode||'Document',
           sub: `${d.category||'—'} · ${d.status||'—'}`, href: `/documents`, score: 40 });
     });
 
@@ -193,7 +206,7 @@ const GlobalSearch = (() => {
     });
 
     /* Users */
-    if (qq) Users.all().forEach(u => {
+    if (qq && Auth.canDo('manageUsers')) Users.all().forEach(u => {
       if ([u.fullName||'',u.email||'',u.role||''].some(f=>f.toLowerCase().includes(qq)))
         results.push({ group: 'Users', icon: '👤', label: u.fullName,
           sub: `${u.email} · ${roleLabel(u.role)}`, href: `/users`, score: 40 });
@@ -221,14 +234,10 @@ const GlobalSearch = (() => {
           <button class="search-clear-recent" onclick="GlobalSearch.clearRecent()">Clear</button>
         </div>`;
         html += recent.map(r => `
-          <div class="search-result-item search-recent-item" data-href="" tabindex="0"
-               onclick="document.getElementById('search-input').value='${r.replace(/'/g,'\\\'')
-               }';GlobalSearch._triggerSearch('${r.replace(/'/g,'\\\'')}')"
-               onkeydown="if(event.key==='Enter'){document.getElementById('search-input').value='${r.replace(/'/g,'\\\'')
-               }';GlobalSearch._triggerSearch('${r.replace(/'/g,'\\\'')}');}">
+          <div class="search-result-item search-recent-item" data-href="" data-recent="${esc(r)}" tabindex="0">
             <span class="search-result-icon" style="opacity:.5">🕐</span>
             <div class="search-result-body">
-              <div class="search-result-label">${r}</div>
+              <div class="search-result-label">${esc(r)}</div>
             </div>
           </div>`).join('');
       }
@@ -240,13 +249,13 @@ const GlobalSearch = (() => {
         { icon:'⚡', label:'Transformers', href:'/transformers' },
         { icon:'📋', label:'Work Orders',  href:'/workorders' },
         { icon:'🔬', label:'DGA',          href:'/dga' },
-        { icon:'🦺', label:'PTW',          href:'/ptw' },
-        { icon:'⚠️', label:'Defects',      href:'/defects' },
+        { icon:'🦺', label:'PTW',          href:'/ptw',     perm:'accessPTW' },
+        { icon:'⚠️', label:'Defects',      href:'/defects', perm:'manageDefects' },
         { icon:'📄', label:'Reports',      href:'/reports' },
       ];
       html += `<div class="search-quick-grid">` +
-        quickLinks.map(l => `
-          <div class="search-quick-item" onclick="GlobalSearch.navigate('${l.href}')">
+        quickLinks.filter(l => !l.perm || Auth.canDo(l.perm)).map(l => `
+          <div class="search-quick-item" data-href="${esc(l.href)}" tabindex="0">
             <span>${l.icon}</span><span>${l.label}</span>
           </div>`).join('') +
         `</div>`;
@@ -257,7 +266,7 @@ const GlobalSearch = (() => {
 
     const allResults = buildResults(q);
     if (allResults.length === 0) {
-      el.innerHTML = `<div class="search-empty">No results for <strong>"${q}"</strong></div>`;
+      el.innerHTML = `<div class="search-empty">No results for <strong>"${esc(q)}"</strong></div>`;
       return;
     }
 
@@ -274,15 +283,13 @@ const GlobalSearch = (() => {
       html += `<div class="search-section-header">${group} <span class="search-section-count">${items.length}</span></div>`;
       items.slice(0, 5).forEach(r => {
         html += `
-        <div class="search-result-item" data-href="${r.href}" tabindex="0"
+        <div class="search-result-item" data-href="${esc(r.href)}" data-q="${esc(q)}" tabindex="0"
              data-idx="${idx++}"
-             onclick="GlobalSearch.navigate('${r.href}','${q.replace(/'/g,'\\\'')}')"
-             onkeydown="if(event.key==='Enter')GlobalSearch.navigate('${r.href}','${q.replace(/'/g,'\\\'')}')"
         >
           <span class="search-result-icon">${r.icon}</span>
           <div class="search-result-body">
             <div class="search-result-label">${hl(r.label, q)}</div>
-            <div class="search-result-sub">${r.sub}</div>
+            <div class="search-result-sub">${esc(r.sub)}</div>
           </div>
           <span class="search-result-type">${group}</span>
         </div>`;
@@ -295,6 +302,17 @@ const GlobalSearch = (() => {
   function _triggerSearch(q) {
     clearTimeout(_debounceTimer);
     renderResults(q);
+  }
+
+  function _activate(item) {
+    if (item.hasAttribute('data-recent')) {
+      const r = item.getAttribute('data-recent');
+      const inp = document.getElementById('search-input');
+      if (inp) inp.value = r;
+      _triggerSearch(r);
+      return;
+    }
+    if (item.dataset.href) navigate(item.dataset.href, item.dataset.q);
   }
 
   /* ── Navigate ────────────────────────────────────────────────────────── */
@@ -312,8 +330,7 @@ const GlobalSearch = (() => {
     if (e.key === 'ArrowDown')  { e.preventDefault(); idx = Math.min(idx + 1, items.length - 1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); idx = Math.max(idx - 1, 0); }
     else if (e.key === 'Enter' && active) {
-      const q = document.getElementById('search-input')?.value;
-      navigate(active.dataset.href, q);
+      _activate(active);
       return;
     } else { return; }
     items.forEach(el => el.classList.remove('active'));

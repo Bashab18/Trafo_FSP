@@ -26,7 +26,12 @@ const ViewOilTreatment = (() => {
     REGENERATION:    'Regeneration',
     TOP_UP:          'Top-Up',
     DRAIN:           'Drain',
+    HOT_OIL_CIRCULATION: 'Hot Oil Circulation',
   };
+
+  function _typeLabel(t) {
+    return TYPE_LABELS[t] || (t ? String(t).replace(/_/g, ' ') : '—');
+  }
 
   const STATUS_FLOW = {
     PLANNED:     'IN_PROGRESS',
@@ -63,8 +68,18 @@ const ViewOilTreatment = (() => {
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
 
+  function _normLog(l) {
+    return {
+      ...l,
+      startTime:           l.startTime || l.treatmentDate,
+      treatment_type:      l.treatment_type || l.treatmentType,
+      duration_hrs:        l.duration_hrs != null ? l.duration_hrs : l.durationHours,
+      initialMoisture_ppm: l.initialMoisture_ppm != null ? l.initialMoisture_ppm : l.moistureBeforePpm,
+    };
+  }
+
   function _allLogs() {
-    return DB.all('oilTreatmentLogs').sort((a, b) =>
+    return DB.all('oilTreatmentLogs').map(_normLog).sort((a, b) =>
       (b.startTime || '').localeCompare(a.startTime || ''));
   }
 
@@ -143,7 +158,8 @@ const ViewOilTreatment = (() => {
               : transformers.map(tr => {
                   const logs     = _byTransformer(tr.id);
                   const done     = logs.filter(l => l.status === 'COMPLETED');
-                  const latest   = done[0] || null;
+                  const latest   = done.find(l => l.finalBDV_kV != null) || null;
+                  const latestMo = done.find(l => l.finalMoisture_ppm != null) || null;
                   const kvClass  = tr.kvPrimary ? tr.kvPrimary + ' kV' : null;
                   const thresh   = _bdvAcceptance(tr.kvPrimary);
                   const bdvSt    = latest ? _bdvStatus(latest.finalBDV_kV, thresh) : null;
@@ -164,8 +180,8 @@ const ViewOilTreatment = (() => {
                         : `<span style="color:var(--color-text-muted)">—</span>`}
                     </td>
                     <td>
-                      ${latest && latest.finalMoisture_ppm != null
-                        ? `${latest.finalMoisture_ppm} ppm`
+                      ${latestMo
+                        ? `${latestMo.finalMoisture_ppm} ppm`
                         : `<span style="color:var(--color-text-muted)">—</span>`}
                     </td>
                     <td>
@@ -197,10 +213,11 @@ const ViewOilTreatment = (() => {
 
     const logs      = _byTransformer(transformerId);
     const done      = logs.filter(l => l.status === 'COMPLETED');
-    const latest    = done[0] || null;
+    const latest    = done.find(l => l.finalBDV_kV != null) || null;
+    const latestMo  = done.find(l => l.finalMoisture_ppm != null) || null;
     const cumHrs    = _cumHours(done);
-    const isAdmin   = Auth.can(['ADMIN', 'ENGINEER']);
-    const kvClass   = tr.voltageRating_kV || tr.hvVoltage;
+    const isAdmin   = Auth.can(['ADMIN', 'MANUFACTURER_ENGINEER']);
+    const kvClass   = tr.kvPrimary ? tr.kvPrimary + ' kV' : (tr.voltageRating_kV || tr.hvVoltage || null);
     const thresh    = _bdvAcceptance(kvClass);
 
     setBreadcrumb([
@@ -238,8 +255,8 @@ const ViewOilTreatment = (() => {
           <div class="stat-label">Latest BDV</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="${latest && latest.finalMoisture_ppm != null ? (parseFloat(latest.finalMoisture_ppm) <= 10 ? 'color:var(--color-success)' : 'color:var(--color-danger)') : ''}">
-            ${latest && latest.finalMoisture_ppm != null ? latest.finalMoisture_ppm + ' ppm' : '—'}
+          <div class="stat-value" style="${latestMo ? (parseFloat(latestMo.finalMoisture_ppm) <= 10 ? 'color:var(--color-success)' : 'color:var(--color-danger)') : ''}">
+            ${latestMo ? latestMo.finalMoisture_ppm + ' ppm' : '—'}
           </div>
           <div class="stat-label">Latest Moisture</div>
         </div>
@@ -287,7 +304,7 @@ const ViewOilTreatment = (() => {
     return `<tr>
       <td class="font-mono text-sm">${l.logCode}</td>
       <td class="text-sm">${fmtDate(l.startTime)}</td>
-      <td><span class="badge badge-purple">${TYPE_LABELS[l.treatment_type] || l.treatment_type}</span></td>
+      <td><span class="badge badge-purple">${_typeLabel(l.treatment_type || l.treatmentType)}</span></td>
       <td>${l.duration_hrs != null ? l.duration_hrs : '—'}</td>
       <td>${l.initialBDV_kV != null ? l.initialBDV_kV + ' kV' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
       <td class="font-medium">${l.finalBDV_kV != null ? l.finalBDV_kV + ' kV' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
@@ -474,7 +491,7 @@ const ViewOilTreatment = (() => {
 
     const workOrders = WorkOrders.all ? WorkOrders.all().filter(wo => wo.transformerId === transformerId) : [];
     const users      = Users.all ? Users.all() : [];
-    const kvClass    = tr.voltageRating_kV || tr.hvVoltage;
+    const kvClass    = tr.kvPrimary ? tr.kvPrimary + ' kV' : (tr.voltageRating_kV || tr.hvVoltage || null);
     const thresh     = _bdvAcceptance(kvClass);
     const nowLocal   = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
                          .toISOString().slice(0, 16);
@@ -611,6 +628,12 @@ const ViewOilTreatment = (() => {
 
     const startTime = fd.get('startTime') ? new Date(fd.get('startTime')).toISOString() : null;
     const endTime   = fd.get('endTime')   ? new Date(fd.get('endTime')).toISOString()   : null;
+    if (startTime && endTime && new Date(endTime) <= new Date(startTime)) {
+      toast('End time must be after the start time', 'danger'); return;
+    }
+    if (fd.get('status') === 'COMPLETED' && !endTime) {
+      toast('A completed session needs an end time', 'danger'); return;
+    }
     const duration  = _calcDuration(startTime, endTime);
 
     const initialBDV  = fd.get('initialBDV_kV')      ? parseFloat(fd.get('initialBDV_kV'))      : null;
@@ -665,7 +688,7 @@ const ViewOilTreatment = (() => {
     const patch = { status: next };
     if (next === 'IN_PROGRESS' && !l.startTime) patch.startTime = now();
     if (next === 'COMPLETED') {
-      patch.endTime = now();
+      patch.endTime = (l.endTime && (!l.startTime || new Date(l.endTime) > new Date(l.startTime))) ? l.endTime : now();
       if (l.startTime) patch.duration_hrs = _calcDuration(l.startTime, patch.endTime);
     }
 
@@ -681,7 +704,7 @@ const ViewOilTreatment = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete treatment logs', 'danger'); return; }
     const l = DB.all('oilTreatmentLogs').find(r => r.id === logId);
     if (!l) { toast('Log entry not found', 'danger'); return; }
-    Modal.confirmDanger('Delete Treatment Log', `Delete session ${l.logCode} (${TYPE_LABELS[l.treatment_type] || l.treatment_type})? This cannot be undone.`, () => {
+    Modal.confirmDanger('Delete Treatment Log', `Delete session ${l.logCode} (${_typeLabel(l.treatment_type || l.treatmentType)})? This cannot be undone.`, () => {
       const u = Auth.currentUser();
       DB.audit(u.id, 'OilTreatmentLog', logId, 'DELETE', l, null);
       DB.delete('oilTreatmentLogs', logId);
@@ -698,16 +721,16 @@ const ViewOilTreatment = (() => {
 
     const logs  = _completed(transformerId);
     const proj  = Projects.find ? Projects.find(tr.projectId) : null;
-    const kvClass = tr.voltageRating_kV || tr.hvVoltage;
+    const kvClass = tr.kvPrimary ? tr.kvPrimary + ' kV' : (tr.voltageRating_kV || tr.hvVoltage || null);
     const thresh  = _bdvAcceptance(kvClass);
-    const latest  = logs[0] || null;
+    const latest  = logs.find(l => l.finalBDV_kV != null) || null;
 
     const rows = logs.map(l => {
       const op = l.operatorId ? (Users.find ? Users.find(l.operatorId) : null) : null;
       return `<tr>
         <td>${l.logCode}</td>
         <td>${fmtDate(l.startTime)}</td>
-        <td>${TYPE_LABELS[l.treatment_type] || l.treatment_type}</td>
+        <td>${_typeLabel(l.treatment_type || l.treatmentType)}</td>
         <td>${l.duration_hrs != null ? l.duration_hrs + ' h' : '—'}</td>
         <td>${l.initialBDV_kV != null ? l.initialBDV_kV : '—'}</td>
         <td><strong>${l.finalBDV_kV != null ? l.finalBDV_kV : '—'}</strong></td>

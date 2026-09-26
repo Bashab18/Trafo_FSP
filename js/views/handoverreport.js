@@ -27,6 +27,8 @@ const ViewHandoverReport = (() => {
 
   function todayStr() { return new Date().toISOString().slice(0, 10); }
 
+  function canEditReports() { return Auth.can(['ADMIN', 'MANUFACTURER_ENGINEER', 'SERVICE_MANAGER']); }
+
   function reportsForProject(projectId) {
     return DB.all('handoverReports')
       .filter(r => r.projectId === projectId)
@@ -67,7 +69,9 @@ const ViewHandoverReport = (() => {
     const punch     = DB.all('punchItems').filter(p => p.projectId === projectId && p.status !== 'CLOSED');
     const warranty  = DB.all('warrantyClaims').filter(w => w.projectId === projectId);
     const spares    = DB.all('spareParts').filter(s => s.projectId === projectId);
-    const training  = DB.all('trainingRecords').filter(t => t.projectId === projectId);
+    const teamIds   = new Set([project && project.managerId, project && project.safetyOfficerId]
+      .concat(wos.flatMap(w => [w.assignedToId, w.createdById])).filter(Boolean));
+    const training  = DB.all('trainingRecords').filter(t => teamIds.has(t.userId));
 
     // commissioning step counts
     const stepCounts = { PASSED: 0, FAILED: 0, PENDING: 0, OTHER: 0 };
@@ -123,7 +127,7 @@ const ViewHandoverReport = (() => {
         <td>
           <div style="display:flex;gap:.4rem">
             <button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.render('${p.id}')">Open →</button>
-            <button class="btn btn-sm btn-primary" onclick="ViewHandoverReport.openCreateModal('${p.id}')">+ Report</button>
+            ${canEditReports() ? `<button class="btn btn-sm btn-primary" onclick="ViewHandoverReport.openCreateModal('${p.id}')">+ Report</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -159,7 +163,7 @@ const ViewHandoverReport = (() => {
     if (!project) { toast('Project not found', 'danger'); render(); return; }
 
     const reports  = reportsForProject(projectId);
-    const canEdit  = Auth.can(['ADMIN', 'ENGINEER', 'HQ_MANAGER']);
+    const canEdit  = canEditReports();
     const d        = sectionData(projectId);
 
     setBreadcrumb([
@@ -188,7 +192,7 @@ const ViewHandoverReport = (() => {
           <div style="display:flex;flex-direction:column;gap:.4rem;align-items:flex-end">
             <button class="btn btn-sm btn-primary" onclick="ViewHandoverReport.generatePreview('${r.id}','${projectId}')">Generate Preview</button>
             ${canEdit && next ? `<button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')">${nextLabel}</button>` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.openEditModal('${r.id}','${projectId}')">Edit</button>` : ''}
+            ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.openEditModal('${r.id}','${projectId}')">Edit</button>` : ''}
             ${canEdit && r.status === 'DRAFT' ? `<button class="btn btn-sm btn-outline" style="color:#ef4444;border-color:#ef4444" onclick="ViewHandoverReport.deleteReport('${r.id}','${projectId}')">Delete</button>` : ''}
           </div>
         </div>
@@ -243,6 +247,7 @@ const ViewHandoverReport = (() => {
   /* ── Modal: create ────────────────────────────────────────────────────── */
 
   function openCreateModal(projectId) {
+    if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
     const project = Projects.find(projectId);
     Modal.open('Create Handover Report', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
@@ -292,8 +297,10 @@ const ViewHandoverReport = (() => {
   /* ── Modal: edit ──────────────────────────────────────────────────────── */
 
   function openEditModal(reportId, projectId) {
+    if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
     const r = DB.find('handoverReports', reportId);
     if (!r) { toast('Report not found', 'danger'); return; }
+    if (r.status === 'SIGNED') { toast('Signed reports cannot be edited', 'danger'); return; }
 
     Modal.open('Edit Handover Report', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
@@ -393,6 +400,7 @@ const ViewHandoverReport = (() => {
   /* ── CRUD ─────────────────────────────────────────────────────────────── */
 
   function createReport(projectId) {
+    if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
     const title = document.getElementById('hdr-title')?.value?.trim();
     if (!title) { toast('Report title is required', 'danger'); return; }
 
@@ -442,11 +450,14 @@ const ViewHandoverReport = (() => {
   }
 
   function updateReport(reportId, projectId) {
+    if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
     const title = document.getElementById('hdr-title')?.value?.trim();
     if (!title) { toast('Report title is required', 'danger'); return; }
 
     const actor = Auth.currentUser();
     const prev  = DB.find('handoverReports', reportId);
+    if (!prev) { toast('Report not found', 'danger'); return; }
+    if (prev.status === 'SIGNED') { toast('Signed reports cannot be edited', 'danger'); return; }
     const patch = {
       reportTitle:      title,
       revision:         document.getElementById('hdr-rev')?.value || prev.revision,
@@ -471,6 +482,7 @@ const ViewHandoverReport = (() => {
   }
 
   function updateStatus(reportId, newStatus, projectId) {
+    if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
     const labels = { FINAL: 'Mark this report as FINAL?', SIGNED: 'Mark this report as SIGNED? This is the final state.' };
     Modal.confirmDanger('Confirm Status Change', labels[newStatus] || `Set status to ${newStatus}?`, () => {
       const actor = Auth.currentUser();
@@ -483,6 +495,7 @@ const ViewHandoverReport = (() => {
   }
 
   function deleteReport(reportId, projectId) {
+    if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
     Modal.confirmDanger('Delete Handover Report', 'Delete this handover report? This cannot be undone.', () => {
       const actor = Auth.currentUser();
       const prev  = DB.find('handoverReports', reportId);
@@ -506,12 +519,12 @@ const ViewHandoverReport = (() => {
     /* Section 2 — Transformer register */
     const txRows = d.txs.map(t => `<tr>
       <td>${t.serialNumber || '—'}</td>
-      <td>${t.manufacturer || '—'}</td>
+      <td>${t.manufacturer || t.make || '—'}</td>
       <td>${t.mvaRating ? t.mvaRating + ' MVA' : '—'}</td>
-      <td>${t.voltage || t.primaryVoltage || '—'}</td>
+      <td>${(t.kvPrimary && t.kvSecondary) ? t.kvPrimary + '/' + t.kvSecondary + ' kV' : '—'}</td>
       <td>${t.vectorGroup || '—'}</td>
       <td>${t.coolingType || '—'}</td>
-      <td>${_fmtDate(t.manufactureDate || t.yearOfManufacture)}</td>
+      <td>${t.manufactureYear || t.yearOfMfr || '—'}</td>
     </tr>`).join('') || '<tr><td colspan="7">No transformers registered</td></tr>';
 
     /* Section 3 — Work orders */
@@ -519,8 +532,8 @@ const ViewHandoverReport = (() => {
       <td>${w.workOrderCode || '—'}</td>
       <td>${w.woType || w.type || '—'}</td>
       <td>${statusCellText(w.status)}</td>
-      <td>${_fmtDate(w.startDate)}</td>
-      <td>${_fmtDate(w.completionDate)}</td>
+      <td>${_fmtDate(w.plannedStartDate || w.scheduledDate)}</td>
+      <td>${_fmtDate(w.completedDate)}</td>
     </tr>`).join('') || '<tr><td colspan="5">No work orders</td></tr>';
 
     /* Section 4 — Commissioning steps per WO */
@@ -550,23 +563,27 @@ const ViewHandoverReport = (() => {
     const punchRows = d.punch.map(p => `<tr>
       <td>${p.punchCode || p.id}</td>
       <td>${p.description || '—'}</td>
-      <td>${p.severity || '—'}</td>
+      <td>${p.priority || p.severity || '—'}</td>
       <td>${p.raisedByName || userName(p.raisedById) || '—'}</td>
       <td>${_fmtDate(p.targetDate)}</td>
     </tr>`).join('') || '<tr><td colspan="5" style="color:#22c55e">No open defects / punch items</td></tr>';
 
     /* Section 7 — Warranty */
+    const dlpByTx = {};
+    d.warranty.forEach(w => {
+      if (w.transformerId && w.dlpEndDate && (!dlpByTx[w.transformerId] || w.dlpEndDate < dlpByTx[w.transformerId])) dlpByTx[w.transformerId] = w.dlpEndDate;
+    });
     const txWarrantyRows = d.txs.map(t => `<tr>
       <td>${t.serialNumber || t.id}</td>
       <td>${_fmtDate(t.warrantyExpiry || t.warrantyExpiryDate)}</td>
-      <td>${_fmtDate(t.dlpExpiry || t.dlpDate)}</td>
+      <td>${_fmtDate(dlpByTx[t.id])}</td>
     </tr>`).join('') || '<tr><td colspan="3">—</td></tr>';
 
     const warrantyClaimRows = d.warranty.map(w => `<tr>
       <td>${w.claimCode || w.id}</td>
-      <td>${w.description || '—'}</td>
+      <td>${w.defectDescription || w.description || '—'}</td>
       <td>${w.status || '—'}</td>
-      <td>${_fmtDate(w.submittedDate)}</td>
+      <td>${_fmtDate(w.raisedDate || w.submittedDate)}</td>
     </tr>`).join('') || '<tr><td colspan="4">No warranty claims on record</td></tr>';
 
     /* Section 8 — Spare parts */
@@ -574,7 +591,7 @@ const ViewHandoverReport = (() => {
       <td>${s.partCode || '—'}</td>
       <td>${s.partName || s.description || '—'}</td>
       <td>${s.category || '—'}</td>
-      <td style="text-align:right">${s.currentStock ?? s.quantity ?? 0}</td>
+      <td style="text-align:right">${s.stockQty ?? s.currentStock ?? s.quantity ?? 0}</td>
       <td>${s.unit || 'nos'}</td>
     </tr>`).join('') || '<tr><td colspan="5">No spare parts recorded for this project</td></tr>';
 
@@ -586,13 +603,16 @@ const ViewHandoverReport = (() => {
     </tr>`).join('') || '<tr><td colspan="3">No checklist items defined</td></tr>';
 
     /* Section 10 — Training */
-    const trainingRows = d.training.map(t => `<tr>
-      <td>${t.trainingCode || t.id}</td>
-      <td>${t.topic || t.title || '—'}</td>
-      <td>${t.attendeeName || userName(t.attendeeId) || '—'}</td>
-      <td>${_fmtDate(t.trainingDate || t.completedDate)}</td>
+    const trainingRows = d.training.map(t => {
+      const course = DB.find('trainingCourses', t.courseId) || {};
+      return `<tr>
+      <td>${course.courseCode || t.certificateRef || t.certificateNo || t.id}</td>
+      <td>${course.title || course.name || '—'}</td>
+      <td>${userName(t.userId)}</td>
+      <td>${_fmtDate(t.completedAt || t.trainingDate)}</td>
       <td>${t.status || '—'}</td>
-    </tr>`).join('') || '<tr><td colspan="5">No training records for this project</td></tr>';
+    </tr>`;
+    }).join('') || '<tr><td colspan="5">No training records for this project team</td></tr>';
 
     /* Signature block */
     const sigBlock = (label, name, date) => `
@@ -667,7 +687,7 @@ const ViewHandoverReport = (() => {
         <div class="cover-meta-item"><div>Project Title</div><strong>${project.title || '—'}</strong></div>
         <div class="cover-meta-item"><div>Client / Customer</div><strong>${r.customerName || project.clientName || '—'}</strong></div>
         <div class="cover-meta-item"><div>Substation</div><strong>${project.substationName || '—'}</strong></div>
-        <div class="cover-meta-item"><div>Voltage Level</div><strong>${project.voltageLevel || '—'}</strong></div>
+        <div class="cover-meta-item"><div>Voltage Level</div><strong>${project.voltageClass || project.voltageLevel || '—'}</strong></div>
         <div class="cover-meta-item"><div>Contract Ref</div><strong>${project.contractRef || project.contractNumber || '—'}</strong></div>
       </div>
 
@@ -676,11 +696,11 @@ const ViewHandoverReport = (() => {
       <table>
         <tbody>
           <tr><td style="font-weight:600;width:200px">Project Status</td><td>${project.status || '—'}</td>
-              <td style="font-weight:600;width:200px">Start Date</td><td>${_fmtDate(project.startDate)}</td></tr>
-          <tr><td style="font-weight:600">Planned End Date</td><td>${_fmtDate(project.plannedEndDate || project.endDate)}</td>
-              <td style="font-weight:600">Actual End Date</td><td>${_fmtDate(project.actualEndDate)}</td></tr>
-          <tr><td style="font-weight:600">Project Manager</td><td>${userName(project.projectManagerId) || '—'}</td>
-              <td style="font-weight:600">Site Manager</td><td>${userName(project.siteManagerId) || '—'}</td></tr>
+              <td style="font-weight:600;width:200px">Start Date</td><td>${_fmtDate(project.mobilisationDate || project.contractedDate || project.startDate)}</td></tr>
+          <tr><td style="font-weight:600">Planned End Date</td><td>${_fmtDate(project.targetDate || project.plannedEndDate || project.endDate)}</td>
+              <td style="font-weight:600">Actual End Date</td><td>${_fmtDate(project.completionDate || project.actualEndDate)}</td></tr>
+          <tr><td style="font-weight:600">Project Manager</td><td>${userName(project.managerId || project.projectManagerId)}</td>
+              <td style="font-weight:600">Safety Officer</td><td>${userName(project.safetyOfficerId)}</td></tr>
           <tr><td style="font-weight:600" colspan="1">Description</td><td colspan="3">${project.description || '—'}</td></tr>
         </tbody>
       </table>

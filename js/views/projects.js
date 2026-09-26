@@ -5,7 +5,8 @@
 const ViewProjects = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
-  const STATUSES = ['PLANNING', 'ACTIVE', 'SUSPENDED', 'CLOSED'];
+  const STATUSES = ['DRAFT', 'PLANNING', 'ACTIVE', 'SUSPENDED', 'COMPLETED', 'CLOSED'];
+  const isFinished = s => ['CLOSED', 'COMPLETED'].includes(s);
 
   /* ── State ──────────────────────────────────────────────────────────── */
   let _viewMode = 'grid'; // 'grid' | 'table'
@@ -105,6 +106,7 @@ const ViewProjects = (() => {
       PLANNING:  'var(--blue-500, #3b82f6)',
       SUSPENDED: 'var(--yellow-500, #eab308)',
       CLOSED:    'var(--gray-400)',
+      COMPLETED: 'var(--gray-400)',
     };
     return map[status] || 'var(--gray-300)';
   }
@@ -117,7 +119,7 @@ const ViewProjects = (() => {
     const total     = all.length;
     const active    = all.filter(p => p.status === 'ACTIVE').length;
     const planning  = all.filter(p => p.status === 'PLANNING').length;
-    const closed    = all.filter(p => p.status === 'CLOSED').length;
+    const closed    = all.filter(p => isFinished(p.status)).length;
 
     renderMain(`
       <!-- Page header -->
@@ -218,7 +220,7 @@ const ViewProjects = (() => {
     const tCount = Transformers.byProject(p.id).length;
     const wos    = wosByProject(p.id);
     const prog   = projectProgress(p.id);
-    const over   = isOverdue(p.targetDate) && p.status !== 'CLOSED';
+    const over   = isOverdue(p.targetDate) && !isFinished(p.status);
     const accent = statusAccentColor(p.status);
 
     const _cardAccent = p.status === 'ACTIVE' ? 'card-accent-green'
@@ -330,7 +332,7 @@ const ViewProjects = (() => {
               const mgr    = Users.find(p.managerId);
               const tCount = Transformers.byProject(p.id).length;
               const wCount = wosByProject(p.id).length;
-              const over   = isOverdue(p.targetDate) && p.status !== 'CLOSED';
+              const over   = isOverdue(p.targetDate) && !isFinished(p.status);
               return `
               <tr>
                 <td>
@@ -389,14 +391,15 @@ const ViewProjects = (() => {
     const canEdit    = canManage || (u && u.id === p.managerId);
 
     // Open PTWs (permits to work)
-    const ptws       = DB.all('ptws').filter(pt => pt.projectId === pid && pt.status === 'OPEN');
+    const woIds      = new Set(wos.map(w => w.id));
+    const ptws       = PermitsToWork.all().filter(pt => woIds.has(pt.workOrderId) && ['ISSUED', 'ACTIVE', 'SUSPENDED'].includes(pt.status));
 
     setBreadcrumb([
       { label: 'Projects', href: '/projects' },
       { label: p.projectCode },
     ]);
 
-    const over = isOverdue(p.targetDate) && p.status !== 'CLOSED';
+    const over = isOverdue(p.targetDate) && !isFinished(p.status);
     const accent = statusAccentColor(p.status);
 
     renderMain(`
@@ -448,7 +451,7 @@ const ViewProjects = (() => {
             ${infoItem('Contracted', fmtDate(p.contractedDate))}
             ${infoItem('Target Date', fmtDate(p.targetDate), over ? '#dc2626' : null)}
             ${infoItem('Created', fmtDate(p.createdAt))}
-            ${p.latitude != null && p.longitude != null ? infoItem('Coordinates', `${Number(p.latitude).toFixed(4)}, ${Number(p.longitude).toFixed(4)}`) : ''}
+            ${(p.latitude ?? p.lat) != null && (p.longitude ?? p.lng) != null ? infoItem('Coordinates', `${Number(p.latitude ?? p.lat).toFixed(4)}, ${Number(p.longitude ?? p.lng).toFixed(4)}`) : ''}
           </div>
         </div>
       </div>
@@ -616,7 +619,12 @@ const ViewProjects = (() => {
     const totalMs   = end - start;
     const elapsed   = today - start;
     const timePct   = Math.max(0, Math.min(100, Math.round((elapsed / totalMs) * 100)));
-    const isOver    = today > end && p.status !== 'CLOSED';
+    const isOver    = today > end && !isFinished(p.status);
+
+    const projTransformers = Transformers.byProject(p.id);
+    const energized = projTransformers.some(t => t.status === 'ENERGIZED' || t.energizationDate)
+      || wos.some(w => w.type === 'COMMISSIONING' && ['APPROVED','CLOSED'].includes(w.status));
+    const handedOver = isFinished(p.status) || !!p.handoverDate || projTransformers.some(t => t.handoverDate);
 
     // Milestones from WO statuses
     const milestones = [
@@ -624,9 +632,9 @@ const ViewProjects = (() => {
       { label: 'Installation',    date: null,          done: wos.some(w => w.type === 'ERECTION' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Pre-Comm.',       date: null,          done: wos.some(w => w.type === 'PRE_COMMISSIONING' && ['APPROVED','CLOSED'].includes(w.status)) },
       { label: 'Commissioning',   date: null,          done: wos.some(w => w.type === 'COMMISSIONING' && ['APPROVED','CLOSED'].includes(w.status)) },
-      { label: 'Energization',    date: null,          done: wos.some(w => w.type === 'ENERGIZATION' && ['APPROVED','CLOSED'].includes(w.status)) },
-      { label: 'Handover',        date: null,          done: wos.some(w => w.type === 'HANDOVER' && ['APPROVED','CLOSED'].includes(w.status)) },
-      { label: 'Target Date',     date: end,           done: p.status === 'CLOSED' },
+      { label: 'Energization',    date: null,          done: energized },
+      { label: 'Handover',        date: null,          done: handedOver },
+      { label: 'Target Date',     date: end,           done: isFinished(p.status) },
     ];
 
     const svgW = 680, svgH = 120;
@@ -746,12 +754,22 @@ const ViewProjects = (() => {
   }
 
   /* ── Create / Edit modal ─────────────────────────────────────────────── */
+  function validateProject(data, id) {
+    if (data.targetDate && data.contractedDate && data.targetDate < data.contractedDate) return 'Target date cannot be before the contracted date';
+    if (data.completionDate && data.mobilisationDate && data.completionDate < data.mobilisationDate) return 'Completion date cannot be before the mobilisation date';
+    if (Projects.all().some(x => x.projectCode === data.projectCode && x.id !== id)) return `Project code ${data.projectCode} is already in use`;
+    return null;
+  }
+
   function openCreate() {
-    const managers = Users.all().filter(u => ['HQ_MANAGER', 'ADMIN'].includes(u.role));
-    Modal.open('New Project', formHtml(null, managers), 'lg');
+    const managers = Users.all().filter(u => ['SERVICE_MANAGER', 'ADMIN'].includes(u.role));
+    const safetyOfficers = Users.all().filter(u => ['SAFETY_OFFICER', 'ADMIN'].includes(u.role));
+    Modal.open('New Project', formHtml(null, managers, safetyOfficers), 'lg');
     document.getElementById('proj-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = collectForm();
+      const err = validateProject(data, null);
+      if (err) { toast(err, 'danger'); return; }
       const u = Auth.currentUser();
       Projects.create(data, u.id);
       Modal.close();
@@ -763,12 +781,23 @@ const ViewProjects = (() => {
   function openEdit(id) {
     const p = Projects.find(id);
     if (!p) return toast('Project not found', 'danger');
-    const managers = Users.all().filter(u => ['HQ_MANAGER', 'ADMIN'].includes(u.role));
-    Modal.open('Edit Project', formHtml(p, managers), 'lg');
+    const managers = Users.all().filter(u => ['SERVICE_MANAGER', 'ADMIN'].includes(u.role));
+    const safetyOfficers = Users.all().filter(u => ['SAFETY_OFFICER', 'ADMIN'].includes(u.role));
+    if (p.managerId && !managers.some(u => u.id === p.managerId)) {
+      const assignedMgr = Users.find(p.managerId);
+      if (assignedMgr) managers.push(assignedMgr);
+    }
+    if (p.safetyOfficerId && !safetyOfficers.some(u => u.id === p.safetyOfficerId)) {
+      const assigned = Users.find(p.safetyOfficerId);
+      if (assigned) safetyOfficers.push(assigned);
+    }
+    Modal.open('Edit Project', formHtml(p, managers, safetyOfficers), 'lg');
     document.getElementById('proj-form').addEventListener('submit', e => {
       e.preventDefault();
       const prev = Projects.find(id);
       const data = collectForm();
+      const err = validateProject(data, id);
+      if (err) { toast(err, 'danger'); return; }
       const u = Auth.currentUser();
       Projects.update(id, data, u.id);
       Modal.close();
@@ -781,6 +810,12 @@ const ViewProjects = (() => {
   function confirmDelete(id) {
     const p = Projects.find(id);
     if (!p) return;
+    const tCount = Transformers.byProject(id).length;
+    const woCount = wosByProject(id).length;
+    if (tCount || woCount) {
+      toast(`Reassign or delete ${tCount} transformer(s) / ${woCount} work order(s) first`, 'danger');
+      return;
+    }
     Modal.confirmDanger('Delete Project', `Delete project "${p.title}" (${p.projectCode})?\n\nThis cannot be undone.`, () => {
       Projects.delete(id, Auth.currentUser().id);
       toast('Project deleted', 'danger');
@@ -788,7 +823,7 @@ const ViewProjects = (() => {
     });
   }
 
-  function formHtml(p, managers) {
+  function formHtml(p, managers, safetyOfficers) {
     const v = p || {};
     const CONTRACT_TYPES = ['SUPPLY_ONLY','SUPPLY_AND_INSTALL','EPC','TURNKEY','MAINTENANCE','EMERGENCY_REPAIR','RETROFIT'];
     const VOLTAGE_CLASSES = ['','11kV','33kV','66kV','110kV','132kV','220kV','400kV','500kV','765kV'];
@@ -868,11 +903,11 @@ const ViewProjects = (() => {
         <div class="form-row">
           <div class="form-group">
             <label for="projects-lat-13">Latitude</label>
-            <input name="lat" type="number" step="any" value="${v.lat || ''}" placeholder="18.5204" id="projects-lat-13">
+            <input name="latitude" type="number" step="any" value="${v.latitude ?? v.lat ?? ''}" placeholder="18.5204" id="projects-lat-13">
           </div>
           <div class="form-group">
             <label for="projects-lng-14">Longitude</label>
-            <input name="lng" type="number" step="any" value="${v.lng || ''}" placeholder="73.8567" id="projects-lng-14">
+            <input name="longitude" type="number" step="any" value="${v.longitude ?? v.lng ?? ''}" placeholder="73.8567" id="projects-lng-14">
           </div>
         </div>
 
@@ -930,7 +965,7 @@ const ViewProjects = (() => {
             <label for="projects-safetyOfficerId-23">Safety Officer</label>
             <select name="safetyOfficerId" id="projects-safetyOfficerId-23">
               <option value="">— None assigned —</option>
-              ${managers.map(m => `
+              ${safetyOfficers.map(m => `
                 <option value="${m.id}" ${v.safetyOfficerId === m.id ? 'selected' : ''}>
                   ${m.fullName} · ${roleLabel(m.role)}
                 </option>`).join('')}
@@ -970,6 +1005,7 @@ const ViewProjects = (() => {
   function collectForm() {
     const f  = document.getElementById('proj-form');
     const fd = new FormData(f);
+    const coord = s => { const x = parseFloat(s); return Number.isFinite(x) ? x : null; };
     return {
       projectCode:          fd.get('projectCode').trim().toUpperCase(),
       title:                fd.get('title').trim(),
@@ -983,8 +1019,8 @@ const ViewProjects = (() => {
       stateCode:            (fd.get('stateCode') || '').trim().toUpperCase() || null,
       region:               fd.get('region') || null,
       siteAddress:          fd.get('siteAddress').trim() || null,
-      lat:                  parseFloat(fd.get('lat'))  || null,
-      lng:                  parseFloat(fd.get('lng'))  || null,
+      latitude:             coord(fd.get('latitude')),
+      longitude:            coord(fd.get('longitude')),
       contractedDate:       fd.get('contractedDate')    ? new Date(fd.get('contractedDate')).toISOString()    : null,
       mobilisationDate:     fd.get('mobilisationDate')  ? new Date(fd.get('mobilisationDate')).toISOString()  : null,
       targetDate:           fd.get('targetDate')        ? new Date(fd.get('targetDate')).toISOString()        : null,

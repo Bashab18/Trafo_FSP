@@ -52,12 +52,12 @@ const ViewHealthIndex = (() => {
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
   function allSnapshots() {
-    return DB.all('healthSnapshots').sort((a, b) => String(b.snapshotDate || '').localeCompare(String(a.snapshotDate || '')));
+    return DB.all('healthSnapshots').slice().sort((a, b) => String(b.snapshotDate || '').localeCompare(String(a.snapshotDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   function snapshotsByTransformer(tid) {
     return DB.filter('healthSnapshots', s => s.transformerId === tid)
-      .sort((a, b) => String(b.snapshotDate || '').localeCompare(String(a.snapshotDate || '')));
+      .sort((a, b) => String(b.snapshotDate || '').localeCompare(String(a.snapshotDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
   }
 
   function latestSnapshot(tid) {
@@ -67,7 +67,7 @@ const ViewHealthIndex = (() => {
   /* Latest DGA reading for a transformer */
   function latestDga(tid) {
     return DB.filter('dgaReadings', r => r.transformerId === tid)
-      .sort((a, b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')))[0] || null;
+      .sort((a, b) => String(b.sampledAt || b.recordedAt || '').localeCompare(String(a.sampledAt || a.recordedAt || '')))[0] || null;
   }
 
   /* Latest oil SAMPLE for a transformer */

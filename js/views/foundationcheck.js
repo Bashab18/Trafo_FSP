@@ -227,8 +227,9 @@ const ViewFoundationCheck = (() => {
 
   /* ── Add / Edit modal ────────────────────────────────────────── */
   function openAdd(transformerId) {
-    const wos  = transformerId ? _loadWOs(transformerId) : [];
-    const tOpts = Transformers.all().map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('');
+    const tid  = transformerId || Transformers.all()[0]?.id;
+    const wos  = tid ? _loadWOs(tid) : [];
+    const tOpts = Transformers.all().map(t => `<option value="${t.id}" ${t.id===tid?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('');
 
     Modal.open('New Foundation Check', `
       <form id="fc-form" onsubmit="ViewFoundationCheck.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
@@ -389,8 +390,10 @@ const ViewFoundationCheck = (() => {
 
   function save(e) {
     e.preventDefault();
+    if (!Auth.canDo('accessTesting')) { toast('Insufficient permissions', 'danger'); return; }
     const editId = document.getElementById('fc-form')?.dataset?.editId;
     const actor  = Auth.currentUser()?.id || 'system';
+    const num = id => { const v = document.getElementById(id)?.value; if (v === '' || v == null) return null; const n = parseFloat(v); return isNaN(n) ? null : n; };
 
     const data = {
       transformerId:      document.getElementById('fc-transformerId')?.value,
@@ -399,9 +402,9 @@ const ViewFoundationCheck = (() => {
       checkDate:          document.getElementById('fc-checkDate')?.value,
       placementType:      document.getElementById('fc-placementType')?.value,
       checkedBy:          document.getElementById('fc-checkedBy')?.value.trim(),
-      flatnessMm:         parseFloat(document.getElementById('fc-flatnessMm')?.value) || null,
-      railAlignMm:        parseFloat(document.getElementById('fc-railAlignMm')?.value) || null,
-      railLevelMm:        parseFloat(document.getElementById('fc-railLevelMm')?.value) || null,
+      flatnessMm:         num('fc-flatnessMm'),
+      railAlignMm:        num('fc-railAlignMm'),
+      railLevelMm:        num('fc-railLevelMm'),
       surfaceCondition:   document.getElementById('fc-surfaceCondition')?.value || null,
       drainPitClear:      document.getElementById('fc-drainPitClear')?.checked,
       anchorBoltsOk:      document.getElementById('fc-anchorBoltsOk')?.checked,
@@ -427,7 +430,13 @@ const ViewFoundationCheck = (() => {
     else        { FoundationChecks.create(data, actor);         toast('Foundation check saved.',   'success'); }
 
     Modal.close();
-    renderPicker();
+    _refresh();
+  }
+
+  function _refresh() {
+    const m = (location.hash || '').match(/foundation-checks\/([^/?#]+)/);
+    if (m) renderForTransformer(decodeURIComponent(m[1]));
+    else renderPicker();
   }
 
   function applyFilter(resetPage = false) {
@@ -494,11 +503,12 @@ const ViewFoundationCheck = (() => {
   }
 
   function _doDelete(id) {
+    if (!Auth.canDo('accessTesting')) { toast('Insufficient permissions', 'danger'); return; }
     const actor = Auth.currentUser()?.id || 'system';
     FoundationChecks.delete(id, actor);
     Modal.close();
     toast('Foundation check deleted.', 'success');
-    renderPicker();
+    _refresh();
   }
 
   function _loadWOs(transformerId) {

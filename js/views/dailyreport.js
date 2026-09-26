@@ -36,7 +36,14 @@ const ViewDailyReport = (() => {
 
   function nowIso() { return new Date().toISOString(); }
 
-  function todayStr() { return new Date().toISOString().slice(0, 10); }
+  function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  function numOrNull(id, int) {
+    const v = document.getElementById(id)?.value;
+    if (v == null || String(v).trim() === '') return null;
+    const n = int ? parseInt(v, 10) : parseFloat(v);
+    return Number.isFinite(n) ? n : null;
+  }
 
   function fmtDate(str) {
     if (!str) return '—';
@@ -62,6 +69,7 @@ const ViewDailyReport = (() => {
   }
 
   function statusBadge(st) {
+    st = st || 'DRAFT';
     const map = {
       DRAFT:     '<span class="badge badge-outline">DRAFT</span>',
       SUBMITTED: '<span class="badge badge-warning">SUBMITTED</span>',
@@ -171,7 +179,7 @@ const ViewDailyReport = (() => {
     if (!project) { toast('Project not found', 'danger'); render(); return; }
 
     const reports  = reportsForProject(projectId);
-    const canApprove = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canApprove = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     setBreadcrumb([
       { label: 'Daily Reports', href: '/dailyreport' },
@@ -197,7 +205,7 @@ const ViewDailyReport = (() => {
            </div>`
         : `<div style="display:flex; flex-direction:column; gap:1rem">
              ${reports.map(r => {
-               const isDraft = r.status === 'DRAFT';
+               const isDraft = (r.status || 'DRAFT') === 'DRAFT';
                return `<div class="card" style="padding:1.25rem">
                  <div style="display:flex; flex-wrap:wrap; align-items:flex-start; gap:1rem; justify-content:space-between">
                    <div style="flex:1; min-width:200px">
@@ -237,7 +245,7 @@ const ViewDailyReport = (() => {
 
     const project  = Projects.find(r.projectId);
     const wo       = r.workOrderId ? WorkOrders.find(r.workOrderId) : null;
-    const canApprove = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canApprove = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     setBreadcrumb([
       { label: 'Daily Reports', href: '/dailyreport' },
@@ -262,8 +270,8 @@ const ViewDailyReport = (() => {
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
           <button class="btn btn-outline" onclick="ViewDailyReport.render('${r.projectId}')">← Back</button>
           <button class="btn btn-outline" onclick="ViewDailyReport.printReport('${r.id}')">🖨 Print</button>
-          ${r.status === 'DRAFT' ? `<button class="btn btn-outline" onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
-          ${r.status === 'DRAFT' ? `<button class="btn btn-primary" onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
+          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-outline" onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
+          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-primary" onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
           ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-primary" onclick="ViewDailyReport.approveReport('${r.id}')">Approve</button>` : ''}
         </div>
       </div>
@@ -450,9 +458,9 @@ const ViewDailyReport = (() => {
       reportDate,
       preparedById:        u.id,
       weatherCondition:    weather,
-      tempCelsius:         parseFloat(document.getElementById('dpr-temp')?.value)      || null,
-      humidityPct:         parseFloat(document.getElementById('dpr-humidity')?.value)  || null,
-      manpowerCount:       parseInt(document.getElementById('dpr-manpower')?.value, 10) || null,
+      tempCelsius:         numOrNull('dpr-temp'),
+      humidityPct:         numOrNull('dpr-humidity'),
+      manpowerCount:       numOrNull('dpr-manpower', true),
       supervisorName:      document.getElementById('dpr-supervisor')?.value?.trim()    || null,
       activitiesCompleted: document.getElementById('dpr-completed')?.value?.trim()     || null,
       activitiesPlanned:   document.getElementById('dpr-planned')?.value?.trim()       || null,
@@ -477,7 +485,7 @@ const ViewDailyReport = (() => {
   function openEditModal(reportId) {
     const r = DB.find('dailyReports', reportId);
     if (!r) { toast('Report not found', 'danger'); return; }
-    if (r.status !== 'DRAFT') { toast('Only DRAFT reports can be edited', 'danger'); return; }
+    if ((r.status || 'DRAFT') !== 'DRAFT') { toast('Only DRAFT reports can be edited', 'danger'); return; }
 
     const project = Projects.find(r.projectId);
 
@@ -571,7 +579,7 @@ const ViewDailyReport = (() => {
   function updateReport(reportId) {
     const r = DB.find('dailyReports', reportId);
     if (!r) { toast('Report not found', 'danger'); return; }
-    if (r.status !== 'DRAFT') { toast('Only DRAFT reports can be edited', 'danger'); return; }
+    if ((r.status || 'DRAFT') !== 'DRAFT') { toast('Only DRAFT reports can be edited', 'danger'); return; }
 
     const reportDate = document.getElementById('dpr-e-date')?.value;
     if (!reportDate) { toast('Report date is required', 'danger'); return; }
@@ -591,9 +599,9 @@ const ViewDailyReport = (() => {
       workOrderId:         document.getElementById('dpr-e-wo')?.value              || null,
       reportDate,
       weatherCondition:    document.getElementById('dpr-e-weather')?.value,
-      tempCelsius:         parseFloat(document.getElementById('dpr-e-temp')?.value)       || null,
-      humidityPct:         parseFloat(document.getElementById('dpr-e-humidity')?.value)   || null,
-      manpowerCount:       parseInt(document.getElementById('dpr-e-manpower')?.value, 10) || null,
+      tempCelsius:         numOrNull('dpr-e-temp'),
+      humidityPct:         numOrNull('dpr-e-humidity'),
+      manpowerCount:       numOrNull('dpr-e-manpower', true),
       supervisorName:      document.getElementById('dpr-e-supervisor')?.value?.trim()     || null,
       activitiesCompleted: document.getElementById('dpr-e-completed')?.value?.trim()      || null,
       activitiesPlanned:   document.getElementById('dpr-e-planned')?.value?.trim()        || null,
@@ -616,7 +624,7 @@ const ViewDailyReport = (() => {
   function submitReport(reportId) {
     const r = DB.find('dailyReports', reportId);
     if (!r) { toast('Report not found', 'danger'); return; }
-    if (r.status !== 'DRAFT') { toast('Only DRAFT reports can be submitted', 'danger'); return; }
+    if ((r.status || 'DRAFT') !== 'DRAFT') { toast('Only DRAFT reports can be submitted', 'danger'); return; }
 
     const u = Auth.currentUser();
     const prev = { ...r };
@@ -630,7 +638,7 @@ const ViewDailyReport = (() => {
   /* ── Approve report ──────────────────────────────────────────────────── */
 
   function approveReport(reportId) {
-    if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) {
       toast('Only Admin or HQ Manager can approve reports', 'danger');
       return;
     }
@@ -703,7 +711,7 @@ const ViewDailyReport = (() => {
   <div class="sub">${project ? project.projectCode + ' — ' + project.title : r.projectId} &nbsp;·&nbsp; ${fmtDate(r.reportDate)}</div>
 
   <div style="display:flex; gap:8px; align-items:center; margin-bottom:20px">
-    <span class="badge badge-${r.status.toLowerCase()}">${r.status}</span>
+    <span class="badge badge-${(r.status || 'DRAFT').toLowerCase()}">${r.status || 'DRAFT'}</span>
     <span style="font-size:12px; font-weight:700">${r.reportCode}</span>
     ${wo ? `<span style="font-size:12px; color:#555">WO: ${wo.workOrderCode}</span>` : ''}
   </div>

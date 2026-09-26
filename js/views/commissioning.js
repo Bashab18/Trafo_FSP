@@ -153,16 +153,26 @@ const ViewCommissioning = (() => {
     const assigneeId = document.getElementById('step-assignee').value;
     const notes      = document.getElementById('step-notes').value;
     const u = Auth.currentUser();
+    const prev = CommissioningSteps.find(stepId);
+    if (newStatus === 'PASSED') {
+      const bad = ChecklistItems.byStep(stepId).filter(c => c.isBlocking && (!c.response || c.response === 'NO'));
+      if (bad.length) {
+        toast(`Cannot pass: blocking checklist item(s) unresolved — ${bad.map(c => c.itemCode).join(', ')}`, 'error');
+        return;
+      }
+    }
     const patch = {
       status:       newStatus,
       assignedToId: assigneeId || null,
       notes:        notes || null,
     };
-    if (newStatus === 'IN_PROGRESS' && !CommissioningSteps.find(stepId).startedAt) {
+    if (newStatus === 'IN_PROGRESS' && !prev.startedAt) {
       patch.startedAt = now();
     }
     if (['PASSED','FAILED','WAIVED'].includes(newStatus)) {
-      patch.completedAt = now();
+      if (prev.status !== newStatus || !prev.completedAt) patch.completedAt = now();
+    } else {
+      patch.completedAt = null;
     }
     CommissioningSteps.update(stepId, patch, u.id);
     Modal.close();

@@ -16,23 +16,24 @@ const ViewEnvGates = (() => {
 
   function gateLabel(type) { return GATE_TYPES.find(g => g.type === type)?.label ?? type; }
   function gateUnit(type)  { return GATE_TYPES.find(g => g.type === type)?.unit ?? ''; }
-  function gateDir(type)   { return GATE_TYPES.find(g => g.type === type)?.direction ?? 'lte'; }
+  function gateDir(type, gate) { return gate?.direction || GATE_TYPES.find(g => g.type === type)?.direction || 'lte'; }
   /* The schema stores a min/max pair; a gate is one-sided, so pick the bound
      that matches its direction. Older records carry a single thresholdValue. */
   function gateThreshold(gate) {
     if (gate.thresholdValue != null) return gate.thresholdValue;   // legacy records
-    return gateDir(gate.gateType) === 'lte' ? gate.thresholdMax : gate.thresholdMin;
+    return gateDir(gate.gateType, gate) === 'lte' ? gate.thresholdMax : gate.thresholdMin;
   }
 
   function isClearing(gate, value) {
-    return gateDir(gate.gateType) === 'lte' ? value <= gateThreshold(gate) : value >= gateThreshold(gate);
+    return gateDir(gate.gateType, gate) === 'lte' ? value <= gateThreshold(gate) : value >= gateThreshold(gate);
   }
 
   /* ── Domain helpers ───────────────────────────────────────────────── */
   function allGates()                { return DB.all('envGates'); }
   function gatesForStep(stepId)      { return DB.filter('envGates', g => g.stepId === stepId); }
+  const SENSOR_EQUIV = { TEMPERATURE: 'OIL_TEMP', MOISTURE_PPM: 'OIL_MOISTURE' };
   function latestReading(tid, type)  {
-    return DB.filter('sensorReadings', r => r.transformerId === tid && r.sensorType === type)
+    return DB.filter('sensorReadings', r => r.transformerId === tid && (r.sensorType === type || r.sensorType === SENSOR_EQUIV[type]))
       .sort((a,b) => String(b.recordedAt || '').localeCompare(String(a.recordedAt || '')))[0] || null;
   }
 
@@ -52,6 +53,7 @@ const ViewEnvGates = (() => {
 
     const blockedSteps = steps.filter(s => s.status === 'BLOCKED_BY_ENV');
     const clearedToday = gates.filter(g => g.isCleared).length;
+    const canOverride  = Auth.canDo('gateOverride');
 
     const gateRows = gates.length === 0
       ? `<tr><td colspan="6" class="text-center text-muted" style="padding:2rem">No environment gates configured. Open a commissioning step to add gates.</td></tr>`
@@ -60,9 +62,9 @@ const ViewEnvGates = (() => {
           const wo   = step ? WorkOrders.find(step.workOrderId) : null;
           const t    = wo ? Transformers.find(wo.transformerId) : null;
           const reading = t ? latestReading(t.id, g.gateType) : null;
-          const val  = reading ? Number(reading.value) : null;
+          const val  = reading ? Number(reading.value) : (g.currentValue != null ? Number(g.currentValue) : null);
           const ok   = val !== null ? isClearing(g, val) : false;
-          const dir  = gateDir(g.gateType) === 'lte' ? '≤' : '≥';
+          const dir  = gateDir(g.gateType, g) === 'lte' ? '≤' : '≥';
 
           return `<tr>
             <td>
@@ -79,8 +81,9 @@ const ViewEnvGates = (() => {
               : `<span class="badge badge-orange">Blocking</span>`}
             </td>
             <td>
-              ${!g.isCleared ? `
-                <button class="btn btn-sm btn-outline" onclick="ViewEnvGates.simulateClear('${g.id}')">Simulate Clear</button>
+              ${!canOverride ? '<span class="text-muted" style="font-size:.75rem">Override: Admin / Plant Head</span>'
+                : !g.isCleared ? `
+                <button class="btn btn-sm btn-outline" onclick="ViewEnvGates.simulateClear('${g.id}')">Override Clear</button>
                 <button class="btn btn-sm btn-outline text-danger" onclick="ViewEnvGates.deleteGate('${g.id}')" style="margin-left:.25rem">✕</button>
               ` : `<button class="btn btn-sm btn-outline" onclick="ViewEnvGates.deleteGate('${g.id}')">Remove</button>`}
             </td>
@@ -133,7 +136,7 @@ const ViewEnvGates = (() => {
 
   /* ── Add gate modal ───────────────────────────────────────────────── */
   function openAddModal() {
-    const steps = CommissioningSteps.all().filter(s => !['PASS','FAIL','SKIPPED'].includes(s.status));
+    const steps = CommissioningSteps.all().filter(s => !['PASSED','FAILED','WAIVED'].includes(s.status));
     const stepOptions = steps.map(s => {
       const wo = WorkOrders.find(s.workOrderId);
       return `<option value="${s.id}">${wo?.workOrderCode ?? ''} — ${s.stepCode}: ${s.title}</option>`;
@@ -194,11 +197,12 @@ const ViewEnvGates = (() => {
     const step = CommissioningSteps.find(stepId);
     if (!step) return;
 
-    DB.insert('envGates', { stepId, gateType, thresholdValue: threshold, unit, isCleared: false });
+    const direction = document.getElementById('gate-dir')?.value === 'gte' ? 'gte' : 'lte';
+    DB.insert('envGates', { stepId, gateType, thresholdValue: threshold, direction, unit, isCleared: false });
 
     // Block the step
-    if (!['BLOCKED_BY_ENV','PASS','FAIL'].includes(step.status)) {
-      DB.update('commissioningSteps', stepId, { status: 'BLOCKED_BY_ENV' });
+    if (!['BLOCKED_BY_ENV','PASSED','FAILED','WAIVED'].includes(step.status)) {
+      DB.update('commissioningSteps', stepId, { status: 'BLOCKED_BY_ENV', statusBeforeBlock: step.status });
       DB.audit(Auth.currentUser().id, 'CommissioningStep', stepId, 'UPDATE', { status: step.status }, { status: 'BLOCKED_BY_ENV' });
     }
 
@@ -209,44 +213,70 @@ const ViewEnvGates = (() => {
 
   /* ── Simulate clearing a gate ─────────────────────────────────────── */
   function simulateClear(gateId) {
+    if (!Auth.canDo('gateOverride')) { toast('Only Admin/Plant Head can override environmental gates', 'error'); return; }
+    const gate  = DB.find('envGates', gateId);
+    if (!gate) return;
+    Modal.open('Override Environmental Gate', `
+      <p class="text-muted" style="margin-bottom:.75rem">${gateLabel(gate.gateType)} — this clears the gate without a compliant sensor reading. The override is recorded in the audit trail.</p>
+      <div class="form-group">
+        <label for="gate-override-reason" class="form-label">Override reason *</label>
+        <textarea id="gate-override-reason" class="form-control" rows="3"></textarea>
+      </div>
+      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
+        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" onclick="ViewEnvGates.confirmClear('${gateId}')">Override &amp; Clear</button>
+      </div>
+    `, 'sm');
+  }
+
+  function confirmClear(gateId) {
+    if (!Auth.canDo('gateOverride')) { toast('Only Admin/Plant Head can override environmental gates', 'error'); return; }
+    const overrideReason = (document.getElementById('gate-override-reason')?.value || '').trim();
+    if (!overrideReason) { toast('Enter a reason for the override', 'error'); return; }
     const gate  = DB.find('envGates', gateId);
     if (!gate) return;
     const step  = CommissioningSteps.find(gate.stepId);
     if (!step) return;
+    const u = Auth.currentUser();
 
-    // Push a simulated sensor reading that satisfies the threshold
-    const dir   = gateDir(gate.gateType);
-    const value = dir === 'lte' ? gateThreshold(gate) - 1 : gateThreshold(gate) + 1;
-    const wo    = WorkOrders.find(step.workOrderId);
-    const t     = wo ? Transformers.find(wo.transformerId) : null;
-    if (t) {
-      DB.insert('sensorReadings', { transformerId: t.id, sensorType: gate.gateType, value, unit: gate.unit, quality: 192, recordedAt: new Date().toISOString() });
-    }
-
-    DB.update('envGates', gateId, { isCleared: true });
+    const patch = { isCleared: true, clearedBy: u.id, clearedAt: new Date().toISOString(), overrideReason };
+    DB.update('envGates', gateId, patch);
+    DB.audit(u.id, 'EnvGate', gateId, 'UPDATE', { isCleared: !!gate.isCleared }, patch);
+    Modal.close();
 
     // Check if ALL gates for this step are cleared
     const remaining = gatesForStep(step.id).filter(g => g.id !== gateId && !g.isCleared);
     if (remaining.length === 0 && step.status === 'BLOCKED_BY_ENV') {
-      DB.update('commissioningSteps', step.id, { status: 'PENDING' });
-      DB.audit(Auth.currentUser().id, 'CommissioningStep', step.id, 'UPDATE', { status: 'BLOCKED_BY_ENV' }, { status: 'PENDING' });
+      const restored = step.statusBeforeBlock || 'PENDING';
+      DB.update('commissioningSteps', step.id, { status: restored, statusBeforeBlock: null });
+      DB.audit(Auth.currentUser().id, 'CommissioningStep', step.id, 'UPDATE', { status: 'BLOCKED_BY_ENV' }, { status: restored });
       toast('All gates cleared — step unblocked ✓', 'success');
     } else {
-      toast('Gate cleared (simulated)', 'success');
+      toast('Gate cleared (override)', 'success');
     }
 
     render();
   }
 
   function deleteGate(gateId) {
+    if (!Auth.canDo('gateOverride')) { toast('Only Admin/Plant Head can override environmental gates', 'error'); return; }
     Modal.confirmDanger('Remove this gate?',
       'The environmental gate and its threshold configuration are deleted.',
       () => {
+        const gate = DB.find('envGates', gateId);
+        if (!gate) return;
+        const step = CommissioningSteps.find(gate.stepId);
         DB.delete('envGates', gateId);
+        DB.audit(Auth.currentUser().id, 'EnvGate', gateId, 'DELETE', gate, null);
+        if (step && step.status === 'BLOCKED_BY_ENV' && gatesForStep(step.id).filter(g => !g.isCleared).length === 0) {
+          const restored = step.statusBeforeBlock || 'PENDING';
+          DB.update('commissioningSteps', step.id, { status: restored, statusBeforeBlock: null });
+          DB.audit(Auth.currentUser().id, 'CommissioningStep', step.id, 'UPDATE', { status: 'BLOCKED_BY_ENV' }, { status: restored });
+        }
         toast('Gate removed', 'info');
         render();
       });
   }
 
-  return { render, openAddModal, updateDefaultThreshold, createGate, simulateClear, deleteGate };
+  return { render, openAddModal, updateDefaultThreshold, createGate, simulateClear, confirmClear, deleteGate };
 })();

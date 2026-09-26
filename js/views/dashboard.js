@@ -246,25 +246,34 @@ const ViewDashboard = (() => {
       p.validTo && new Date(p.validTo) < new Date() && !['CLOSED'].includes(p.status)
     ).slice(0, 4);
 
+    const isOpenDefect = d => !['CLOSED', 'RESOLVED'].includes(d.status);
     const critDefectList = (() => {
-      try { return DB.filter('defects', d => d.severity === 'CRITICAL' && d.status === 'OPEN').slice(0,4); }
+      try { return DB.filter('defects', d => d.severity === 'CRITICAL' && isOpenDefect(d)).slice(0,4); }
       catch { return []; }
     })();
 
     // DGA Alerts — readings with TDCG at concerning levels
     const dgaAlerts = (() => {
       try {
-        return DGAReadings.all()
-          .filter(r => r.tdcg && r.tdcg >= 720)
-          .sort((a, b) => b.tdcg - a.tdcg)
+        const latest = {};
+        DGAReadings.all().forEach(r => {
+          const cur = latest[r.transformerId];
+          if (!cur || (r.sampledAt || '') > (cur.sampledAt || '')) latest[r.transformerId] = r;
+        });
+        return Object.values(latest)
+          .map(r => {
+            const std = TransformerStandards.classifyDGA(r);
+            return { ...r, tdcg: std.tdcg, level: std.condition };
+          })
+          .filter(r => r.level >= 2)
+          .sort((a, b) => b.level - a.level || b.tdcg - a.tdcg)
           .slice(0, 4)
-          .map(r => ({
-            ...r,
-            transformer: Transformers.find(r.transformerId),
-            level: r.tdcg >= 4630 ? 4 : r.tdcg >= 1920 ? 3 : r.tdcg >= 720 ? 2 : 1,
-          }));
+          .map(r => ({ ...r, transformer: Transformers.find(r.transformerId) }));
       } catch(e) { return []; }
     })();
+
+    const msDue  = m => m.plannedDate || m.dueDate;
+    const msDone = m => !!(m.actualDate || m.completedAt || m.completedDate || m.ragStatus === 'COMPLETED' || m.status === 'COMPLETED');
 
     // Upcoming Milestones — due within next 7 days
     const upcomingMilestones = (() => {
@@ -272,8 +281,8 @@ const ViewDashboard = (() => {
         const now   = new Date();
         const soon  = new Date(now.getTime() + 7 * 86400000);
         return DB.all('milestones')
-          .filter(m => m.dueDate && !m.completedAt && new Date(m.dueDate) <= soon && new Date(m.dueDate) >= now)
-          .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+          .filter(m => msDue(m) && !msDone(m) && new Date(msDue(m)) <= soon && new Date(msDue(m)) >= now)
+          .sort((a, b) => new Date(msDue(a)) - new Date(msDue(b)))
           .slice(0, 5);
       } catch(e) { return []; }
     })();
@@ -282,17 +291,17 @@ const ViewDashboard = (() => {
     const overdueMilestones = (() => {
       try {
         const now = new Date();
-        return DB.all('milestones').filter(m => m.dueDate && !m.completedAt && new Date(m.dueDate) < now).length;
+        return DB.all('milestones').filter(m => msDue(m) && !msDone(m) && new Date(msDue(m)) < now).length;
       } catch(e) { return 0; }
     })();
 
     // Open defects count
     const openDefects = (() => {
-      try { return DB.filter('defects', d => d.status !== 'CLOSED' && d.status !== 'RESOLVED').length; }
+      try { return DB.filter('defects', isOpenDefect).length; }
       catch(e) { return 0; }
     })();
     const criticalDefects = (() => {
-      try { return DB.filter('defects', d => d.severity === 'CRITICAL' && d.status !== 'CLOSED').length; }
+      try { return DB.filter('defects', d => d.severity === 'CRITICAL' && isOpenDefect(d)).length; }
       catch(e) { return 0; }
     })();
 
@@ -407,7 +416,7 @@ const ViewDashboard = (() => {
       ${kpiCard('Open Work Orders', activeWO, `${woCounts['PENDING_APPROVAL']||0} pending approval`, Math.round(activeWO/(workOrders.length||1)*100), 'var(--orange-600)', '📋')}
       ${kpiCard('Completed WOs', completedWOs, `${approvedWOs} approved · ${closedWOs} closed`, Math.round(completedWOs/(workOrders.length||1)*100), 'var(--green-600)', '✅')}
       ${kpiCard('Commissioning Steps', passedSteps, `${failedSteps} failed · ${pendingSteps} pending`, stepPct, failedSteps > 0 ? 'var(--red-500)' : 'var(--green-600)', '🔄')}
-      ${kpiCard('Open Defects', openDefects, `${criticalDefects} critical`, criticalDefects > 0 ? Math.round(criticalDefects/Math.max(openDefects,1)*100) : 0, criticalDefects > 0 ? 'var(--red-500)' : 'var(--gray-400)', '⚠️')}
+      ${kpiCard('Open Defects', openDefects, `${criticalDefects} critical`, criticalDefects > 0 ? Math.min(100, Math.round(criticalDefects/Math.max(openDefects,1)*100)) : 0, criticalDefects > 0 ? 'var(--red-500)' : 'var(--gray-400)', '⚠️')}
     </div>
 
     <!-- ── System Health ─────────────────────────────────────────────── -->
@@ -597,7 +606,7 @@ const ViewDashboard = (() => {
               onclick="Router.navigate('/dga/${r.transformerId}')">
               <div>
                 <div style="font-size:.84375rem;font-weight:700;color:var(--gray-800)">${r.transformer ? r.transformer.tagNumber : '—'}</div>
-                <div style="font-size:.75rem;color:var(--gray-500)">${Fmt.date(r.sampleDate)} · TDCG ${r.tdcg} ppm</div>
+                <div style="font-size:.75rem;color:var(--gray-500)">${Fmt.date(r.sampledAt)} · TDCG ${r.tdcg} ppm</div>
               </div>
               <span class="badge" style="background:${lvlColor};color:#fff;font-size:.65rem">${lvlLabel}</span>
             </div>`;
@@ -614,7 +623,7 @@ const ViewDashboard = (() => {
         <div class="card-body" style="padding-top:.75rem">
           <div class="timeline" style="--tl-gap:.625rem">
             ${upcomingMilestones.map(m => {
-              const due      = new Date(m.dueDate);
+              const due      = new Date(msDue(m));
               const today    = new Date();
               const daysLeft = Math.ceil((due - today) / 86400000);
               const isToday  = daysLeft <= 0;
@@ -624,7 +633,7 @@ const ViewDashboard = (() => {
                 <div class="timeline-body" style="padding-bottom:.5rem">
                   <div style="font-size:.84375rem;font-weight:700;color:var(--gray-800)">${m.title || 'Milestone'}</div>
                   <div style="font-size:.75rem;color:${isSoon ? 'var(--orange-600)' : 'var(--gray-400)'}">
-                    ${isToday ? 'Due today' : `Due in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`} · ${Fmt.date(m.dueDate)}
+                    ${isToday ? 'Due today' : `Due in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`} · ${Fmt.date(msDue(m))}
                   </div>
                 </div>
               </div>`;

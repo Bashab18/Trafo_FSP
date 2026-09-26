@@ -95,7 +95,7 @@ const ViewTPChecks = (() => {
   }
 
   function _completionPct(check) {
-    const all = [...TP_ITEMS, ...TANK_ITEMS, ...FILTER_ITEMS, ...PF_ITEMS];
+    const all = [...TANK_ITEMS, ...FILTER_ITEMS, ...PF_ITEMS];
     let total = all.length, done = 0;
     const checks = check.checks || {};
     all.forEach(item => {
@@ -212,7 +212,7 @@ const ViewTPChecks = (() => {
         <div class="tpc-item" id="tpc-wrap-${keyPrefix}-${item.id}"
           style="display:flex;align-items:flex-start;gap:.75rem;padding:.5rem .75rem;border-radius:6px;border:1px solid var(--gray-200);margin-bottom:.35rem;background:var(--gray-50)">
           <div style="flex:1;font-size:.875rem;color:var(--gray-800)">${item.label}</div>
-          <input type="text" id="tpc-remark-${keyPrefix}-${item.id}" value="${remark}"
+          <input type="text" id="tpc-remark-${keyPrefix}-${item.id}" value="${esc(remark)}"
             placeholder="Remarks" style="font-size:.78rem;width:150px;padding:.25rem .4rem" />
           <select id="tpc-sel-${keyPrefix}-${item.id}"
             onchange="ViewTPChecks._onItemChange('${keyPrefix}-${item.id}',this.value)"
@@ -245,9 +245,9 @@ const ViewTPChecks = (() => {
               <option value="NO" ${curAvail==='NO'?'selected':''}>Not Available</option>
               <option value="PARTIAL" ${curAvail==='PARTIAL'?'selected':''}>Partial</option>
             </select>
-            <input type="text" id="tpa-make-${item.id}" value="${make}" placeholder="Make/Model"
+            <input type="text" id="tpa-make-${item.id}" value="${esc(make)}" placeholder="Make/Model"
               style="font-size:.78rem;padding:.2rem .35rem;width:130px" />
-            <input type="text" id="tpa-serial-${item.id}" value="${serial}" placeholder="Serial No."
+            <input type="text" id="tpa-serial-${item.id}" value="${esc(serial)}" placeholder="Serial No."
               style="font-size:.78rem;padding:.2rem .35rem;width:110px" />
             ${item.requiresCalib ? `<input type="date" id="tpa-calib-${item.id}" value="${calibDate}"
               title="Calibration expiry" style="font-size:.78rem;padding:.2rem .35rem;width:130px" />` : ''}
@@ -286,11 +286,11 @@ const ViewTPChecks = (() => {
       <div style="margin-bottom:1.25rem">
         <div class="form-section-title" style="margin-bottom:.6rem">Oil Transfer — Drums to Storage Tanks</div>
         <div class="form-row">
-          <div class="form-group"><label for="ot-oil-make">Oil Make</label><input type="text" id="ot-oil-make" value="${existing?.oilMake||''}" placeholder="e.g. AGIP Nytro 10X" /></div>
-          <div class="form-group"><label for="ot-oil-type">Oil Type / Grade</label><input type="text" id="ot-oil-type" value="${existing?.oilType||''}" placeholder="e.g. IEC 60296 Class II" /></div>
+          <div class="form-group"><label for="ot-oil-make">Oil Make</label><input type="text" id="ot-oil-make" value="${esc(existing?.oilMake||'')}" placeholder="e.g. AGIP Nytro 10X" /></div>
+          <div class="form-group"><label for="ot-oil-type">Oil Type / Grade</label><input type="text" id="ot-oil-type" value="${esc(existing?.oilType||'')}" placeholder="e.g. IEC 60296 Class II" /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label for="ot-batch">Batch No. on Drums</label><input type="text" id="ot-batch" value="${existing?.oilBatchNo||''}" /></div>
+          <div class="form-group"><label for="ot-batch">Batch No. on Drums</label><input type="text" id="ot-batch" value="${esc(existing?.oilBatchNo||'')}" /></div>
           <div class="form-group"><label for="ot-drum-check">Drum Moisture Check</label>
             <select id="ot-drum-check">
               <option value="">Select</option>
@@ -315,7 +315,7 @@ const ViewTPChecks = (() => {
   function openForm(transformerId, existingId) {
     const existing = existingId ? TPC.find(existingId) : null;
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${esc(t.serialNumber)} — ${esc(t.name||'')}</option>`).join('');
 
     const bodyHtml = `
       <div class="form-section-title">Check Header</div>
@@ -324,24 +324,24 @@ const ViewTPChecks = (() => {
         <div class="form-group"><label for="tpc-date">Check Date *</label><input type="date" id="tpc-date" value="${existing?.checkDate||new Date().toISOString().slice(0,10)}" required /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label for="tpc-by">Checked By</label><input type="text" id="tpc-by" value="${existing?.checkedBy||''}" placeholder="Name" /></div>
-        <div class="form-group"><label for="tpc-tank-make">Oil Tank Make</label><input type="text" id="tpc-tank-make" value="${existing?.oilTankMake||''}" placeholder="e.g. MS welded tank" /></div>
+        <div class="form-group"><label for="tpc-by">Checked By</label><input type="text" id="tpc-by" value="${esc(existing?.checkedBy||'')}" placeholder="Name" /></div>
+        <div class="form-group"><label for="tpc-tank-make">Oil Tank Make</label><input type="text" id="tpc-tank-make" value="${esc(existing?.oilTankMake||'')}" placeholder="e.g. MS welded tank" /></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label for="tpc-tank-cap">Oil Tank Capacity (kL)</label><input type="number" id="tpc-tank-cap" value="${existing?.oilTankCapacity||''}" step="0.1" /></div>
-        <div class="form-group"><label for="tpc-fm-make">Filter Machine Make</label><input type="text" id="tpc-fm-make" value="${existing?.filterMachineMake||''}" placeholder="e.g. GlobeCore CMM-2.2" /></div>
+        <div class="form-group"><label for="tpc-fm-make">Filter Machine Make</label><input type="text" id="tpc-fm-make" value="${esc(existing?.filterMachineMake||'')}" placeholder="e.g. GlobeCore CMM-2.2" /></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label for="tpc-fm-cap">Filter Machine Capacity (L/hr)</label><input type="number" id="tpc-fm-cap" value="${existing?.filterMachineCapacity||''}" placeholder="≥6000" /></div>
-        <div class="form-group"><label for="tpc-dag-make">Dry Air Generator Make</label><input type="text" id="tpc-dag-make" value="${existing?.dryAirGenMake||''}" /></div>
+        <div class="form-group"><label for="tpc-dag-make">Dry Air Generator Make</label><input type="text" id="tpc-dag-make" value="${esc(existing?.dryAirGenMake||'')}" /></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label for="tpc-dag-cap">Dry Air Generator Capacity (CFM)</label><input type="number" id="tpc-dag-cap" value="${existing?.dryAirGenCapacity||''}" placeholder="60–100 CFM" /></div>
-        <div class="form-group"><label for="tpc-pf-make">Particle Filter Machine Make</label><input type="text" id="tpc-pf-make" value="${existing?.particleFilterMake||''}" /></div>
+        <div class="form-group"><label for="tpc-pf-make">Particle Filter Machine Make</label><input type="text" id="tpc-pf-make" value="${esc(existing?.particleFilterMake||'')}" /></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label for="tpc-vac-unloaded">Vacuum Obtained without Load (mbar)</label><input type="number" id="tpc-vac-unloaded" value="${existing?.vacuumUnloadedMbar||''}" step="0.01" /></div>
-        <div class="form-group"><label for="tpc-remarks">General Remarks</label><input type="text" id="tpc-remarks" value="${existing?.remarks||''}" /></div>
+        <div class="form-group"><label for="tpc-remarks">General Remarks</label><input type="text" id="tpc-remarks" value="${esc(existing?.remarks||'')}" /></div>
       </div>
 
       ${_checklistSection('Oil Storage Tank Checks', TANK_ITEMS, 'tank', existing?.checks)}
@@ -457,16 +457,11 @@ const ViewTPChecks = (() => {
   }
 
   function confirmDelete(id, tid) {
-    Modal.setBody(`<p>Delete this T&P readiness check?</p>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewTPChecks._doDelete('${id}','${tid}')">Delete</button>
-      </div>`);
+    Modal.confirmDanger('Delete T&P Check', 'Delete this T&amp;P readiness check?', () => _doDelete(id, tid));
   }
 
   function _doDelete(id, tid) {
     TPC.remove(id);
-    Modal.close();
     toast('Check deleted', 'success');
     render(tid);
   }

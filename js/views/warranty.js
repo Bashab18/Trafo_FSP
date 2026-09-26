@@ -23,11 +23,12 @@ const ViewWarranty = (() => {
   const SEVERITIES = ['CRITICAL', 'MAJOR', 'MINOR'];
 
   const STATUSES = [
-    'RAISED', 'ACKNOWLEDGED', 'UNDER_REPAIR', 'REPAIRED', 'ACCEPTED', 'REJECTED', 'CLOSED',
+    'SUBMITTED', 'RAISED', 'ACKNOWLEDGED', 'UNDER_REPAIR', 'REPAIRED', 'ACCEPTED', 'REJECTED', 'CLOSED',
   ];
 
   // Valid FSM transitions
   const TRANSITIONS = {
+    SUBMITTED:    ['ACKNOWLEDGED'],
     RAISED:       ['ACKNOWLEDGED'],
     ACKNOWLEDGED: ['UNDER_REPAIR'],
     UNDER_REPAIR: ['REPAIRED'],
@@ -45,6 +46,7 @@ const ViewWarranty = (() => {
 
   function statusBadge(st) {
     const map = {
+      SUBMITTED:    'badge-red',
       RAISED:       'badge-red',
       ACKNOWLEDGED: 'badge-yellow',
       UNDER_REPAIR: 'badge-orange',
@@ -94,8 +96,13 @@ const ViewWarranty = (() => {
 
   function nextClaimCode() {
     const all = allClaims();
-    const num = all.length + 1;
-    return `WRN-${String(num).padStart(3, '0')}`;
+    let num = all.reduce((mx, c) => {
+      const m = /^WRN-(\d+)$/.exec(c.claimCode || '');
+      return m ? Math.max(mx, parseInt(m[1], 10)) : mx;
+    }, 0) + 1;
+    const code = n => `WRN-${String(n).padStart(3, '0')}`;
+    while (all.some(c => c.claimCode === code(num))) num++;
+    return code(num);
   }
 
   function calcDLP(claim) {
@@ -157,9 +164,11 @@ const ViewWarranty = (() => {
 
                   // Find the soonest-expiring DLP from active claims
                   const dlpDates = claims.map(c => c.dlpEndDate).filter(Boolean);
-                  const nearestDlp = dlpDates.length
-                    ? dlpDates.reduce((a, b) => a < b ? a : b)
-                    : null;
+                  const nowMs = Date.now();
+                  const futureDlp = dlpDates.filter(d => new Date(d).getTime() >= nowMs).sort();
+                  const nearestDlp = futureDlp.length
+                    ? futureDlp[0]
+                    : (dlpDates.length ? dlpDates.slice().sort().pop() : null);
                   const dlpLeft = nearestDlp ? daysFromNow(nearestDlp) : null;
 
                   return `<tr>

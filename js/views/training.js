@@ -43,14 +43,21 @@ const ViewTraining = (() => {
   function addMonths(dateStr, months) {
     if (!dateStr || !months) return null;
     const d = new Date(dateStr);
-    d.setMonth(d.getMonth() + months);
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + months);
+    const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, last));
     return d.toISOString().slice(0, 10);
   }
 
   function daysDiff(iso) {
     if (!iso) return Infinity;
-    return Math.floor((new Date(iso) - today()) / 86400000);
+    const end = String(iso).length === 10 ? new Date(iso + 'T23:59:59') : new Date(iso);
+    return Math.floor((end - today()) / 86400000);
   }
+
+  function canManage() { return Auth.can(['ADMIN', 'SERVICE_MANAGER', 'SAFETY_OFFICER']); }
 
   /* ── Data helpers ─────────────────────────────────────────────────────── */
   function allCourses()  { return DB.all('trainingCourses').sort((a, b) => String(a.courseCode || '').localeCompare(String(b.courseCode || ''))); }
@@ -182,16 +189,17 @@ const ViewTraining = (() => {
         ${c.courseCode}</th>`
     ).join('');
 
+    const canEditRecords = canManage();
     const bodyRows = users.map(u => {
       const cells = courses.map(c => {
         const rec    = recordFor(u.id, c.id);
         const status = computeStatus(rec, c);
         const tip    = rec
           ? `Completed: ${rec.completedAt || '?'}${rec.expiresAt ? ' · Expires: ' + rec.expiresAt : ''}`
-          : 'Click to add record';
-        return `<td style="text-align:center;cursor:pointer;padding:.35rem"
+          : (canEditRecords ? 'Click to add record' : 'Not recorded');
+        return `<td style="text-align:center;${canEditRecords ? 'cursor:pointer;' : ''}padding:.35rem"
                     title="${tip}"
-                    onclick="ViewTraining.openAddRecordModal('${u.id}','${c.id}')">
+                    ${canEditRecords ? `onclick="ViewTraining.openAddRecordModal('${u.id}','${c.id}')"` : ''}>
           ${statusBadge(status)}
         </td>`;
       }).join('');
@@ -229,7 +237,7 @@ const ViewTraining = (() => {
     const courses = allCourses();
     const records = allRecords();
 
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER', 'SAFETY_OFFICER']);
+    const canManageCourses = canManage();
 
     const rows = courses.length === 0
       ? `<tr><td colspan="6"><div class="empty-state"><p>No courses defined yet.</p></div></td></tr>`
@@ -249,7 +257,7 @@ const ViewTraining = (() => {
                 : `<span style="color:var(--color-text-muted)">0</span>`}
             </td>
             <td>
-              ${canManage
+              ${canManageCourses
                 ? `<button class="btn btn-outline btn-sm" onclick="ViewTraining.openEditCourseModal('${c.id}')">${iconEdit()}</button>`
                 : ''}
             </td>
@@ -258,7 +266,7 @@ const ViewTraining = (() => {
 
     return `
       <div style="display:flex;justify-content:flex-end;margin-bottom:.75rem">
-        ${canManage ? `<button class="btn btn-primary" onclick="ViewTraining.openAddCourseModal()">${iconPlus()} Add Course</button>` : ''}
+        ${canManageCourses ? `<button class="btn btn-primary" onclick="ViewTraining.openAddCourseModal()">${iconPlus()} Add Course</button>` : ''}
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -309,7 +317,8 @@ const ViewTraining = (() => {
   /* ── Course form HTML ─────────────────────────────────────────────────── */
   function courseFormHtml(c) {
     const v = c || {};
-    const catOpts = CATEGORIES.map(cat =>
+    const catList = v.category && !CATEGORIES.includes(v.category) ? [v.category, ...CATEGORIES] : CATEGORIES;
+    const catOpts = catList.map(cat =>
       `<option value="${cat}" ${v.category === cat ? 'selected' : ''}>${CATEGORY_LABEL[cat] || cat}</option>`
     ).join('');
 
@@ -407,7 +416,8 @@ const ViewTraining = (() => {
 
   /* ── Add record modal ─────────────────────────────────────────────────── */
   function openAddRecordModal(userId, courseId) {
-    const user   = DB.find('users', userId);
+    if (!canManage()) { toast('Not permitted', 'danger'); return; }
+    const user  = DB.find('users', userId);
     const course = DB.find('trainingCourses', courseId);
     if (!user || !course) { toast('User or course not found', 'danger'); return; }
 
@@ -474,7 +484,8 @@ const ViewTraining = (() => {
 
   /* ── Create training record ───────────────────────────────────────────── */
   function createRecord(userId, courseId) {
-    const u      = Auth.currentUser();
+    if (!canManage()) { toast('Not permitted', 'danger'); return; }
+    const u     = Auth.currentUser();
     const course = DB.find('trainingCourses', courseId);
     if (!course) { toast('Course not found', 'danger'); return; }
 
@@ -512,7 +523,8 @@ const ViewTraining = (() => {
 
   /* ── Edit record modal ────────────────────────────────────────────────── */
   function openEditRecordModal(recordId) {
-    const rec    = DB.find('trainingRecords', recordId);
+    if (!canManage()) { toast('Not permitted', 'danger'); return; }
+    const rec   = DB.find('trainingRecords', recordId);
     if (!rec) { toast('Record not found', 'danger'); return; }
     const user   = DB.find('users', rec.userId);
     const course = DB.find('trainingCourses', rec.courseId);
@@ -551,7 +563,8 @@ const ViewTraining = (() => {
 
   /* ── Update record ────────────────────────────────────────────────────── */
   function updateRecord(recordId) {
-    const u    = Auth.currentUser();
+    if (!canManage()) { toast('Not permitted', 'danger'); return; }
+    const u   = Auth.currentUser();
     const prev = DB.find('trainingRecords', recordId);
     if (!prev) { toast('Record not found', 'danger'); return; }
     const course = DB.find('trainingCourses', prev.courseId);

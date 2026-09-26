@@ -43,9 +43,11 @@ const ViewDefects = (() => {
   function byWorkOrder(woId) { return DB.filter('defects', d => d.workOrderId === woId).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
 
   function nextDefectCode() {
-    const all = allDefects();
-    const num = all.length + 1;
-    return `D-${String(num).padStart(3, '0')}`;
+    const max = DB.all('defects').reduce((mx, d) => {
+      const m = /^D-(\d+)$/.exec(d.defectCode || '');
+      return m ? Math.max(mx, parseInt(m[1], 10)) : mx;
+    }, 0);
+    return `D-${String(max + 1).padStart(3, '0')}`;
   }
 
   /* ── Render entry point ──────────────────────────────────────────────── */
@@ -390,7 +392,7 @@ const ViewDefects = (() => {
         <input id="defect-upd-rootcause" value="${d.rootCause || ''}" placeholder="Identified root cause of the defect">
       </div>
       <div class="form-group">
-        <label for="defect-upd-resolution">Resolution Note</label>
+        <label for="defect-upd-resolution">Resolution Note (required to resolve or close)</label>
         <textarea id="defect-upd-resolution" placeholder="Describe how the defect was resolved…">${d.resolutionNote || ''}</textarea>
       </div>
       <div class="form-actions">
@@ -408,7 +410,12 @@ const ViewDefects = (() => {
     const status = document.getElementById('defect-upd-status').value;
     const assignedToId = document.getElementById('defect-upd-assignee').value || null;
     const rootCause    = document.getElementById('defect-upd-rootcause').value  || null;
-    const resolutionNote = document.getElementById('defect-upd-resolution').value || null;
+    const resolutionNote = document.getElementById('defect-upd-resolution').value.trim() || null;
+
+    if (['RESOLVED', 'CLOSED'].includes(status) && !resolutionNote) {
+      toast('Resolution note is required when resolving or closing a defect', 'danger');
+      return;
+    }
 
     const patch = { status, assignedToId, rootCause, resolutionNote };
     if (['RESOLVED', 'CLOSED'].includes(status) && !d.resolvedAt) {
