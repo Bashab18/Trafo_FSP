@@ -76,11 +76,17 @@ const ViewPreCommTests = (() => {
   /* ── Test summary stats for a transformer ──────────────────────────── */
   function _stats(tests) {
     const total  = tests.length;
-    const passed = tests.filter(t => t.overallResult === 'PASS').length;
-    const failed = tests.filter(t => t.overallResult === 'FAIL').length;
-    const pending= tests.filter(t => !t.overallResult || t.overallResult === 'PENDING').length;
-    const pct    = total ? Math.round((passed / total) * 100) : 0;
-    return { total, passed, failed, pending, pct };
+    const latest = {};
+    [...tests]
+      .sort((a, b) => String(b.testDate || '').localeCompare(String(a.testDate || '')))
+      .forEach(t => { if (!(t.testType in latest)) latest[t.testType] = t; });
+    const latestList = TEST_TYPES.map(tt => latest[tt.value]).filter(Boolean);
+    const required = TEST_TYPES.length;
+    const passed = latestList.filter(t => t.overallResult === 'PASS').length;
+    const failed = latestList.filter(t => t.overallResult === 'FAIL').length;
+    const pending= latestList.filter(t => !t.overallResult || t.overallResult === 'PENDING').length;
+    const pct    = required ? Math.round((passed / required) * 100) : 0;
+    return { total, required, passed, failed, pending, pct };
   }
 
   /* ════════════════════════════════════════════════════════════════════
@@ -112,7 +118,7 @@ const ViewPreCommTests = (() => {
             </div>
             <div style="text-align:right;flex-shrink:0">
               <div style="font-size:1.1rem;font-weight:700;color:${barColor}">${s.pct}%</div>
-              <div style="font-size:.75rem;color:var(--gray-500)">${s.passed}/${s.total} pass</div>
+              <div style="font-size:.75rem;color:var(--gray-500)">${s.passed}/${s.required} pass</div>
             </div>
           </div>
           <div style="margin-top:.75rem;background:var(--gray-100);border-radius:4px;height:6px;overflow:hidden">
@@ -252,6 +258,7 @@ const ViewPreCommTests = (() => {
       <div class="form-group">
         <label for="pct-result">Overall Result *</label>
         <select id="pct-result" required>
+          <option value="">Select result</option>
           ${RESULT_OPTIONS.map(r => `<option value="${r}">${r}</option>`).join('')}
         </select>
       </div>
@@ -670,6 +677,14 @@ const ViewPreCommTests = (() => {
       document.head.appendChild(st);
     }
     _onTypeChange(rec.testType);
+    try {
+      const raw = typeof rec.rawData === 'string' ? JSON.parse(rec.rawData) : (rec.rawData || {});
+      Object.entries(raw || {}).forEach(([eid, val]) => {
+        if (eid === 'pct-tx' || eid === 'pct-type') return;
+        const el = document.getElementById(eid);
+        if (el && val != null) el.value = val;
+      });
+    } catch (e) { /* stored rawData unreadable; leave inputs empty */ }
     // Populate known fields
     const map = {
       'pct-tx': rec.transformerId, 'pct-type': rec.testType,
@@ -771,6 +786,9 @@ const ViewPreCommTests = (() => {
     const date    = _v('pct-date');
     const result  = _v('pct-result');
     if (!tx || !type || !date || !result) { toast('Transformer, type, date and result are required', 'error'); return; }
+    if (type === 'VECTOR_GROUP' && _v('pct-vg-match') === 'NO' && result === 'PASS') {
+      toast('Vector group mismatch cannot be recorded as PASS', 'error'); return;
+    }
 
     const data = {
       transformerId:    tx,

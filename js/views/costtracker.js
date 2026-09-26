@@ -28,7 +28,7 @@ const ViewCostTracker = (() => {
     MISCELLANEOUS:   '💰',
   };
 
-  const CURRENCIES = ['INR', 'USD', 'EUR'];
+  const CURRENCIES = ['INR'];
 
   const ACTUAL_STATUSES = ['PENDING', 'APPROVED', 'REJECTED'];
 
@@ -108,7 +108,7 @@ const ViewCostTracker = (() => {
       APPROVED: '<span class="badge badge-success">APPROVED</span>',
       REJECTED: '<span class="badge badge-danger">REJECTED</span>',
     };
-    return map[status] || `<span class="badge badge-outline">${status}</span>`;
+    return map[status || 'APPROVED'] || `<span class="badge badge-outline">${status}</span>`;
   }
 
   function categoryOptions(selectedCat) {
@@ -137,7 +137,8 @@ const ViewCostTracker = (() => {
     const actMap   = actualsByCategory(projectId);
 
     // Build per-category data (only categories with budget OR actuals)
-    const rows = CATEGORIES
+    const chartCats = [...new Set([...CATEGORIES, ...budgets.map(b => b.category), ...Object.keys(actMap)])].filter(Boolean);
+    const rows = chartCats
       .map(cat => {
         const budgeted = budgets.filter(b => b.category === cat).reduce((s, b) => s + Number(b.budgetedAmount || 0), 0);
         const actual   = actMap[cat] || 0;
@@ -353,11 +354,21 @@ const ViewCostTracker = (() => {
 
   function renderBudgetsTab(projectId) {
     const budgets = budgetsForProject(projectId);
-    const actMap  = actualsByCategory(projectId);
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
+
+    const perLine = {};
+    const firstOfCat = {};
+    budgets.forEach(b => { perLine[b.id] = 0; if (!(b.category in firstOfCat)) firstOfCat[b.category] = b.id; });
+    let unallocated = 0;
+    actualsForProject(projectId).filter(a => a.status !== 'REJECTED').forEach(a => {
+      const amt = Number(a.amount || 0);
+      if (a.budgetId && a.budgetId in perLine) perLine[a.budgetId] += amt;
+      else if (a.category in firstOfCat) perLine[firstOfCat[a.category]] += amt;
+      else unallocated += amt;
+    });
 
     let grandBudget = 0;
-    let grandActual = 0;
+    let grandActual = unallocated;
 
     const rows = budgets.length === 0
       ? `<tr><td colspan="7"><div class="empty-state" style="padding:1.5rem">
@@ -365,7 +376,7 @@ const ViewCostTracker = (() => {
            ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add First Budget Line</button>` : ''}
          </div></td></tr>`
       : budgets.map(b => {
-          const actualTotal = actMap[b.category] || 0;
+          const actualTotal = perLine[b.id] || 0;
           const variance    = Number(b.budgetedAmount) - actualTotal;
           const over        = variance < 0;
           grandBudget += Number(b.budgetedAmount);
@@ -409,6 +420,13 @@ const ViewCostTracker = (() => {
           </tr></thead>
           <tbody>
             ${rows}
+            ${budgets.length > 0 && unallocated > 0 ? `<tr>
+              <td colspan="2" style="font-size:.85rem; color:var(--color-text-muted)">Unallocated (no matching budget line)</td>
+              <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(0)}</td>
+              <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(unallocated)}</td>
+              <td style="text-align:right; font-family:monospace; font-size:.85rem; color:var(--color-danger)">−${formatINR(unallocated)}</td>
+              <td colspan="2"></td>
+            </tr>` : ''}
             ${budgets.length > 0 ? `<tr style="background:var(--color-bg-alt); font-weight:700">
               <td colspan="2" style="font-size:.85rem">Total</td>
               <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(grandBudget)}</td>
@@ -428,7 +446,7 @@ const ViewCostTracker = (() => {
   function renderActualsTab(projectId) {
     const actuals    = actualsForProject(projectId);
     const wos        = DB.filter('workOrders', w => w.projectId === projectId);
-    const canApprove = Auth.can(['ADMIN', 'HQ_MANAGER']);
+    const canApprove = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
     const isAdmin    = Auth.can(['ADMIN']);
 
     const rows = actuals.length === 0
@@ -665,7 +683,7 @@ const ViewCostTracker = (() => {
   /* ── Approve actual ──────────────────────────────────────────────────── */
 
   function approveActual(id) {
-    if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) {
       toast('Only Admin or HQ Manager can approve costs', 'danger');
       return;
     }
@@ -686,7 +704,7 @@ const ViewCostTracker = (() => {
   /* ── Reject actual ───────────────────────────────────────────────────── */
 
   function rejectActual(id) {
-    if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) {
       toast('Only Admin or HQ Manager can reject costs', 'danger');
       return;
     }

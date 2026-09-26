@@ -46,6 +46,17 @@ const ViewWorkCertificate = (() => {
 
   function nowIso() { return new Date().toISOString(); }
 
+  const canManage  = () => Auth.can(['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD']);
+  const canRespond = () => Auth.can(['ADMIN', 'CUSTOMER_REP']);
+
+  const WO_COMPLETION_STATUSES = ['APPROVED', 'CLOSED'];
+  const WO_TYPE_CERT_TYPES = {
+    ERECTION:          ['ERECTION_COMPLETION'],
+    PRE_COMMISSIONING: ['PRE_COMMISSIONING_COMPLETION'],
+    COMMISSIONING:     ['COMMISSIONING_COMPLETION', 'ENERGIZATION_ACCEPTANCE', 'FINAL_HANDOVER'],
+  };
+  function allowedCertTypesForWO(wo) { return WO_TYPE_CERT_TYPES[wo.type] || []; }
+
   function fmtDate(str) {
     if (!str) return '—';
     return new Date(str).toLocaleDateString('en-IN', { dateStyle: 'medium' });
@@ -82,11 +93,12 @@ const ViewWorkCertificate = (() => {
   function stepsSummary(woId) {
     const steps = stepsForWO(woId);
     if (steps.length === 0) return 'No commissioning steps recorded.';
-    const pass  = steps.filter(s => s.status === 'PASS').length;
-    const fail  = steps.filter(s => s.status === 'FAIL').length;
-    const total = steps.length;
-    const done  = steps.filter(s => s.completedAt).length;
-    return `${done} of ${total} commissioning steps completed (PASS: ${pass}, FAIL: ${fail}).`;
+    const pass   = steps.filter(s => s.status === 'PASSED').length;
+    const fail   = steps.filter(s => s.status === 'FAILED').length;
+    const waived = steps.filter(s => s.status === 'WAIVED').length;
+    const total  = steps.length;
+    const done   = pass + waived;
+    return `${done} of ${total} commissioning steps completed (PASSED: ${pass}, FAILED: ${fail}${waived ? ', WAIVED: ' + waived : ''}).`;
   }
 
   function certsForWO(woId) {
@@ -176,8 +188,8 @@ const ViewWorkCertificate = (() => {
     const certsHtml = certs.length === 0
       ? `<div class="empty-state">
            <p>No certificates issued for this work order yet.</p>
-           <button class="btn btn-primary" style="margin-top:.75rem"
-                   onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create First Certificate</button>
+           ${canManage() ? `<button class="btn btn-primary" style="margin-top:.75rem"
+                   onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create First Certificate</button>` : ''}
          </div>`
       : certs.map(c => renderCertCard(c, woId)).join('');
 
@@ -189,7 +201,7 @@ const ViewWorkCertificate = (() => {
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
           <button class="btn btn-outline" onclick="ViewWorkCertificate.render()">← All Work Orders</button>
-          <button class="btn btn-primary" onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create Certificate</button>
+          ${canManage() ? `<button class="btn btn-primary" onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create Certificate</button>` : ''}
         </div>
       </div>
 
@@ -223,9 +235,9 @@ const ViewWorkCertificate = (() => {
 
   function renderCertCard(c, woId) {
     const canDelete = Auth.can(['ADMIN']) && c.status === 'DRAFT';
-    const canIssue  = c.status === 'DRAFT';
-    const canAccept = c.status === 'ISSUED';
-    const canReject = c.status === 'ISSUED';
+    const canIssue  = c.status === 'DRAFT' && canManage();
+    const canAccept = c.status === 'ISSUED' && canRespond();
+    const canReject = c.status === 'ISSUED' && canRespond();
 
     return `
       <div class="card" style="margin-bottom:1rem; border-left:3px solid var(--color-${c.status === 'ACCEPTED' ? 'success' : c.status === 'REJECTED' ? 'danger' : c.status === 'ISSUED' ? 'primary' : 'border'})">
@@ -288,8 +300,14 @@ const ViewWorkCertificate = (() => {
   /* ── Create certificate modal ───────────────────────────────────────── */
 
   function openCreateModal(woId) {
+    if (!canManage()) { toast('Not permitted', 'danger'); return; }
     const wo = WorkOrders.find(woId);
     if (!wo) { toast('Work order not found', 'danger'); return; }
+    if (!WO_COMPLETION_STATUSES.includes(wo.status)) {
+      toast('Certificates can only be created for approved or closed work orders', 'danger');
+      return;
+    }
+    const allowedCertTypes = allowedCertTypesForWO(wo);
 
     const autoScope = stepsSummary(woId);
     const u = Auth.currentUser();
@@ -301,7 +319,7 @@ const ViewWorkCertificate = (() => {
             <label for="wcc-cert-type" class="form-label">Certificate Type *</label>
             <select id="wcc-cert-type" class="form-control" required>
               <option value="">Select type…</option>
-              ${CERT_TYPES.map(t => `<option value="${t}">${CERT_TYPE_LABELS[t]}</option>`).join('')}
+              ${allowedCertTypes.map(t => `<option value="${t}">${CERT_TYPE_LABELS[t]}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
@@ -375,6 +393,13 @@ const ViewWorkCertificate = (() => {
   /* ── Create certificate ─────────────────────────────────────────────── */
 
   function createCertificate(woId) {
+    if (!canManage()) { toast('Not permitted', 'danger'); return; }
+    const wo = WorkOrders.find(woId);
+    if (!wo) { toast('Work order not found', 'danger'); return; }
+    if (!WO_COMPLETION_STATUSES.includes(wo.status)) {
+      toast('Certificates can only be created for approved or closed work orders', 'danger');
+      return;
+    }
     const certType   = document.getElementById('wcc-cert-type')?.value;
     const issueDate  = document.getElementById('wcc-issue-date')?.value;
     const issuerName = document.getElementById('wcc-issuer-name')?.value?.trim();
@@ -383,6 +408,10 @@ const ViewWorkCertificate = (() => {
 
     if (!certType || !issueDate || !issuerName || !receiverName || !scope) {
       toast('Please fill all required fields', 'danger');
+      return;
+    }
+    if (!allowedCertTypesForWO(wo).includes(certType)) {
+      toast('Certificate type not valid for this work order type', 'danger');
       return;
     }
 
@@ -420,6 +449,7 @@ const ViewWorkCertificate = (() => {
   /* ── Issue certificate ──────────────────────────────────────────────── */
 
   function issueCertificate(id) {
+    if (!canManage()) { toast('Not permitted', 'danger'); return; }
     const c = DB.find('workCertificates', id);
     if (!c) { toast('Certificate not found', 'danger'); return; }
     if (c.status !== 'DRAFT') { toast('Only DRAFT certificates can be issued', 'danger'); return; }
@@ -435,6 +465,7 @@ const ViewWorkCertificate = (() => {
   /* ── Accept certificate ─────────────────────────────────────────────── */
 
   function acceptCertificate(id) {
+    if (!canRespond()) { toast('Not permitted', 'danger'); return; }
     const c = DB.find('workCertificates', id);
     if (!c) { toast('Certificate not found', 'danger'); return; }
     if (c.status !== 'ISSUED') { toast('Only ISSUED certificates can be accepted', 'danger'); return; }
@@ -451,6 +482,7 @@ const ViewWorkCertificate = (() => {
   /* ── Reject certificate ─────────────────────────────────────────────── */
 
   function rejectCertificate(id) {
+    if (!canRespond()) { toast('Not permitted', 'danger'); return; }
     const c = DB.find('workCertificates', id);
     if (!c) { toast('Certificate not found', 'danger'); return; }
     if (c.status !== 'ISSUED') { toast('Only ISSUED certificates can be rejected', 'danger'); return; }
@@ -472,6 +504,7 @@ const ViewWorkCertificate = (() => {
   }
 
   function _confirmReject(id) {
+    if (!canRespond()) { toast('Not permitted', 'danger'); return; }
     const reason = document.getElementById('wcc-reject-reason')?.value?.trim();
     if (!reason) { toast('Rejection reason is required', 'danger'); return; }
 
@@ -523,7 +556,7 @@ const ViewWorkCertificate = (() => {
           <tr>
             <td style="font-family:monospace; font-size:11px">${s.stepCode || '—'}</td>
             <td>${s.title || '—'}</td>
-            <td style="font-weight:700; color:${s.status === 'PASS' ? '#16a34a' : s.status === 'FAIL' ? '#dc2626' : '#6b7280'}">${s.status || 'PENDING'}</td>
+            <td style="font-weight:700; color:${s.status === 'PASSED' ? '#16a34a' : s.status === 'FAILED' ? '#dc2626' : s.status === 'WAIVED' ? '#b45309' : '#6b7280'}">${s.status || 'PENDING'}</td>
             <td>${s.completedAt ? new Date(s.completedAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : '—'}</td>
             <td style="font-size:11px">${s.standardRef || '—'}</td>
           </tr>`).join('');

@@ -100,11 +100,14 @@ const Paginator = (() => {
   /** Called from onclick — updates page and re-renders the view. */
   function go(viewKey, page) {
     setPage(viewKey, page);
-    // Fire the view's render by re-dispatching current route
-    Router.dispatch();
+    if (typeof _pageHandlers[viewKey] === 'function') _pageHandlers[viewKey](viewKey, page);
+    else Router.dispatch();
   }
 
-  return { paginate, renderBar, getPage, setPage, resetPage, go };
+  const _pageHandlers = {};
+  function onPage(viewKey, fn) { _pageHandlers[viewKey] = fn; }
+
+  return { paginate, renderBar, getPage, setPage, resetPage, go, onPage };
 })();
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -158,9 +161,12 @@ const Validate = (() => {
     (formEl || document).querySelectorAll('.field-error-msg').forEach(el => el.remove());
     (formEl || document).querySelectorAll('.field-error').forEach(el => el.classList.remove('field-error'));
 
+    let unmatched = null;
     for (const [field, msg] of Object.entries(errors)) {
-      const input = (formEl || document).querySelector(`[data-field="${field}"], #${field}, [name="${field}"]`);
-      if (!input) continue;
+      const scope = formEl || document;
+      const input = scope.querySelector(`[data-field="${field}"], #${field}, [name="${field}"]`)
+        || scope.querySelector(`[id$="-${field}"]`);
+      if (!input) { if (unmatched === null) unmatched = msg; continue; }
       input.classList.add('field-error');
       const span = document.createElement('span');
       span.className = 'field-error-msg';
@@ -171,6 +177,7 @@ const Validate = (() => {
     // Focus first errored field
     const first = (formEl || document).querySelector('.field-error');
     if (first) first.focus();
+    if (unmatched !== null) toast(unmatched, 'error');
   }
 
   return { check, showErrors, required, minLen, maxLen, email, numeric, min, max, oneOf };
@@ -230,7 +237,10 @@ const SortTable = (() => {
 const Fmt = (() => {
   function date(iso) {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+    const d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    return d.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
   }
   function datetime(iso) {
     if (!iso) return '—';
@@ -276,7 +286,8 @@ const ExportUtils = (() => {
   function csv(rows, headers, filename = 'export.csv') {
     const escape = v => {
       if (v === null || v === undefined) return '';
-      const s = String(v);
+      let s = String(v);
+      if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s) && !(s.trim() !== '' && isFinite(Number(s)))) s = "'" + s;
       return s.includes(',') || s.includes('"') || s.includes('\n')
         ? '"' + s.replace(/"/g, '""') + '"'
         : s;

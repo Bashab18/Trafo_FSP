@@ -199,10 +199,11 @@ const ViewSettings = (() => {
               <thead><tr><th>Role</th><th>Projects</th><th>Steps</th><th>Test Records</th><th>PTW</th><th>DGA</th><th>Safety</th><th>Users</th><th>Audit</th></tr></thead>
               <tbody>
                 <tr><td><strong>ADMIN</strong></td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td></tr>
-                <tr><td><strong>HQ_MANAGER</strong></td><td>View + Approve</td><td>View</td><td>View</td><td>View</td><td>View</td><td>View</td><td>View</td><td>Full</td></tr>
+                <tr><td><strong>SERVICE_MANAGER</strong></td><td>View + Approve</td><td>View</td><td>View</td><td>View</td><td>View</td><td>View</td><td>—</td><td>Full</td></tr>
+                <tr><td><strong>PLANT_HEAD</strong></td><td>Manage + Approve</td><td>View</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>View</td></tr>
                 <tr><td><strong>MANUFACTURER_ENGINEER</strong></td><td>View</td><td>Update</td><td>Add</td><td>Request</td><td>Add</td><td>View</td><td>—</td><td>—</td></tr>
                 <tr><td><strong>QA_INSPECTOR</strong></td><td>View</td><td>Approve</td><td>Add</td><td>View</td><td>Add</td><td>View</td><td>—</td><td>—</td></tr>
-                <tr><td><strong>CUSTOMER_REP</strong></td><td>View</td><td>View</td><td>View</td><td>View</td><td>View</td><td>View</td><td>—</td><td>—</td></tr>
+                <tr><td><strong>CUSTOMER_REP</strong></td><td>View</td><td>View</td><td>—</td><td>View</td><td>View</td><td>View</td><td>—</td><td>—</td></tr>
                 <tr><td><strong>THIRD_PARTY_INSPECTOR</strong></td><td>View</td><td>View</td><td>Add</td><td>View</td><td>View</td><td>View</td><td>—</td><td>—</td></tr>
                 <tr><td><strong>SAFETY_OFFICER</strong></td><td>View</td><td>View</td><td>View</td><td>Full</td><td>View</td><td>Full</td><td>—</td><td>View</td></tr>
                 <tr><td><strong>VIEWER</strong></td><td>View</td><td>View</td><td>View</td><td>View</td><td>View</td><td>View</td><td>—</td><td>—</td></tr>
@@ -260,11 +261,14 @@ const ViewSettings = (() => {
 
   function saveProfile() {
     const fullName = document.getElementById('profile-name')?.value?.trim();
-    const email    = document.getElementById('profile-email')?.value?.trim();
+    const email    = (document.getElementById('profile-email')?.value || '').trim().toLowerCase();
     if (!fullName || !email) { toast('Name and email are required', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast('Enter a valid email address', 'error'); return; }
     const u = Auth.currentUser();
-    DB.update('users', u.id, { fullName, email });
-    DB.audit(u.id, 'User', u.id, 'UPDATE', { fullName: u.fullName, email: u.email }, { fullName, email });
+    if (Users.all().some(x => x.id !== u.id && (x.email || '').toLowerCase() === email)) {
+      toast('That email is already used by another account', 'error'); return;
+    }
+    Users.update(u.id, { fullName, email }, u.id);
     // Update session cache
     const session = Auth.getSession();
     if (session) {
@@ -301,19 +305,26 @@ const ViewSettings = (() => {
     `, 'sm');
   }
 
-  function savePassword() {
+  async function savePassword() {
     const current = document.getElementById('pw-current')?.value;
     const newPw   = document.getElementById('pw-new')?.value;
     const confirm = document.getElementById('pw-confirm')?.value;
     const u       = Auth.currentUser();
     const dbUser  = Users.find(u.id);
 
-    if (dbUser.passwordHash !== current) { toast('Current password is incorrect', 'error'); return; }
     if (!newPw || newPw.length < 6)     { toast('New password must be at least 6 characters', 'error'); return; }
     if (newPw !== confirm)               { toast('Passwords do not match', 'error'); return; }
 
-    DB.update('users', u.id, { passwordHash: newPw });
-    DB.audit(u.id, 'User', u.id, 'UPDATE', { passwordHash: '***' }, { passwordHash: '***' });
+    try {
+      const ok = Auth.isHashed(dbUser.passwordHash)
+        ? await Auth.verifyPassword(current || '', dbUser.passwordHash)
+        : dbUser.passwordHash === current;
+      if (!ok) { toast('Current password is incorrect', 'error'); return; }
+      await Auth.setPassword(u.id, newPw, u.id);
+    } catch (e) {
+      toast('Could not change password', 'error');
+      return;
+    }
     Modal.close();
     toast('Password changed ✓', 'success');
   }
@@ -408,12 +419,13 @@ const ViewSettings = (() => {
     await DB._wipe();   // v4: clears both localStorage and IndexedDB backends
     Modal.close();
     toast('Data reset to seed', 'success');
+    Auth.logout();
     window.location.reload();
   }
 
   function confirmWipe() {
     Modal.open('Wipe All Data', `
-      <p style="color:var(--color-danger)"><strong>WARNING:</strong> This will permanently delete ALL data including users, projects, audit trail, and work orders. You will need to create a new admin user to log in.</p>
+      <p style="color:var(--color-danger)"><strong>WARNING:</strong> This will permanently delete ALL data including users, projects, audit trail, and work orders. The built-in demo data and demo users will be restored on the next load.</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
         <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" onclick="ViewSettings.doWipe()">Wipe Everything</button>
@@ -421,8 +433,11 @@ const ViewSettings = (() => {
     `, 'sm');
   }
 
-  function doWipe() {
-    localStorage.clear();
+  async function doWipe() {
+    try { await DB._wipe(); } catch (e) {}
+    try { indexedDB.deleteDatabase('tfsp_backups'); } catch (e) {}
+    try { localStorage.clear(); } catch (e) {}
+    Auth.logout();
     Modal.close();
     window.location.reload();
   }

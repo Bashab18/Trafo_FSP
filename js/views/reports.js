@@ -4,25 +4,51 @@
 
 const ViewReports = (() => {
 
+  /* ── CUSTOMER_REP scoping: one assigned transformer across all data ── */
+  function scope() {
+    const u = Auth.currentUser();
+    const restricted = u?.role === 'CUSTOMER_REP';
+    const tid = restricted ? (u.assignedTransformerId || null) : null;
+    const transformers = Transformers.all().filter(t => !restricted || (tid && t.id === tid));
+    const tIds = new Set(transformers.map(t => t.id));
+    const workOrders = WorkOrders.all().filter(w => !restricted || tIds.has(w.transformerId));
+    const woIds = new Set(workOrders.map(w => w.id));
+    const byWO = x => !restricted || woIds.has(x.workOrderId);
+    const steps = CommissioningSteps.all().filter(byWO);
+    const stepIds = new Set(steps.map(s => s.id));
+    return {
+      transformers, workOrders, steps,
+      projects:    Projects.all().filter(p => !restricted || transformers.some(t => t.projectId === p.id)),
+      testRecords: TestRecords.all().filter(r => !restricted || stepIds.has(r.stepId)),
+      ptws:        PermitsToWork.all().filter(byWO),
+      dgas:        DGAReadings.all().filter(r => !restricted || tIds.has(r.transformerId)),
+      defects:     DB.all('defects').filter(byWO),
+      incidents:   (DB.all('incidents') || []).filter(byWO),
+      loto:        (DB.all('lotoRecords') || []).filter(byWO),
+    };
+  }
+
   /* ── Main render ──────────────────────────────────────────────────── */
   function render() {
     setBreadcrumb([{ label: 'Reports & Analytics' }]);
 
-    const projects     = Projects.all();
-    const transformers = Transformers.all();
-    const workOrders   = WorkOrders.all();
-    const steps        = CommissioningSteps.all();
-    const testRecords  = TestRecords.all();
-    const ptws         = PermitsToWork.all();
+    const sc           = scope();
+    const projects     = sc.projects;
+    const transformers = sc.transformers;
+    const workOrders   = sc.workOrders;
+    const steps        = sc.steps;
+    const testRecords  = sc.testRecords;
+    const ptws         = sc.ptws;
+    const livePtws     = ptws.filter(p => ['ISSUED','ACTIVE'].includes(p.status));
 
     // Aggregate stats
     const passRate = steps.length > 0
       ? Math.round((steps.filter(s => s.status === 'PASS' || s.status === 'PASSED').length / steps.length) * 100) : 0;
-    const woByStatus = {
-      DRAFT:       workOrders.filter(w => w.status === 'DRAFT').length,
-      IN_PROGRESS: workOrders.filter(w => w.status === 'IN_PROGRESS').length,
-      COMPLETED:   workOrders.filter(w => w.status === 'COMPLETED' || w.status === 'APPROVED').length,
-    };
+    const WO_STATUS_KEYS = ['DRAFT','ASSIGNED','IN_PROGRESS','PENDING_APPROVAL','APPROVED','CLOSED'];
+    const woByStatus = {};
+    WO_STATUS_KEYS.forEach(k => { woByStatus[k] = workOrders.filter(w => w.status === k).length; });
+    const woOther = workOrders.filter(w => !WO_STATUS_KEYS.includes(w.status)).length;
+    if (woOther) woByStatus.OTHER = woOther;
     const woTypes = {};
     workOrders.forEach(w => { woTypes[w.type] = (woTypes[w.type] || 0) + 1; });
 
@@ -90,11 +116,10 @@ const ViewReports = (() => {
 
       <!-- KPI Row -->
       ${(() => {
-        const defects   = DB.all('defects');
-        const incidents = DB.all('incidents');
+        const defects   = sc.defects;
         const openDef   = defects.filter(d => d.status === 'OPEN').length;
         const critDef   = defects.filter(d => d.severity === 'CRITICAL').length;
-        const activePTW = ptws.filter(p => p.status === 'ACTIVE').length;
+        const activePTW = livePtws.length;
         return `
         <div class="stats-row" style="margin-bottom:1.5rem">
           <div class="stat-card"><div class="stat-value">${projects.length}</div><div class="stat-label">Projects</div></div>
@@ -112,7 +137,7 @@ const ViewReports = (() => {
       <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem; margin-bottom:1.5rem">
         <div class="card">
           <div class="card-title">Work Orders by Status</div>
-          ${barChart(woByStatus, ['#94a3b8','#3b82f6','#22c55e'])}
+          ${barChart(woByStatus, ['#94a3b8','#60a5fa','#3b82f6','#f59e0b','#22c55e','#16a34a','#a78bfa'])}
         </div>
         <div class="card">
           <div class="card-title">Work Orders by Type</div>
@@ -141,7 +166,7 @@ const ViewReports = (() => {
 
       <!-- DGA Summary -->
       ${(() => {
-        const dgas = DGAReadings.all().sort((a,b) => b.sampledAt?.localeCompare(a.sampledAt||'')||0);
+        const dgas = sc.dgas.slice().sort((a,b) => b.sampledAt?.localeCompare(a.sampledAt||'')||0);
         const critical = dgas.filter(r => (r.tdcg||0) > 4630);
         const investigate = dgas.filter(r => (r.tdcg||0) > 1920 && (r.tdcg||0) <= 4630);
         if (dgas.length === 0) return '';
@@ -178,7 +203,7 @@ const ViewReports = (() => {
 
       <!-- Defects Summary -->
       ${(() => {
-        const defects = DB.all('defects').sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+        const defects = sc.defects.slice().sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
         if (defects.length === 0) return '';
         const bySev  = { CRITICAL: 0, MAJOR: 0, MINOR: 0, OBSERVATION: 0 };
         const byStatus = { OPEN: 0, IN_PROGRESS: 0, RESOLVED: 0, CLOSED: 0 };
@@ -202,7 +227,7 @@ const ViewReports = (() => {
             <span style="font-weight:600;font-size:.9375rem">Open Defects (NCR)</span>
             <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap">
               ${Object.entries(bySev).map(([k,v])=>v>0?`<span class="badge ${{CRITICAL:'badge-red',MAJOR:'badge-yellow',MINOR:'badge-cyan',OBSERVATION:'badge-gray'}[k]}">${k}: ${v}</span>`:'').join('')}
-              <button class="btn btn-sm btn-outline" onclick="ViewSettings.exportDefectsCSV()">⬇ CSV</button>
+              <button class="btn btn-sm btn-outline" onclick="ViewReports.exportDefectsCSV()">⬇ CSV</button>
             </div>
           </div>
           <table class="data-table">
@@ -214,9 +239,9 @@ const ViewReports = (() => {
 
       <!-- Safety Summary -->
       ${(() => {
-        const activePTWs  = PermitsToWork.all().filter(p => ['ISSUED','ACTIVE'].includes(p.status));
-        const activeLOTO  = (DB.all('lotoRecords')||[]).filter(r => !r.removedAt);
-        const incidents   = DB.all('incidents') || [];
+        const activePTWs  = livePtws;
+        const activeLOTO  = sc.loto.filter(r => !r.removedAt);
+        const incidents   = sc.incidents;
         const openInc     = incidents.filter(i => i.status !== 'CLOSED' && i.status !== 'RESOLVED');
         if (!activePTWs.length && !activeLOTO.length && !openInc.length) return '';
         return `
@@ -253,13 +278,14 @@ const ViewReports = (() => {
 
   /* ── Download project report ──────────────────────────────────────── */
   function downloadProjectReport(projectId) {
-    const p   = Projects.find(projectId);
+    const sc  = scope();
+    const p   = sc.projects.find(x => x.id === projectId);
     if (!p) return;
 
-    const pTrans = Transformers.all().filter(t => t.projectId === projectId);
-    const pWOs   = WorkOrders.all().filter(w => pTrans.some(t => t.id === w.transformerId));
-    const pSteps = CommissioningSteps.all().filter(s => pWOs.some(w => w.id === s.workOrderId));
-    const pTests = TestRecords.all().filter(r => pSteps.some(s => s.id === r.stepId));
+    const pTrans = sc.transformers.filter(t => t.projectId === projectId);
+    const pWOs   = sc.workOrders.filter(w => pTrans.some(t => t.id === w.transformerId));
+    const pSteps = sc.steps.filter(s => pWOs.some(w => w.id === s.workOrderId));
+    const pTests = sc.testRecords.filter(r => pSteps.some(s => s.id === r.stepId));
 
     const html = buildReportHtml({
       title: `Project Report — ${p.title}`,
@@ -283,13 +309,14 @@ const ViewReports = (() => {
   }
 
   function downloadMasterReport() {
-    const projects = Projects.all();
+    const sc = scope();
+    const projects = sc.projects;
     const html = buildReportHtml({
       title: 'TransformerFSP — Master Report',
       sections: projects.map(p => {
-        const pTrans = Transformers.all().filter(t => t.projectId === p.id);
-        const pWOs   = WorkOrders.all().filter(w => pTrans.some(t => t.id === w.transformerId));
-        const pSteps = CommissioningSteps.all().filter(s => pWOs.some(w => w.id === s.workOrderId));
+        const pTrans = sc.transformers.filter(t => t.projectId === p.id);
+        const pWOs   = sc.workOrders.filter(w => pTrans.some(t => t.id === w.transformerId));
+        const pSteps = sc.steps.filter(s => pWOs.some(w => w.id === s.workOrderId));
         const pass   = pSteps.filter(s => s.status === 'PASS' || s.status === 'PASSED').length;
         return { heading: `${p.title} (${p.projectCode})`, table: { headers: ['Metric','Value'], rows: [
           ['Client', p.clientName], ['Status', p.status], ['Transformers', pTrans.length],
@@ -339,15 +366,16 @@ const ViewReports = (() => {
 
   /* ── CSV Exports ─────────────────────────────────────────────────── */
   function exportProjectsCSV() {
-    const rows = Projects.all();
-    const headers = ['id','projectCode','title','clientName','substationName','stateCode','status','startDate','targetDate','completionDate'];
+    const rows = scope().projects;
+    const headers = ['id','projectCode','title','clientName','substationName','stateCode','status','contractedDate','targetDate','completionDate'];
     ExportUtils.csv(rows, headers, 'projects.csv');
     toast('Projects CSV downloaded.', 'success');
   }
 
   function exportWorkOrdersCSV() {
-    const wos = WorkOrders.all();
-    const transformers = Transformers.all();
+    const sc = scope();
+    const wos = sc.workOrders;
+    const transformers = sc.transformers;
     const rows = wos.map(w => {
       const t = transformers.find(tr => tr.id === w.transformerId);
       return {
@@ -361,14 +389,18 @@ const ViewReports = (() => {
   }
 
   function exportTransformersCSV() {
-    const rows = Transformers.all();
-    const headers = ['id','tagNumber','serialNumber','manufacturer','model','mvaRating','voltage','status','projectId','location','manufactureYear'];
+    const rows = scope().transformers.map(t => ({
+      ...t,
+      manufacturer: t.manufacturer || t.make || '',
+      manufactureYear: t.manufactureYear || t.yearOfMfr || '',
+    }));
+    const headers = ['id','tagNumber','serialNumber','manufacturer','mvaRating','kvPrimary','kvSecondary','status','projectId','location','manufactureYear'];
     ExportUtils.csv(rows, headers, 'transformers.csv');
     toast('Transformers CSV downloaded.', 'success');
   }
 
   function exportDefectsCSV() {
-    const rows = DB.all('defects').map(d => ({
+    const rows = scope().defects.map(d => ({
       defectCode: d.defectCode, title: d.title, severity: d.severity, status: d.status,
       category: d.category||'', defectSource: d.defectSource||'', location: d.location||'',
       rootCause: d.rootCause||'', correctiveAction: d.correctiveAction||'',
@@ -380,7 +412,7 @@ const ViewReports = (() => {
   }
 
   function exportDGACSV() {
-    const rows = DGAReadings.all().map(r => {
+    const rows = scope().dgas.map(r => {
       const t = Transformers.find(r.transformerId);
       return {
         transformer: t?.tagNumber||'', sampledAt: r.sampledAt, sampleMethod: r.sampleMethod||'',
@@ -396,10 +428,10 @@ const ViewReports = (() => {
 
   /* ── Safety Report ──────────────────────────────────────────────── */
   function downloadSafetyReport() {
-    const ptws     = PermitsToWork.all();
-    const loto     = DB.all('lotoRecords') || [];
-    const incidents= DB.all('incidents')   || [];
-    const hotwork  = DB.all('hotWorkPermits') || [];
+    const sc       = scope();
+    const ptws     = sc.ptws;
+    const loto     = sc.loto;
+    const incidents= sc.incidents;
 
     const html = buildReportHtml({
       title: 'TransformerFSP — Safety Report',
@@ -417,7 +449,7 @@ const ViewReports = (() => {
             return [r.equipmentTag, r.lockoutType, pt?.permitNumber||'—', tg?.fullName||'—', fmtDate(r.taggedAt), r.removedAt ? 'Removed' : 'Active'];
           })}},
         { heading: 'Incidents', table: { headers: ['Number','Title','Severity','Status','Date'],
-          rows: incidents.map(i => [i.incidentNumber||i.id.slice(0,8), i.title||'—', i.severity||'—', i.status||'—', fmtDate(i.incidentDate||i.createdAt)]) }},
+          rows: incidents.map(i => [i.incidentNo||i.id.slice(0,8), i.title||'—', i.severity||'—', i.status||'—', fmtDate(i.reportedAt||i.createdAt)]) }},
       ],
     });
     openPrintWindow(html, 'safety-report');

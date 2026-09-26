@@ -265,7 +265,6 @@ const ViewAlarmManager = (() => {
 
   function render(transformerId) {
     _injectBellCss();
-    seedDemoAlarms();
 
     if (transformerId) {
       _currentTab  = 'active';
@@ -564,6 +563,7 @@ const ViewAlarmManager = (() => {
               <th>Acknowledged</th>
               <th>Resolved</th>
               <th>Notes</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -595,6 +595,10 @@ const ViewAlarmManager = (() => {
                 <td style="font-size:.78rem; max-width:160px; white-space:normal;
                            color:var(--color-text-muted);">
                   ${e.notes || '—'}
+                </td>
+                <td>
+                  ${e.status === 'ACKNOWLEDGED' ? `<button class="btn btn-sm btn-outline"
+                          onclick="ViewAlarmManager.resolve('${e.id}')">&#10003;&#10003; Resolve</button>` : ''}
                 </td>
               </tr>`;
             }).join('')}
@@ -719,7 +723,7 @@ const ViewAlarmManager = (() => {
       </option>`;
     }).join('');
 
-    const roleOptions = ['ADMIN', 'ENGINEER', 'TECHNICIAN', 'SUPERVISOR'].map(role => `
+    const roleOptions = ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'SAFETY_OFFICER'].map(role => `
       <label style="display:flex; align-items:center; gap:.35rem; cursor:pointer; font-size:.85rem;">
         <input type="checkbox" value="${role}"
                ${(v.notifyRoles || []).includes(role) ? 'checked' : ''}

@@ -63,8 +63,20 @@ const ViewVisitors = (() => {
     return (PURPOSE_ICONS[p] || '') + ' ' + (p || '').replace(/_/g, ' ');
   }
 
+  function normVisitor(v) {
+    return {
+      ...v,
+      visitCode:      v.visitCode      ?? v.badgeNo,
+      checkInAt:      v.checkInAt      ?? v.entryTime,
+      purposeOfVisit: v.purposeOfVisit ?? v.purpose,
+      hostUserId:     v.hostUserId     ?? v.escortedById,
+      inductionDone:  v.inductionDone  ?? v.inductionCompleted,
+    };
+  }
+
   function visitorsForProject(projectId) {
     return DB.filter('visitors', v => v.projectId === projectId)
+      .map(normVisitor)
       .sort((a, b) => String(b.checkInAt || '').localeCompare(String(a.checkInAt || '')));
   }
 
@@ -141,7 +153,7 @@ const ViewVisitors = (() => {
     const canDelete = Auth.can(['ADMIN']);
     return list.map(v => `
       <tr>
-        <td><span class="font-mono" style="font-size:.82rem">${v.visitCode}</span></td>
+        <td><span class="font-mono" style="font-size:.82rem">${escHtml(v.visitCode || '—')}</span></td>
         <td style="font-weight:500">${escHtml(v.visitorName)}</td>
         <td style="font-size:.85rem">${escHtml(v.organisation || '—')}</td>
         <td style="font-size:.82rem">${purposeLabel(v.purposeOfVisit)}</td>
@@ -503,14 +515,16 @@ const ViewVisitors = (() => {
       toast('No visitors currently on site', 'info');
       return;
     }
-    onSite.forEach(v => {
-      const u   = Auth.currentUser();
-      const now = nowIso();
-      DB.update('visitors', v.id, { checkOutAt: now, updatedAt: now });
-      DB.audit(u.id, 'Visitor', v.id, 'CHECK_OUT', { checkOutAt: null }, { checkOutAt: now });
-    });
-    toast(`${onSite.length} visitor(s) checked out`, 'success');
-    renderForProject(projectId);
+    Modal.confirmDanger('Check out all visitors?', `Check out all ${onSite.length} visitor(s) currently on site?`, () => {
+      onSite.forEach(v => {
+        const u   = Auth.currentUser();
+        const now = nowIso();
+        DB.update('visitors', v.id, { checkOutAt: now, updatedAt: now });
+        DB.audit(u.id, 'Visitor', v.id, 'CHECK_OUT', { checkOutAt: null }, { checkOutAt: now });
+      });
+      toast(`${onSite.length} visitor(s) checked out`, 'success');
+      renderForProject(projectId);
+    }, 'Check Out All');
   }
 
   /* ── Delete ───────────────────────────────────────────────────────────── */
@@ -526,7 +540,7 @@ const ViewVisitors = (() => {
       <div class="alert alert-warning" style="margin-bottom:1rem">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
-      <p>Delete visitor record <strong>${escHtml(v.visitCode)} — ${escHtml(v.visitorName)}</strong>?</p>
+      <p>Delete visitor record <strong>${escHtml(v.visitCode || v.badgeNo || '—')} — ${escHtml(v.visitorName)}</strong>?</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
         <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" onclick="ViewVisitors._confirmDelete('${id}')">Delete</button>

@@ -557,6 +557,11 @@ const ViewTapChanger = (() => {
       updatedAt:            now,
     };
 
+    if (patch.numTaps && patch.nominalTapPosition && patch.nominalTapPosition > patch.numTaps) {
+      toast('Nominal tap position cannot exceed the number of taps', 'warning');
+      return;
+    }
+
     const existing = _settingsFor(transformerId);
 
     if (existing) {
@@ -580,6 +585,7 @@ const ViewTapChanger = (() => {
 
     const workOrders = DB.filter('workOrders', wo => wo.transformerId === transformerId);
     const users      = DB.all('users').filter(u => u.isActive);
+    const maxTap     = _settingsFor(transformerId)?.numTaps || 33;
 
     Modal.open(`Log OLTC Entry — ${t.tagNumber}`, `
       <form id="oltc-add-form">
@@ -599,7 +605,7 @@ const ViewTapChanger = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
             <label for="oe-tap-position" class="form-label">Tap Position</label>
-            <input id="oe-tap-position" class="form-control" type="number" min="1" max="21" placeholder="e.g. 9">
+            <input id="oe-tap-position" class="form-control" type="number" min="1" max="${maxTap}" placeholder="e.g. 9">
           </div>
           <div class="form-group">
             <label for="oe-op-count" class="form-label">Operation Count (cumulative)</label>
@@ -715,22 +721,35 @@ const ViewTapChanger = (() => {
     const isOil     = entryType === 'OIL_SAMPLE';
     const isMaint   = entryType === 'MAINTENANCE';
 
-    const contactWearPct = isWear
-      ? (parseFloat(document.getElementById('oe-contact-wear')?.value) || null)
-      : null;
+    const num = (id, int) => {
+      const raw = document.getElementById(id)?.value;
+      if (raw === '' || raw == null) return null;
+      const n = int ? parseInt(raw, 10) : parseFloat(raw);
+      return isNaN(n) ? null : n;
+    };
+
+    const contactWearPct = isWear ? num('oe-contact-wear') : null;
+    if (isWear && contactWearPct == null) { toast('Enter the contact wear reading', 'warning'); return; }
+
+    const tapPosition = num('oe-tap-position', true);
+    const numTaps     = _settingsFor(transformerId)?.numTaps;
+    if (tapPosition != null && numTaps && (tapPosition < 1 || tapPosition > numTaps)) {
+      toast(`Tap position must be between 1 and ${numTaps}`, 'warning');
+      return;
+    }
 
     const rec = DB.insert('oltcLog', {
       transformerId,
       workOrderId:           document.getElementById('oe-wo')?.value || null,
       entryType,
       logDate:               document.getElementById('oe-date')?.value || _today(),
-      tapPosition:           parseInt(document.getElementById('oe-tap-position')?.value, 10) || null,
-      operationCount:        parseInt(document.getElementById('oe-op-count')?.value, 10) || null,
+      tapPosition,
+      operationCount:        num('oe-op-count', true),
       contactWearPct,
-      oilBdvKv:              isOil ? (parseFloat(document.getElementById('oe-bdv')?.value) || null) : null,
-      dielectricStrengthKv:  isOil ? (parseFloat(document.getElementById('oe-dielec')?.value) || null) : null,
-      motorCurrentA:         isMaint ? (parseFloat(document.getElementById('oe-motor-current')?.value) || null) : null,
-      transitionResistanceOhm: isMaint ? (parseFloat(document.getElementById('oe-trans-res')?.value) || null) : null,
+      oilBdvKv:              isOil ? num('oe-bdv') : null,
+      dielectricStrengthKv:  isOil ? num('oe-dielec') : null,
+      motorCurrentA:         isMaint ? num('oe-motor-current') : null,
+      transitionResistanceOhm: isMaint ? num('oe-trans-res') : null,
       finding:               document.getElementById('oe-finding')?.value?.trim() || null,
       actionTaken:           document.getElementById('oe-action-taken')?.value?.trim() || null,
       performedById,

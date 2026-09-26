@@ -25,7 +25,7 @@ const ViewEnergyMeter = (() => {
   };
 
   function typeBadge(readingType) {
-    const m = TYPE_META[readingType] || { icon: '', label: readingType, cls: 'badge-outline' };
+    const m = TYPE_META[readingType] || { icon: '', label: readingType || 'Unclassified', cls: 'badge-outline' };
     return `<span class="badge ${m.cls}">${m.icon} ${m.label}</span>`;
   }
 

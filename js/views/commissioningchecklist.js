@@ -236,9 +236,9 @@ const ViewCommissioningChecklist = (() => {
     const tableRows = checklists.map(c => `
       <tr>
         <td>${_fmtDate(c.startDate)}</td>
-        <td>${_completionPct(c)}%</td>
-        <td>${c.completedBy || '—'}</td>
-        <td>${c.reviewedBy || '—'}</td>
+        <td>${_completionPct(c)}%${c.finalised ? ' <span class="badge badge-success">Finalised</span>' : ''}</td>
+        <td>${esc(c.completedBy) || '—'}</td>
+        <td>${esc(c.reviewedBy) || '—'}</td>
         <td>
           <button class="btn btn-sm btn-primary" onclick="ViewCommissioningChecklist.openChecklist('${tx.id}','${c.id}')">Open</button>
           <button class="btn btn-sm btn-danger" onclick="ViewCommissioningChecklist.confirmDelete('${c.id}')">Del</button>
@@ -290,6 +290,7 @@ const ViewCommissioningChecklist = (() => {
   function openChecklist(transformerId, existingId) {
     const existing = existingId ? CCL.find(existingId) : null;
     const checks = existing?.checks || {};
+    const locked = !!existing?.finalised && !Auth.can(_PRIV);
 
     const statusOptHtml = STATUS_OPTIONS.map(o =>
       `<option value="${o.value}">${o.label}</option>`).join('');
@@ -306,8 +307,8 @@ const ViewCommissioningChecklist = (() => {
               <div class="cc-item" id="cc-wrap-${item.id}" style="display:flex;align-items:flex-start;gap:.75rem;padding:.6rem .75rem;background:var(--gray-50);border-radius:6px;border:1px solid var(--gray-200)">
                 <div style="width:22px;text-align:center;font-size:.8125rem;color:var(--gray-500);flex-shrink:0;padding-top:.1rem">${idx+1}</div>
                 <div style="flex:1;min-width:0">
-                  <div style="font-size:.875rem;color:var(--gray-800);margin-bottom:.3rem">${item.label}</div>
-                  <input type="text" id="cc-remark-${item.id}" value="${curRemark}" placeholder="Remarks (optional)" style="font-size:.78rem;padding:.25rem .5rem;width:100%;max-width:400px" />
+                  <div style="font-size:.875rem;color:var(--gray-800);margin-bottom:.3rem">${esc(item.label)}</div>
+                  <input type="text" id="cc-remark-${item.id}" value="${esc(curRemark)}" placeholder="Remarks (optional)" style="font-size:.78rem;padding:.25rem .5rem;width:100%;max-width:400px" />
                 </div>
                 <select id="cc-status-${item.id}" class="cc-status-sel" onchange="ViewCommissioningChecklist._onStatusChange('${item.id}',this.value)"
                   style="flex-shrink:0;font-size:.8125rem;padding:.25rem .4rem;min-width:90px">
@@ -319,7 +320,7 @@ const ViewCommissioningChecklist = (() => {
       </div>`).join('');
 
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${esc(t.serialNumber)} — ${esc(t.tagNumber||'')}</option>`).join('');
 
     Modal.open(
       existingId ? 'Edit Commissioning Checklist' : 'New Commissioning Checklist',
@@ -338,47 +339,47 @@ const ViewCommissioningChecklist = (() => {
       <div class="form-row">
         <div class="form-group">
           <label for="ccl-completed-by">Completed By</label>
-          <input type="text" id="ccl-completed-by" value="${existing?.completedBy||''}" placeholder="Engineer / Technician name" />
+          <input type="text" id="ccl-completed-by" value="${esc(existing?.completedBy)}" placeholder="Engineer / Technician name" />
         </div>
         <div class="form-group">
           <label for="ccl-reviewed-by">Reviewed By (OEM)</label>
-          <input type="text" id="ccl-reviewed-by" value="${existing?.reviewedBy||''}" placeholder="OEM representative" />
+          <input type="text" id="ccl-reviewed-by" value="${esc(existing?.reviewedBy)}" placeholder="OEM representative" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label for="ccl-earth-pit">Earth Pit Resistance (Ω)</label>
-          <input type="number" id="ccl-earth-pit" value="${existing?.earthPitResistance||''}" step="0.01" placeholder="Neutral earthing pit" />
+          <input type="number" id="ccl-earth-pit" value="${existing?.earthPitResistance ?? ''}" step="0.01" placeholder="Neutral earthing pit" />
         </div>
         <div class="form-group">
           <label for="ccl-grid-earth">Grid Earth Resistance (Ω)</label>
-          <input type="number" id="ccl-grid-earth" value="${existing?.gridEarthResistance||''}" step="0.01" placeholder="Transformer components" />
+          <input type="number" id="ccl-grid-earth" value="${existing?.gridEarthResistance ?? ''}" step="0.01" placeholder="Transformer components" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label for="ccl-oltc-pos">OLTC Position at Charging</label>
-          <input type="text" id="ccl-oltc-pos" value="${existing?.oltcPositionAtCharging||''}" placeholder="e.g. 9 (Middle)" />
+          <input type="text" id="ccl-oltc-pos" value="${esc(existing?.oltcPositionAtCharging)}" placeholder="e.g. 9 (Middle)" />
         </div>
         <div class="form-group">
           <label for="ccl-oltc-counter">OLTC Counter at Charging</label>
-          <input type="number" id="ccl-oltc-counter" value="${existing?.oltcCounterAtCharging||''}" placeholder="Operation counter reading" />
+          <input type="number" id="ccl-oltc-counter" value="${existing?.oltcCounterAtCharging ?? ''}" placeholder="Operation counter reading" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label for="ccl-bdv">Oil BDV before Charging (kV)</label>
-          <input type="number" id="ccl-bdv" value="${existing?.oilBdvBeforeCharging||''}" step="0.1" placeholder="≥ 60 kV acceptable" />
+          <input type="number" id="ccl-bdv" value="${existing?.oilBdvBeforeCharging ?? ''}" step="0.1" placeholder="≥ 60 kV acceptable" />
         </div>
         <div class="form-group">
           <label for="ccl-ppm">Oil Moisture before Charging (PPM)</label>
-          <input type="number" id="ccl-ppm" value="${existing?.oilPpmBeforeCharging||''}" step="0.1" placeholder="≤ 5 PPM acceptable" />
+          <input type="number" id="ccl-ppm" value="${existing?.oilPpmBeforeCharging ?? ''}" step="0.1" placeholder="≤ 5 PPM acceptable" />
         </div>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label for="ccl-remarks">General Remarks</label>
-          <textarea id="ccl-remarks" rows="2">${existing?.remarks||''}</textarea>
+          <textarea id="ccl-remarks" rows="2">${esc(existing?.remarks)}</textarea>
         </div>
       </div>
 
@@ -386,8 +387,8 @@ const ViewCommissioningChecklist = (() => {
 
       <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
         <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},false)">Save Draft</button>
-        <button class="btn btn-primary" onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},true)">Save & Finalise</button>
+        ${locked ? '' : `<button class="btn btn-warning" onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},false)">Save Draft</button>
+        <button class="btn btn-primary" onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},true)">Save & Finalise</button>`}
       </div>`,
       'lg'
     );
@@ -397,6 +398,7 @@ const ViewCommissioningChecklist = (() => {
       SECTIONS.forEach(sec => sec.items.forEach(item => {
         _onStatusChange(item.id, checks[item.id] || 'PENDING');
       }));
+      if (locked) document.querySelectorAll('#modal-body input, #modal-body select, #modal-body textarea').forEach(el => { el.disabled = true; });
     }, 50);
   }
 
@@ -409,7 +411,15 @@ const ViewCommissioningChecklist = (() => {
     wrap.style.borderColor = borders[val] || '#fde68a';
   }
 
+  function _num(id) {
+    const v = document.getElementById(id)?.value;
+    return (v === '' || v == null || Number.isNaN(parseFloat(v))) ? null : parseFloat(v);
+  }
+
+  const _PRIV = ['ADMIN', 'SERVICE_MANAGER'];
+
   function _saveChecklist(editId, finalise) {
+    if (editId && CCL.find(editId)?.finalised && !Auth.can(_PRIV)) { toast('Finalised checklists can only be changed by an Admin or Service Manager', 'error'); return; }
     const tx   = document.getElementById('ccl-tx')?.value;
     const date = document.getElementById('ccl-date')?.value;
     if (!tx || !date) { toast('Transformer and date are required', 'error'); return; }
@@ -421,17 +431,28 @@ const ViewCommissioningChecklist = (() => {
       if (rem) checks[`${item.id}_remark`] = rem;
     }));
 
+    if (finalise) {
+      const open = [];
+      SECTIONS.forEach(sec => sec.items.forEach(item => {
+        if (checks[item.id] !== 'OK' && checks[item.id] !== 'NA') open.push(item.label);
+      }));
+      if (open.length) {
+        toast(`Cannot finalise: ${open.length} item${open.length !== 1 ? 's are' : ' is'} not OK / N/A (${open.slice(0, 3).join('; ')}${open.length > 3 ? '; …' : ''})`, 'error');
+        return;
+      }
+    }
+
     const data = {
       transformerId:       tx,
       startDate:           date,
       completedBy:         document.getElementById('ccl-completed-by')?.value.trim() || null,
       reviewedBy:          document.getElementById('ccl-reviewed-by')?.value.trim() || null,
-      earthPitResistance:  parseFloat(document.getElementById('ccl-earth-pit')?.value) || null,
-      gridEarthResistance: parseFloat(document.getElementById('ccl-grid-earth')?.value) || null,
+      earthPitResistance:  _num('ccl-earth-pit'),
+      gridEarthResistance: _num('ccl-grid-earth'),
       oltcPositionAtCharging: document.getElementById('ccl-oltc-pos')?.value.trim() || null,
-      oltcCounterAtCharging:  parseFloat(document.getElementById('ccl-oltc-counter')?.value) || null,
-      oilBdvBeforeCharging:   parseFloat(document.getElementById('ccl-bdv')?.value) || null,
-      oilPpmBeforeCharging:   parseFloat(document.getElementById('ccl-ppm')?.value) || null,
+      oltcCounterAtCharging:  _num('ccl-oltc-counter'),
+      oilBdvBeforeCharging:   _num('ccl-bdv'),
+      oilPpmBeforeCharging:   _num('ccl-ppm'),
       remarks:             document.getElementById('ccl-remarks')?.value.trim() || null,
       checks,
       finalised:           finalise,
@@ -450,17 +471,14 @@ const ViewCommissioningChecklist = (() => {
 
   function confirmDelete(id) {
     const c = CCL.find(id);
-    const tid = c?.transformerId;
-    Modal.setBody(`<p>Delete this checklist? This cannot be undone.</p>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewCommissioningChecklist._doDelete('${id}','${tid}')">Delete</button>
-      </div>`);
+    if (!c) return;
+    if (c.finalised && !Auth.can(_PRIV)) { toast('Finalised checklists can only be deleted by an Admin or Service Manager', 'error'); return; }
+    const tid = c.transformerId;
+    Modal.confirmDanger('Delete Checklist', 'Delete this checklist? This cannot be undone.', () => _doDelete(id, tid));
   }
 
   function _doDelete(id, tid) {
     CCL.remove(id);
-    Modal.close();
     toast('Checklist deleted', 'success');
     render(tid);
   }

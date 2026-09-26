@@ -61,15 +61,17 @@ const ViewComplaints = (() => {
     SAFETY:        'SAFETY_OFFICER',
     EQUIPMENT:     'MANUFACTURER_ENGINEER',
     PROCESS:       'QA_INSPECTOR',
-    PERSONNEL:     'HQ_MANAGER',
+    PERSONNEL:     'SERVICE_MANAGER',
     ENVIRONMENTAL: 'SAFETY_OFFICER',
     WORKORDER:     'MANUFACTURER_ENGINEER',
-    OTHER:         'HQ_MANAGER',
+    OTHER:         'SERVICE_MANAGER',
   };
 
   const ROLE_LABELS = {
     ADMIN:                 'Administrator',
-    HQ_MANAGER:            'HQ Manager',
+    SERVICE_MANAGER:       'Service Manager',
+    HQ_MANAGER:            'Service Manager',   // legacy records
+    PLANT_HEAD:            'Plant Head',
     MANUFACTURER_ENGINEER: 'Manufacturer Engineer',
     QA_INSPECTOR:          'QA Inspector',
     CUSTOMER_REP:          'Customer Representative',
@@ -118,9 +120,7 @@ const ViewComplaints = (() => {
   }
 
   function calcDueDate(severity) {
-    const d = new Date();
-    d.setDate(d.getDate() + (SEVERITIES[severity]?.sla || 7));
-    return d.toISOString().split('T')[0];
+    return new Date(Date.now() + (SEVERITIES[severity]?.sla || 7) * 86400000).toISOString();
   }
 
   function isOverdue(c) {
@@ -148,14 +148,14 @@ const ViewComplaints = (() => {
 
   function resolveHandlerRole(category, severity) {
     if (severity === 'CRITICAL' || category === 'PERSONNEL')
-      return { level: 2, role: 'HQ_MANAGER' };
-    return { level: 1, role: CATEGORY_ROLE[category] || 'HQ_MANAGER' };
+      return { level: 2, role: 'SERVICE_MANAGER' };
+    return { level: 1, role: CATEGORY_ROLE[category] || 'SERVICE_MANAGER' };
   }
 
   function escalatedRole(currentLevel) {
-    // Level 1 → 2 (HQ Manager), Level 2+ → 3 (Admin)
+    // Level 1 → 2 (Service Manager), Level 2+ → 3 (Admin)
     if (currentLevel >= 2) return { level: 3, role: 'ADMIN' };
-    return { level: 2, role: 'HQ_MANAGER' };
+    return { level: 2, role: 'SERVICE_MANAGER' };
   }
 
   function isTerminal(c) {
@@ -235,7 +235,8 @@ const ViewComplaints = (() => {
     const countAll      = canViewAll ? allC.length : allC.filter(c => c.submittedBy === user?.id || c.assignedTo === user?.id).length;
     const countMine     = allC.filter(c => c.submittedBy === user?.id).length;
     const countAssigned = allC.filter(c => c.assignedTo === user?.id).length;
-    const countResolved = allC.filter(c => ['RESOLVED','CLOSED','REJECTED'].includes(c.status)).length;
+    const countResolved = allC.filter(c => ['RESOLVED','CLOSED','REJECTED'].includes(c.status) &&
+      (canViewAll || c.submittedBy === user?.id || c.assignedTo === user?.id)).length;
 
     renderMain(`
       <div class="page-header">
@@ -352,8 +353,13 @@ const ViewComplaints = (() => {
     // Tab scope
     if (_activeTab === 'mine')     list = list.filter(c => c.submittedBy === user?.id);
     if (_activeTab === 'assigned') list = list.filter(c => c.assignedTo  === user?.id);
-    if (_activeTab === 'resolved') list = list.filter(c => ['RESOLVED','CLOSED','REJECTED'].includes(c.status));
-    if (_activeTab === 'all' && !Auth.canDo('viewAllComplaints')) {
+    if (_activeTab === 'resolved') {
+      list = list.filter(c => ['RESOLVED','CLOSED','REJECTED'].includes(c.status));
+      if (!Auth.canDo('viewAllComplaints')) {
+        list = list.filter(c => c.submittedBy === user?.id || c.assignedTo === user?.id);
+      }
+    }
+    if (_activeTab === 'all' &&!Auth.canDo('viewAllComplaints')) {
       list = list.filter(c => c.submittedBy === user?.id || c.assignedTo === user?.id);
     }
 
@@ -447,7 +453,7 @@ const ViewComplaints = (() => {
             ${canAct && c.status === 'ACKNOWLEDGED'
               ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openReview('${c.id}')">Review</button>`
               : ''}
-            ${canAct && c.status === 'UNDER_REVIEW'
+            ${canAct && ['UNDER_REVIEW','ESCALATED'].includes(c.status)
               ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openInResolution('${c.id}')">In Resolution</button>`
               : ''}
             ${canAct && active && !['SUBMITTED'].includes(c.status) && c.currentLevel < 3
@@ -468,6 +474,10 @@ const ViewComplaints = (() => {
   function renderDetail(id) {
     const c = find(id);
     if (!c) { Router.navigate('/complaints', true); Router.dispatch(); return; }
+    const viewer = me();
+    if (!Auth.canDo('viewAllComplaints') && c.submittedBy !== viewer?.id && c.assignedTo !== viewer?.id) {
+      Router.navigate('/complaints', true); Router.dispatch(); return;
+    }
 
     setBreadcrumb([
       { label: 'Complaints', href: '/complaints' },
@@ -484,6 +494,7 @@ const ViewComplaints = (() => {
     const active     = !isTerminal(c);
     const proj       = c.projectId     ? (Projects?.find    ? Projects.find(c.projectId)      : null) : null;
     const trf        = c.transformerId ? (Transformers?.find ? Transformers.find(c.transformerId) : null) : null;
+    const wo         = c.workOrderId   ? WorkOrders.find(c.workOrderId) : null;
 
     renderMain(`
       <!-- Header -->
@@ -503,7 +514,7 @@ const ViewComplaints = (() => {
             ? `<button class="btn btn-primary" onclick="ViewComplaints.acknowledge('${c.id}')">✓ Acknowledge</button>` : ''}
           ${active && c.status === 'ACKNOWLEDGED' && canAct
             ? `<button class="btn btn-secondary" onclick="ViewComplaints.openReview('${c.id}')">🔍 Under Review</button>` : ''}
-          ${active && c.status === 'UNDER_REVIEW' && canAct
+          ${active && ['UNDER_REVIEW','ESCALATED'].includes(c.status) && canAct
             ? `<button class="btn btn-secondary" onclick="ViewComplaints.openInResolution('${c.id}')">🛠 In Resolution</button>` : ''}
           ${active && !['SUBMITTED'].includes(c.status) && canAct && c.currentLevel < 3
             ? `<button class="btn btn-secondary" onclick="ViewComplaints.openEscalate('${c.id}')">⬆ Escalate</button>` : ''}
@@ -563,23 +574,25 @@ const ViewComplaints = (() => {
               <div style="font-size:.9rem;color:var(--slate-700);line-height:1.7;white-space:pre-wrap">${escHtml(c.description || '—')}</div>
             </div>
 
-            ${proj || trf ? `
+            ${proj || trf || wo ? `
             <div style="padding:.875rem 1rem;border-top:1px solid var(--slate-100);display:flex;gap:1.25rem;flex-wrap:wrap">
               ${proj ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Project: </span>
                 <a onclick="Router.navigate('/projects/${c.projectId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
               ${trf  ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Transformer: </span>
-                <span style="font-weight:600;color:var(--slate-700)">${trf.siteTag || trf.serialNumber}</span></div>` : ''}
+                <span style="font-weight:600;color:var(--slate-700)">${esc(trf.tagNumber || trf.serialNumber)}</span></div>` : ''}
+              ${wo   ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Work Order: </span>
+                <a onclick="Router.navigate('/workorders/${c.workOrderId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(wo.workOrderCode || wo.id)}</a></div>` : ''}
             </div>` : ''}
 
             ${c.resolution ? `
-            <div style="padding:1rem;border-top:1px solid var(--slate-100);background:var(--green-50)">
-              <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--green-700);font-weight:700;margin-bottom:.5rem">
-                ✅ Resolution
+            <div style="padding:1rem;border-top:1px solid var(--slate-100);background:${c.status === 'REJECTED' ? 'var(--red-50)' : 'var(--green-50)'}">
+              <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:${c.status === 'REJECTED' ? 'var(--red-700)' : 'var(--green-700)'};font-weight:700;margin-bottom:.5rem">
+                ${c.status === 'REJECTED' ? '✖ Rejection Reason' : '✅ Resolution'}
               </div>
               <div style="font-size:.875rem;color:var(--slate-700);line-height:1.65;white-space:pre-wrap">${escHtml(c.resolution)}</div>
               <div style="margin-top:.5rem;font-size:.8rem;color:var(--slate-500)">
-                Resolved by <strong>${userName(c.resolvedBy)}</strong> · ${fmtDateTime(c.resolvedAt)}
-                ${resolutionDays(c) !== null ? `· <span style="color:var(--green-600);font-weight:600">${resolutionDays(c)} day${resolutionDays(c)!==1?'s':''} from submission</span>` : ''}
+                ${c.status === 'REJECTED' ? 'Rejected' : 'Resolved'} by <strong>${userName(c.resolvedBy)}</strong> · ${fmtDateTime(c.resolvedAt)}
+                ${c.status !== 'REJECTED' && resolutionDays(c) !== null ? `· <span style="color:var(--green-600);font-weight:600">${resolutionDays(c)} day${resolutionDays(c)!==1?'s':''} from submission</span>` : ''}
               </div>
             </div>` : ''}
           </div>
@@ -631,7 +644,7 @@ const ViewComplaints = (() => {
                 <label for="reassign-user" class="form-label" style="font-size:.8rem">Assign To</label>
                 <select id="reassign-user" class="form-control form-select form-control-sm">
                   <option value="">— Select User —</option>
-                  ${Users.all().filter(u => u.isActive).map(u =>
+                  ${Users.all().filter(u => u.isActive && Auth.roles('manageComplaints').includes(u.role)).map(u =>
                     `<option value="${u.id}" ${c.assignedTo === u.id ? 'selected' : ''}>${u.fullName} · ${ROLE_LABELS[u.role]||u.role}</option>`
                   ).join('')}
                 </select>
@@ -727,7 +740,7 @@ const ViewComplaints = (() => {
             </div>
             ${ev.note ? `<div style="font-size:.82rem;color:var(--slate-600);margin-top:.2rem;line-height:1.5">${escHtml(ev.note)}</div>` : ''}
             <div style="font-size:.72rem;color:var(--slate-500);margin-top:.2rem">
-              ${userName(ev.by)} · ${fmtDateTime(ev.at)}
+              ${c.anonymous && ev.by === c.submittedBy ? 'Anonymous submitter' : userName(ev.by)} · ${fmtDateTime(ev.at)}
             </div>
           </div>
         </div>`;
@@ -738,8 +751,8 @@ const ViewComplaints = (() => {
   /* ── Hierarchy Card ───────────────────────────────────────────────────── */
   function hierarchyCard(c) {
     const levels = [
-      { level: 1, role: CATEGORY_ROLE[c.category] || 'HQ_MANAGER', label: 'Level 1 — Initial Handler' },
-      { level: 2, role: 'HQ_MANAGER', label: 'Level 2 — HQ Manager'     },
+      { level: 1, role: CATEGORY_ROLE[c.category] || 'SERVICE_MANAGER', label: 'Level 1 — Initial Handler' },
+      { level: 2, role: 'SERVICE_MANAGER', label: 'Level 2 — Service Manager' },
       { level: 3, role: 'ADMIN',      label: 'Level 3 — Administrator'  },
     ];
     return levels.map(({ level, role, label }, i) => {
@@ -824,6 +837,7 @@ const ViewComplaints = (() => {
   }
 
   function acknowledge(id) {
+    if (!Auth.canDo('manageComplaints')) { toast('You do not have permission to process complaints.', 'error'); return; }
     const c = find(id);
     if (!c || c.status !== 'SUBMITTED') return;
     const user = me();
@@ -857,6 +871,7 @@ const ViewComplaints = (() => {
   }
 
   function _doReview(id) {
+    if (!Auth.canDo('manageComplaints')) { toast('You do not have permission to process complaints.', 'error'); return; }
     const note = document.getElementById('rev-note')?.value.trim() || 'Complaint is now actively under review.';
     const c    = find(id);
     const user = me();
@@ -889,6 +904,7 @@ const ViewComplaints = (() => {
   }
 
   function _doInResolution(id) {
+    if (!Auth.canDo('manageComplaints')) { toast('You do not have permission to process complaints.', 'error'); return; }
     const note = document.getElementById('inres-note')?.value.trim();
     if (!note) { toast('Please describe the action plan.', 'error'); return; }
     const c    = find(id);
@@ -931,6 +947,7 @@ const ViewComplaints = (() => {
   }
 
   function _doEscalate(id, level, role) {
+    if (!Auth.canDo('manageComplaints')) { toast('You do not have permission to process complaints.', 'error'); return; }
     const reason = document.getElementById('esc-reason')?.value.trim();
     if (!reason) { toast('Please provide a reason for escalation.', 'error'); return; }
     const c    = find(id);
@@ -1113,6 +1130,7 @@ const ViewComplaints = (() => {
     if (!userId) { toast('Please select a user to assign.', 'error'); return; }
     const c    = find(id);
     const u    = Users.find(userId);
+    if (!u || !Auth.roles('manageComplaints').includes(u.role)) { toast('Selected user cannot handle complaints.', 'error'); return; }
     const user = me();
     const note = `Reassigned to ${u?.fullName || userId} (${ROLE_LABELS[u?.role] || u?.role}).`;
     const patch = _tlEvent(c, 'REASSIGNED', note, c.status, {
@@ -1186,7 +1204,7 @@ const ViewComplaints = (() => {
             <label for="cmp-trf" class="form-label">Linked Transformer</label>
             <select id="cmp-trf" class="form-control form-select">
               <option value="">None</option>
-              ${trfms.map(t => `<option value="${t.id}">${t.siteTag || t.serialNumber}</option>`).join('')}
+              ${trfms.map(t => `<option value="${t.id}">${esc(t.tagNumber || t.serialNumber)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -1196,7 +1214,7 @@ const ViewComplaints = (() => {
           <label for="cmp-wo" class="form-label">Linked Work Order</label>
           <select id="cmp-wo" class="form-control form-select">
             <option value="">None</option>
-            ${wos.map(w => `<option value="${w.id}">${w.refCode || w.id} — ${w.title || ''}</option>`).join('')}
+            ${wos.map(w => `<option value="${w.id}">${esc(w.workOrderCode || w.id)}${w.type ? ' — ' + esc(w.type) : ''}</option>`).join('')}
           </select>
         </div>` : ''}
 
@@ -1308,7 +1326,7 @@ const ViewComplaints = (() => {
             <label for="edit-trf" class="form-label">Linked Transformer</label>
             <select id="edit-trf" class="form-control form-select">
               <option value="">None</option>
-              ${trfms.map(t => `<option value="${t.id}" ${c.transformerId===t.id?'selected':''}>${t.siteTag||t.serialNumber}</option>`).join('')}
+              ${trfms.map(t => `<option value="${t.id}" ${c.transformerId===t.id?'selected':''}>${esc(t.tagNumber || t.serialNumber)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -1356,7 +1374,8 @@ const ViewComplaints = (() => {
     // Monthly trend — last 6 months
     const monthly = {};
     for (let i = 5; i >= 0; i--) {
-      const d = new Date(); d.setMonth(d.getMonth() - i);
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       monthly[`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`] = 0;
     }
     allC.forEach(c => {
@@ -1365,7 +1384,7 @@ const ViewComplaints = (() => {
     });
 
     // Avg resolution time
-    const resolved   = allC.filter(c => c.resolvedAt && c.createdAt);
+    const resolved   = allC.filter(c => c.resolvedAt && c.createdAt && ['RESOLVED','CLOSED'].includes(c.status));
     const avgDays    = resolved.length
       ? Math.round(resolved.reduce((s,c) => s + (new Date(c.resolvedAt)-new Date(c.createdAt))/86400000, 0) / resolved.length)
       : null;

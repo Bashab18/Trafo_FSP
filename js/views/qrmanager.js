@@ -283,11 +283,11 @@ const ViewQRManager = (() => {
         <div class="page-header">
           <div>
             <h2 class="page-title">QR Asset Manager</h2>
-            <p class="page-sub">Generate and print QR asset labels for transformers</p>
+            <p class="page-sub">Generate and print asset labels for transformers (the pattern is a visual identifier, not a scannable QR code; use the printed payload text for lookup)</p>
           </div>
         </div>
         <div class="empty-state">
-          <p>No transformers found. Add transformers via a project to generate QR labels.</p>
+          <p>No transformers found. Add transformers via a project to generate asset labels.</p>
         </div>
       `);
       return;
@@ -485,7 +485,7 @@ const ViewQRManager = (() => {
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(payload)
-        .then(() => toast('QR payload copied to clipboard', 'success'))
+        .then(() => toast('Label payload copied to clipboard', 'success'))
         .catch(() => _fallbackCopy(payload));
     } else {
       _fallbackCopy(payload);
@@ -493,7 +493,7 @@ const ViewQRManager = (() => {
   }
 
   function _fallbackCopy(text) {
-    prompt('Copy this QR payload:', text);
+    prompt('Copy this label payload:', text);
   }
 
   /* ── Public API ──────────────────────────────────────────────────────── */

@@ -8,7 +8,7 @@ const ViewShortCircuit = (() => {
   function users()        { return DB.all('users'); }
   function transformers() { return DB.all('transformers'); }
   function workOrders()   { return DB.all('workOrders'); }
-  function records()      { return DB.all('shortCircuitRecords').sort((a,b)=>String(b.testDate || '').localeCompare(String(a.testDate || ''))); }
+  function records()      { return DB.all('shortCircuitRecords').sort((a,b)=>String(b.eventDate || '').localeCompare(String(a.eventDate || ''))); }
 
   function userName(id) {
     const u = users().find(x => x.id === id);
@@ -44,6 +44,7 @@ const ViewShortCircuit = (() => {
     const fail   = recs.filter(r => r.overallResult === 'FAIL').length;
     const caution= recs.filter(r => r.overallResult === 'CAUTION').length;
     const canAdd = Auth.canDo('manageProjects');
+    const canManage = canAdd;
 
     renderMain(`
     <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;">
@@ -93,7 +94,7 @@ const ViewShortCircuit = (() => {
               <td>${dz !== '—' ? deltaZBadge(parseFloat(dz), mva) : '—'}</td>
               <td>${r.sfraCompared ? '<span class="badge badge-blue">Done</span>' : '<span class="badge badge-gray">—</span>'}</td>
               <td>${badge(r.overallResult||'PENDING')}</td>
-              <td><button class="btn btn-sm btn-danger" onclick="event.stopPropagation();ViewShortCircuit.deleteRecord('${r.id}')">Delete</button></td>
+              <td>${canManage ? `<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();ViewShortCircuit.deleteRecord('${r.id}')">Delete</button>` : ''}</td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -172,10 +173,10 @@ const ViewShortCircuit = (() => {
     </div>` : ''}
 
     <div class="tabs" id="sc-tabs">
-      <button class="tab-btn active" onclick="switchTab('sc-tabs',0,this)">Impedance Test</button>
-      <button class="tab-btn"        onclick="switchTab('sc-tabs',1,this)">Short Circuit Data</button>
-      <button class="tab-btn"        onclick="switchTab('sc-tabs',2,this)">Post-Fault Checks</button>
-      <button class="tab-btn"        onclick="switchTab('sc-tabs',3,this)">IEC 60076-5 Reference</button>
+      <button class="tab-btn active" onclick="ViewShortCircuit.switchTab('sc-tabs',0,this)">Impedance Test</button>
+      <button class="tab-btn"        onclick="ViewShortCircuit.switchTab('sc-tabs',1,this)">Short Circuit Data</button>
+      <button class="tab-btn"        onclick="ViewShortCircuit.switchTab('sc-tabs',2,this)">Post-Fault Checks</button>
+      <button class="tab-btn"        onclick="ViewShortCircuit.switchTab('sc-tabs',3,this)">IEC 60076-5 Reference</button>
     </div>
 
     <!-- Tab 0: Impedance -->
@@ -286,6 +287,7 @@ const ViewShortCircuit = (() => {
 
   /* ── Create modal ────────────────────────────────────────────── */
   function openCreate() {
+    if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
     const trfs = transformers();
     Modal.open('New Short Circuit Record', `
     <form id="sc-form" onsubmit="ViewShortCircuit.save(event)" style="display:grid;gap:1rem;">
@@ -408,6 +410,7 @@ const ViewShortCircuit = (() => {
 
   function save(e) {
     e.preventDefault();
+    if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
     const u = Auth.currentUser();
     const transformerId = document.getElementById('sc-trf').value;
     const t = transformers().find(x => x.id === transformerId);
@@ -419,6 +422,9 @@ const ViewShortCircuit = (() => {
     let overall = 'PENDING';
     if (dz !== null) {
       overall = Math.abs(dz) <= lim ? 'PASS' : Math.abs(dz) <= lim * 1.5 ? 'CAUTION' : 'FAIL';
+      const checksDone = ['sc-chk-oil','sc-chk-bush','sc-chk-buch','sc-chk-prd','sc-chk-sfra','sc-chk-dga']
+        .every(cid => document.getElementById(cid).checked);
+      if (overall === 'PASS' && !checksDone) overall = 'CAUTION';
     }
 
     const rec = {
@@ -461,6 +467,7 @@ const ViewShortCircuit = (() => {
   }
 
   function deleteRecord(id) {
+    if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
     Modal.confirmDanger('Delete Short Circuit Record', 'Delete this short circuit record?', () => {
       const u = Auth.currentUser();
       const rec = DB.find('shortCircuitRecords', id);
@@ -486,8 +493,8 @@ const ViewShortCircuit = (() => {
     else renderList();
   }
 
-  return { render, openCreate, save, loadWOs, calcDZ, deleteRecord };
+  return { render, openCreate, save, loadWOs, calcDZ, deleteRecord, switchTab };
 })();
 
-Router.register('/shortcircuit',     () => ViewShortCircuit.render());
-Router.register('/shortcircuit/:id', p  => ViewShortCircuit.render(p));
+Router.register('/shortcircuit',     () => ViewShortCircuit.render(), 'accessTesting');
+Router.register('/shortcircuit/:id', p  => ViewShortCircuit.render(p), 'accessTesting');

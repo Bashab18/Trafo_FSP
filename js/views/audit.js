@@ -31,7 +31,7 @@ const ViewAudit = (() => {
         </select>
         <select id="audit-action" onchange="ViewAudit.applyFilter()">
           <option value="">All Actions</option>
-          ${['CREATE','UPDATE','DELETE'].map(a => `<option>${a}</option>`).join('')}
+          ${[...new Set(['CREATE','UPDATE','DELETE', ...AuditTrail.all().map(x => x.action)])].sort().map(a => `<option>${a}</option>`).join('')}
         </select>
       </div>
       <div class="table-wrap">
@@ -73,10 +73,10 @@ const ViewAudit = (() => {
       }
       return `<tr>
         <td class="text-sm text-gray-500" style="white-space:nowrap">${fmtDateTime(a.occurredAt)}</td>
-        <td class="text-sm">${actor ? actor.fullName : a.actorId.slice(0,8)+'…'}</td>
+        <td class="text-sm">${actor ? actor.fullName : String(a.actorId || '').slice(0,8)+'…'}</td>
         <td>${badge(a.action)}</td>
         <td class="text-sm font-medium">${a.entityType}</td>
-        <td class="text-xs text-gray-400" style="font-family:monospace">${a.entityId.slice(0,12)}…</td>
+        <td class="text-xs text-gray-400" style="font-family:monospace">${String(a.entityId || '').slice(0,12)}…</td>
         <td>${detail}</td>
       </tr>`;
     }).join('');

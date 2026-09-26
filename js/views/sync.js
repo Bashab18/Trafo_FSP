@@ -8,12 +8,45 @@ const ViewSync = (() => {
 
   const STATUS_COLOR = { PENDING: 'badge-warning', DONE: 'badge-success', FAILED: 'badge-danger', PROCESSING: 'badge-info' };
 
+  let _syncing = false;
+
+  function onSyncPage() { return /^#\/?sync\/?$/.test(location.hash); }
+
+  const MAX_QUEUE = 500;
+  let _lastSyncMem = null;
+
+  function getLastSync() {
+    try { return localStorage.getItem('tfsp_last_sync') || _lastSyncMem; } catch(e) { return _lastSyncMem; }
+  }
+  function setLastSync(v) {
+    _lastSyncMem = v;
+    try { localStorage.setItem('tfsp_last_sync', v); } catch(e) {}
+  }
+
+  function slimPayload(v, depth) {
+    if (typeof v === 'string') return v.startsWith('data:') || v.length > 2000 ? '[omitted]' : v;
+    if (!v || typeof v !== 'object' || (depth || 0) > 4) return v;
+    if (Array.isArray(v)) return v.map(x => slimPayload(x, (depth || 0) + 1));
+    const out = {};
+    Object.keys(v).forEach(k => { if (k !== 'passwordHash') out[k] = slimPayload(v[k], (depth || 0) + 1); });
+    return out;
+  }
+
+  function pruneQueue() {
+    const all = DB.all('actionQueue');
+    if (all.length <= MAX_QUEUE) return;
+    all.filter(a => a.status === 'DONE')
+      .sort((a, b) => String(a.clientTimestamp || '').localeCompare(String(b.clientTimestamp || '')))
+      .slice(0, all.length - MAX_QUEUE)
+      .forEach(a => DB.delete('actionQueue', a.id));
+  }
+
   /* ── Enqueue a mutation ──────────────────────────────────────────── */
   function enqueue(entityType, operation, payload) {
     return DB.insert('actionQueue', {
       type:            entityType,
       operation,
-      payload,
+      payload: slimPayload(payload),
       status:          'PENDING',
       retryCount:      0,
       clientTimestamp: new Date().toISOString(),
@@ -48,7 +81,8 @@ const ViewSync = (() => {
       }
     }
 
-    localStorage.setItem('tfsp_last_sync', new Date().toISOString());
+    setLastSync(new Date().toISOString());
+    pruneQueue();
     return { processed, failed };
   }
 
@@ -81,15 +115,17 @@ const ViewSync = (() => {
   /* ── Render ──────────────────────────────────────────────────────── */
   function render() {
     setBreadcrumb([{ label: 'Sync Queue' }]);
+    if (!_syncing) {
+      DB.filter('actionQueue', a => a.status === 'PROCESSING')
+        .forEach(a => DB.update('actionQueue', a.id, { status: 'PENDING' }));
+    }
     drawPage();
   }
 
-  function drawPage() {
-    const s      = stats();
-    const lastSync = localStorage.getItem('tfsp_last_sync');
-    const queue  = DB.all('actionQueue').sort((a,b) => String(b.clientTimestamp || '').localeCompare(String(a.clientTimestamp || '')));
+  function queueRowsHtml() {
+    const queue  = DB.all('actionQueue').slice().sort((a,b) => String(b.clientTimestamp || '').localeCompare(String(a.clientTimestamp || '')));
 
-    const rows = queue.length === 0
+    return queue.length === 0
       ? `<tr><td colspan="5" class="text-center text-muted" style="padding:2rem">No queued actions</td></tr>`
       : queue.map(a => `
           <tr>
@@ -101,6 +137,12 @@ const ViewSync = (() => {
           </tr>
           ${a.errorMessage ? `<tr><td colspan="5" style="padding:.25rem 1rem .5rem; font-size:.75rem; color:var(--color-danger)">${a.errorMessage}</td></tr>` : ''}
         `).join('');
+  }
+
+  function drawPage() {
+    const s      = stats();
+    const lastSync = getLastSync();
+    const rows   = queueRowsHtml();
 
     renderMain(`
       <div class="page-header">
@@ -111,7 +153,7 @@ const ViewSync = (() => {
         <div style="display:flex; gap:.5rem">
           ${s.failed > 0 ? `<button class="btn btn-outline" onclick="ViewSync.retryFailed()">🔄 Retry Failed (${s.failed})</button>` : ''}
           ${s.done > 0   ? `<button class="btn btn-outline" onclick="ViewSync.clearDone()">🗑 Clear Done (${s.done})</button>` : ''}
-          <button class="btn btn-primary" id="sync-btn" onclick="ViewSync.triggerSync()" ${s.pending === 0 ? 'disabled' : ''}>
+          <button class="btn btn-primary" id="sync-btn" onclick="ViewSync.triggerSync()" ${(_syncing || s.pending === 0) ? 'disabled' : ''}>
             ↑ Sync Now ${s.pending > 0 ? `(${s.pending})` : ''}
           </button>
         </div>
@@ -120,6 +162,7 @@ const ViewSync = (() => {
       <div class="stats-row" style="margin-bottom:1rem">
         <div class="stat-card"><div class="stat-value">${s.total}</div><div class="stat-label">Total</div></div>
         <div class="stat-card"><div class="stat-value text-warning">${s.pending}</div><div class="stat-label">Pending</div></div>
+        <div class="stat-card"><div class="stat-value">${s.processing}</div><div class="stat-label">Processing</div></div>
         <div class="stat-card"><div class="stat-value text-success">${s.done}</div><div class="stat-label">Synced</div></div>
         <div class="stat-card"><div class="stat-value text-danger">${s.failed}</div><div class="stat-label">Failed</div></div>
       </div>
@@ -145,28 +188,36 @@ const ViewSync = (() => {
   }
 
   async function triggerSync() {
+    if (_syncing) return;
+    _syncing = true;
     const btn = document.getElementById('sync-btn');
     if (btn) btn.disabled = true;
 
     const prog = document.getElementById('sync-progress');
-    const bar  = document.getElementById('sync-progress-bar');
-    const txt  = document.getElementById('sync-progress-text');
     if (prog) prog.classList.remove('hidden');
 
     const total = stats().pending;
     let done = 0;
 
-    const result = await syncNow(({ action }) => {
-      done++;
-      const pct = Math.round((done / total) * 100);
-      if (bar) bar.style.width = `${pct}%`;
-      if (txt) txt.textContent = `Processing ${action.type} ${action.operation}… (${done}/${total})`;
-      // Refresh table row
-      drawPage();
-    });
+    let result;
+    try {
+      result = await syncNow(({ action }) => {
+        done++;
+        if (!onSyncPage()) return;
+        const pct = Math.round((done / total) * 100);
+        const bar  = document.getElementById('sync-progress-bar');
+        const txt  = document.getElementById('sync-progress-text');
+        const body = document.getElementById('sync-queue-body');
+        if (bar) bar.style.width = `${pct}%`;
+        if (txt) txt.textContent = `Processing ${action.type} ${action.operation}… (${done}/${total})`;
+        if (body) body.innerHTML = queueRowsHtml();
+      });
+    } finally {
+      _syncing = false;
+    }
 
     toast(`Sync complete: ${result.processed} processed, ${result.failed} failed`, result.failed ? 'warning' : 'success');
-    drawPage();
+    if (onSyncPage()) drawPage();
   }
 
   function retryFailedAction() {

@@ -37,11 +37,15 @@ const ViewDeviation = (() => {
     create(data,actor){ const r=DB.insert('deviations',{...data,reportedAt:new Date().toISOString(),status:'OPEN'}); DB.audit(actor,'Deviation',r.id,'CREATE',null,r); return r; },
     update(id,patch,actor){ const p=DB.find('deviations',id); const r=DB.update('deviations',id,patch); DB.audit(actor,'Deviation',id,'UPDATE',p,r); return r; },
     delete(id,actor){ const p=DB.find('deviations',id); DB.audit(actor,'Deviation',id,'DELETE',p,null); return DB.delete('deviations',id); },
-    submit(id,actor){ return DB.update('deviations',id,{status:'PENDING_APPROVAL',submittedAt:new Date().toISOString(),submittedBy:actor}); },
-    approve(id,remarks,actor){ return DB.update('deviations',id,{status:'APPROVED',approvedAt:new Date().toISOString(),approvedBy:actor,approvalRemarks:remarks}); },
-    reject(id,remarks,actor){ return DB.update('deviations',id,{status:'REJECTED',rejectedAt:new Date().toISOString(),rejectedBy:actor,rejectionRemarks:remarks}); },
-    close(id,actor){ return DB.update('deviations',id,{status:'CLOSED',closedAt:new Date().toISOString(),closedBy:actor}); },
+    submit(id,actor){ const p=DB.find('deviations',id); const r=DB.update('deviations',id,{status:'PENDING_APPROVAL',submittedAt:new Date().toISOString(),submittedBy:actor}); DB.audit(actor,'Deviation',id,'SUBMIT',p,r); return r; },
+    approve(id,remarks,actor){ const p=DB.find('deviations',id); const r=DB.update('deviations',id,{status:'APPROVED',approvedAt:new Date().toISOString(),approvedBy:actor,approvalRemarks:remarks}); DB.audit(actor,'Deviation',id,'APPROVE',p,r); return r; },
+    reject(id,remarks,actor){ const p=DB.find('deviations',id); const r=DB.update('deviations',id,{status:'REJECTED',rejectedAt:new Date().toISOString(),rejectedBy:actor,rejectionRemarks:remarks}); DB.audit(actor,'Deviation',id,'REJECT',p,r); return r; },
+    close(id,actor){ const p=DB.find('deviations',id); const r=DB.update('deviations',id,{status:'CLOSED',closedAt:new Date().toISOString(),closedBy:actor}); DB.audit(actor,'Deviation',id,'CLOSE',p,r); return r; },
   };
+
+  function canApprove() { return Auth.can(['ADMIN', 'SERVICE_MANAGER']); }
+  function canDeleteDev(d) { return Auth.can(['ADMIN']) || d.status === 'OPEN'; }
+  function isOwnDev(d, actor) { return d.submittedBy === actor || d.reportedById === actor; }
 
   let _devNum = 0;
   function nextDevNum() {
@@ -182,12 +186,12 @@ const ViewDeviation = (() => {
           ${d.status==='OPEN' ? `
             <button class="btn btn-secondary" onclick="ViewDeviation.openEdit('${id}')">Edit</button>
             <button class="btn btn-primary"   onclick="ViewDeviation._submit('${id}')">Submit for Approval</button>` : ''}
-          ${d.status==='PENDING_APPROVAL' ? `
+          ${d.status==='PENDING_APPROVAL' && canApprove() && !isOwnDev(d, actor) ? `
             <button class="btn btn-primary"  onclick="ViewDeviation._approveModal('${id}')">Approve</button>
             <button class="btn btn-danger"   onclick="ViewDeviation._rejectModal('${id}')">Reject</button>` : ''}
-          ${d.status==='APPROVED' ? `
+          ${d.status==='APPROVED' && canApprove() ? `
             <button class="btn btn-secondary" onclick="ViewDeviation._close('${id}')">Close Deviation</button>` : ''}
-          <button class="btn btn-secondary" onclick="ViewDeviation.confirmDelete('${id}')">Delete</button>
+          ${canDeleteDev(d) ? `<button class="btn btn-secondary" onclick="ViewDeviation.confirmDelete('${id}')">Delete</button>` : ''}
         </div>
       </div>
 
@@ -318,7 +322,7 @@ const ViewDeviation = (() => {
     const actor  = Auth.currentUser()?.id || 'system';
 
     const data = {
-      deviationNumber:       document.getElementById('dv-deviationNumber')?.value.trim(),
+      deviationNumber:       document.getElementById('dv-deviationNumber')?.value.trim() || '',
       severity:              document.getElementById('dv-severity')?.value,
       transformerId:         document.getElementById('dv-transformerId')?.value || null,
       workOrderId:           document.getElementById('dv-workOrderId')?.value   || null,
@@ -336,8 +340,14 @@ const ViewDeviation = (() => {
     });
     if (!valid) { Validate.showErrors(errors, document.getElementById('dv-form')); return; }
 
+    if (!data.deviationNumber) data.deviationNumber = nextDevNum();
+    if (Deviations.all().some(d => d.id !== editId && d.deviationNumber === data.deviationNumber)) {
+      toast('Deviation number ' + data.deviationNumber + ' is already in use.', 'error');
+      return;
+    }
+
     if (editId) { Deviations.update(editId, data, actor); toast('Deviation updated.', 'success'); }
-    else        { Deviations.create(data, actor);          toast('Deviation logged.',  'success'); }
+    else        { Deviations.create({ ...data, reportedById: actor }, actor); toast('Deviation logged.',  'success'); }
 
     Modal.close();
     renderPicker();
@@ -364,6 +374,10 @@ const ViewDeviation = (() => {
 
   function _doApprove(id) {
     const actor   = Auth.currentUser()?.id || 'system';
+    const dv = Deviations.find(id);
+    if (!dv) return;
+    if (!canApprove()) { toast('Only Admin or Service Manager can approve deviations.', 'error'); return; }
+    if (isOwnDev(dv, actor)) { toast('You cannot approve a deviation you reported or submitted.', 'error'); return; }
     const remarks = document.getElementById('ap-remarks')?.value.trim() || '';
     Deviations.approve(id, remarks, actor);
     Modal.close();
@@ -387,6 +401,10 @@ const ViewDeviation = (() => {
     const remarks = document.getElementById('rj-remarks')?.value.trim();
     if (!remarks) { toast('Rejection reason is required.', 'error'); return; }
     const actor = Auth.currentUser()?.id || 'system';
+    const dv = Deviations.find(id);
+    if (!dv) return;
+    if (!canApprove()) { toast('Only Admin or Service Manager can reject deviations.', 'error'); return; }
+    if (isOwnDev(dv, actor)) { toast('You cannot reject a deviation you reported or submitted.', 'error'); return; }
     Deviations.reject(id, remarks, actor);
     Modal.close();
     toast('Deviation rejected.', 'success');
@@ -395,6 +413,7 @@ const ViewDeviation = (() => {
 
   function _close(id) {
     const actor = Auth.currentUser()?.id || 'system';
+    if (!canApprove()) { toast('Only Admin or Service Manager can close deviations.', 'error'); return; }
     Deviations.close(id, actor);
     toast('Deviation closed.', 'success');
     renderDetail(id);
@@ -431,7 +450,7 @@ const ViewDeviation = (() => {
         <td style="white-space:nowrap">
           <button class="btn btn-xs btn-secondary" onclick="ViewDeviation.renderDetail('${d.id}')">View</button>
           ${d.status==='OPEN'?`<button class="btn btn-xs btn-secondary" onclick="ViewDeviation.openEdit('${d.id}')">Edit</button>`:''}
-          <button class="btn btn-xs btn-danger"    onclick="ViewDeviation.confirmDelete('${d.id}')">Del</button>
+          ${canDeleteDev(d)?`<button class="btn btn-xs btn-danger"    onclick="ViewDeviation.confirmDelete('${d.id}')">Del</button>`:''}
         </td>
       </tr>`;
     }).join('');
@@ -443,6 +462,7 @@ const ViewDeviation = (() => {
   function confirmDelete(id) {
     const d = Deviations.find(id);
     if (!d) return;
+    if (!canDeleteDev(d)) { toast('Only Admin can delete a deviation that is no longer open.', 'error'); return; }
     Modal.open('Confirm Delete', `
       <p>Delete deviation <strong>${d.deviationNumber||id}</strong>?</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
@@ -452,6 +472,9 @@ const ViewDeviation = (() => {
   }
 
   function _doDelete(id) {
+    const dv = Deviations.find(id);
+    if (!dv) return;
+    if (!canDeleteDev(dv)) { toast('Only Admin can delete a deviation that is no longer open.', 'error'); return; }
     Deviations.delete(id, Auth.currentUser()?.id||'system');
     Modal.close();
     toast('Deviation deleted.', 'success');

@@ -99,7 +99,7 @@ const ViewCalibration = (() => {
       return `<tr><td colspan="8"><div class="empty-state"><p>No instruments found. Add your first instrument to get started.</p></div></td></tr>`;
     }
     return instruments.map(inst => {
-      const canDelete = Auth.can(['ADMIN', 'HQ_MANAGER']);
+      const canDelete = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
       return `
         <tr ${rowStyle(inst)}>
           <td><span class="font-mono" style="font-size:.82rem">${inst.instrumentCode}</span></td>
@@ -248,6 +248,7 @@ const ViewCalibration = (() => {
     const notes    = document.getElementById('cal-notes')?.value?.trim();
 
     if (!name || !type || !dueDate) { toast('Fill all required fields', 'error'); return; }
+    if (lastCal && dueDate < lastCal) { toast('Due date cannot be before last calibrated date', 'error'); return; }
 
     const u    = Auth.currentUser();
     const now  = new Date().toISOString();
@@ -303,6 +304,7 @@ const ViewCalibration = (() => {
     const notes    = document.getElementById('cal-notes')?.value?.trim();
 
     if (!name || !type || !dueDate) { toast('Fill all required fields', 'error'); return; }
+    if (lastCal && dueDate < lastCal) { toast('Due date cannot be before last calibrated date', 'error'); return; }
 
     const patch = {
       name,
@@ -328,7 +330,7 @@ const ViewCalibration = (() => {
 
   /* ── Delete ─────────────────────────────────────────────────────────── */
   function deleteInstrument(id) {
-    if (!Auth.can(['ADMIN', 'HQ_MANAGER'])) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) {
       toast('Only Admin or HQ Manager can delete instruments', 'error');
       return;
     }

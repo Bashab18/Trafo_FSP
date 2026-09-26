@@ -69,11 +69,15 @@ const ViewTemplates = (() => {
     },
   };
 
+  function normCode(c) { return String(c || '').toUpperCase().replace(/-0+(\d)/, '-$1'); }
+
+  function isLocked(wo) { return ['APPROVED', 'CLOSED'].includes(wo.status); }
+
   /* ── Main render ──────────────────────────────────────────────────── */
   function render() {
     setBreadcrumb([{ label: 'Step Templates' }]);
 
-    const wos = WorkOrders.all().filter(w => w.status !== 'COMPLETED');
+    const wos = WorkOrders.all().filter(w => !isLocked(w));
 
     const cards = Object.entries(TEMPLATES).map(([key, tpl]) => `
       <div class="card" style="padding:1.25rem;">
@@ -127,10 +131,11 @@ const ViewTemplates = (() => {
     const tpl = TEMPLATES[templateKey];
     const wo  = WorkOrders.find(woId);
     if (!tpl || !wo) return;
+    if (isLocked(wo)) { toast('Templates cannot be applied to an approved or closed work order', 'warning'); return; }
 
     const existing  = CommissioningSteps.byWorkOrder(woId);
-    const usedCodes = new Set(existing.map(s => s.stepCode));
-    const newCount  = tpl.steps.filter(s => !usedCodes.has(s.stepCode)).length;
+    const usedCodes = new Set(existing.map(s => normCode(s.stepCode)));
+    const newCount = tpl.steps.filter(s => !usedCodes.has(normCode(s.stepCode))).length;
     const skipCount = tpl.steps.length - newCount;
 
     Modal.open(`Apply "${tpl.label}" Template`, `
@@ -140,7 +145,7 @@ const ViewTemplates = (() => {
       </p>
       <div style="background:var(--color-bg-alt);border-radius:6px;padding:.75rem;font-size:.8125rem;max-height:220px;overflow-y:auto;margin-bottom:1rem;">
         ${tpl.steps.map(s => {
-          const skip = usedCodes.has(s.stepCode);
+          const skip = usedCodes.has(normCode(s.stepCode));
           return `<div style="padding:.25rem 0;display:flex;gap:.5rem;align-items:center;">
             <span class="font-mono" style="width:3.5rem;flex-shrink:0;color:var(--color-primary);font-size:.75rem;">${s.stepCode}</span>
             <span style="${skip ? 'text-decoration:line-through;color:var(--color-text-muted);' : ''}">${s.title}</span>
@@ -161,14 +166,15 @@ const ViewTemplates = (() => {
     const tpl = TEMPLATES[templateKey];
     const wo  = WorkOrders.find(woId);
     if (!tpl || !wo) return;
+    if (isLocked(wo)) { toast('Templates cannot be applied to an approved or closed work order', 'warning'); return; }
 
     const existing  = CommissioningSteps.byWorkOrder(woId);
-    const usedCodes = new Set(existing.map(s => s.stepCode));
-    const maxSeq    = existing.reduce((m, s) => Math.max(m, s.sequence || 0), 0);
+    const usedCodes = new Set(existing.map(s => normCode(s.stepCode)));
+    const maxSeq   = existing.reduce((m, s) => Math.max(m, s.sequence || 0), 0);
 
     let added = 0;
     tpl.steps.forEach((s, i) => {
-      if (usedCodes.has(s.stepCode)) return;
+      if (usedCodes.has(normCode(s.stepCode))) return;
       CommissioningSteps.create({
         workOrderId: woId, stepCode: s.stepCode, title: s.title,
         description: s.description, sequence: maxSeq + i + 1,
@@ -197,6 +203,7 @@ const ViewTemplates = (() => {
   function openQuickApply(woId) {
     const wo = WorkOrders.find(woId);
     if (!wo) return;
+    if (isLocked(wo)) { toast('Templates cannot be applied to an approved or closed work order', 'warning'); return; }
     const rows = Object.entries(TEMPLATES).map(([key, tpl]) => `
       <tr>
         <td style="font-weight:600">${tpl.label}</td>

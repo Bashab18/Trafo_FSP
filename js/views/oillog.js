@@ -105,7 +105,7 @@ const ViewOilLog = (() => {
                     <td>
                       <div class="table-action-cell">
                         <button class="btn btn-secondary btn-sm" onclick="ViewOilLog.render('${t.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log</button>
+                        ${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary btn-sm" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log</button>` : ''}
                       </div>
                     </td>
                   </tr>`;
@@ -141,7 +141,7 @@ const ViewOilLog = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${Number(t.oilVolumeLitres).toLocaleString()} L oil</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log Entry</button>
+          ${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log Entry</button>` : ''}
         </div>
       </div>
 
@@ -198,7 +198,7 @@ const ViewOilLog = (() => {
       <div class="card">
         <div class="card-header"><h3>Log Entries (${entries.length})</h3></div>
         ${entries.length === 0
-          ? `<div class="card-body"><div class="empty-state"><p>No oil log entries yet for this transformer</p><button class="btn btn-primary mt-3" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log First Entry</button></div></div>`
+          ? `<div class="card-body"><div class="empty-state"><p>No oil log entries yet for this transformer</p>${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary mt-3" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log First Entry</button>` : ''}</div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
                  <th>Type</th><th>Date</th><th>BDV (kV)</th><th>Moisture (ppm)</th>
@@ -341,6 +341,7 @@ const ViewOilLog = (() => {
 
   /* ── Add entry modal ─────────────────────────────────────────────────── */
   function openAddModal(transformerId) {
+    if (!Auth.canDo('manageOilOps')) { toast('Not permitted', 'danger'); return; }
     const t = Transformers.find(transformerId);
     if (!t) { toast('Transformer not found', 'danger'); return; }
 
@@ -387,7 +388,7 @@ const ViewOilLog = (() => {
             </div>
             <div class="form-group">
               <label for="oillog-volumeLitres-4">Quantity Received (L) *</label>
-              <input name="volumeLitres" type="number" step="any" min="0" placeholder="e.g. 10000" id="oillog-volumeLitres-4">
+              <input name="receiptVolumeLitres" type="number" step="any" min="0" placeholder="e.g. 10000" id="oillog-volumeLitres-4">
             </div>
           </div>
           <div class="form-row">
@@ -472,7 +473,7 @@ const ViewOilLog = (() => {
             </div>
             <div class="form-group">
               <label for="oillog-labReference-13">Lab Reference No.</label>
-              <input name="labReference" placeholder="e.g. LAB-2025-001" id="oillog-labReference-13">
+              <input name="receiptLabReference" placeholder="e.g. LAB-2025-001" id="oillog-labReference-13">
             </div>
           </div>
           <div class="form-group">
@@ -506,7 +507,7 @@ const ViewOilLog = (() => {
           </div>
           <div class="form-group">
             <label for="oillog-labReference-19">Lab Reference No.</label>
-            <input name="labReference" placeholder="e.g. LAB-2025-001" id="oillog-labReference-19">
+            <input name="sampleLabReference" placeholder="e.g. LAB-2025-001" id="oillog-labReference-19">
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -613,6 +614,7 @@ const ViewOilLog = (() => {
 
   /* ── Create entry ─────────────────────────────────────────────────────── */
   function createEntry(transformerId, fd) {
+    if (!Auth.canDo('manageOilOps')) { toast('Not permitted', 'danger'); return; }
     const u         = Auth.currentUser();
     const entryType = fd.get('entryType');
 
@@ -630,11 +632,11 @@ const ViewOilLog = (() => {
       moisturePpm:        isSample ? n('moisturePpm')      : null,
       acidityMgKoh:       isSample ? n('acidityMgKoh')     : null,
       interfacialTension: isSample ? n('interfacialTension') : null,
-      volumeLitres:       isVolume  ? n('volumeLitres')     : null,
+      volumeLitres:       isReceipt ? n('receiptVolumeLitres') : (isVolume ? n('volumeLitres') : null),
       operatorId:         u.id,
       recordedAt:         fd.get('recordedAt') ? new Date(fd.get('recordedAt')).toISOString() : now(),
       notes:              fd.get('notes') || null,
-      labReference:       (isSample || isReceipt) ? (fd.get('labReference') || null) : null,
+      labReference:       isSample ? (fd.get('sampleLabReference') || null) : (isReceipt ? (fd.get('receiptLabReference') || null) : null),
       dielectricStrengthKv: isSample ? n('dielectricStrengthKv') : null,
       flashPointC:          isSample ? n('flashPointC')          : null,
       viscosityCst40:       isSample ? n('viscosityCst40')       : null,

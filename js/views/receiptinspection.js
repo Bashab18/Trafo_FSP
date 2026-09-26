@@ -20,6 +20,8 @@ const ViewReceiptInspection = (() => {
     { value: 'DAILY_PRESSURE',     label: 'Daily Dry Air Monitoring',   seq: 4 },
   ];
 
+  const DEW_POINT_LIMIT_C = -55;
+
   const STATUS_MAP = {
     OK: 'badge-success', ATTENTION: 'badge-warning', FAIL: 'badge-danger', PENDING: 'badge-default',
   };
@@ -42,6 +44,11 @@ const ViewReceiptInspection = (() => {
   function fmtD(iso) {
     if (!iso) return '—';
     return new Date(iso).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+  }
+  function canEditRI() { return Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']); }
+  function showTransformer(tid) {
+    if (location.hash === '#/receiptinspection/' + tid) render(tid);
+    else Router.navigate('/receiptinspection/' + tid);
   }
   function typeMeta(v) { return INSPECTION_TYPES.find(t => t.value === v) || { label: v, seq: 99 }; }
   function statusBadge(s) { return `<span class="badge ${STATUS_MAP[s]||'badge-default'}">${s||'—'}</span>`; }
@@ -128,14 +135,14 @@ const ViewReceiptInspection = (() => {
     const t   = trans.find(x => x.id === r.transformerId);
     const tag = t ? `${t.tagNumber}` : r.transformerId || '—';
     const u   = Users.find(r.inspectedById);
-    const canEdit = Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR']);
+    const canEdit = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
     return `
       <tr>
         <td style="font-size:.85rem">${fmtD(r.inspectionDate)}</td>
         <td><span class="font-mono" style="font-size:.82rem">${tag}</span>${t ? `<div style="font-size:.75rem;color:var(--gray-500)">${t.serialNumber}</div>` : ''}</td>
         <td><span class="badge badge-outline" style="font-size:.75rem">${typeMeta(r.inspectionType).label}</span></td>
         <td style="font-weight:600">${r.dryAirPressureBar != null ? r.dryAirPressureBar + ' bar' : '—'}</td>
-        <td style="${r.dewPointC != null && r.dewPointC > -40 ? 'color:var(--red-500);font-weight:600' : ''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
+        <td style="${r.dewPointC != null && r.dewPointC > DEW_POINT_LIMIT_C ? 'color:var(--red-500);font-weight:600' : ''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
         <td>${r.relativeHumidity != null ? r.relativeHumidity + '%' : '—'}</td>
         <td>${r.ambientTempC != null ? r.ambientTempC + ' °C' : '—'}</td>
         <td>${statusBadge(r.overallStatus)}</td>
@@ -204,7 +211,7 @@ const ViewReceiptInspection = (() => {
                   <td>${fmtD(r.inspectionDate)}</td>
                   <td><span class="badge badge-outline" style="font-size:.75rem">${typeMeta(r.inspectionType).label}</span></td>
                   <td>${r.dryAirPressureBar != null ? r.dryAirPressureBar + ' bar' : '—'}</td>
-                  <td style="${r.dewPointC > -40 ? 'color:var(--red-500);font-weight:600':''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
+                  <td style="${r.dewPointC != null && r.dewPointC > DEW_POINT_LIMIT_C ? 'color:var(--red-500);font-weight:600':''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
                   <td>${r.relativeHumidity != null ? r.relativeHumidity + '%' : '—'}</td>
                   <td>${r.ambientTempC != null ? r.ambientTempC + ' °C' : '—'}</td>
                   <td>${r.coreIrCcG != null ? r.coreIrCcG + ' MΩ' : '—'}</td>
@@ -212,7 +219,7 @@ const ViewReceiptInspection = (() => {
                   <td>${statusBadge(r.overallStatus)}</td>
                   <td>
                     <button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
-                    <button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>
+                    ${canEditRI() ? `<button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
                   </td>
                 </tr>`).join('')}
           </tbody>
@@ -312,14 +319,14 @@ const ViewReceiptInspection = (() => {
       </div>
       <div class="form-actions">
         <button class="btn btn-secondary" onclick="Modal.close()">Close</button>
-        <button class="btn btn-primary" onclick="Modal.close();ViewReceiptInspection.openEdit('${r.id}')">Edit</button>
+        ${canEditRI() ? `<button class="btn btn-primary" onclick="Modal.close();ViewReceiptInspection.openEdit('${r.id}')">Edit</button>` : ''}
       </div>
     `, 'lg');
   }
 
   /* ── Add / Edit Modal ─────────────────────────────────────────────── */
   function openAdd(presetTransformerId) {
-    if (!Auth.can(['ADMIN','HQ_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR','SITE_ENGINEER'])) {
+    if (!Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'])) {
       toast('Permission denied', 'error'); return;
     }
     const transformers = Transformers.all();
@@ -331,11 +338,12 @@ const ViewReceiptInspection = (() => {
       RI.create({ ...data }, Auth.currentUser().id);
       Modal.close();
       toast('Inspection record saved ✓', 'success');
-      render(data.transformerId);
+      showTransformer(data.transformerId);
     });
   }
 
   function openEdit(id) {
+    if (!canEditRI()) { toast('Permission denied', 'error'); return; }
     const r = RI.find(id);
     if (!r) return;
     const transformers = Transformers.all();
@@ -346,7 +354,7 @@ const ViewReceiptInspection = (() => {
       RI.update(id, data, Auth.currentUser().id);
       Modal.close();
       toast('Record updated ✓', 'success');
-      render(data.transformerId);
+      showTransformer(data.transformerId);
     });
   }
 
@@ -410,20 +418,20 @@ const ViewReceiptInspection = (() => {
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
         <div class="form-group">
           <label for="receiptinspection-dryAirPressureBar-7">Dry Air Pressure (bar)</label>
-          <input name="dryAirPressureBar" type="number" step="0.01" min="0" value="${v.dryAirPressureBar||''}" placeholder="e.g. 0.35" id="receiptinspection-dryAirPressureBar-7">
+          <input name="dryAirPressureBar" type="number" step="0.01" min="0" value="${v.dryAirPressureBar ?? ''}" placeholder="e.g. 0.35" id="receiptinspection-dryAirPressureBar-7">
         </div>
         <div class="form-group">
           <label for="receiptinspection-dewPointC-8">Dew Point (°C)</label>
-          <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -55" id="receiptinspection-dewPointC-8">
-          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Acceptable: −55°C or lower</div>
+          <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC ?? ''}" placeholder="e.g. -55" id="receiptinspection-dewPointC-8">
+          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Acceptable: ${DEW_POINT_LIMIT_C.toString().replace('-', '−')}°C or lower</div>
         </div>
         <div class="form-group">
           <label for="receiptinspection-ambientTempC-9">Ambient Temp (°C)</label>
-          <input name="ambientTempC" type="number" step="0.5" value="${v.ambientTempC||''}" placeholder="e.g. 32" id="receiptinspection-ambientTempC-9">
+          <input name="ambientTempC" type="number" step="0.5" value="${v.ambientTempC ?? ''}" placeholder="e.g. 32" id="receiptinspection-ambientTempC-9">
         </div>
         <div class="form-group">
           <label for="receiptinspection-relativeHumidity-10">Rel. Humidity (%)</label>
-          <input name="relativeHumidity" type="number" step="0.1" min="0" max="100" value="${v.relativeHumidity||''}" placeholder="e.g. 65" id="receiptinspection-relativeHumidity-10">
+          <input name="relativeHumidity" type="number" step="0.1" min="0" max="100" value="${v.relativeHumidity ?? ''}" placeholder="e.g. 65" id="receiptinspection-relativeHumidity-10">
           <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Max allowed for open tank: 80%</div>
         </div>
       </div>
@@ -456,15 +464,15 @@ const ViewReceiptInspection = (() => {
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
           <label for="receiptinspection-oilLevelMm-16">Oil Level in TOG</label>
-          <input name="oilLevelMm" type="number" step="any" value="${v.oilLevelMm||''}" placeholder="mm" id="receiptinspection-oilLevelMm-16">
+          <input name="oilLevelMm" type="number" step="any" value="${v.oilLevelMm ?? ''}" placeholder="mm" id="receiptinspection-oilLevelMm-16">
         </div>
         <div class="form-group">
           <label for="receiptinspection-oilBdvKv-17">Oil BDV (kV)</label>
-          <input name="oilBdvKv" type="number" step="any" min="0" value="${v.oilBdvKv||''}" placeholder="e.g. 65" id="receiptinspection-oilBdvKv-17">
+          <input name="oilBdvKv" type="number" step="any" min="0" value="${v.oilBdvKv ?? ''}" placeholder="e.g. 65" id="receiptinspection-oilBdvKv-17">
         </div>
         <div class="form-group">
           <label for="receiptinspection-oilPpmValue-18">Oil Moisture (PPM)</label>
-          <input name="oilPpmValue" type="number" step="any" min="0" value="${v.oilPpmValue||''}" placeholder="e.g. 12" id="receiptinspection-oilPpmValue-18">
+          <input name="oilPpmValue" type="number" step="any" min="0" value="${v.oilPpmValue ?? ''}" placeholder="e.g. 12" id="receiptinspection-oilPpmValue-18">
         </div>
       </div>
 
@@ -472,7 +480,7 @@ const ViewReceiptInspection = (() => {
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
           <label for="receiptinspection-impactRecorderCount-19">No. of Impact Recorders</label>
-          <input name="impactRecorderCount" type="number" min="1" value="${v.impactRecorderCount||''}" placeholder="e.g. 2" id="receiptinspection-impactRecorderCount-19">
+          <input name="impactRecorderCount" type="number" min="1" value="${v.impactRecorderCount ?? ''}" placeholder="e.g. 2" id="receiptinspection-impactRecorderCount-19">
         </div>
         <div class="form-group">
           <label for="receiptinspection-impactRecorderMake-20">Make & Model</label>
@@ -495,7 +503,7 @@ const ViewReceiptInspection = (() => {
         </div>
         <div class="form-group">
           <label for="receiptinspection-impactRecorderRemovedAt-23">Date & Time of Removal</label>
-          <input name="impactRecorderRemovedAt" type="datetime-local" value="${v.impactRecorderRemovedAt ? new Date(v.impactRecorderRemovedAt).toISOString().slice(0,16) : ''}" id="receiptinspection-impactRecorderRemovedAt-23">
+          <input name="impactRecorderRemovedAt" type="datetime-local" value="${v.impactRecorderRemovedAt ? new Date(new Date(v.impactRecorderRemovedAt).getTime() - new Date(v.impactRecorderRemovedAt).getTimezoneOffset()*60000).toISOString().slice(0,16) : ''}" id="receiptinspection-impactRecorderRemovedAt-23">
         </div>
       </div>
 
@@ -504,29 +512,29 @@ const ViewReceiptInspection = (() => {
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
           <label for="receiptinspection-coreIrCcG-24">CC-G @ 1 kV (MΩ)</label>
-          <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG||''}" placeholder="MΩ" id="receiptinspection-coreIrCcG-24">
+          <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG ?? ''}" placeholder="MΩ" id="receiptinspection-coreIrCcG-24">
         </div>
         <div class="form-group">
           <label for="receiptinspection-coreIrClG-25">CL-G @ 1 kV (MΩ)</label>
-          <input name="coreIrClG" type="number" step="any" min="0" value="${v.coreIrClG||''}" placeholder="MΩ" id="receiptinspection-coreIrClG-25">
+          <input name="coreIrClG" type="number" step="any" min="0" value="${v.coreIrClG ?? ''}" placeholder="MΩ" id="receiptinspection-coreIrClG-25">
         </div>
         <div class="form-group">
           <label for="receiptinspection-coreIrCcCl-26">CC-CL @ 1 kV (MΩ)</label>
-          <input name="coreIrCcCl" type="number" step="any" min="0" value="${v.coreIrCcCl||''}" placeholder="MΩ" id="receiptinspection-coreIrCcCl-26">
+          <input name="coreIrCcCl" type="number" step="any" min="0" value="${v.coreIrCcCl ?? ''}" placeholder="MΩ" id="receiptinspection-coreIrCcCl-26">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
         <div class="form-group">
           <label for="receiptinspection-shield1Shield2-27">Shield 1–Shield 2 @ 500V (MΩ)</label>
-          <input name="shield1Shield2" type="number" step="any" min="0" value="${v.shield1Shield2||''}" placeholder="MΩ (shunt reactors only)" id="receiptinspection-shield1Shield2-27">
+          <input name="shield1Shield2" type="number" step="any" min="0" value="${v.shield1Shield2 ?? ''}" placeholder="MΩ (shunt reactors only)" id="receiptinspection-shield1Shield2-27">
         </div>
         <div class="form-group">
           <label for="receiptinspection-shield1G-28">Shield 1–G @ 500V (MΩ)</label>
-          <input name="shield1G" type="number" step="any" min="0" value="${v.shield1G||''}" placeholder="MΩ" id="receiptinspection-shield1G-28">
+          <input name="shield1G" type="number" step="any" min="0" value="${v.shield1G ?? ''}" placeholder="MΩ" id="receiptinspection-shield1G-28">
         </div>
         <div class="form-group">
           <label for="receiptinspection-shield2G-29">Shield 2–G @ 500V (MΩ)</label>
-          <input name="shield2G" type="number" step="any" min="0" value="${v.shield2G||''}" placeholder="MΩ" id="receiptinspection-shield2G-29">
+          <input name="shield2G" type="number" step="any" min="0" value="${v.shield2G ?? ''}" placeholder="MΩ" id="receiptinspection-shield2G-29">
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
@@ -696,8 +704,8 @@ const ViewReceiptInspection = (() => {
   function collectForm() {
     const f  = document.getElementById('ri-form');
     const fd = new FormData(f);
-    const pf = k => parseFloat(fd.get(k)) || null;
-    const pi = k => parseInt(fd.get(k)) || null;
+    const pf = k => { const s = fd.get(k); if (s === null || s === '') return null; const n = parseFloat(s); return Number.isFinite(n) ? n : null; };
+    const pi = k => { const s = fd.get(k); if (s === null || s === '') return null; const n = parseInt(s, 10); return Number.isFinite(n) ? n : null; };
     return {
       transformerId:          fd.get('transformerId'),
       inspectionType:         fd.get('inspectionType'),
@@ -752,12 +760,13 @@ const ViewReceiptInspection = (() => {
 
   /* ── Delete ───────────────────────────────────────────────────────── */
   function confirmDelete(id) {
+    if (!canEditRI()) { toast('Permission denied', 'error'); return; }
     const r = RI.find(id);
     if (!r) return;
     Modal.confirmDanger('Delete Inspection Record', `Delete inspection record dated ${fmtD(r.inspectionDate)}?`, () => {
       RI.delete(id, Auth.currentUser().id);
       toast('Record deleted', 'danger');
-      render(r.transformerId);
+      showTransformer(r.transformerId);
     });
   }
 

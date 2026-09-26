@@ -44,10 +44,24 @@ const ViewDocuments = (() => {
   }
 
   function nextDocNumber() {
-    const docs = DB.all('documents');
-    const num  = docs.length + 1;
+    const docs  = DB.all('documents');
+    const codes = new Set(docs.map(d => d.docCode));
+    let num = docs.reduce((max, d) => {
+      const m = /(\d+)$/.exec(String(d.docCode || ''));
+      return m ? Math.max(max, parseInt(m[1], 10)) : max;
+    }, 0) + 1;
+    while (codes.has(`DOC-${String(num).padStart(3, '0')}`)) num++;
     return `DOC-${String(num).padStart(3, '0')}`;
   }
+
+  function tagsText(d) {
+    return Array.isArray(d.tags) ? d.tags.join(', ') : String(d.tags || '');
+  }
+
+  const WRITE_ROLES    = ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'SAFETY_OFFICER', 'THIRD_PARTY_INSPECTOR'];
+  const APPROVER_ROLES = ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'];
+  function canWrite()    { return Auth.can(WRITE_ROLES); }
+  function isApprover()  { return Auth.can(APPROVER_ROLES); }
 
   function userName(id) {
     if (!id) return '—';
@@ -121,7 +135,7 @@ const ViewDocuments = (() => {
         <td style="white-space:nowrap">${typeCell(d.docType)}</td>
         <td>
           <div style="font-weight:600">${d.title}</div>
-          ${d.tags ? `<div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.15rem">${d.tags}</div>` : ''}
+          ${tagsText(d) ? `<div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.15rem">${tagsText(d)}</div>` : ''}
         </td>
         <td style="text-align:center;font-weight:700">${d.revision || '—'}</td>
         <td style="font-size:.8125rem">${proj ? proj.title : '<span style="color:var(--color-text-muted)">—</span>'}</td>
@@ -129,10 +143,10 @@ const ViewDocuments = (() => {
         <td style="font-size:.8125rem;white-space:nowrap">${fmtDate(d.issueDate)}</td>
         <td>${fileRef}</td>
         <td>
-          <div style="display:flex;gap:.35rem;flex-wrap:nowrap">
+          ${canWrite() ? `<div style="display:flex;gap:.35rem;flex-wrap:nowrap">
             <button class="btn btn-outline btn-sm" onclick="ViewDocuments.openEditModal('${d.id}')">${iconEdit()} Edit</button>
             <button class="btn btn-danger btn-sm" onclick="ViewDocuments.deleteDocument('${d.id}')">${iconTrash()}</button>
-          </div>
+          </div>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -214,8 +228,8 @@ const ViewDocuments = (() => {
 
     if (groups.every(g => g.docs.length === 0)) {
       return `<div class="empty-state"><p>No documents in the register yet.</p>
-        <button class="btn btn-primary" style="margin-top:.75rem"
-          onclick="ViewDocuments.openAddModal()">+ Add First Document</button>
+        ${canWrite() ? `<button class="btn btn-primary" style="margin-top:.75rem"
+          onclick="ViewDocuments.openAddModal()">+ Add First Document</button>` : ''}
       </div>`;
     }
 
@@ -245,7 +259,7 @@ const ViewDocuments = (() => {
     }
 
     return DOC_TYPES.map((type, i) => {
-      const tdocs = docs.filter(d => d.docType === type);
+      const tdocs = docs.filter(d => d.docType === type || (type === 'OTHER' && !DOC_TYPES.includes(d.docType)));
       if (tdocs.length === 0) return '';
       const m       = TYPE_META[type] || TYPE_META.OTHER;
       const panelId = `doc-type-panel-${i}`;
@@ -277,7 +291,7 @@ const ViewDocuments = (() => {
         </div>
         <div style="display:flex;gap:.5rem">
           <button class="btn btn-outline" onclick="ViewDocuments.exportRegister()">Export / Print</button>
-          <button class="btn btn-primary" onclick="ViewDocuments.openAddModal()">${iconPlus()} Add Document</button>
+          ${canWrite() ? `<button class="btn btn-primary" onclick="ViewDocuments.openAddModal()">${iconPlus()} Add Document</button>` : ''}
         </div>
       </div>
 
@@ -313,7 +327,7 @@ const ViewDocuments = (() => {
       ? allDocs().filter(d =>
           (d.title       || '').toLowerCase().includes(q) ||
           (d.docCode   || '').toLowerCase().includes(q) ||
-          (d.tags        || '').toLowerCase().includes(q)
+          tagsText(d).toLowerCase().includes(q)
         )
       : allDocs();
 
@@ -329,7 +343,7 @@ const ViewDocuments = (() => {
     const workOrders = WorkOrders.all();
 
     const userOpts = users.map(u =>
-      `<option value="${u.id}" ${v.preparedById === u.id ? 'selected' : ''}>${u.fullName} (${roleLabel(u.role)})</option>`
+      `<option value="${u.id}" ${(v.preparedById || v.uploadedById) === u.id ? 'selected' : ''}>${u.fullName} (${roleLabel(u.role)})</option>`
     ).join('');
 
     const reviewerOpts = `<option value="">— None —</option>` + users.map(u =>
@@ -350,7 +364,8 @@ const ViewDocuments = (() => {
 
     const typeOpts = DOC_TYPES.map(t => {
       const m = TYPE_META[t] || TYPE_META.OTHER;
-      return `<option value="${t}" ${v.docType === t ? 'selected' : ''}>${m.icon} ${m.label}</option>`;
+      const cur = DOC_TYPES.includes(v.docType) ? v.docType : 'OTHER';
+      return `<option value="${t}" ${cur === t ? 'selected' : ''}>${m.icon} ${m.label}</option>`;
     }).join('');
 
     const statusOpts = DOC_STATUSES.map(s =>
@@ -424,7 +439,7 @@ const ViewDocuments = (() => {
       <div class="form-group">
         <label for="doc-f-tags" class="form-label">Tags</label>
         <input class="form-control" id="doc-f-tags"
-               value="${v.tags || ''}"
+               value="${tagsText(v)}"
                placeholder="Comma-separated tags, e.g. transformer,HV,protection">
       </div>
       <div class="form-group">
@@ -461,6 +476,7 @@ const ViewDocuments = (() => {
 
   /* ── Add modal ────────────────────────────────────────────────────────── */
   function openAddModal() {
+    if (!canWrite()) { toast('You do not have permission to add documents', 'danger'); return; }
     Modal.open('Register New Document', docFormHtml(null), 'lg');
     document.getElementById('doc-form').addEventListener('submit', e => {
       e.preventDefault();
@@ -470,10 +486,14 @@ const ViewDocuments = (() => {
 
   /* ── Create document ──────────────────────────────────────────────────── */
   function createDocument() {
+    if (!canWrite()) { toast('You do not have permission to add documents', 'danger'); return; }
     const u    = Auth.currentUser();
     const data = collectForm();
     if (!data.title)       { toast('Title is required', 'danger'); return; }
     if (!data.preparedById){ toast('Prepared By is required', 'danger'); return; }
+    if (!isApprover() && (data.status === 'APPROVED' || data.approvedById)) {
+      toast('Only approvers can approve documents', 'danger'); return;
+    }
 
     data.docCode = nextDocNumber();
     const rec = DB.insert('documents', data);
@@ -485,7 +505,8 @@ const ViewDocuments = (() => {
 
   /* ── Edit modal ───────────────────────────────────────────────────────── */
   function openEditModal(id) {
-    const d = DB.find('documents', id);
+    if (!canWrite()) { toast('You do not have permission to edit documents', 'danger'); return; }
+    const d =DB.find('documents', id);
     if (!d) { toast('Document not found', 'danger'); return; }
 
     Modal.open(`Edit — ${d.docCode}`, docFormHtml(d), 'lg');
@@ -497,12 +518,17 @@ const ViewDocuments = (() => {
 
   /* ── Update document ──────────────────────────────────────────────────── */
   function updateDocument(id) {
+    if (!canWrite()) { toast('You do not have permission to edit documents', 'danger'); return; }
     const u    = Auth.currentUser();
     const prev = DB.find('documents', id);
     if (!prev) { toast('Document not found', 'danger'); return; }
 
     const patch = collectForm();
     if (!patch.title) { toast('Title is required', 'danger'); return; }
+    if (!isApprover() && ((patch.status === 'APPROVED' && prev.status !== 'APPROVED') ||
+                          (patch.approvedById || null) !== (prev.approvedById || null))) {
+      toast('Only approvers can approve documents', 'danger'); return;
+    }
 
     // Supersede flow: if revision changed, mark old as SUPERSEDED and create new
     if (patch.revision && patch.revision !== prev.revision) {
@@ -512,7 +538,7 @@ const ViewDocuments = (() => {
 
       const newDoc = DB.insert('documents', {
         ...patch,
-        docCode: nextDocNumber(),
+        docCode: prev.docCode,
         status:    patch.status === 'SUPERSEDED' ? 'DRAFT' : patch.status,
       });
       DB.audit(u.id, 'Document', newDoc.id, 'CREATE', null, newDoc);

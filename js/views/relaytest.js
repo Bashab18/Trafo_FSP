@@ -67,13 +67,25 @@ const ViewRelayTest = (() => {
     return 'RLY-' + String(next).padStart(3, '0');
   }
 
+  const _LEGACY_RELAY_TYPES = { DIFFERENTIAL_87T: 'DIFFERENTIAL', REF_64: 'RESTRICTED_EARTH_FAULT' };
+
+  function _norm(r) {
+    if (!r) return r;
+    return Object.assign({}, r, {
+      relayType:       _LEGACY_RELAY_TYPES[r.relayType] || r.relayType,
+      relayMake:       r.relayMake != null ? r.relayMake : r.make,
+      relayModel:      r.relayModel != null ? r.relayModel : r.model,
+      operatingTimeMs: r.operatingTimeMs != null ? r.operatingTimeMs : r.tripTimeMs,
+    });
+  }
+
   function _allTests() {
-    return DB.all('relayTests').sort((a, b) =>
+    return DB.all('relayTests').map(_norm).sort((a, b) =>
       (b.testDate || '').localeCompare(a.testDate || ''));
   }
 
   function _testsByTransformer(tid) {
-    return DB.filter('relayTests', r => r.transformerId === tid)
+    return DB.filter('relayTests', r => r.transformerId === tid).map(_norm)
       .sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
   }
 
@@ -255,7 +267,7 @@ const ViewRelayTest = (() => {
                  <tbody>
                    ${tests.map(r => {
                      return `<tr>
-                       <td class="font-mono" style="font-size:.82rem">${r.testCode}</td>
+                       <td class="font-mono" style="font-size:.82rem">${r.testCode || '—'}</td>
                        <td style="font-size:.85rem;white-space:nowrap">${_fmtDate(r.testDate)}</td>
                        <td style="white-space:nowrap">
                          <span style="margin-right:.3rem">${RELAY_TYPE_ICONS[r.relayType] || ''}</span>
@@ -445,7 +457,7 @@ const ViewRelayTest = (() => {
           <div class="form-group">
             <label for="rly-timing-result" class="form-label">Timing Result *</label>
             <select id="rly-timing-result" class="form-control" required>
-              ${TIMING_RESULTS.map(r => `<option value="${r}">${r.replace(/_/g, ' ')}</option>`).join('')}
+              ${TIMING_RESULTS.map(r => `<option value="${r}" ${r === 'NOT_TESTED' ? 'selected' : ''}>${r.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
@@ -579,7 +591,8 @@ const ViewRelayTest = (() => {
       operatingTimeMs:         isTimingMethod ? (parseFloat(document.getElementById('rly-op-time')?.value) || null) : null,
       resetTimeMs:             isTimingMethod ? (parseFloat(document.getElementById('rly-reset-time')?.value) || null) : null,
       expectedOperatingTimeMs: isTimingMethod ? (parseFloat(document.getElementById('rly-exp-time')?.value) || null) : null,
-      timingResult:            document.getElementById('rly-timing-result')?.value || 'NOT_TESTED',
+      timingResult:            (isTimingMethod && parseFloat(document.getElementById('rly-op-time')?.value) > 0)
+                                 ? (document.getElementById('rly-timing-result')?.value || 'NOT_TESTED') : 'NOT_TESTED',
       overallResult,
       findings:                document.getElementById('rly-findings')?.value?.trim() || null,
       recommendations:         document.getElementById('rly-recommendations')?.value?.trim() || null,
@@ -597,7 +610,7 @@ const ViewRelayTest = (() => {
   /* ── Edit modal ──────────────────────────────────────────────────────── */
 
   function openEditModal(id) {
-    const r = DB.find('relayTests', id);
+    const r = _norm(DB.find('relayTests', id));
     if (!r) { toast('Record not found', 'danger'); return; }
 
     const t = Transformers.find(r.transformerId);
@@ -606,7 +619,7 @@ const ViewRelayTest = (() => {
 
     const isTimingMethod = TIMING_METHODS.includes(r.testMethod);
 
-    Modal.open(`Edit Relay Test — ${r.testCode}`, `
+    Modal.open(`Edit Relay Test — ${r.testCode || r.id}`, `
       <form id="rly-edit-form">
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
@@ -627,6 +640,7 @@ const ViewRelayTest = (() => {
           <div class="form-group">
             <label for="rly-e-type" class="form-label">Relay Type *</label>
             <select id="rly-e-type" class="form-control" required>
+              ${r.relayType && !RELAY_TYPES.includes(r.relayType) ? `<option value="${r.relayType}" selected>${r.relayType.replace(/_/g, ' ')}</option>` : ''}
               ${RELAY_TYPES.map(rt => `<option value="${rt}" ${rt === r.relayType ? 'selected' : ''}>${RELAY_TYPE_ICONS[rt]} ${rt.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
@@ -634,6 +648,7 @@ const ViewRelayTest = (() => {
             <label for="rly-e-method" class="form-label">Test Method *</label>
             <select id="rly-e-method" class="form-control" required
                     onchange="ViewRelayTest._toggleEditTimingFields()">
+              ${TEST_METHODS.includes(r.testMethod) ? '' : '<option value="" selected>Select method</option>'}
               ${TEST_METHODS.map(m => `<option value="${m}" ${m === r.testMethod ? 'selected' : ''}>${m.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
@@ -708,6 +723,7 @@ const ViewRelayTest = (() => {
           <div class="form-group">
             <label for="rly-e-timing-result" class="form-label">Timing Result</label>
             <select id="rly-e-timing-result" class="form-control">
+              ${TIMING_RESULTS.includes(r.timingResult) ? '' : '<option value="" selected>—</option>'}
               ${TIMING_RESULTS.map(tr => `<option value="${tr}" ${tr === r.timingResult ? 'selected' : ''}>${tr.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
@@ -821,7 +837,8 @@ const ViewRelayTest = (() => {
       operatingTimeMs:         isTimingMethod ? (parseFloat(document.getElementById('rly-e-op-time')?.value) || null) : null,
       resetTimeMs:             isTimingMethod ? (parseFloat(document.getElementById('rly-e-reset-time')?.value) || null) : null,
       expectedOperatingTimeMs: isTimingMethod ? (parseFloat(document.getElementById('rly-e-exp-time')?.value) || null) : null,
-      timingResult:            document.getElementById('rly-e-timing-result')?.value || r.timingResult,
+      timingResult:            (isTimingMethod && parseFloat(document.getElementById('rly-e-op-time')?.value) > 0)
+                                 ? (document.getElementById('rly-e-timing-result')?.value || r.timingResult || 'NOT_TESTED') : 'NOT_TESTED',
       overallResult:           document.getElementById('rly-e-overall-result')?.value || r.overallResult,
       findings:                document.getElementById('rly-e-findings')?.value?.trim() || null,
       recommendations:         document.getElementById('rly-e-recommendations')?.value?.trim() || null,
@@ -845,7 +862,7 @@ const ViewRelayTest = (() => {
     const r = DB.find('relayTests', id);
     if (!r) { toast('Record not found', 'danger'); return; }
 
-    Modal.confirmDanger('Delete Relay Test', `Delete relay test ${r.testCode} (${_fmtDate(r.testDate)})? This cannot be undone.`, () => {
+    Modal.confirmDanger('Delete Relay Test', `Delete relay test ${r.testCode || r.id} (${_fmtDate(r.testDate)})? This cannot be undone.`, () => {
       const u = Auth.currentUser();
       DB.audit(u.id, 'RelayTest', id, 'DELETE', r, null);
       DB.delete('relayTests', id);
@@ -870,7 +887,7 @@ const ViewRelayTest = (() => {
       const deviation = _computeDeviation(r.operatingTimeMs, r.expectedOperatingTimeMs);
       return `
         <tr>
-          <td>${r.testCode}</td>
+          <td>${r.testCode || '—'}</td>
           <td>${_fmtDate(r.testDate)}</td>
           <td>${(r.relayType || '').replace(/_/g, ' ')}</td>
           <td>${r.relayMake || '—'} ${r.relayModel ? '/ ' + r.relayModel : ''}</td>
@@ -890,7 +907,7 @@ const ViewRelayTest = (() => {
       const deviation = _computeDeviation(r.operatingTimeMs, r.expectedOperatingTimeMs);
       return `
         <div class="test-detail">
-          <h3>${r.testCode} — ${(r.relayType || '').replace(/_/g, ' ')} — ${_fmtDate(r.testDate)}</h3>
+          <h3>${r.testCode || '—'} — ${(r.relayType || '').replace(/_/g, ' ')} — ${_fmtDate(r.testDate)}</h3>
           <table class="detail-table">
             <tr><td>Relay Make / Model</td><td>${r.relayMake || '—'} ${r.relayModel ? '/ ' + r.relayModel : ''}</td>
                 <td>Relay Serial No.</td><td>${r.relaySerialNo || '—'}</td></tr>
@@ -902,7 +919,7 @@ const ViewRelayTest = (() => {
                 <td>Pickup Voltage</td><td>${r.pickupVoltageV != null ? r.pickupVoltageV + ' V' : '—'}</td></tr>` : ''}
             ${r.operatingTimeMs != null ? `<tr><td>Operating Time</td><td>${r.operatingTimeMs} ms</td>
                 <td>Expected Op. Time</td><td>${r.expectedOperatingTimeMs != null ? r.expectedOperatingTimeMs + ' ms' : '—'}</td></tr>` : ''}
-            ${r.resetTimeMs != null ? `<tr><td>Reset Time</td><td>${r.resetTimeMs} ms</td>
+            ${(r.resetTimeMs != null || deviation !== null) ? `<tr><td>Reset Time</td><td>${r.resetTimeMs != null ? r.resetTimeMs + ' ms' : '—'}</td>
                 <td>Timing Deviation</td><td>${deviation !== null ? deviation.toFixed(1) + '%' : '—'}</td></tr>` : ''}
             <tr><td>Timing Result</td><td><strong>${(r.timingResult || '').replace(/_/g, ' ')}</strong></td>
                 <td>Overall Result</td><td><strong>${(r.overallResult || '').replace(/_/g, ' ')}</strong></td></tr>

@@ -363,6 +363,7 @@ const ViewHotWork = (() => {
 
     if (!location)    { toast('Location is required', 'error'); return; }
     if (!description) { toast('Description is required', 'error'); return; }
+    if (!fireWatcher) { toast('Fire watch person is required', 'error'); return; }
     if (!validFrom || !validTo) { toast('Valid From and Valid To are required', 'error'); return; }
     if (new Date(validTo) <= new Date(validFrom)) {
       toast('Valid To must be after Valid From', 'error'); return;
@@ -376,7 +377,7 @@ const ViewHotWork = (() => {
     const code = nextCode();
     const now  = new Date().toISOString();
 
-    DB.insert('hotWorkPermits', {
+    const rec = DB.insert('hotWorkPermits', {
       hwpCode:                  code,
       projectId,
       workOrderId:              woId,
@@ -402,7 +403,7 @@ const ViewHotWork = (() => {
       createdAt:                now,
       updatedAt:                now,
     });
-    DB.audit(u.id, 'HotWorkPermit', code, 'CREATE', null, { workType, location, validFrom, validTo });
+    DB.audit(u.id, 'HotWorkPermit', rec.id, 'CREATE', null, { hwpCode: code, workType, location, validFrom, validTo });
 
     toast('Hot Work Permit created ✓', 'success');
     Modal.close();
@@ -426,10 +427,19 @@ const ViewHotWork = (() => {
 
   /* ── activateHWP ─────────────────────────────────────────────────────── */
   function activateHWP(id) {
+    if (!Auth.canDo('manageSafety')) { toast('Permission denied', 'error'); return; }
     const p = DB.find('hotWorkPermits', id);
     if (!p) return;
     if (p.status !== 'ISSUED' && p.status !== 'SUSPENDED') {
       toast('Permit must be ISSUED or SUSPENDED to activate', 'error'); return;
+    }
+    if (!p.fireWatcherId) { toast('Assign a fire watcher before activating', 'error'); return; }
+    const nowMs = Date.now();
+    if (p.validFrom && nowMs < new Date(p.validFrom).getTime()) {
+      toast('Permit is not valid yet (starts ' + fmtDateTime(p.validFrom) + ')', 'error'); return;
+    }
+    if (p.validTo && nowMs > new Date(p.validTo).getTime()) {
+      toast('Permit validity window has expired; cancel it and raise a new permit', 'error'); return;
     }
     const u   = Auth.currentUser();
     const now = new Date().toISOString();
@@ -442,6 +452,7 @@ const ViewHotWork = (() => {
 
   /* ── suspendHWP ──────────────────────────────────────────────────────── */
   function suspendHWP(id) {
+    if (!Auth.canDo('manageSafety')) { toast('Permission denied', 'error'); return; }
     const p = DB.find('hotWorkPermits', id);
     if (!p || p.status !== 'ACTIVE') { toast('Permit must be ACTIVE to suspend', 'error'); return; }
     const u   = Auth.currentUser();
@@ -454,6 +465,7 @@ const ViewHotWork = (() => {
 
   /* ── closeHWP ────────────────────────────────────────────────────────── */
   function closeHWP(id) {
+    if (!Auth.canDo('manageSafety')) { toast('Permission denied', 'error'); return; }
     const p = DB.find('hotWorkPermits', id);
     if (!p) return;
     if (!['ACTIVE','SUSPENDED','ISSUED'].includes(p.status)) {
@@ -484,12 +496,17 @@ const ViewHotWork = (() => {
   }
 
   function _doClose(id) {
+    if (!Auth.canDo('manageSafety')) { toast('Permission denied', 'error'); return; }
     const p            = DB.find('hotWorkPermits', id);
     if (!p) return;
     const u            = Auth.currentUser();
     const now          = new Date().toISOString();
     const inspDone     = document.getElementById('hwp-close-inspection')?.checked || false;
     const closingNotes = document.getElementById('hwp-close-notes')?.value?.trim() || null;
+
+    if (!inspDone && (p.status === 'ACTIVE' || p.status === 'SUSPENDED')) {
+      toast('Confirm the post-work fire watch/inspection before closing', 'error'); return;
+    }
 
     DB.update('hotWorkPermits', id, {
       status:                 'CLOSED',
@@ -511,6 +528,7 @@ const ViewHotWork = (() => {
 
   /* ── cancelHWP ───────────────────────────────────────────────────────── */
   function cancelHWP(id) {
+    if (!Auth.canDo('manageSafety')) { toast('Permission denied', 'error'); return; }
     const p = DB.find('hotWorkPermits', id);
     if (!p) return;
     if (p.status === 'CLOSED') { toast('Cannot cancel a closed permit', 'error'); return; }
@@ -528,6 +546,7 @@ const ViewHotWork = (() => {
   }
 
   function _doCancel(id) {
+    if (!Auth.canDo('manageSafety')) { toast('Permission denied', 'error'); return; }
     const p   = DB.find('hotWorkPermits', id);
     if (!p) return;
     const u   = Auth.currentUser();

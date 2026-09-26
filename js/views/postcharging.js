@@ -17,6 +17,8 @@ const ViewPostCharging = (() => {
     PASS: 'badge-green', FAIL: 'badge-red', PENDING: 'badge-yellow', OBSERVATION: 'badge-orange',
   };
 
+  const canEditPC = () => Auth.canDo('addTestRecord');
+  const canDelPC  = () => Auth.can(['ADMIN']);
   function typeMeta(v) { return CHECK_TYPES.find(t => t.value === v) || { label: v }; }
   function statusBadge(s) { return `<span class="badge ${STATUS_MAP[s] || 'badge-gray'}">${s}</span>`; }
 
@@ -48,7 +50,7 @@ const ViewPostCharging = (() => {
           <div class="page-sub">Observations after energization and load application</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewPostCharging.openAdd()">+ New Check</button>
+          ${canEditPC() ? `<button class="btn btn-primary" onclick="ViewPostCharging.openAdd()">+ New Check</button>` : ''}
         </div>
       </div>
 
@@ -112,7 +114,7 @@ const ViewPostCharging = (() => {
       <div class="page-header">
         <div><h2 class="page-title">Post-Charging Checks — ${t.tagNumber}</h2></div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewPostCharging.openAdd('${tid}')">+ New Check</button>
+          ${canEditPC() ? `<button class="btn btn-primary" onclick="ViewPostCharging.openAdd('${tid}')">+ New Check</button>` : ''}
         </div>
       </div>
       <div class="card" style="padding:0;overflow-x:auto">
@@ -150,8 +152,8 @@ const ViewPostCharging = (() => {
           <div class="page-sub">${t?.tagNumber||'—'} · ${Fmt.datetime(c.checkDateTime)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="ViewPostCharging.openEdit('${id}')">Edit</button>
-          <button class="btn btn-danger"    onclick="ViewPostCharging.confirmDelete('${id}')">Delete</button>
+          ${canEditPC() ? `<button class="btn btn-secondary" onclick="ViewPostCharging.openEdit('${id}')">Edit</button>` : ''}
+          ${canDelPC() ? `<button class="btn btn-danger"    onclick="ViewPostCharging.confirmDelete('${id}')">Delete</button>` : ''}
         </div>
       </div>
 
@@ -217,8 +219,11 @@ const ViewPostCharging = (() => {
 
   /* ── Add / Edit modal ────────────────────────────────────────── */
   function openAdd(transformerId) {
+    if (!canEditPC()) { toast('Not permitted', 'error'); return; }
     const tOpts = Transformers.all().map(t=>`<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('');
-    const now   = new Date().toISOString().slice(0,16);
+    const nd    = new Date();
+    nd.setMinutes(nd.getMinutes() - nd.getTimezoneOffset());
+    const now   = nd.toISOString().slice(0,16);
 
     Modal.open('New Post-Charging Check', `
       <form id="pc-form" onsubmit="ViewPostCharging.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;max-height:70vh;overflow-y:auto;padding-right:.5rem">
@@ -262,7 +267,7 @@ const ViewPostCharging = (() => {
              'abnormalVibration:Abnormal Vibration'].map(s => {
               const [id, label] = s.split(':');
               return `<label style="display:flex;align-items:center;gap:.4rem;font-weight:400;cursor:pointer;font-size:.8125rem">
-                <input type="checkbox" id="pc-${id}"> ${label}
+                <input type="checkbox" id="pc-${id}" ${id === 'oilLevelOk' ? 'checked' : ''}> ${label}
               </label>`;
             }).join('')}
         </div>
@@ -294,6 +299,7 @@ const ViewPostCharging = (() => {
   }
 
   function openEdit(id) {
+    if (!canEditPC()) { toast('Not permitted', 'error'); return; }
     const c = PostChargingChecks.find(id);
     if (!c) return;
     openAdd(c.transformerId);
@@ -316,6 +322,9 @@ const ViewPostCharging = (() => {
 
   function save(e) {
     e.preventDefault();
+    if (!canEditPC()) { toast('Not permitted', 'error'); return; }
+    const num = id => { const v = parseFloat(document.getElementById(id)?.value); return isNaN(v) ? null : v; };
+    const int = id => { const v = parseInt(document.getElementById(id)?.value, 10); return isNaN(v) ? null : v; };
     const editId = document.getElementById('pc-form')?.dataset?.editId;
     const actor  = Auth.currentUser()?.id || 'system';
 
@@ -323,16 +332,16 @@ const ViewPostCharging = (() => {
       transformerId:     document.getElementById('pc-transformerId')?.value,
       checkType:         document.getElementById('pc-checkType')?.value,
       checkDateTime:     document.getElementById('pc-checkDateTime')?.value,
-      hvVoltageKv:       parseFloat(document.getElementById('pc-hvVoltageKv')?.value) || null,
-      lvVoltageKv:       parseFloat(document.getElementById('pc-lvVoltageKv')?.value) || null,
-      loadPct:           parseFloat(document.getElementById('pc-loadPct')?.value) || null,
-      loadCurrentHvA:    parseFloat(document.getElementById('pc-loadCurrentHvA')?.value) || null,
-      loadCurrentLvA:    parseFloat(document.getElementById('pc-loadCurrentLvA')?.value) || null,
-      oltcPosition:      parseInt(document.getElementById('pc-oltcPosition')?.value) || null,
-      oilTempC:          parseFloat(document.getElementById('pc-oilTempC')?.value) || null,
-      windingTempHvC:    parseFloat(document.getElementById('pc-windingTempHvC')?.value) || null,
-      windingTempLvC:    parseFloat(document.getElementById('pc-windingTempLvC')?.value) || null,
-      ambientTempC:      parseFloat(document.getElementById('pc-ambientTempC')?.value) || null,
+      hvVoltageKv:       num('pc-hvVoltageKv'),
+      lvVoltageKv:       num('pc-lvVoltageKv'),
+      loadPct:           num('pc-loadPct'),
+      loadCurrentHvA:    num('pc-loadCurrentHvA'),
+      loadCurrentLvA:    num('pc-loadCurrentLvA'),
+      oltcPosition:      int('pc-oltcPosition'),
+      oilTempC:          num('pc-oilTempC'),
+      windingTempHvC:    num('pc-windingTempHvC'),
+      windingTempLvC:    num('pc-windingTempLvC'),
+      ambientTempC:      num('pc-ambientTempC'),
       oilLevelOk:        document.getElementById('pc-oilLevelOk')?.checked,
       buchholzAlarm:     document.getElementById('pc-buchholzAlarm')?.checked,
       buchholzTrip:      document.getElementById('pc-buchholzTrip')?.checked,
@@ -391,8 +400,8 @@ const ViewPostCharging = (() => {
         <td>${statusBadge(c.overallStatus)}</td>
         <td style="white-space:nowrap">
           <button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.renderDetail('${c.id}')">View</button>
-          <button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.openEdit('${c.id}')">Edit</button>
-          <button class="btn btn-xs btn-danger"    onclick="ViewPostCharging.confirmDelete('${c.id}')">Del</button>
+          ${canEditPC() ? `<button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.openEdit('${c.id}')">Edit</button>` : ''}
+          ${canDelPC() ? `<button class="btn btn-xs btn-danger"    onclick="ViewPostCharging.confirmDelete('${c.id}')">Del</button>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -402,6 +411,7 @@ const ViewPostCharging = (() => {
   }
 
   function confirmDelete(id) {
+    if (!canDelPC()) { toast('Not permitted', 'error'); return; }
     const c = PostChargingChecks.find(id);
     if (!c) return;
     Modal.open('Confirm Delete', `
@@ -413,6 +423,7 @@ const ViewPostCharging = (() => {
   }
 
   function _doDelete(id) {
+    if (!canDelPC()) { toast('Not permitted', 'error'); return; }
     const actor = Auth.currentUser()?.id || 'system';
     PostChargingChecks.delete(id, actor);
     Modal.close();

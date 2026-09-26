@@ -79,7 +79,10 @@ const ViewEfficiencyCalc = (() => {
   }
 
   /* ── Live calculation (called from form) ─────────────────────── */
-  function recalcLive() {
+  let _refFilled = false;
+
+  function recalcLive(edited) {
+    if (edited) _refFilled = false;
     const noLoad  = parseFloat(document.getElementById('ec-noload')?.value) || 0;
     const loadL   = parseFloat(document.getElementById('ec-load')?.value)   || 0;
     const mva     = parseFloat(document.getElementById('ec-mva')?.value)    || 1;
@@ -114,6 +117,17 @@ const ViewEfficiencyCalc = (() => {
       Annual energy loss @75% load: <strong>${annualLossKWh.toLocaleString('en-IN',{maximumFractionDigits:0})} kWh/yr</strong>
       &nbsp;|&nbsp; CO₂ equivalent: <strong>${(co2Kg/1000).toFixed(2)} tCO₂/yr</strong>
       &nbsp;(CEA grid factor 0.82 kgCO₂/kWh)`;
+
+    const optEl = document.getElementById('ec-optimal');
+    if (optEl) {
+      const kopt = Math.sqrt(noLoad / loadL);
+      if (isFinite(kopt) && kopt > 0) {
+        const ro = calcEfficiency(noLoad, loadL, mva, pf, kopt * 100);
+        optEl.textContent = `K_opt = ${kopt.toFixed(3)} pu (${(kopt * 100).toFixed(1)}% load) | Peak efficiency = ${ro.efficiency.toFixed(4)}%`;
+      } else {
+        optEl.textContent = '';
+      }
+    }
   }
 
   function autoFillRef() {
@@ -129,6 +143,7 @@ const ViewEfficiencyCalc = (() => {
     document.getElementById('ec-noload').value = ref.noLoad;
     document.getElementById('ec-load').value   = ref.loadLoss;
     document.getElementById('ec-imp').value    = ref.impPct;
+    _refFilled = true;
     recalcLive();
   }
 
@@ -136,7 +151,8 @@ const ViewEfficiencyCalc = (() => {
   function renderList() {
     setBreadcrumb([{ label:'Calculations' }, { label:'Efficiency Calculator' }]);
     const calcs = allCalcs();
-    const canAdd = Auth.canDo('manageProjects');
+    const canAdd = Auth.canDo('accessTesting');
+    _refFilled = false;
 
     renderMain(`
     <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;">
@@ -173,11 +189,11 @@ const ViewEfficiencyCalc = (() => {
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-noload">No-Load Loss P₀ (W)</label>
-          <input type="number" id="ec-noload" value="1000" step="1" oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-noload" value="1000" step="1" oninput="ViewEfficiencyCalc.recalcLive(true)"/>
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-load">Load Loss Pk (W)</label>
-          <input type="number" id="ec-load" value="10500" step="1" oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-load" value="10500" step="1" oninput="ViewEfficiencyCalc.recalcLive(true)"/>
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-imp">Impedance (%)</label>
@@ -202,9 +218,9 @@ const ViewEfficiencyCalc = (() => {
       </div>
       <div id="ec-annual-loss" style="margin-top:.75rem;font-size:.9rem;color:var(--gray-600);"></div>
 
-      <div style="margin-top:1rem;">
+      ${canAdd ? `<div style="margin-top:1rem;">
         <button class="btn btn-sm btn-primary" onclick="ViewEfficiencyCalc.saveCalcFromLive()">💾 Save This Calculation</button>
-      </div>
+      </div>` : ''}
     </div>
 
     <!-- IEC 60076-1 Optimal Load -->
@@ -312,12 +328,12 @@ const ViewEfficiencyCalc = (() => {
         </select>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label for="eff-mva">MVA Rating</label><input type="number" id="eff-mva" value="1" step="0.001" required/></div>
+        <div class="form-group"><label for="eff-mva">MVA Rating</label><input type="number" id="eff-mva" value="1" step="0.001" min="0.001" required/></div>
         <div class="form-group"><label for="eff-imp">Impedance (%)</label><input type="number" id="eff-imp" value="5.0" step="0.01"/></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
-        <div class="form-group"><label for="eff-p0">No-Load Loss P₀ (W) *</label><input type="number" id="eff-p0" required/></div>
-        <div class="form-group"><label for="eff-pk">Load Loss Pk at rated (W) *</label><input type="number" id="eff-pk" required/></div>
+        <div class="form-group"><label for="eff-p0">No-Load Loss P₀ (W) *</label><input type="number" id="eff-p0" min="0" step="any" required/></div>
+        <div class="form-group"><label for="eff-pk">Load Loss Pk at rated (W) *</label><input type="number" id="eff-pk" min="0" step="any" required/></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
         <div class="form-group"><label for="eff-pf">Load Power Factor</label><input type="number" id="eff-pf" value="0.85" step="0.01" min="0.1" max="1"/></div>
@@ -340,10 +356,11 @@ const ViewEfficiencyCalc = (() => {
   }
 
   function saveCalcFromLive() {
+    if (!Auth.canDo('accessTesting')) { toast('You do not have permission to save calculations', 'error'); return; }
     const mva    = parseFloat(document.getElementById('ec-mva')?.value) || 0;
     const noLoad = parseFloat(document.getElementById('ec-noload')?.value) || 0;
     const loadL  = parseFloat(document.getElementById('ec-load')?.value)   || 0;
-    if (!mva || !noLoad || !loadL) { toast('Fill in transformer data first','error'); return; }
+    if (!(mva > 0) || !(noLoad > 0) || !(loadL > 0)) { toast('Fill in valid, positive transformer data first','error'); return; }
     const u = Auth.currentUser();
     const trfId = document.getElementById('ec-trf')?.value || null;
     const rec = {
@@ -351,7 +368,7 @@ const ViewEfficiencyCalc = (() => {
       mva, noLoadW: noLoad, loadLossW: loadL,
       powerFactor: parseFloat(document.getElementById('ec-pf')?.value) || 0.85,
       impedancePct: parseFloat(document.getElementById('ec-imp')?.value) || null,
-      source: 'FIELD_MEASURED',
+      source: _refFilled ? 'IEC_TABLE' : 'FIELD_MEASURED',
       calculatedById: u.id,
     };
     const ins = DB.insert('efficiencyCalcs', rec);
@@ -362,6 +379,7 @@ const ViewEfficiencyCalc = (() => {
 
   function saveCalc(e) {
     e.preventDefault();
+    if (!Auth.canDo('accessTesting')) { toast('You do not have permission to save calculations', 'error'); return; }
     const u = Auth.currentUser();
     const rec = {
       transformerId: document.getElementById('eff-trf').value || null,
@@ -374,6 +392,7 @@ const ViewEfficiencyCalc = (() => {
       notes:  document.getElementById('eff-notes').value,
       calculatedById: u.id,
     };
+    if (!(rec.mva > 0) || !(rec.noLoadW >= 0) || !(rec.loadLossW >= 0)) { toast('MVA must be > 0 and losses must be non-negative','error'); return; }
     const ins = DB.insert('efficiencyCalcs', rec);
     DB.audit(u.id, 'EfficiencyCalc', ins.id, 'CREATE', null, rec);
     Modal.close();

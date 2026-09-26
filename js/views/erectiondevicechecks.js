@@ -202,7 +202,7 @@ const ViewErectionDeviceChecks = (() => {
     const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
 
     /* ── Atmospheric log rows (up to 5 daily entries) ─── */
-    const atmosRows = (atmos.length ? atmos : Array(5).fill({})).map((r,i) => `
+    const atmosRows = Array.from({ length: Math.max(5, atmos.length) }, (_, i) => atmos[i] || {}).map((r,i) => `
       <tr>
         <td><input type="date" id="edc-atm-date-${i}" value="${r.date||''}" style="width:120px" /></td>
         <td><input type="number" id="edc-atm-dewpt-${i}" value="${r.dewPointC!=null?r.dewPointC:''}" step="0.1" style="width:70px" /></td>
@@ -225,7 +225,7 @@ const ViewErectionDeviceChecks = (() => {
       </tr>`).join('');
 
     /* ── Exposure log rows (up to 3 days) ─── */
-    const expRows = (expLog.length ? expLog : Array(3).fill({})).map((r,i) => `
+    const expRows = Array.from({ length: Math.max(3, expLog.length) }, (_, i) => expLog[i] || {}).map((r,i) => `
       <tr>
         <td style="font-weight:500">Day-${i+1}</td>
         <td><input type="date" id="edc-exp-date-${i}" value="${r.date||''}" style="width:120px" /></td>
@@ -533,7 +533,8 @@ const ViewErectionDeviceChecks = (() => {
   }
 
   function _collectAtmosphericLog() {
-    return Array.from({length:5}, (_,i) => ({
+    const n = document.querySelectorAll('[id^="edc-atm-date-"]').length || 5;
+    return Array.from({length:n}, (_,i) => ({
       date:          _v(`edc-atm-date-${i}`) || null,
       dewPointC:     _n(`edc-atm-dewpt-${i}`),
       ambientTempC:  _n(`edc-atm-amb-${i}`),
@@ -541,15 +542,17 @@ const ViewErectionDeviceChecks = (() => {
       exposureHrs:   _n(`edc-atm-exp-${i}`),
       dryAirApplied: _v(`edc-atm-dryair-${i}`) || null,
       weather:       _v(`edc-atm-wx-${i}`) || null,
-    })).filter(r => r.date || r.dewPointC != null);
+    })).filter(r => r.date || r.dewPointC != null || r.ambientTempC != null || r.rh != null ||
+                    r.exposureHrs != null || r.dryAirApplied || r.weather);
   }
 
   function _collectExposureLog() {
-    return Array.from({length:3}, (_,i) => ({
+    const n = document.querySelectorAll('[id^="edc-exp-date-"]').length || 3;
+    return Array.from({length:n}, (_,i) => ({
       date:        _v(`edc-exp-date-${i}`) || null,
       description: _v(`edc-exp-desc-${i}`) || null,
       exposureHrs: _n(`edc-exp-hrs-${i}`),
-    })).filter(r => r.date || r.description);
+    })).filter(r => r.date || r.description || r.exposureHrs != null);
   }
 
   const MBOX_ITEMS = ['mbox_cable_tray','mbox_tags','mbox_glands','mbox_tb_conn','mbox_ct_short','mbox_lr_switch','mbox_earthing'];
@@ -631,11 +634,7 @@ const ViewErectionDeviceChecks = (() => {
   }
 
   function confirmDelete(id, tid) {
-    Modal.setBody(`<p>Delete this device check record?</p>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewErectionDeviceChecks._doDelete('${id}','${tid}')">Delete</button>
-      </div>`);
+    Modal.confirmDanger('Delete Device Check', 'Delete this device check record?', () => _doDelete(id, tid));
   }
 
   function _doDelete(id, tid) {

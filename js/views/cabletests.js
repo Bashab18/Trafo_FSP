@@ -155,7 +155,7 @@ const ViewCableTests = (() => {
     const pass    = tests.filter(t => t.result === 'PASS').length;
     const fail    = tests.filter(t => t.result === 'FAIL').length;
     const marg    = tests.filter(t => t.result === 'MARGINAL').length;
-    const isAdmin = Auth.can(['ADMIN', 'ENGINEER']);
+    const isAdmin = Auth.can(['ADMIN']);
 
     setBreadcrumb([
       { label: 'Transformers', href: '/transformers' },
@@ -500,6 +500,7 @@ const ViewCableTests = (() => {
       if (!el) return;
       const show = types.includes(testType);
       el.classList.toggle('hidden', !show);
+      el.querySelectorAll('input, select, textarea').forEach(inp => { inp.disabled = !show; });
     });
   }
 

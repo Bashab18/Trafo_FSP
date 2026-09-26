@@ -126,6 +126,7 @@ const Auth = (() => {
     // ── Quality & Defects ─────────────────────────────────────────────
     manageDefects:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
     manageQuality:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
+    accessSignatures: ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR'],
 
     // ── Safety & Compliance ───────────────────────────────────────────
     accessPTW:        ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'SAFETY_OFFICER'],
@@ -189,6 +190,7 @@ const Auth = (() => {
     manageOilOps:     'Oil Treatment & Quality',
     manageDefects:    'Defects / NCR Management',
     manageQuality:    'Quality Sign-off & Signatures',
+    accessSignatures: 'Sign-off Chain Access',
     accessPTW:        'View Permits to Work',
     issuePTW:         'Issue / Close PTWs',
     manageLOTO:       'LOTO Procedures',
@@ -237,11 +239,16 @@ const Auth = (() => {
 
     _guardClear(normEmail);
     const session = { userId: user.id, loginAt: now(), lastActiveAt: now(), remember };
-    if (remember) {
-      localStorage.setItem(PERM_KEY, JSON.stringify(session));
-    } else {
-      sessionStorage.setItem(KEY, JSON.stringify(session));
-      localStorage.removeItem(PERM_KEY);
+    try {
+      if (remember) {
+        localStorage.setItem(PERM_KEY, JSON.stringify(session));
+      } else {
+        sessionStorage.setItem(KEY, JSON.stringify(session));
+        localStorage.removeItem(PERM_KEY);
+      }
+    } catch (e) {
+      console.error('TFSP: session could not be stored', e);
+      return { ok: false, error: 'Browser storage is unavailable; cannot keep you signed in.' };
     }
     Users.update(user.id, { lastLoginAt: now() }, user.id);
     return { ok: true, user };
@@ -292,12 +299,19 @@ const Auth = (() => {
     } catch(e) { return null; }
   }
 
-  function isAuthenticated() { return !!getSession(); }
-
-  function currentUser() {
+  function _validSession() {
     const s = getSession();
     if (!s) return null;
-    return Users.find(s.userId);
+    const user = Users.find(s.userId);
+    if (!user || user.isActive === false) { logout(); return null; }
+    return { session: s, user };
+  }
+
+  function isAuthenticated() { return !!_validSession(); }
+
+  function currentUser() {
+    const v = _validSession();
+    return v ? v.user : null;
   }
 
   /* ── Permission checks ───────────────────────────────────────────────── */

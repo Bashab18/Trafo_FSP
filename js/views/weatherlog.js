@@ -48,8 +48,12 @@ const ViewWeatherLog = (() => {
     return !['HEAVY_RAIN', 'THUNDERSTORM'].includes(conditions);
   }
 
-  function deriveEnergization(conditions, windSpeedKmh, humidity) {
+  const MIN_VISIBILITY_KM = 1;
+
+  function deriveEnergization(conditions, windSpeedKmh, humidity, rainfall, visibility) {
     if (!['CLEAR', 'PARTLY_CLOUDY'].includes(conditions)) return false;
+    if (parseFloat(rainfall)    >  0) return false;
+    if (parseFloat(visibility)  <  MIN_VISIBILITY_KM) return false;
     if (parseFloat(windSpeedKmh) >= 40) return false;
     if (parseFloat(humidity)    >= 85) return false;
     return true;
@@ -79,13 +83,36 @@ const ViewWeatherLog = (() => {
   }
 
   /* ── Data helpers ────────────────────────────────────────────────────── */
-  function allLogs()          { return DB.all('weatherLogs').sort((a, b) => (b.recordedAt || '').localeCompare(a.recordedAt || '')); }
-  function byProject(pid)     { return DB.filter('weatherLogs', l => l.projectId === pid).sort((a, b) => (b.recordedAt || '').localeCompare(a.recordedAt || '')); }
+  function normCond(c) {
+    if (CONDITIONS.includes(c)) return c;
+    const s = String(c || '').toLowerCase();
+    if (s.includes('thunder'))  return 'THUNDERSTORM';
+    if (s.includes('heavy'))    return 'HEAVY_RAIN';
+    if (s.includes('drizzle'))  return 'DRIZZLE';
+    if (s.includes('rain'))     return 'RAIN';
+    if (s.includes('fog'))      return 'FOG';
+    if (s.includes('haze'))     return 'HAZE';
+    if (s.includes('partly'))   return 'PARTLY_CLOUDY';
+    if (s.includes('overcast') || s.includes('cloud')) return 'OVERCAST';
+    if (s.includes('sunny') || s.includes('clear'))    return 'CLEAR';
+    return c;
+  }
+
+  function normLog(l) {
+    const conditions = normCond(l.conditions);
+    return {
+      ...l,
+      conditions,
+      suitableForWork:         l.suitableForWork ?? deriveWork(conditions),
+      suitableForEnergization: l.suitableForEnergization ?? deriveEnergization(conditions, l.windSpeedKmh, l.humidity, l.rainfall, l.visibility),
+    };
+  }
+
+  function byProject(pid)     { return DB.filter('weatherLogs', l => l.projectId === pid).map(normLog).sort((a, b) => (b.recordedAt || '').localeCompare(a.recordedAt || '')); }
 
   function nextLogCode() {
-    const all = allLogs();
-    const num = all.length + 1;
-    return `WTH-${String(num).padStart(3, '0')}`;
+    const max = DB.all('weatherLogs').reduce((m, l) => Math.max(m, parseInt(String(l.logCode || '').replace(/\D/g, ''), 10) || 0), 0);
+    return `WTH-${String(max + 1).padStart(3, '0')}`;
   }
 
   /* ── Render entry point ──────────────────────────────────────────────── */
@@ -179,7 +206,7 @@ const ViewWeatherLog = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Weather Log — ${p.projectCode}</div>
-          <div class="page-sub">${p.siteName || p.name || ''} · Site weather observations &amp; commissioning readiness</div>
+          <div class="page-sub">${p.substationName || p.title || ''} · Site weather observations &amp; commissioning readiness</div>
         </div>
         <div class="page-actions">
           <button class="btn btn-primary" onclick="ViewWeatherLog.openAddModal('${p.id}')">${iconPlus()} Log Reading</button>
@@ -510,6 +537,8 @@ const ViewWeatherLog = (() => {
     const conditions = fd.get('conditions');
     const windSpeed  = parseFloat(fd.get('windSpeedKmh')) || 0;
     const humidity   = parseFloat(fd.get('humidity'))     || 0;
+    const rainfall   = fd.get('rainfall')   ? parseFloat(fd.get('rainfall'))   : 0;
+    const visibility = fd.get('visibility') ? parseFloat(fd.get('visibility')) : null;
 
     const rec = DB.insert('weatherLogs', {
       logCode:                nextLogCode(),
@@ -520,11 +549,11 @@ const ViewWeatherLog = (() => {
       humidity,
       windSpeedKmh:           windSpeed,
       windDirection:          fd.get('windDirection') || null,
-      rainfall:               fd.get('rainfall')   ? parseFloat(fd.get('rainfall'))   : 0,
-      visibility:             fd.get('visibility') ? parseFloat(fd.get('visibility')) : null,
+      rainfall,
+      visibility,
       conditions,
       suitableForWork:        deriveWork(conditions),
-      suitableForEnergization: deriveEnergization(conditions, windSpeed, humidity),
+      suitableForEnergization: deriveEnergization(conditions, windSpeed, humidity, rainfall, visibility),
       notes:                  fd.get('notes') || null,
     });
 

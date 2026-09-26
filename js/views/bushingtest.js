@@ -18,6 +18,8 @@ const ViewBushingTest = (() => {
 
   const RESULT_ORDER = ['PASS', 'CAUTION', 'FAIL'];
 
+  let _filters = { tf: '', result: '', type: '' };
+
   /* ── Pure calculation helpers ───────────────────────────────────────── */
 
   function calcDeltaPct(factory, measured) {
@@ -30,11 +32,12 @@ const ViewBushingTest = (() => {
   function bushingResult(tanDelta, deltaC1Pct) {
     const td  = parseFloat(tanDelta);
     const dc1 = Math.abs(parseFloat(deltaC1Pct));
-    if (isNaN(td)) return 'PASS';
+    const hasTd = !isNaN(td), hasDc = !isNaN(dc1);
+    if (!hasTd && !hasDc) return null;
     // FAIL: Tan δ > 0.7% or |ΔC1| > 10%
-    if (td > 0.7 || dc1 > 10) return 'FAIL';
+    if ((hasTd && td > 0.7) || (hasDc && dc1 > 10)) return 'FAIL';
     // CAUTION: 0.4% < Tan δ ≤ 0.7% or 5% < |ΔC1| ≤ 10%
-    if (td > 0.4 || dc1 > 5) return 'CAUTION';
+    if ((hasTd && td > 0.4) || (hasDc && dc1 > 5)) return 'CAUTION';
     return 'PASS';
   }
 
@@ -78,8 +81,28 @@ const ViewBushingTest = (() => {
 
   /* ── Data helpers ───────────────────────────────────────────────────── */
 
+  function _norm(t) {
+    if (!t) return t;
+    const pick = (o, k, alt) => (o[k] != null ? o[k] : o[alt]);
+    return Object.assign({}, t, {
+      code:        t.code != null ? t.code : t.testNo,
+      testVoltage: pick(t, 'testVoltage', 'testVoltageKV'),
+      ambientTemp: pick(t, 'ambientTemp', 'ambientTempC'),
+      oilTemp:     pick(t, 'oilTemp', 'oilTempC'),
+      bushings:    (t.bushings || []).map(b => Object.assign({}, b, {
+        voltageClass:       pick(b, 'voltageClass', 'voltageClassKV'),
+        factoryC1:          pick(b, 'factoryC1', 'factoryC1pF'),
+        measuredC1:         pick(b, 'measuredC1', 'measuredC1pF'),
+        factoryC2:          pick(b, 'factoryC2', 'factoryC2pF'),
+        measuredC2:         pick(b, 'measuredC2', 'measuredC2pF'),
+        factoryTanDeltaC1:  pick(b, 'factoryTanDeltaC1', 'factoryTanD1Pct'),
+        measuredTanDeltaC1: pick(b, 'measuredTanDeltaC1', 'measuredTanD1Pct'),
+      })),
+    });
+  }
+
   function _allTests() {
-    return DB.all('bushingTests').sort((a, b) =>
+    return DB.all('bushingTests').map(_norm).sort((a, b) =>
       (b.assessmentDate || '').localeCompare(a.assessmentDate || ''));
   }
 
@@ -121,18 +144,15 @@ const ViewBushingTest = (() => {
     const monthCnt   = _thisMonth(tests);
 
     // Filter state from URL query or defaults
-    const hash    = location.hash || '';
-    const qMatch  = hash.match(/\?(.*)$/);
-    const qParams = new URLSearchParams(qMatch ? qMatch[1] : '');
-    const fTf     = qParams.get('tf')     || '';
-    const fResult = qParams.get('result') || '';
-    const fType   = qParams.get('type')   || '';
+    const fTf     = _filters.tf;
+    const fResult = _filters.result;
+    const fType   = _filters.type;
 
     const filtered = tests.filter(t => {
       if (fTf     && t.transformerId !== fTf)   return false;
       if (fResult && t.overallResult !== fResult) return false;
       if (fType) {
-        const hasType = (t.bushings || []).some(b => b.bushingType === fType);
+        const hasType = (t.bushings || []).some(b => b.bushingType === fType || b.type === fType);
         if (!hasType) return false;
       }
       return true;
@@ -248,24 +268,19 @@ const ViewBushingTest = (() => {
     const tf     = document.getElementById('bt-filter-tf')?.value     || '';
     const result = document.getElementById('bt-filter-result')?.value || '';
     const type   = document.getElementById('bt-filter-type')?.value   || '';
-    const q = new URLSearchParams();
-    if (tf)     q.set('tf', tf);
-    if (result) q.set('result', result);
-    if (type)   q.set('type', type);
-    const qs = q.toString();
-    history.replaceState(null, '', '#/bushingtest' + (qs ? '?' + qs : ''));
+    _filters = { tf, result, type };
     _renderList();
   }
 
   function clearFilters() {
-    history.replaceState(null, '', '#/bushingtest');
+    _filters = { tf: '', result: '', type: '' };
     _renderList();
   }
 
   /* ── Detail render ──────────────────────────────────────────────────── */
 
   function _renderDetail(id) {
-    const test = DB.find('bushingTests', id);
+    const test = _norm(DB.find('bushingTests', id));
     if (!test) {
       toast('Bushing assessment not found', 'danger');
       Router.navigate('/bushingtest');
@@ -390,7 +405,7 @@ const ViewBushingTest = (() => {
           ${(() => {
             const history = DB.filter('bushingTests', t =>
               t.transformerId === test.transformerId && t.id !== test.id
-            ).sort((a, b) => (b.assessmentDate || '').localeCompare(a.assessmentDate || '')).slice(0, 10);
+            ).map(_norm).sort((a, b) => (b.assessmentDate || '').localeCompare(a.assessmentDate || '')).slice(0, 10);
             if (!history.length) return `<div style="padding:1.5rem;text-align:center;color:var(--color-text-muted);font-size:.875rem">No previous assessments found for this transformer.</div>`;
             return `<div style="overflow-x:auto"><table class="table table-zebra">
               <thead><tr><th>Date</th><th>Code</th><th>Worst Tan δ C1 (%)</th><th>Worst ΔC1 (%)</th><th>Overall Result</th></tr></thead>
@@ -482,13 +497,13 @@ const ViewBushingTest = (() => {
         <div class="card" style="margin-top:.75rem">
           <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);font-weight:600;font-size:.9rem">Linked Defects & Maintenance Actions</div>
           ${(() => {
-            const defects = DB.filter('defects', d => d.linkedEntityId === id || d.linkedEntityId === test.transformerId);
+            const defects = DB.filter('defects', d => (test.transformerId && d.transformerId === test.transformerId) || (test.workOrderId && d.workOrderId === test.workOrderId));
             if (!defects.length) return `<div style="padding:1.5rem;text-align:center;color:var(--color-text-muted);font-size:.875rem">No defects or maintenance actions linked to this assessment.</div>`;
             return `<div style="overflow-x:auto"><table class="table table-zebra">
               <thead><tr><th>Defect #</th><th>Title</th><th>Severity</th><th>Status</th><th>Reported</th></tr></thead>
               <tbody>
                 ${defects.map(d => `<tr>
-                  <td style="font-family:monospace;font-size:.82rem">${d.defectNumber || d.id}</td>
+                  <td style="font-family:monospace;font-size:.82rem">${d.defectCode || d.id}</td>
                   <td>${d.title || '—'}</td>
                   <td>${badge ? badge(d.severity) : d.severity || '—'}</td>
                   <td>${badge ? badge(d.status) : d.status || '—'}</td>
@@ -525,7 +540,14 @@ const ViewBushingTest = (() => {
     const test = DB.find('bushingTests', testId);
     if (!test) return;
     const tf = DB.find('transformers', test.transformerId);
-    toast('Navigate to Defects to raise a new defect linked to ' + (tf ? tf.tagNumber : 'this transformer'), 'info');
+    if (!Auth.canDo('manageDefects')) { toast('You do not have permission to raise defects', 'warning'); return; }
+    if (!test.workOrderId) {
+      toast('Select the work order in Defects to raise a defect for ' + (tf ? tf.tagNumber : 'this transformer'), 'info');
+      Router.navigate('/defects');
+      return;
+    }
+    Router.navigate('/defects/' + test.workOrderId);
+    setTimeout(() => ViewDefects.openAddModal(test.workOrderId), 0);
   }
 
   /* ── New Assessment Modal ───────────────────────────────────────────── */
@@ -729,9 +751,9 @@ const ViewBushingTest = (() => {
 
       if (resultEl) {
         const res = bushingResult(isNaN(mtd1) ? null : mtd1, dc1Pct);
-        resultEl.textContent = res;
-        resultEl.style.background = res === 'PASS' ? '#dcfce7' : res === 'CAUTION' ? '#fef9c3' : '#fee2e2';
-        resultEl.style.color      = res === 'PASS' ? '#16a34a' : res === 'CAUTION' ? '#b45309' : '#dc2626';
+        resultEl.textContent = res || '—';
+        resultEl.style.background = !res ? '#f0f0f0' : res === 'PASS' ? '#dcfce7' : res === 'CAUTION' ? '#fef9c3' : '#fee2e2';
+        resultEl.style.color      = !res ? '' : res === 'PASS' ? '#16a34a' : res === 'CAUTION' ? '#b45309' : '#dc2626';
       }
     });
   }
@@ -759,6 +781,8 @@ const ViewBushingTest = (() => {
       const dc2Pct  = calcDeltaPct(fc2, mc2);
       const res     = bushingResult(isNaN(mtd1) ? null : mtd1, dc1Pct);
 
+      if (mc1 == null && isNaN(mtd1) && mc2 == null && isNaN(mtd2)) return;
+
       bushings.push({
         tag:               row.querySelector('.bt-b-tag')?.value?.trim() || '',
         bushingType:       row.querySelector('.bt-b-type')?.value || 'HV',
@@ -775,6 +799,11 @@ const ViewBushingTest = (() => {
         result:            res,
       });
     });
+
+    if (!bushings.some(b => b.result)) {
+      toast('Enter Tan δ, or factory and measured C1, for at least one bushing', 'warning');
+      return;
+    }
 
     const overall = overallResult(bushings);
     const user    = Auth.currentUser();

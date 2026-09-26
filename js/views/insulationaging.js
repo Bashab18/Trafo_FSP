@@ -31,6 +31,7 @@ const ViewInsulationAging = (() => {
 
   /* ── Badge helpers ───────────────────────────────────────────────────── */
   function conditionBadge(cond) {
+    if (!cond) return '<span style="color:var(--color-text-muted)">—</span>';
     const m = CONDITION_META[cond] || CONDITION_META.CRITICAL;
     return `<span class="badge ${m.badgeCls}">${m.label}</span>`;
   }
@@ -103,8 +104,8 @@ const ViewInsulationAging = (() => {
 
     // Arrhenius aging acceleration factor (IEC 60076-7)
     // Reference temperature: 98°C (371 K). Hot spot in Kelvin.
-    const FAA = Math.exp(15000 / 383 - 15000 / (hotspotTempC + 273));
-    const equivalentAging = currentAgeYears * FAA * Math.min(avgLoadFactor, 1.5);
+    const FAA = Math.exp(15000 / 371 -15000 / (hotspotTempC + 273));
+    const equivalentAging = Math.max(0, currentAgeYears * FAA * Math.min(avgLoadFactor, 1.5));
 
     let remainingLifeYears;
     const dpNum = +dp;
@@ -112,7 +113,7 @@ const ViewInsulationAging = (() => {
     if (dpNum <= 200) {
       remainingLifeYears = 0;
     } else if (dpNum < 400) {
-      const dpFraction = (dpNum - 200) / 800;  // 0 at DP=200, 0.25 at DP=400
+      const dpFraction = (dpNum - 200) / 200;  // 0 at DP=200, 1.0 at DP=400
       remainingLifeYears = Math.max(0, dpFraction * (designLifeYears - equivalentAging));
     } else {
       // Healthy paper: remaining = designLife - equivalentAging
@@ -446,7 +447,7 @@ const ViewInsulationAging = (() => {
 
     const assessments = assessmentsByTransformer(transformerId);
     const latest      = assessments[0] || null;
-    const isAdmin     = Auth.can(['ADMIN', 'ENGINEER']);
+    const isAdmin     = Auth.can(['ADMIN']);
 
     setBreadcrumb([
       { label: 'Insulation Aging', href: '/insulationaging' },
@@ -712,14 +713,15 @@ const ViewInsulationAging = (() => {
       const el = document.getElementById(id);
       return el ? el.value : '';
     };
+    const num = (id, def) => { const v = parseFloat(g(id)); return Number.isNaN(v) ? def : v; };
     const result = _calcLife({
       hotspotTempC:           parseFloat(g('ins-hs'))       || 98,
-      avgLoadFactor:          parseFloat(g('ins-load'))      || 0.8,
+      avgLoadFactor:          num('ins-load', 0.8),
       currentAgeYears:        parseFloat(g('ins-age'))       || 0,
       designLifeYears:        parseFloat(g('ins-design'))    || 40,
-      degreeOfPolymerization: parseFloat(g('ins-dp'))        || 800,
-      moisturePercent:        parseFloat(g('ins-moisture'))  || 0.5,
-      furanContentPpb:        parseFloat(g('ins-furan'))     || 50,
+      degreeOfPolymerization: num('ins-dp', 800),
+      moisturePercent:        num('ins-moisture', 0.5),
+      furanContentPpb:        num('ins-furan', 50),
     });
 
     const set = (id, val) => {
@@ -744,19 +746,25 @@ const ViewInsulationAging = (() => {
     const tid = fd.get('transformerId');
     if (!tid) { toast('Select a transformer', 'error'); return; }
 
-    const commDate   = fd.get('commissioningDate') || null;
+    const num = (name, def) => { const v = parseFloat(fd.get(name)); return Number.isNaN(v) ? def : v; };
+    const commDate     = fd.get('commissioningDate') || null;
+    const assessedDate = fd.get('assessedDate');
+    const ageInput     = parseFloat(fd.get('currentAgeYears'));
+    if (!commDate && Number.isNaN(ageInput)) { toast('Enter a commissioning date or the current age', 'error'); return; }
+    if (commDate && assessedDate && commDate > assessedDate) { toast('Commissioning date cannot be after the assessment date', 'error'); return; }
+    if (Number.isNaN(parseFloat(fd.get('degreeOfPolymerization')))) { toast('Enter the measured degree of polymerization', 'error'); return; }
     const ageYears   = commDate
-      ? parseFloat(yearsAgo(commDate).toFixed(1))
-      : parseFloat(fd.get('currentAgeYears')) || 0;
+      ? Math.max(0, parseFloat(((new Date(assessedDate || Date.now()).getTime() - new Date(commDate).getTime()) / (1000 * 60 * 60 * 24 * 365.25)).toFixed(1)))
+      : Math.max(0, ageInput);
 
     const calcParams = {
       hotspotTempC:           parseFloat(fd.get('hotspotTempC'))           || 98,
-      avgLoadFactor:          parseFloat(fd.get('avgLoadFactor'))           || 0.8,
+      avgLoadFactor:          num('avgLoadFactor', 0.8),
       currentAgeYears:        ageYears,
       designLifeYears:        parseFloat(fd.get('designLifeYears'))        || 40,
-      degreeOfPolymerization: parseFloat(fd.get('degreeOfPolymerization')) || 800,
-      moisturePercent:        parseFloat(fd.get('moisturePercent'))        || 0.5,
-      furanContentPpb:        parseFloat(fd.get('furanContentPpb'))        || 50,
+      degreeOfPolymerization: num('degreeOfPolymerization', 800),
+      moisturePercent:        num('moisturePercent', 0.5),
+      furanContentPpb:        num('furanContentPpb', 50),
     };
 
     const calc = _calcLife(calcParams);

@@ -49,6 +49,7 @@ const ViewSpareParts = (() => {
   /* ── State ───────────────────────────────────────────────────────────── */
   let _activeTab = 'catalog';
   let _filterTransformerId = null;
+  let _txRefOpts = { WorkOrder: '', Project: '' };
 
   /* ── Domain helpers ──────────────────────────────────────────────────── */
   function allParts() {
@@ -66,7 +67,7 @@ const ViewSpareParts = (() => {
   }
 
   function isLowStock(p) {
-    return Number(p.stockQty) <= Number(p.minStock);
+    return Number(p.minStock) > 0 && Number(p.stockQty) <= Number(p.minStock);
   }
 
   function stockValue(p) {
@@ -78,8 +79,10 @@ const ViewSpareParts = (() => {
   }
 
   function nextPartCode() {
-    const all = DB.all('spareParts');
-    const num = all.length + 1;
+    const nums = DB.all('spareParts')
+      .map(p => parseInt(String(p.partCode || '').replace(/^SPR-/, ''), 10))
+      .filter(n => !isNaN(n));
+    const num = nums.length ? Math.max(...nums) + 1 : 1;
     return `SPR-${String(num).padStart(3, '0')}`;
   }
 
@@ -100,10 +103,10 @@ const ViewSpareParts = (() => {
     const totalValue = parts.reduce((s, p) => s + stockValue(p), 0);
     const txMonthCount = txThisMonth().length;
 
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'SITE_ENGINEER']);
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     setBreadcrumb(transformer
-      ? [{ label: 'Spare Parts', onclick: 'ViewSpareParts.render()' }, { label: transformer.name || transformer.id }]
+      ? [{ label: 'Spare Parts', href: '/spareparts' }, { label: transformer.tagNumber || transformer.serialNumber || transformer.id }]
       : [{ label: 'Spare Parts Inventory' }]
     );
 
@@ -112,7 +115,7 @@ const ViewSpareParts = (() => {
         <div>
           <div class="page-title">Spare Parts Inventory</div>
           <div class="page-sub">
-            ${transformer ? `Filtered for transformer: <strong>${transformer.name || transformer.id}</strong>` : 'Parts catalog, stock transactions, and low-stock alerts'}
+            ${transformer ? `Filtered for transformer: <strong>${transformer.tagNumber || transformer.serialNumber || transformer.id}</strong>` : 'Parts catalog, stock transactions, and low-stock alerts'}
             ${_filterTransformerId ? `<button class="btn btn-sm btn-outline" style="margin-left:.5rem" onclick="ViewSpareParts.render()">Clear Filter</button>` : ''}
           </div>
         </div>
@@ -170,7 +173,7 @@ const ViewSpareParts = (() => {
     const el = document.getElementById('spareparts-content');
     if (!el) { render(_filterTransformerId); return; }
     const parts = allParts();
-    const canManage = Auth.can(['ADMIN', 'HQ_MANAGER', 'MANUFACTURER_ENGINEER', 'SITE_ENGINEER']);
+    const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
     document.querySelectorAll('[id^="sptab-"]').forEach(btn => {
       const t = btn.id.replace('sptab-', '');
       btn.style.borderBottom = t === tab ? '2px solid var(--color-primary)' : '2px solid transparent';
@@ -252,7 +255,7 @@ const ViewSpareParts = (() => {
       ? `<tr><td colspan="8"><div class="empty-state"><p>No transactions recorded.</p></div></td></tr>`
       : txs.map(tx => {
           const part = parts.find(p => p.id === tx.partId);
-          const wo   = tx.referenceType === 'WorkOrder' ? wos.find(w => w.id === tx.referenceId) : null;
+          const wo   = ['WorkOrder', 'WORK_ORDER'].includes(tx.referenceType) ? wos.find(w => w.id === tx.referenceId) : null;
           const col  = typeColors[tx.transactionType] || '#6b7280';
           return `<tr>
             <td style="font-size:.8rem;color:var(--color-text-muted)">${fmtDate(tx.transactionDate)}</td>
@@ -262,7 +265,7 @@ const ViewSpareParts = (() => {
             <td>
               ${part ? `<strong>${part.name}</strong><div class="font-mono" style="font-size:.73rem;color:var(--color-text-muted)">${part.partCode || ''}</div>` : '—'}
             </td>
-            <td style="text-align:right;font-weight:600">${Number(tx.quantity).toLocaleString()} ${part ? part.unit : ''}</td>
+            <td style="text-align:right;font-weight:600">${tx.transactionType === 'ADJUSTMENT' && tx.newQty != null ? (Number(tx.quantity) > 0 ? '+' : '') : ''}${Number(tx.quantity).toLocaleString()} ${part ? part.unit : ''}</td>
             <td style="font-size:.82rem">
               ${tx.referenceType ? `<span style="color:var(--color-text-muted)">${tx.referenceType}:</span> ` : ''}
               ${wo ? wo.workOrderCode : (tx.referenceId || '—')}
@@ -305,7 +308,7 @@ const ViewSpareParts = (() => {
         <td style="color:${CATEGORY_COLORS[p.category] || '#6b7280'};font-size:.82rem">${CATEGORY_ICONS[p.category] || ''} ${(p.category || '').replace(/_/g, ' ')}</td>
         <td style="text-align:right;color:#ef4444;font-weight:700">${Number(p.stockQty).toLocaleString()}</td>
         <td style="text-align:right">${Number(p.minStock).toLocaleString()}</td>
-        <td style="text-align:right;color:#f59e0b;font-weight:600">${deficit.toLocaleString()} short</td>
+        <td style="text-align:right;color:#f59e0b;font-weight:600">${deficit > 0 ? deficit.toLocaleString() + ' short' : 'At minimum'}</td>
         <td style="text-align:right;font-size:.85rem">${typeof toMax === 'number' ? toMax.toLocaleString() : toMax}</td>
         <td style="font-size:.82rem">${p.location || '—'}</td>
         <td>${p.lastRestockedDate ? fmtDate(p.lastRestockedDate) : '—'}</td>
@@ -317,7 +320,7 @@ const ViewSpareParts = (() => {
 
     return `
       <div class="card" style="padding:.75rem 1rem;border-color:#ef4444;margin-bottom:1rem">
-        <strong style="color:#ef4444">⚠️ ${low.length} part${low.length > 1 ? 's' : ''} below minimum stock level</strong>
+        <strong style="color:#ef4444">⚠️ ${low.length} part${low.length > 1 ? 's' : ''} at or below reorder level</strong>
         <p style="font-size:.85rem;margin:.25rem 0 0;color:var(--color-text-muted)">Review and restock these items to prevent maintenance delays.</p>
       </div>
       <div class="card" style="padding:0;overflow-x:auto">
@@ -342,7 +345,7 @@ const ViewSpareParts = (() => {
     const catOpts  = CATEGORIES.map(c => `<option value="${c}">${CATEGORY_ICONS[c] || ''} ${c.replace(/_/g, ' ')}</option>`).join('');
     const unitOpts = UNITS.map(u => `<option value="${u}">${u}</option>`).join('');
     const locOpts  = LOCATIONS.map(l => `<option value="${l}">${l}</option>`).join('');
-    const txOpts   = Transformers.all().map(t => `<option value="${t.id}">${t.name || t.id}</option>`).join('');
+    const txOpts   = Transformers.all().map(t => `<option value="${t.id}">${t.tagNumber || t.serialNumber || t.id}</option>`).join('');
 
     Modal.open('Add Spare Part', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
@@ -422,10 +425,17 @@ const ViewSpareParts = (() => {
 
     if (!name) { toast('Part name is required', 'danger'); return; }
     if (!cat || !unit) { toast('Category and unit are required', 'danger'); return; }
+    const nCurr = Number(curr || 0), nMin = Number(min || 0);
+    const nMax  = max !== '' && max != null ? Number(max) : null;
+    const nCost = cost !== '' && cost != null ? Number(cost) : null;
+    if (!Number.isFinite(nCurr) || nCurr < 0) { toast('Current stock cannot be negative', 'danger'); return; }
+    if (!Number.isFinite(nMin) || nMin < 0) { toast('Min stock cannot be negative', 'danger'); return; }
+    if (nCost != null && (!Number.isFinite(nCost) || nCost < 0)) { toast('Unit cost cannot be negative', 'danger'); return; }
+    if (nMax != null && (!Number.isFinite(nMax) || nMax < nMin)) { toast('Max stock must be a number not below min stock', 'danger'); return; }
 
     const u   = Auth.currentUser();
     const n   = now();
-    const id  = DB.insert('spareParts', {
+    const created = DB.insert('spareParts', {
       partCode:                nextPartCode(),
       name,
       category:                cat,
@@ -444,7 +454,7 @@ const ViewSpareParts = (() => {
       updatedAt:               n,
     });
 
-    DB.audit(u.id, 'SparePart', id, 'CREATE', null, { name, cat });
+    DB.audit(u.id, 'SparePart', created.id, 'CREATE', null, { name, cat });
     Modal.close();
     toast(`Part "${name}" added to inventory`, 'success');
     render(_filterTransformerId);
@@ -455,11 +465,13 @@ const ViewSpareParts = (() => {
     const p = DB.all('spareParts').find(x => x.id === partId);
     if (!p) { toast('Part not found', 'danger'); return; }
 
-    const catOpts  = CATEGORIES.map(c => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${CATEGORY_ICONS[c] || ''} ${c.replace(/_/g, ' ')}</option>`).join('');
+    const catOpts  = (p.category && !CATEGORIES.includes(p.category) ? `<option value="${esc(p.category)}" selected>${esc(String(p.category).replace(/_/g, ' '))}</option>` : '') +
+      CATEGORIES.map(c => `<option value="${c}" ${p.category === c ? 'selected' : ''}>${CATEGORY_ICONS[c] || ''} ${c.replace(/_/g, ' ')}</option>`).join('');
     const unitOpts = UNITS.map(u => `<option value="${u}" ${p.unit === u ? 'selected' : ''}>${u}</option>`).join('');
-    const locOpts  = LOCATIONS.map(l => `<option value="${l}" ${p.location === l ? 'selected' : ''}>${l}</option>`).join('');
+    const locOpts  = (p.location && !LOCATIONS.includes(p.location) ? `<option value="${esc(p.location)}" selected>${esc(p.location)}</option>` : '') +
+      LOCATIONS.map(l => `<option value="${l}" ${p.location === l ? 'selected' : ''}>${l}</option>`).join('');
     const compat   = Array.isArray(p.transformerCompatibility) ? p.transformerCompatibility : [];
-    const txOpts   = Transformers.all().map(t => `<option value="${t.id}" ${compat.includes(t.id) ? 'selected' : ''}>${t.name || t.id}</option>`).join('');
+    const txOpts   = Transformers.all().map(t => `<option value="${t.id}" ${compat.includes(t.id) ? 'selected' : ''}>${t.tagNumber || t.serialNumber || t.id}</option>`).join('');
 
     Modal.open(`Edit: ${p.name}`, `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
@@ -534,6 +546,12 @@ const ViewSpareParts = (() => {
     const compat = compatSel ? Array.from(compatSel.selectedOptions).map(o => o.value) : [];
 
     if (!name) { toast('Part name is required', 'danger'); return; }
+    const nMin  = Number(min || 0);
+    const nMax  = max !== '' && max != null ? Number(max) : null;
+    const nCost = cost !== '' && cost != null ? Number(cost) : null;
+    if (!Number.isFinite(nMin) || nMin < 0) { toast('Min stock cannot be negative', 'danger'); return; }
+    if (nCost != null && (!Number.isFinite(nCost) || nCost < 0)) { toast('Unit cost cannot be negative', 'danger'); return; }
+    if (nMax != null && (!Number.isFinite(nMax) || nMax < nMin)) { toast('Max stock must be a number not below min stock', 'danger'); return; }
 
     const patch = {
       name,
@@ -560,13 +578,15 @@ const ViewSpareParts = (() => {
   /* ── Transaction Modal (Issue / Receipt / Return / Adjustment / Write-off) */
   function openTransactionModal(partId, defaultType) {
     const parts  = DB.all('spareParts').sort((a, b) => (a.partCode || '').localeCompare(b.partCode || ''));
-    const wos    = WorkOrders.all().filter(w => ['ASSIGNED', 'IN_PROGRESS', 'PENDING'].includes(w.status));
+    const wos    = WorkOrders.all().filter(w => ['ASSIGNED', 'IN_PROGRESS', 'PENDING_APPROVAL'].includes(w.status));
     const partOpts = parts.map(p =>
       `<option value="${p.id}" ${p.id === partId ? 'selected' : ''}>${p.partCode ? p.partCode + ' — ' : ''}${p.name}</option>`
     ).join('');
     const typeOpts = TX_TYPES.map(t => `<option value="${t}" ${t === (defaultType || 'RECEIPT') ? 'selected' : ''}>${t}</option>`).join('');
     const woOpts   = wos.map(w => `<option value="${w.id}">${w.workOrderCode}</option>`).join('');
-    const projOpts = Projects.all().map(p => `<option value="${p.id}">${p.name || p.id}</option>`).join('');
+    const projOpts = Projects.all().map(p => `<option value="${p.id}">${p.projectCode ? p.projectCode + ' — ' + (p.title || '') : (p.title || p.id)}</option>`).join('');
+
+    _txRefOpts = { WorkOrder: woOpts, Project: projOpts };
 
     Modal.open('Stock Transaction', `
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
@@ -581,7 +601,7 @@ const ViewSpareParts = (() => {
         </div>
         <div class="form-group">
           <label for="tx-qty" class="form-label">Quantity *</label>
-          <input id="tx-qty" class="form-control" type="number" min="0.001" step="0.001" placeholder="0">
+          <input id="tx-qty" class="form-control" type="number" min="0" step="0.001" placeholder="0">
         </div>
         <div class="form-group">
           <label for="tx-date" class="form-label">Date *</label>
@@ -597,10 +617,7 @@ const ViewSpareParts = (() => {
         </div>
         <div class="form-group" id="tx-ref-wrap" style="display:none">
           <label for="tx-refid" class="form-label">Reference</label>
-          <select id="tx-refid" class="form-control">
-            <optgroup label="Work Orders">${woOpts}</optgroup>
-            <optgroup label="Projects">${projOpts}</optgroup>
-          </select>
+          <select id="tx-refid" class="form-control"></select>
         </div>
         <div class="form-group" style="grid-column:1/-1">
           <label for="tx-notes" class="form-label">Notes</label>
@@ -629,12 +646,15 @@ const ViewSpareParts = (() => {
     const rt   = document.getElementById('tx-reftype')?.value;
     const wrap = document.getElementById('tx-ref-wrap');
     if (wrap) wrap.style.display = rt ? '' : 'none';
+    const sel = document.getElementById('tx-refid');
+    if (sel) sel.innerHTML = rt ? '<option value="">— Select —</option>' + (_txRefOpts[rt] || '') : '';
   }
 
   function createTransaction() {
     const partId  = document.getElementById('tx-part')?.value;
     const txType  = document.getElementById('tx-type')?.value;
-    const qty     = Number(document.getElementById('tx-qty')?.value || 0);
+    const qtyRaw  = document.getElementById('tx-qty')?.value;
+    const qty     = Number(qtyRaw || 0);
     const date    = document.getElementById('tx-date')?.value;
     const refType = document.getElementById('tx-reftype')?.value;
     const refId   = document.getElementById('tx-refid')?.value;
@@ -642,8 +662,11 @@ const ViewSpareParts = (() => {
 
     if (!partId) { toast('Select a part', 'danger'); return; }
     if (!txType) { toast('Select a transaction type', 'danger'); return; }
-    if (!qty || qty <= 0) { toast('Enter a valid quantity', 'danger'); return; }
+    if (txType === 'ADJUSTMENT') {
+      if (qtyRaw === '' || qtyRaw == null || !Number.isFinite(qty) || qty < 0) { toast('Enter a valid stock level (0 or more)', 'danger'); return; }
+    } else if (!qty || qty <= 0) { toast('Enter a valid quantity', 'danger'); return; }
     if (!date) { toast('Date is required', 'danger'); return; }
+    if (refType && !refId) { toast('Select a reference or set Reference Type to None', 'danger'); return; }
 
     const part = DB.all('spareParts').find(x => x.id === partId);
     if (!part) { toast('Part not found', 'danger'); return; }
@@ -662,10 +685,12 @@ const ViewSpareParts = (() => {
     const u = Auth.currentUser();
     const n = now();
 
-    const txId = DB.insert('sparePartsTransactions', {
+    const txRec = DB.insert('sparePartsTransactions', {
       partId,
       transactionType:  txType,
-      quantity:         qty,
+      quantity:         txType === 'ADJUSTMENT' ? newStock - prevStock : qty,
+      prevQty:          txType === 'ADJUSTMENT' ? prevStock : null,
+      newQty:           txType === 'ADJUSTMENT' ? newStock : null,
       transactionDate:  date,
       referenceType:    refType || null,
       referenceId:      refType && refId ? refId : null,
@@ -683,7 +708,7 @@ const ViewSpareParts = (() => {
 
     DB.audit(u.id, 'SparePart', partId, txType,
       { stockQty: prevStock },
-      { stockQty: newStock, txId }
+      { stockQty: newStock, txId: txRec.id }
     );
 
     Modal.close();

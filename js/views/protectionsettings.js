@@ -632,7 +632,7 @@ const ViewProtectionSettings = (() => {
           <div class="form-group">
             <label for="protectionsettings-status-10">Status</label>
             <select name="status" id="protectionsettings-status-10">
-              ${STATUSES.map(s => `<option value="${s}" ${s==='DRAFT'?'selected':''}>${s}</option>`).join('')}
+              ${(Auth.canDo('manageProjects') ? STATUSES : ['DRAFT', 'PENDING REVIEW']).map(s => `<option value="${s}" ${s==='DRAFT'?'selected':''}>${s}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -654,43 +654,43 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="form-group">
             <label for="protectionsettings-iNomA-14">Nominal Restraint Current I_nom (A)</label>
-            <input name="iNomA" type="number" step="any" placeholder="e.g. 1.0" id="protectionsettings-iNomA-14">
+            <input name="iNomA" type="number" step="any" min="0" placeholder="e.g. 1.0" id="protectionsettings-iNomA-14">
           </div>
           <div class="form-group">
             <label for="protectionsettings-iDiffMinPct-15">Min Pickup I_diff_min (% I_nom) <span class="chip" style="font-size:.7rem">typical 20–30%</span></label>
-            <input name="iDiffMinPct" type="number" step="any" placeholder="e.g. 20" id="protectionsettings-iDiffMinPct-15">
+            <input name="iDiffMinPct" type="number" step="any" min="0" placeholder="e.g. 20" id="protectionsettings-iDiffMinPct-15">
           </div>
           <div class="form-group">
             <label for="protectionsettings-slope1Pct-16">Slope 1 (%) <span class="chip" style="font-size:.7rem">typical 25–40%</span></label>
-            <input name="slope1Pct" type="number" step="any" placeholder="e.g. 30" id="protectionsettings-slope1Pct-16">
+            <input name="slope1Pct" type="number" step="any" min="0" placeholder="e.g. 30" id="protectionsettings-slope1Pct-16">
           </div>
           <div class="form-group">
             <label for="protectionsettings-slope2Pct-17">Slope 2 (%) <span class="chip" style="font-size:.7rem">typical 60–80%</span></label>
-            <input name="slope2Pct" type="number" step="any" placeholder="e.g. 70" id="protectionsettings-slope2Pct-17">
+            <input name="slope2Pct" type="number" step="any" min="0" placeholder="e.g. 70" id="protectionsettings-slope2Pct-17">
           </div>
           <div class="form-group">
             <label for="protectionsettings-ibp1Pu-18">Break Point I_bp1 (pu)</label>
-            <input name="ibp1Pu" type="number" step="any" placeholder="e.g. 1.0" id="protectionsettings-ibp1Pu-18">
+            <input name="ibp1Pu" type="number" step="any" min="0" placeholder="e.g. 1.0" id="protectionsettings-ibp1Pu-18">
           </div>
           <div class="form-group">
             <label for="protectionsettings-ibp2Pu-19">Break Point I_bp2 (pu)</label>
-            <input name="ibp2Pu" type="number" step="any" placeholder="e.g. 2.5" id="protectionsettings-ibp2Pu-19">
+            <input name="ibp2Pu" type="number" step="any" min="0" placeholder="e.g. 2.5" id="protectionsettings-ibp2Pu-19">
           </div>
           <div class="form-group">
             <label for="protectionsettings-inrush2ndHarmPct-20">2nd Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 15–20%</span></label>
-            <input name="inrush2ndHarmPct" type="number" step="any" placeholder="e.g. 15" id="protectionsettings-inrush2ndHarmPct-20">
+            <input name="inrush2ndHarmPct" type="number" step="any" min="0" placeholder="e.g. 15" id="protectionsettings-inrush2ndHarmPct-20">
           </div>
           <div class="form-group">
             <label for="protectionsettings-inrush5thHarmPct-21">5th Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 35%</span></label>
-            <input name="inrush5thHarmPct" type="number" step="any" placeholder="e.g. 35" id="protectionsettings-inrush5thHarmPct-21">
+            <input name="inrush5thHarmPct" type="number" step="any" min="0" placeholder="e.g. 35" id="protectionsettings-inrush5thHarmPct-21">
           </div>
           <div class="form-group">
             <label for="protectionsettings-iDiffHsPu-22">High-set Pickup I_diff_hs (pu) <span class="chip" style="font-size:.7rem">typical 8–10 pu</span></label>
-            <input name="iDiffHsPu" type="number" step="any" placeholder="e.g. 8" id="protectionsettings-iDiffHsPu-22">
+            <input name="iDiffHsPu" type="number" step="any" min="0" placeholder="e.g. 8" id="protectionsettings-iDiffHsPu-22">
           </div>
           <div class="form-group">
             <label for="protectionsettings-tripTimeMs-23">Trip Time (ms) <span class="chip" style="font-size:.7rem">&lt; 20 ms</span></label>
-            <input name="tripTimeMs" type="number" step="any" placeholder="e.g. 15" id="protectionsettings-tripTimeMs-23">
+            <input name="tripTimeMs" type="number" step="any" min="0" placeholder="e.g. 15" id="protectionsettings-tripTimeMs-23">
           </div>
         </div>
 
@@ -703,15 +703,15 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="form-group">
             <label for="protectionsettings-refPickupPct-25">Pickup Current (% CT secondary) <span class="chip" style="font-size:.7rem">typical 5–20%</span></label>
-            <input name="refPickupPct" type="number" step="any" placeholder="e.g. 10" id="protectionsettings-refPickupPct-25">
+            <input name="refPickupPct" type="number" step="any" min="0" placeholder="e.g. 10" id="protectionsettings-refPickupPct-25">
           </div>
           <div class="form-group">
             <label for="protectionsettings-refDelayMs-26">Time Delay (ms) <span class="chip" style="font-size:.7rem">typically instantaneous or 20 ms</span></label>
-            <input name="refDelayMs" type="number" step="any" placeholder="e.g. 0" id="protectionsettings-refDelayMs-26">
+            <input name="refDelayMs" type="number" step="any" min="0" placeholder="e.g. 0" id="protectionsettings-refDelayMs-26">
           </div>
           <div class="form-group">
             <label for="protectionsettings-refRstabOhm-27">Stabilising Resistance R_stab (Ω)</label>
-            <input name="refRstabOhm" type="number" step="any" placeholder="e.g. 470" id="protectionsettings-refRstabOhm-27">
+            <input name="refRstabOhm" type="number" step="any" min="0" placeholder="e.g. 470" id="protectionsettings-refRstabOhm-27">
           </div>
         </div>
 
@@ -724,11 +724,11 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="form-group">
             <label for="protectionsettings-hvOcPickupA-29">Phase OC Pickup Is (A)</label>
-            <input name="hvOcPickupA" type="number" step="any" placeholder="e.g. 0.8" id="protectionsettings-hvOcPickupA-29">
+            <input name="hvOcPickupA" type="number" step="any" min="0" placeholder="e.g. 0.8" id="protectionsettings-hvOcPickupA-29">
           </div>
           <div class="form-group">
             <label for="protectionsettings-hvTms-30">Time Multiplier Setting (TMS)</label>
-            <input name="hvTms" type="number" step="any" placeholder="e.g. 0.2" id="protectionsettings-hvTms-30">
+            <input name="hvTms" type="number" step="any" min="0" placeholder="e.g. 0.2" id="protectionsettings-hvTms-30">
           </div>
           <div class="form-group">
             <label for="protectionsettings-hvCurveType-31">Curve Type</label>
@@ -746,11 +746,11 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="form-group">
             <label for="protectionsettings-hvInstPickupA-33">Instantaneous Pickup (A)</label>
-            <input name="hvInstPickupA" type="number" step="any" placeholder="e.g. 5.0" id="protectionsettings-hvInstPickupA-33">
+            <input name="hvInstPickupA" type="number" step="any" min="0" placeholder="e.g. 5.0" id="protectionsettings-hvInstPickupA-33">
           </div>
           <div class="form-group">
             <label for="protectionsettings-hvInstDelayMs-34">Instantaneous Delay (ms)</label>
-            <input name="hvInstDelayMs" type="number" step="any" placeholder="e.g. 0" id="protectionsettings-hvInstDelayMs-34">
+            <input name="hvInstDelayMs" type="number" step="any" min="0" placeholder="e.g. 0" id="protectionsettings-hvInstDelayMs-34">
           </div>
         </div>
 
@@ -763,11 +763,11 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="form-group">
             <label for="protectionsettings-lvOcPickupA-36">Phase OC Pickup Is (A)</label>
-            <input name="lvOcPickupA" type="number" step="any" placeholder="e.g. 0.8" id="protectionsettings-lvOcPickupA-36">
+            <input name="lvOcPickupA" type="number" step="any" min="0" placeholder="e.g. 0.8" id="protectionsettings-lvOcPickupA-36">
           </div>
           <div class="form-group">
             <label for="protectionsettings-lvTms-37">Time Multiplier Setting (TMS)</label>
-            <input name="lvTms" type="number" step="any" placeholder="e.g. 0.15" id="protectionsettings-lvTms-37">
+            <input name="lvTms" type="number" step="any" min="0" placeholder="e.g. 0.15" id="protectionsettings-lvTms-37">
           </div>
           <div class="form-group">
             <label for="protectionsettings-lvCurveType-38">Curve Type</label>
@@ -785,11 +785,11 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="form-group">
             <label for="protectionsettings-lvInstPickupA-40">Instantaneous Pickup (A)</label>
-            <input name="lvInstPickupA" type="number" step="any" placeholder="e.g. 8.0" id="protectionsettings-lvInstPickupA-40">
+            <input name="lvInstPickupA" type="number" step="any" min="0" placeholder="e.g. 8.0" id="protectionsettings-lvInstPickupA-40">
           </div>
           <div class="form-group">
             <label for="protectionsettings-lvInstDelayMs-41">Instantaneous Delay (ms)</label>
-            <input name="lvInstDelayMs" type="number" step="any" placeholder="e.g. 0" id="protectionsettings-lvInstDelayMs-41">
+            <input name="lvInstDelayMs" type="number" step="any" min="0" placeholder="e.g. 0" id="protectionsettings-lvInstDelayMs-41">
           </div>
         </div>
 
@@ -818,15 +818,15 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="form-group">
             <label for="protectionsettings-buchholzSurgeMps-47">Buchholz Surge Trip (m/s) <span class="chip" style="font-size:.7rem">typical 0.9–1.5 m/s</span></label>
-            <input name="buchholzSurgeMps" type="number" step="any" placeholder="1.2" id="protectionsettings-buchholzSurgeMps-47">
+            <input name="buchholzSurgeMps" type="number" step="any" min="0" placeholder="1.2" id="protectionsettings-buchholzSurgeMps-47">
           </div>
           <div class="form-group">
             <label for="protectionsettings-prdTripKpa-48">PRD Trip Pressure (kPa) <span class="chip" style="font-size:.7rem">typical 50–80 kPa</span></label>
-            <input name="prdTripKpa" type="number" step="any" placeholder="60" id="protectionsettings-prdTripKpa-48">
+            <input name="prdTripKpa" type="number" step="any" min="0" placeholder="60" id="protectionsettings-prdTripKpa-48">
           </div>
           <div class="form-group">
             <label for="protectionsettings-oilLevelAlarmPct-49">Oil Level Alarm (% of conservator)</label>
-            <input name="oilLevelAlarmPct" type="number" step="any" placeholder="e.g. 20" id="protectionsettings-oilLevelAlarmPct-49">
+            <input name="oilLevelAlarmPct" type="number" step="any" min="0" placeholder="e.g. 20" id="protectionsettings-oilLevelAlarmPct-49">
           </div>
         </div>
 
@@ -835,35 +835,35 @@ const ViewProtectionSettings = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
             <label for="protectionsettings-ov59PickupPct-50">${ansiChip('59')} Overvoltage Pickup (% Un)</label>
-            <input name="ov59PickupPct" type="number" step="any" placeholder="e.g. 110" id="protectionsettings-ov59PickupPct-50">
+            <input name="ov59PickupPct" type="number" step="any" min="0" placeholder="e.g. 110" id="protectionsettings-ov59PickupPct-50">
           </div>
           <div class="form-group">
             <label for="protectionsettings-ov59DelayS-51">${ansiChip('59')} Overvoltage Delay (s)</label>
-            <input name="ov59DelayS" type="number" step="any" placeholder="e.g. 1.0" id="protectionsettings-ov59DelayS-51">
+            <input name="ov59DelayS" type="number" step="any" min="0" placeholder="e.g. 1.0" id="protectionsettings-ov59DelayS-51">
           </div>
           <div class="form-group">
             <label for="protectionsettings-uv27PickupPct-52">${ansiChip('27')} Undervoltage Pickup (% Un)</label>
-            <input name="uv27PickupPct" type="number" step="any" placeholder="e.g. 85" id="protectionsettings-uv27PickupPct-52">
+            <input name="uv27PickupPct" type="number" step="any" min="0" placeholder="e.g. 85" id="protectionsettings-uv27PickupPct-52">
           </div>
           <div class="form-group">
             <label for="protectionsettings-uv27DelayS-53">${ansiChip('27')} Undervoltage Delay (s)</label>
-            <input name="uv27DelayS" type="number" step="any" placeholder="e.g. 3.0" id="protectionsettings-uv27DelayS-53">
+            <input name="uv27DelayS" type="number" step="any" min="0" placeholder="e.g. 3.0" id="protectionsettings-uv27DelayS-53">
           </div>
           <div class="form-group">
             <label for="protectionsettings-of81oPickupHz-54">${ansiChip('81O')} Over-frequency Pickup (Hz)</label>
-            <input name="of81oPickupHz" type="number" step="any" placeholder="e.g. 51.5" id="protectionsettings-of81oPickupHz-54">
+            <input name="of81oPickupHz" type="number" step="any" min="0" placeholder="e.g. 51.5" id="protectionsettings-of81oPickupHz-54">
           </div>
           <div class="form-group">
             <label for="protectionsettings-of81oDelayS-55">${ansiChip('81O')} Over-frequency Delay (s)</label>
-            <input name="of81oDelayS" type="number" step="any" placeholder="e.g. 0.5" id="protectionsettings-of81oDelayS-55">
+            <input name="of81oDelayS" type="number" step="any" min="0" placeholder="e.g. 0.5" id="protectionsettings-of81oDelayS-55">
           </div>
           <div class="form-group">
             <label for="protectionsettings-uf81uPickupHz-56">${ansiChip('81U')} Under-frequency Pickup (Hz)</label>
-            <input name="uf81uPickupHz" type="number" step="any" placeholder="e.g. 47.5" id="protectionsettings-uf81uPickupHz-56">
+            <input name="uf81uPickupHz" type="number" step="any" min="0" placeholder="e.g. 47.5" id="protectionsettings-uf81uPickupHz-56">
           </div>
           <div class="form-group">
             <label for="protectionsettings-uf81uDelayS-57">${ansiChip('81U')} Under-frequency Delay (s)</label>
-            <input name="uf81uDelayS" type="number" step="any" placeholder="e.g. 0.2" id="protectionsettings-uf81uDelayS-57">
+            <input name="uf81uDelayS" type="number" step="any" min="0" placeholder="e.g. 0.2" id="protectionsettings-uf81uDelayS-57">
           </div>
         </div>
 
@@ -910,7 +910,7 @@ const ViewProtectionSettings = (() => {
       firmwareVersion:  get('firmwareVersion'),
       datePrepared:     get('datePrepared'),
       preparedById:     get('preparedById'),
-      status:           get('status') || 'DRAFT',
+      status:           (Auth.canDo('manageProjects') ? get('status') : (get('status') === 'PENDING REVIEW' ? 'PENDING REVIEW' : null)) || 'DRAFT',
       // 87T
       ctRatioHV:        str('ctRatioHV'),
       ctRatioLV:        str('ctRatioLV'),
@@ -968,6 +968,13 @@ const ViewProtectionSettings = (() => {
       createdBy:        Auth.currentUser().id,
     };
 
+    const nonNegKeys = ["iNomA","iDiffMinPct","slope1Pct","slope2Pct","ibp1Pu","ibp2Pu","inrush2ndHarmPct","inrush5thHarmPct","iDiffHsPu","tripTimeMs","refPickupPct","refDelayMs","refRstabOhm","hvOcPickupA","hvTms","hvInstPickupA","hvInstDelayMs","lvOcPickupA","lvTms","lvInstPickupA","lvInstDelayMs","buchholzSurgeMps","prdTripKpa","oilLevelAlarmPct","ov59PickupPct","ov59DelayS","uv27PickupPct","uv27DelayS","of81oPickupHz","of81oDelayS","uf81uPickupHz","uf81uDelayS"];
+    if (nonNegKeys.some(k => data[k] != null && data[k] < 0)) { toast('Setpoints, delays, TMS and percentages cannot be negative', 'error'); return; }
+    if (data.otiAlarmC != null && data.otiTripC != null && data.otiAlarmC >= data.otiTripC) { toast('OTI alarm must be below OTI trip', 'error'); return; }
+    if (data.wtiAlarmC != null && data.wtiTripC != null && data.wtiAlarmC >= data.wtiTripC) { toast('WTI alarm must be below WTI trip', 'error'); return; }
+    if (data.slope1Pct != null && data.slope2Pct != null && data.slope2Pct < data.slope1Pct) { toast('Slope 2 must not be less than Slope 1', 'error'); return; }
+    if (data.ibp1Pu != null && data.ibp2Pu != null && data.ibp2Pu <= data.ibp1Pu) { toast('Break point 2 must be greater than break point 1', 'error'); return; }
+
     const saved = DB.insert('protectionSettings', data);
     DB.audit(Auth.currentUser().id, 'protectionSettings', saved.id, 'CREATE', null, data);
 
@@ -1011,7 +1018,7 @@ const ViewProtectionSettings = (() => {
         </div>
         <div class="form-group">
           <label for="protectionsettings-approvedDate-63">Approval Date</label>
-          <input name="approvedDate" type="date" value="${rec.approvedDate || today}" id="protectionsettings-approvedDate-63">
+          <input name="approvedDate" type="date" value="${rec.approvedDate || ''}" id="protectionsettings-approvedDate-63">
         </div>
         <div class="form-group">
           <label for="protectionsettings-notes-64">Notes</label>
@@ -1027,14 +1034,31 @@ const ViewProtectionSettings = (() => {
 
   function submitApproval(e, id) {
     e.preventDefault();
+    if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
     const fd = new FormData(e.target);
     const prev = DB.find('protectionSettings', id);
+    const status = fd.get('status');
+    const reviewedById = fd.get('reviewedById') || null;
+    let approvedById = fd.get('approvedById') || null;
+    let approvedDate = fd.get('approvedDate') || null;
+    if (status === 'PENDING REVIEW' && !reviewedById) { toast('Select a reviewer before sending for review', 'error'); return; }
+    if (status === 'APPROVED') {
+      if (!reviewedById) { toast('Select a reviewer before approving', 'error'); return; }
+      if (!approvedById || !approvedDate) { toast('Approved By and Approval Date are required to approve', 'error'); return; }
+      if (approvedById === prev.preparedById) { toast('The preparer cannot approve their own register', 'error'); return; }
+    } else if (status === 'SUPERSEDED') {
+      approvedById = prev.approvedById || null;
+      approvedDate = prev.approvedDate || null;
+    } else {
+      approvedById = null;
+      approvedDate = null;
+    }
     const patch = {
-      status:       fd.get('status'),
-      reviewedById: fd.get('reviewedById') || null,
+      status,
+      reviewedById,
       reviewedDate: fd.get('reviewedDate') || null,
-      approvedById: fd.get('approvedById') || null,
-      approvedDate: fd.get('approvedDate') || null,
+      approvedById,
+      approvedDate,
       notes:        fd.get('notes') || null,
     };
     DB.update('protectionSettings', id, patch);

@@ -16,12 +16,13 @@ const ViewLoadingGuide = (() => {
 
   const COOLING_DEFAULTS = {
     ONAN: { tauO: 210, x: 0.8, y: 1.3, deltaTheta_or: 55, deltaTheta_hr: 23, H: 1.3, R: 6.0 },
-    ONAF: { tauO: 150, x: 1.0, y: 2.0, deltaTheta_or: 45, deltaTheta_hr: 23, H: 1.3, R: 6.0 },
-    OFAF: { tauO:  90, x: 1.0, y: 2.0, deltaTheta_or: 40, deltaTheta_hr: 23, H: 1.3, R: 6.0 },
+    ONAF: { tauO: 150, x: 0.8, y: 1.3, deltaTheta_or: 45, deltaTheta_hr: 23, H: 1.3, R: 6.0 },
+    OFAF: { tauO:  90, x: 1.0, y: 1.3, deltaTheta_or: 40, deltaTheta_hr: 23, H: 1.3, R: 6.0 },
+    OFWF: { tauO:  90, x: 1.0, y: 1.3, deltaTheta_or: 40, deltaTheta_hr: 23, H: 1.3, R: 6.0 },
     ODAF: { tauO:  90, x: 1.0, y: 2.0, deltaTheta_or: 40, deltaTheta_hr: 23, H: 1.3, R: 6.0 },
   };
 
-  const COOLING_TYPES   = ['ONAN', 'ONAF', 'OFAF', 'ODAF'];
+  const COOLING_TYPES   = ['ONAN', 'ONAF', 'OFAF', 'OFWF', 'ODAF'];
   const NORMAL_LIFE_HRS = 200000; // IEC 60076-7 Clause 3
 
   /* ── IEC 60076-7 Thermal model ──────────────────────────────────────── */
@@ -41,19 +42,19 @@ const ViewLoadingGuide = (() => {
 
   /**
    * Hotspot temperature:
-   *   θ_h = θ_o + H × Δθ_hr × K^(2y)
+   *   θ_h = θ_o + H × Δθ_hr × K^y
    */
   function calcHotspotTemp(theta_o, H, deltaTheta_hr, K, y) {
-    return theta_o + H * deltaTheta_hr * Math.pow(K, 2 * y);
+    return theta_o + H * deltaTheta_hr * Math.pow(K, y);
   }
 
   /**
    * Aging acceleration factor (IEC 60076-7 Eq. 8):
-   *   V = exp((15000/383) − (15000/(θ_h + 273)))
+   *   V = 2^((θ_h − 98) / 6)
    * Reference hotspot: 98°C
    */
   function calcAgingFactor(theta_h) {
-    return Math.exp(15000 / 383 - 15000 / (theta_h + 273));
+    return Math.pow(2, (theta_h - 98) / 6);
   }
 
   /**
@@ -123,6 +124,12 @@ const ViewLoadingGuide = (() => {
       (b.calcDate || '').localeCompare(a.calcDate || ''));
   }
 
+  function _resultsOf(c) {
+    if (c.results) return c.results;
+    if (c.hotspotTempC == null) return null;
+    return { topOilRise: c.topOilRiseDegC, theta_o: c.topOilTempC, theta_h: c.hotspotTempC, V: c.agingFactor, LOL: c.lolPuHrs, totalLOL: c.lolPuHrs };
+  }
+
   function _nextCode() {
     const all  = DB.all('loadingCalculations');
     const nums = all
@@ -182,7 +189,9 @@ const ViewLoadingGuide = (() => {
                  <tbody>
                    ${calcs.map(c => {
                      const tf     = DB.find('transformers', c.transformerId);
-                     const assess = assessmentText(c.results ? c.results.theta_h : 0);
+                     const cr     = _resultsOf(c);
+                     const rs     = cr && Number.isFinite(cr.theta_h) && Number.isFinite(cr.V) && Number.isFinite(cr.LOL) ? cr : null;
+                     const assess = assessmentText(rs ? rs.theta_h : 0);
                      return `<tr>
                        <td style="white-space:nowrap;font-size:.85rem">${_fmtDate(c.calcDate)}</td>
                        <td style="font-family:monospace;font-size:.82rem">${c.code || '—'}</td>
@@ -190,10 +199,10 @@ const ViewLoadingGuide = (() => {
                        <td><span class="chip">${c.coolingType || '—'}</span></td>
                        <td style="text-align:right">${c.K != null ? c.K.toFixed(2) : '—'}</td>
                        <td style="text-align:right">${c.theta_a != null ? c.theta_a : '—'}</td>
-                       <td style="text-align:right;font-weight:700;color:${c.results ? hotspotColor(c.results.theta_h) : 'inherit'}">${c.results ? c.results.theta_h.toFixed(1) + '°C' : '—'}</td>
-                       <td style="text-align:right">${c.results ? c.results.V.toFixed(3) : '—'}</td>
-                       <td style="text-align:right">${c.results ? c.results.LOL.toFixed(3) : '—'}</td>
-                       <td><span class="badge ${assess.cls}" style="font-size:.75rem">${c.results ? (c.results.theta_h < 98 ? 'Normal' : c.results.theta_h < 120 ? 'Moderate' : 'High') : '—'}</span></td>
+                       <td style="text-align:right;font-weight:700;color:${rs ? hotspotColor(rs.theta_h) : 'inherit'}">${rs ? rs.theta_h.toFixed(1) + '°C' : '—'}</td>
+                       <td style="text-align:right">${rs ? rs.V.toFixed(3) : '—'}</td>
+                       <td style="text-align:right">${rs ? rs.LOL.toFixed(3) : '—'}</td>
+                       <td><span class="badge ${rs ? assess.cls : 'badge-gray'}" style="font-size:.75rem">${rs ? (rs.theta_h < 98 ? 'Normal' : rs.theta_h < 120 ? 'Moderate' : 'High') : '—'}</span></td>
                        <td>
                          <div style="display:flex;gap:.3rem">
                            <button class="btn btn-sm" onclick="ViewLoadingGuide.viewDetail('${c.id}')">Detail</button>
@@ -247,7 +256,7 @@ const ViewLoadingGuide = (() => {
           </table>
           <div style="margin-top:.75rem;font-size:.82rem;color:var(--color-text-muted)">
             Normal insulation life: <strong>${NORMAL_LIFE_HRS.toLocaleString()} hours</strong> at 98°C hotspot — IEC 60076-7 Clause 3.
-            Aging acceleration V = exp(15000/383 − 15000/(θ_h + 273)).
+            Aging acceleration V = 2^((θ_h − 98)/6).
           </div>
         </div>
       </div>
@@ -257,6 +266,7 @@ const ViewLoadingGuide = (() => {
   /* ── New Calculation Modal ──────────────────────────────────────────── */
 
   function openCalcModal(prefillData) {
+    if (!Auth.canDo('accessTesting')) { toast('You do not have permission to create thermal calculations', 'danger'); return; }
     const transformers = DB.all('transformers');
     const p = prefillData || {};
 
@@ -338,8 +348,8 @@ const ViewLoadingGuide = (() => {
             <input id="lg-K" type="number" step="any" min="0" max="2" required placeholder="e.g. 0.85" value="${p.K || ''}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
           <div class="form-group">
-            <label for="lg-hours">Operating Duration (hours)</label>
-            <input id="lg-hours" type="number" step="any" placeholder="e.g. 8" value="${p.hours || ''}" oninput="ViewLoadingGuide.liveCalc()">
+            <label for="lg-hours">Operating Duration (hours) *</label>
+            <input id="lg-hours" type="number" step="any" min="0" required placeholder="e.g. 8" value="${p.hours || ''}" oninput="ViewLoadingGuide.liveCalc()">
           </div>
         </div>
 
@@ -401,7 +411,7 @@ const ViewLoadingGuide = (() => {
     }
     if (tf.coolingType) {
       const coolingEl = document.getElementById('lg-cooling');
-      if (coolingEl) {
+      if (coolingEl && Array.from(coolingEl.options).some(o => o.value === tf.coolingType)) {
         coolingEl.value = tf.coolingType;
         onCoolingChange();
       }
@@ -533,6 +543,7 @@ const ViewLoadingGuide = (() => {
 
   function submitCalc(e) {
     e.preventDefault();
+    if (!Auth.canDo('accessTesting')) { toast('You do not have permission to create thermal calculations', 'danger'); return; }
 
     const get     = id => parseFloat(document.getElementById(id)?.value);
     const getBool = id => document.getElementById(id)?.checked || false;
@@ -556,8 +567,8 @@ const ViewLoadingGuide = (() => {
     const hours_emg    = get('lg-hours-emg');
     const maxHotspot   = get('lg-max-hs');
 
-    if (isNaN(theta_a) || isNaN(K)) {
-      toast('Enter ambient temperature and load factor', 'warning');
+    if (![theta_a, K, R, deltaTheta_or, deltaTheta_hr, H, x, y, hours].every(Number.isFinite) || R < 0 || hours <= 0) {
+      toast('Enter valid values for all model parameters, load factor and duration', 'warning');
       return;
     }
 
@@ -570,6 +581,11 @@ const ViewLoadingGuide = (() => {
     });
 
     const user = Auth.currentUser();
+
+    if (![results.theta_h, results.V, results.LOL, results.totalLOL].every(Number.isFinite)) {
+      toast('Calculation produced an invalid result — check the inputs', 'warning');
+      return;
+    }
 
     const rec = DB.insert('loadingCalculations', {
       code:           _nextCode(),
@@ -623,7 +639,7 @@ const ViewLoadingGuide = (() => {
     if (!c) { toast('Calculation not found', 'danger'); return; }
 
     const tf      = DB.find('transformers', c.transformerId);
-    const r       = c.results || {};
+    const r       = _resultsOf(c) || {};
     const assess  = assessmentText(r.theta_h || 0);
     const hs_col  = hotspotColor(r.theta_h || 0);
 
@@ -684,12 +700,12 @@ const ViewLoadingGuide = (() => {
         <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem;border-color:${hs_col}">
           <div style="font-size:.75rem;color:var(--color-text-muted)">Hotspot Temperature</div>
           <div style="font-size:1.3rem;font-weight:700;margin-top:.2rem;color:${hs_col}">${r.theta_h != null ? r.theta_h.toFixed(1) + ' °C' : '—'}</div>
-          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">θ_o + H × Δθ_hr × K^(2y)</div>
+          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">θ_o + H × Δθ_hr × K^y</div>
         </div>
         <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem">
           <div style="font-size:.75rem;color:var(--color-text-muted)">Aging Acceleration V</div>
           <div style="font-size:1.3rem;font-weight:700;margin-top:.2rem">${r.V != null ? r.V.toFixed(4) : '—'}</div>
-          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">exp(15000/383 − 15000/(θ_h+273))</div>
+          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">2^((θ_h − 98)/6)</div>
         </div>
         <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem">
           <div style="font-size:.75rem;color:var(--color-text-muted)">Loss of Life</div>
@@ -723,6 +739,7 @@ const ViewLoadingGuide = (() => {
   /* ── Delete calculation ─────────────────────────────────────────────── */
 
   function deleteCalc(id) {
+    if (!Auth.canDo('manageProjects')) { toast('You do not have permission to delete thermal calculations', 'danger'); return; }
     const c = DB.find('loadingCalculations', id);
     if (!c) { toast('Calculation not found', 'danger'); return; }
     Modal.confirmDanger('Delete Calculation', `Delete calculation ${c.code}? This cannot be undone.`, () => {
@@ -750,4 +767,4 @@ const ViewLoadingGuide = (() => {
 
 })();
 
-Router.register('/loadingguide', () => ViewLoadingGuide.render());
+Router.register('/loadingguide', () => ViewLoadingGuide.render(), 'accessTesting');

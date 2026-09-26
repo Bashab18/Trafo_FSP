@@ -38,17 +38,19 @@ const ViewOilQuality = (() => {
 
   /* ── Auto overall result ─────────────────────────────────────────────── */
   function calcOverall(f) {
-    const bdv   = parseFloat(f.bdvAvgKv)   || null;
-    const water = parseFloat(f.waterPpm)   || null;
-    const tan   = parseFloat(f.tanMgkohG)  || null;
-    const ift   = parseFloat(f.iftMnM)     || null;
-    const furan = parseFloat(f.furanUgL)   || null;
+    const pf    = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+    const bdv   = pf(f.bdvAvgKv);
+    const water = pf(f.waterPpm);
+    const tan   = pf(f.tanMgkohG);
+    const ift   = pf(f.iftMnM);
+    const furan = pf(f.furanUgL);
 
     if (
       (bdv   !== null && bdv   < 40)  ||
       (water !== null && water > 25)  ||
       (tan   !== null && tan   > 0.3) ||
-      (ift   !== null && ift   < 22)
+      (ift   !== null && ift   < 22)  ||
+      (furan !== null && furan > LIMITS.furan.action)
     ) return 'ACTION REQUIRED';
 
     if (
@@ -158,11 +160,15 @@ const ViewOilQuality = (() => {
   /* ── Next report number ──────────────────────────────────────────────── */
   function nextReportNo() {
     const all  = DB.all('oilQualityTests');
+    const year = String(new Date().getFullYear());
+    const used = new Set(all.map(r => r.reportNo));
     const nums = all
-      .map(r => parseInt((r.reportNo || '').replace('OQ-', ''), 10))
-      .filter(n => !isNaN(n));
-    const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-    return 'OQ-' + String(next).padStart(4, '0');
+      .map(r => /^OQ-(\d{4})-(\d+)$/.exec(r.reportNo || ''))
+      .filter(m => m && m[1] === year)
+      .map(m => parseInt(m[2], 10));
+    let next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+    while (used.has('OQ-' + year + '-' + String(next).padStart(3, '0'))) next++;
+    return 'OQ-' + year + '-' + String(next).padStart(3, '0');
   }
 
   /* ── Transformer options HTML ────────────────────────────────────────── */
@@ -191,8 +197,8 @@ const ViewOilQuality = (() => {
     let records = all;
     if (filterTf)     records = records.filter(r => r.transformerId === filterTf);
     if (filterResult) records = records.filter(r => r.overallResult === filterResult);
-    if (filterFrom)   records = records.filter(r => (r.sampleDate || '') >= filterFrom);
-    if (filterTo)     records = records.filter(r => (r.sampleDate || '') <= filterTo);
+    if (filterFrom)   records = records.filter(r => (r.sampleDate || '').slice(0, 10) >= filterFrom);
+    if (filterTo)     records = records.filter(r => (r.sampleDate || '').slice(0, 10) <= filterTo);
 
     const total       = all.length;
     const satisf      = all.filter(r => r.overallResult === 'SATISFACTORY').length;
@@ -691,19 +697,19 @@ const ViewOilQuality = (() => {
           </div>
           <div class="form-group">
             <label for="oilquality-densityKgM3-8">Density at 20°C (kg/m³) <span class="chip" style="font-size:.7rem">≤ 895</span></label>
-            <input name="densityKgM3" type="number" step="any" placeholder="e.g. 870" id="oilquality-densityKgM3-8">
+            <input name="densityKgM3" type="number" step="any" min="0" placeholder="e.g. 870" id="oilquality-densityKgM3-8">
           </div>
           <div class="form-group">
             <label for="oilquality-viscosity40C-9">Kinematic Viscosity at 40°C (mm²/s) <span class="chip" style="font-size:.7rem">≤ 12</span></label>
-            <input name="viscosity40C" type="number" step="any" placeholder="e.g. 9.5" id="oilquality-viscosity40C-9">
+            <input name="viscosity40C" type="number" step="any" min="0" placeholder="e.g. 9.5" id="oilquality-viscosity40C-9">
           </div>
           <div class="form-group">
             <label for="oilquality-viscosityM30C-10">Kinematic Viscosity at −30°C (mm²/s) <span class="chip" style="font-size:.7rem">≤ 1800</span></label>
-            <input name="viscosityM30C" type="number" step="any" placeholder="e.g. 1200" id="oilquality-viscosityM30C-10">
+            <input name="viscosityM30C" type="number" step="any" min="0" placeholder="e.g. 1200" id="oilquality-viscosityM30C-10">
           </div>
           <div class="form-group">
             <label for="oilquality-flashPointC-11">Flash Point PMCC (°C) <span class="chip" style="font-size:.7rem">≥ 135</span></label>
-            <input name="flashPointC" type="number" step="any" placeholder="e.g. 145" id="oilquality-flashPointC-11">
+            <input name="flashPointC" type="number" step="any" min="0" placeholder="e.g. 145" id="oilquality-flashPointC-11">
           </div>
           <div class="form-group">
             <label for="oilquality-pourPointC-12">Pour Point (°C) <span class="chip" style="font-size:.7rem">≤ −30</span></label>
@@ -716,17 +722,17 @@ const ViewOilQuality = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
             <label for="oilquality-bdvAvgKv-13">BDV Average (kV) <span class="chip" style="font-size:.7rem">≥ 70 new / ≥ 50 in-svc</span></label>
-            <input name="bdvAvgKv" type="number" step="any" placeholder="e.g. 65" oninput="ViewOilQuality.liveStatus(this,'bdv')" id="oilquality-bdvAvgKv-13">
+            <input name="bdvAvgKv" type="number" step="any" min="0" placeholder="e.g. 65" oninput="ViewOilQuality.liveStatus(this,'bdv')" id="oilquality-bdvAvgKv-13">
             <div id="oq-live-bdv" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-waterPpm-14">Water Content, Karl Fischer (mg/kg) <span class="chip" style="font-size:.7rem">≤ 15 ppm</span></label>
-            <input name="waterPpm" type="number" step="any" placeholder="e.g. 12" oninput="ViewOilQuality.liveStatus(this,'water')" id="oilquality-waterPpm-14">
+            <input name="waterPpm" type="number" step="any" min="0" placeholder="e.g. 12" oninput="ViewOilQuality.liveStatus(this,'water')" id="oilquality-waterPpm-14">
             <div id="oq-live-water" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-tanDelta90-15">Tan Delta at 90°C <span class="chip" style="font-size:.7rem">≤ 0.001 new / ≤ 0.05 alarm</span></label>
-            <input name="tanDelta90" type="number" step="any" placeholder="e.g. 0.002" id="oilquality-tanDelta90-15">
+            <input name="tanDelta90" type="number" step="any" min="0" placeholder="e.g. 0.002" id="oilquality-tanDelta90-15">
           </div>
         </div>
 
@@ -735,30 +741,30 @@ const ViewOilQuality = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
             <label for="oilquality-tanMgkohG-16">TAN / Acidity (mgKOH/g) <span class="chip" style="font-size:.7rem">≤ 0.01 new / ≤ 0.3 alarm</span></label>
-            <input name="tanMgkohG" type="number" step="any" placeholder="e.g. 0.05" oninput="ViewOilQuality.liveStatus(this,'tan')" id="oilquality-tanMgkohG-16">
+            <input name="tanMgkohG" type="number" step="any" min="0" placeholder="e.g. 0.05" oninput="ViewOilQuality.liveStatus(this,'tan')" id="oilquality-tanMgkohG-16">
             <div id="oq-live-tan" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-iftMnM-17">IFT — Interfacial Tension (mN/m) <span class="chip" style="font-size:.7rem">≥ 22 alarm</span></label>
-            <input name="iftMnM" type="number" step="any" placeholder="e.g. 35" oninput="ViewOilQuality.liveStatus(this,'ift')" id="oilquality-iftMnM-17">
+            <input name="iftMnM" type="number" step="any" min="0" placeholder="e.g. 35" oninput="ViewOilQuality.liveStatus(this,'ift')" id="oilquality-iftMnM-17">
             <div id="oq-live-ift" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-inhibitorPct-18">Inhibitor DBPC (% mass) <span class="chip" style="font-size:.7rem">≤ 0.3 new / ≤ 0.08</span></label>
-            <input name="inhibitorPct" type="number" step="any" placeholder="e.g. 0.15" id="oilquality-inhibitorPct-18">
+            <input name="inhibitorPct" type="number" step="any" min="0" placeholder="e.g. 0.15" id="oilquality-inhibitorPct-18">
           </div>
           <div class="form-group">
             <label for="oilquality-pcbMgkg-19">PCB Content (mg/kg) <span class="chip" style="font-size:.7rem">&lt; 2</span></label>
-            <input name="pcbMgkg" type="number" step="any" placeholder="e.g. 0.5" id="oilquality-pcbMgkg-19">
+            <input name="pcbMgkg" type="number" step="any" min="0" placeholder="e.g. 0.5" id="oilquality-pcbMgkg-19">
           </div>
           <div class="form-group">
             <label for="oilquality-furanUgL-20">2-Furfural / Furan (μg/L) <span class="chip" style="font-size:.7rem">≤ 250 monitor / ≤ 1000 action</span></label>
-            <input name="furanUgL" type="number" step="any" placeholder="e.g. 100" oninput="ViewOilQuality.liveStatus(this,'furan')" id="oilquality-furanUgL-20">
+            <input name="furanUgL" type="number" step="any" min="0" placeholder="e.g. 100" oninput="ViewOilQuality.liveStatus(this,'furan')" id="oilquality-furanUgL-20">
             <div id="oq-live-furan" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-oxidationStabH-21">Oxidation Stability TOST (h) <span class="chip" style="font-size:.7rem">≥ 500</span></label>
-            <input name="oxidationStabH" type="number" step="any" placeholder="e.g. 600" id="oilquality-oxidationStabH-21">
+            <input name="oxidationStabH" type="number" step="any" min="0" placeholder="e.g. 600" id="oilquality-oxidationStabH-21">
           </div>
         </div>
 
@@ -870,6 +876,9 @@ const ViewOilQuality = (() => {
       recommendedAction: get('recommendedAction'),
       createdBy:       Auth.currentUser().id,
     };
+
+    const nonNeg = ['densityKgM3','viscosity40C','viscosityM30C','flashPointC','bdvAvgKv','waterPpm','tanDelta90','tanMgkohG','iftMnM','inhibitorPct','pcbMgkg','furanUgL','oxidationStabH'];
+    if (nonNeg.some(k => data[k] != null && data[k] < 0)) { toast('Lab values cannot be negative', 'error'); return; }
 
     data.overallResult = calcOverall(data);
 

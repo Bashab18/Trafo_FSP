@@ -209,7 +209,7 @@ const ViewShiftHandover = (() => {
                    <div style="flex:1; min-width:200px">
                      <div style="display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.4rem">
                        <span style="font-size:1.25rem">${shiftIcon}</span>
-                       <span class="font-mono" style="font-size:.82rem; color:var(--color-text-muted)">${h.handoverCode}</span>
+                       <span class="font-mono" style="font-size:.82rem; color:var(--color-text-muted)">${h.handoverCode || '—'}</span>
                        <span style="font-weight:700; font-size:1rem">${fmtDate(h.shiftDate)}</span>
                        <span class="badge badge-outline">${h.shiftType}</span>
                        ${safetyBadge(h.safetyStatus)}
@@ -249,13 +249,13 @@ const ViewShiftHandover = (() => {
     setBreadcrumb([
       { label: 'Shift Handovers', href: '/shifthandover' },
       { label: project ? project.projectCode : h.projectId, href: `/shifthandover/${h.projectId}` },
-      { label: h.handoverCode },
+      { label: h.handoverCode || '—' },
     ]);
 
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">${SHIFT_ICONS[h.shiftType] || ''} ${h.handoverCode} — ${fmtDate(h.shiftDate)}</div>
+          <div class="page-title">${SHIFT_ICONS[h.shiftType] || ''} ${h.handoverCode || '—'} —${fmtDate(h.shiftDate)}</div>
           <div class="page-sub">${project ? project.projectCode + ' · ' + project.title : h.projectId}${wo ? ' · WO: ' + wo.workOrderCode : ''}</div>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
@@ -737,11 +737,13 @@ const ViewShiftHandover = (() => {
     if (h.status !== 'HANDED_OVER') { toast('Only HANDED_OVER handovers can be acknowledged', 'danger'); return; }
 
     const u = Auth.currentUser();
+    if (u.id === h.handingOverById) { toast('You cannot acknowledge your own handover', 'danger'); return; }
+    if (h.takingOverById && u.id !== h.takingOverById && u.role !== 'ADMIN') { toast('Only the designated taking-over user can acknowledge this handover', 'danger'); return; }
     const now = nowIso();
     const prev = { ...h };
     const patch = {
       status:         'ACKNOWLEDGED',
-      takingOverById: u.id,
+      takingOverById: h.takingOverById || u.id,
       acknowledgedAt: now,
       updatedAt:      now,
     };
@@ -775,7 +777,7 @@ const ViewShiftHandover = (() => {
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>Shift Handover Certificate — ${h.handoverCode}</title>
+  <title>Shift Handover Certificate — ${h.handoverCode || '—'}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: Arial, sans-serif; font-size: 13px; color: #1a1a1a; padding: 32px; }
@@ -810,12 +812,12 @@ const ViewShiftHandover = (() => {
       <div class="sub">${project ? project.projectCode + ' — ' + project.title : h.projectId}${project && project.substationName ? ' · ' + project.substationName : ''}</div>
       <div style="display:flex; gap:8px; align-items:center">
         <span class="badge badge-${h.status.toLowerCase().replace('_','-')}">${h.status.replace('_',' ')}</span>
-        <strong style="font-size:13px">${h.handoverCode}</strong>
+        <strong style="font-size:13px">${h.handoverCode || '—'}</strong>
         ${wo ? `<span style="font-size:12px; color:#555">WO: ${wo.workOrderCode}</span>` : ''}
       </div>
     </div>
     <div style="text-align:right">
-      <div class="safety-badge">${h.safetyStatus.replace('_',' ')}</div>
+      <div class="safety-badge">${String(h.safetyStatus || '—').replace('_',' ')}</div>
       <div style="font-size:11px; color:#555; margin-top:6px">Safety Status</div>
     </div>
   </div>

@@ -468,10 +468,10 @@ const ViewPunchList = (() => {
       </div>
 
       <div class="form-group" id="pl-upd-res-group"
-           style="display:${p.status === 'RESOLVED' ? '' : 'none'}">
-        <label for="pl-upd-resolution" class="form-label">Resolution Note <span id="pl-upd-res-required">${p.status === 'RESOLVED' ? '*' : ''}</span></label>
+           style="display:${['RESOLVED', 'WAIVED'].includes(p.status) ? '' : 'none'}">
+        <label for="pl-upd-resolution" class="form-label">Resolution Note / Waiver Justification <span id="pl-upd-res-required">${['RESOLVED', 'WAIVED'].includes(p.status) ? '*' : ''}</span></label>
         <textarea id="pl-upd-resolution" class="form-control" rows="3"
-                  placeholder="Describe how this item was resolved…">${p.resolutionNote || ''}</textarea>
+                  placeholder="Describe how this item was resolved, or why it is waived…">${p.resolutionNote || ''}</textarea>
       </div>
 
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
@@ -488,7 +488,7 @@ const ViewPunchList = (() => {
     const resGroup  = document.getElementById('pl-upd-res-group');
     const reqLabel  = document.getElementById('pl-upd-res-required');
     if (!statusEl || !resGroup) return;
-    const isResolved = statusEl.value === 'RESOLVED';
+    const isResolved = ['RESOLVED', 'WAIVED'].includes(statusEl.value);
     resGroup.style.display = isResolved ? '' : 'none';
     if (reqLabel) reqLabel.textContent = isResolved ? '*' : '';
   }
@@ -505,8 +505,8 @@ const ViewPunchList = (() => {
     const targetDate     = document.getElementById('pl-upd-target')?.value   || null;
     const resolutionNote = document.getElementById('pl-upd-resolution')?.value?.trim() || null;
 
-    if (status === 'RESOLVED' && !resolutionNote) {
-      toast('Resolution note is required when setting status to RESOLVED', 'danger');
+    if (['RESOLVED', 'WAIVED'].includes(status) && !resolutionNote) {
+      toast(`${status === 'WAIVED' ? 'Justification' : 'Resolution note'} is required when setting status to ${status}`, 'danger');
       return;
     }
 
@@ -528,10 +528,15 @@ const ViewPunchList = (() => {
       patch.resolvedById = u.id;
       patch.resolvedAt   = iso;
     }
-    // Clear resolved fields if moving back from RESOLVED
-    if (status !== 'RESOLVED' && p.status === 'RESOLVED') {
+    // Clear resolved fields only if moving back to an open state
+    if (['OPEN', 'IN_PROGRESS'].includes(status) && p.status === 'RESOLVED') {
       patch.resolvedById = null;
       patch.resolvedAt   = null;
+    }
+    // Stamp who closed/waived an item that never went through RESOLVED
+    if (['CLOSED', 'WAIVED'].includes(status)) {
+      if (!p.resolvedById) patch.resolvedById = u.id;
+      if (!p.resolvedAt)   patch.resolvedAt   = iso;
     }
 
     DB.update('punchItems', itemId, patch);

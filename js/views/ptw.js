@@ -5,6 +5,7 @@
 const ViewPTW = (() => {
 
   const PTW_STATUSES = ['DRAFT','ISSUED','ACTIVE','SUSPENDED','CLOSED'];
+  const toLocalInput = v => { if (!v) return ''; const d = new Date(v); if (isNaN(d)) return ''; return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
   const HAZARD_TYPES = ['ELECTRICAL','HV','LV','MECHANICAL','CHEMICAL','HEIGHT','CONFINED_SPACE','HOT_WORK'];
 
   /* ── All PTWs ──────────────────────────────────────────────────────── */
@@ -209,11 +210,11 @@ const ViewPTW = (() => {
         <div class="form-row">
           <div class="form-group">
             <label for="ptw-validFrom-9">Valid From *</label>
-            <input name="validFrom" type="datetime-local" required value="${new Date().toISOString().slice(0,16)}" id="ptw-validFrom-9">
+            <input name="validFrom" type="datetime-local" required value="${toLocalInput(new Date())}" id="ptw-validFrom-9">
           </div>
           <div class="form-group">
             <label for="ptw-validTo-10">Valid To *</label>
-            <input name="validTo" type="datetime-local" required value="${new Date(Date.now()+8*3600000).toISOString().slice(0,16)}" id="ptw-validTo-10">
+            <input name="validTo" type="datetime-local" required value="${toLocalInput(new Date(Date.now()+8*3600000))}" id="ptw-validTo-10">
           </div>
         </div>
         <div class="form-actions">
@@ -227,6 +228,8 @@ const ViewPTW = (() => {
       const fd = new FormData(e.target);
       const hazards = HAZARD_TYPES.filter(h => fd.get(`hazard_${h}`));
       const precs   = (fd.get('precautions')||'').split('\n').filter(Boolean);
+      const vf = new Date(fd.get('validFrom')), vt = new Date(fd.get('validTo'));
+      if (isNaN(vf) || isNaN(vt) || vt <= vf) { toast('Valid To must be after Valid From', 'error'); return; }
       PermitsToWork.create({
         workOrderId:   fd.get('workOrderId'),
         permitNumber:  fd.get('permitNumber'),
@@ -256,6 +259,15 @@ const ViewPTW = (() => {
   }
 
   function updateStatus(id, newStatus, workOrderId) {
+    if (!Auth.canDo('issuePTW')) { toast('Not permitted', 'danger'); return; }
+    const cur = PermitsToWork.find(id);
+    if (!cur) return;
+    const NEXT = { DRAFT: ['ISSUED', 'CLOSED'], ISSUED: ['ACTIVE', 'CLOSED'], ACTIVE: ['SUSPENDED', 'CLOSED'], SUSPENDED: ['CLOSED'] };
+    if (!(NEXT[cur.status] || []).includes(newStatus)) { toast('Invalid status change', 'danger'); render(); return; }
+    if ((newStatus === 'ISSUED' || newStatus === 'ACTIVE') && cur.validTo && new Date(cur.validTo) < new Date()) {
+      toast('Permit validity has expired - edit Valid To before issuing/activating', 'danger');
+      return;
+    }
     PermitsToWork.update(id, { status: newStatus }, Auth.currentUser().id);
     toast(`PTW → ${newStatus}`, 'success');
     if (workOrderId && location.hash.includes(workOrderId)) renderForWorkOrder(workOrderId);
@@ -343,6 +355,10 @@ const ViewPTW = (() => {
     if (p.status !== 'DRAFT') { toast('Only DRAFT permits can be edited', 'warning'); return; }
     const workOrders = WorkOrders.all().filter(w => ['ASSIGNED','IN_PROGRESS'].includes(w.status));
     const engineers  = Users.all().filter(u => ['MANUFACTURER_ENGINEER','QA_INSPECTOR','THIRD_PARTY_INSPECTOR'].includes(u.role));
+    const curWo = WorkOrders.find(p.workOrderId);
+    if (curWo && !workOrders.some(w => w.id === curWo.id)) workOrders.unshift(curWo);
+    const curUser = Users.find(p.issuedToId);
+    if (curUser && !engineers.some(u => u.id === curUser.id)) engineers.unshift(curUser);
 
     Modal.open('Edit Permit to Work', `
       <form id="ptw-edit-form">
@@ -425,11 +441,11 @@ const ViewPTW = (() => {
         <div class="form-row">
           <div class="form-group">
             <label for="ptw-validFrom-18">Valid From *</label>
-            <input name="validFrom" type="datetime-local" required value="${p.validFrom ? p.validFrom.slice(0,16) : ''}" id="ptw-validFrom-18">
+            <input name="validFrom" type="datetime-local" required value="${toLocalInput(p.validFrom)}" id="ptw-validFrom-18">
           </div>
           <div class="form-group">
             <label for="ptw-validTo-19">Valid To *</label>
-            <input name="validTo" type="datetime-local" required value="${p.validTo ? p.validTo.slice(0,16) : ''}" id="ptw-validTo-19">
+            <input name="validTo" type="datetime-local" required value="${toLocalInput(p.validTo)}" id="ptw-validTo-19">
           </div>
         </div>
         <div class="form-actions">
@@ -444,9 +460,10 @@ const ViewPTW = (() => {
       const fd = new FormData(e.target);
       const hazards = HAZARD_TYPES.filter(h => fd.get(`hazard_${h}`));
       const precs   = (fd.get('precautions')||'').split('\n').filter(Boolean);
-      const prev    = { ...p };
+      const vf = new Date(fd.get('validFrom')), vt = new Date(fd.get('validTo'));
+      if (isNaN(vf) || isNaN(vt) || vt <= vf) { toast('Valid To must be after Valid From', 'error'); return; }
       const patch   = {
-        workOrderId:                  fd.get('workOrderId'),
+        workOrderId:                  fd.get('workOrderId') || p.workOrderId,
         hazardType:                   hazards,
         precautions:                  precs,
         workDescription:              fd.get('workDescription') || null,
@@ -455,7 +472,7 @@ const ViewPTW = (() => {
         mechanicalIsolationConfirmed: !!fd.get('mechanicalIsolationConfirmed'),
         ppeRequired:                  ['HARD_HAT','SAFETY_GLASSES','GLOVES','HV_GLOVES','FACE_SHIELD','SAFETY_BOOTS','ARC_FLASH_SUIT','HARNESS'].filter(pp => fd.get(`ppe_${pp}`)),
         riskLevel:                    fd.get('riskLevel') || 'LOW',
-        issuedToId:                   fd.get('issuedToId'),
+        issuedToId:                   fd.get('issuedToId') || p.issuedToId,
         safetyObserverRequired:       !!fd.get('safetyObserverRequired'),
         safetyObserverName:           fd.get('safetyObserverName') || null,
         rescuePlanBriefed:            !!fd.get('rescuePlanBriefed'),
@@ -463,7 +480,6 @@ const ViewPTW = (() => {
         validTo:                      fd.get('validTo')   ? new Date(fd.get('validTo')).toISOString()   : p.validTo,
       };
       PermitsToWork.update(ptwId, patch, Auth.currentUser().id);
-      DB.audit(Auth.currentUser().id, 'PermitToWork', ptwId, 'UPDATE', prev, patch);
       Modal.close();
       toast('PTW updated ✓', 'success');
       if (location.hash.includes(p.workOrderId)) renderForWorkOrder(p.workOrderId);

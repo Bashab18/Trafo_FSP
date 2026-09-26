@@ -7,6 +7,8 @@ const ViewLOTO = (() => {
 
   const LOCKOUT_TYPES = ['ELECTRICAL', 'MECHANICAL', 'PNEUMATIC', 'HYDRAULIC', 'THERMAL', 'GRAVITY'];
 
+  let currentPermitId = null;
+
   /* ── Domain helpers ───────────────────────────────────────────────── */
   function allRecords()  { return DB.all('lotoRecords').sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))); }
   function byPermit(pid) { return DB.filter('lotoRecords', r => r.permitId === pid); }
@@ -14,6 +16,7 @@ const ViewLOTO = (() => {
   /* ── Main render ──────────────────────────────────────────────────── */
   function render(permitId) {
     if (permitId) { renderForPermit(permitId); return; }
+    currentPermitId = null;
 
     setBreadcrumb([{ label: 'Safety', href: '/ptw' }, { label: 'LOTO Records' }]);
 
@@ -31,7 +34,7 @@ const ViewLOTO = (() => {
           return `<tr>
             <td>
               <div class="font-medium font-mono">${r.equipmentTag}</div>
-              <div class="text-muted" style="font-size:.75rem">${permit?.ptwNumber ?? '—'}</div>
+              <div class="text-muted" style="font-size:.75rem">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
             </td>
             <td><span class="badge badge-gray">${r.lockoutType}</span></td>
             <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
@@ -43,7 +46,7 @@ const ViewLOTO = (() => {
             <td>
               <div class="table-action-cell">
                 ${!r.removedAt ? `
-                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
                   <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
                 ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
               </div>
@@ -91,10 +94,11 @@ const ViewLOTO = (() => {
   function renderForPermit(permitId) {
     const permit  = PermitsToWork.find(permitId);
     if (!permit) { render(); return; }
+    currentPermitId = permitId;
 
     setBreadcrumb([
       { label: 'PTW', href: '/ptw' },
-      { label: permit.ptwNumber, href: `/ptw/${permit.workOrderId}` },
+      { label: permit.permitNumber || permit.ptwNumber || '—', href: `/ptw/${permit.workOrderId}` },
       { label: 'LOTO' },
     ]);
 
@@ -119,7 +123,7 @@ const ViewLOTO = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <h2 class="page-title">LOTO — ${permit.ptwNumber}</h2>
+          <h2 class="page-title">LOTO — ${permit.permitNumber || permit.ptwNumber || '—'}</h2>
           <p class="page-sub">${records.length} isolation point(s)</p>
         </div>
         <button class="btn btn-primary" onclick="ViewLOTO.openAddModal('${permitId}')">+ Add Isolation Point</button>
@@ -136,9 +140,11 @@ const ViewLOTO = (() => {
   /* ── Add modal ────────────────────────────────────────────────────── */
   function openAddModal(permitId) {
     const permits = PermitsToWork.all().filter(p => p.status === 'ACTIVE' || p.status === 'ISSUED');
-    const permitOptions = permits.map(p =>
-      `<option value="${p.id}" ${p.id === permitId ? 'selected' : ''}>${p.ptwNumber} — ${p.description}</option>`
-    ).join('');
+    const permitOptions = permits.map(p => {
+      const num = p.permitNumber || p.ptwNumber || '—';
+      const desc = p.workDescription || p.title || '';
+      return `<option value="${p.id}" ${p.id === permitId ? 'selected' : ''}>${num}${desc ? ' — ' + desc.slice(0, 60) : ''}</option>`;
+    }).join('');
     const typeOptions = LOCKOUT_TYPES.map(t => `<option value="${t}">${t}</option>`).join('');
 
     Modal.open('Add LOTO Record', `
@@ -183,7 +189,7 @@ const ViewLOTO = (() => {
 
     toast(`LOTO tag applied: ${tag}`, 'success');
     Modal.close();
-    render();
+    render(currentPermitId);
   }
 
   /* ── Remove tag ───────────────────────────────────────────────────── */
@@ -209,7 +215,7 @@ const ViewLOTO = (() => {
     DB.audit(u.id, 'LOTORecord', recordId, 'UPDATE', { removedAt: null }, { removedAt: new Date().toISOString() });
     toast('LOTO tag removed', 'success');
     Modal.close();
-    render();
+    render(currentPermitId);
   }
 
   /* ── Edit notes modal ─────────────────────────────────────────────── */
@@ -272,7 +278,7 @@ const ViewLOTO = (() => {
           return `<tr>
             <td>
               <div class="font-medium font-mono">${r.equipmentTag}</div>
-              <div class="text-muted" style="font-size:.75rem">${permit?.ptwNumber ?? '—'}</div>
+              <div class="text-muted" style="font-size:.75rem">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
             </td>
             <td><span class="badge badge-gray">${r.lockoutType}</span></td>
             <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
@@ -284,7 +290,7 @@ const ViewLOTO = (() => {
             <td>
               <div class="table-action-cell">
                 ${!r.removedAt ? `
-                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
                   <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
                 ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
               </div>

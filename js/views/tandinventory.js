@@ -1,7 +1,7 @@
 /**
  * tandinventory.js — Tools & Plants (T&P) Inventory
  * Site tool / instrument inventory with calibration validity gate.
- * Blocks activities flagged as "calibration-gated" when calibration is expired.
+ * Exposes checkCalibrationGate(projectId) so calibration-gated activities can be checked for expired instruments.
  * Source: Service Software Development Rev 1 spec.
  */
 
@@ -43,17 +43,31 @@ const ViewTandPInventory = (() => {
   function catLabel(v) { return CATEGORIES.find(c => c.value === v)?.label || v; }
   function statusBadge(s) { return `<span class="badge ${STATUS_MAP[s] || 'badge-gray'}">${s?.replace(/_/g,' ')}</span>`; }
 
+  function calDaysLeft(item) {
+    if (!item.requiresCalibration || !item.calibrationExpiryDate) return null;
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(item.calibrationExpiryDate));
+    let exp;
+    if (m) exp = new Date(+m[1], +m[2] - 1, +m[3]);
+    else {
+      const d = new Date(item.calibrationExpiryDate);
+      if (isNaN(d.getTime())) return null;
+      exp = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+    const n = new Date();
+    const today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.round((exp - today) / 86400000);
+  }
+
   function isCalibrationExpired(item) {
-    if (!item.requiresCalibration || !item.calibrationExpiryDate) return false;
-    return new Date(item.calibrationExpiryDate) < new Date();
+    const d = calDaysLeft(item);
+    return d !== null && d < 0;
   }
 
   function calibrationStatus(item) {
     if (!item.requiresCalibration) return '<span class="badge badge-gray">N/A</span>';
     if (!item.calibrationExpiryDate) return '<span class="badge badge-yellow">Not Set</span>';
-    const exp = new Date(item.calibrationExpiryDate);
-    const now = new Date();
-    const daysLeft = Math.ceil((exp - now) / 86400000);
+    const daysLeft = calDaysLeft(item);
+    if (daysLeft === null) return '<span class="badge badge-yellow">Not Set</span>';
     if (daysLeft < 0)  return `<span class="badge badge-red">Expired ${Math.abs(daysLeft)}d ago</span>`;
     if (daysLeft < 30) return `<span class="badge badge-orange">Expires in ${daysLeft}d</span>`;
     return `<span class="badge badge-green">Valid · ${Fmt.date(item.calibrationExpiryDate)}</span>`;
@@ -64,7 +78,7 @@ const ViewTandPInventory = (() => {
     all()         { return DB.all('tandpItems').sort((a,b) => (a.itemCode||'').localeCompare(b.itemCode||'')); },
     find(id)      { return DB.find('tandpItems', id); },
     byProject(pid){ return DB.filter('tandpItems', i => i.projectId === pid); },
-    expiredCalibration(){ return DB.all('tandpItems').filter(i => i.requiresCalibration && i.calibrationExpiryDate && new Date(i.calibrationExpiryDate) < new Date()); },
+    expiredCalibration(){ return DB.all('tandpItems').filter(isCalibrationExpired); },
     create(data,actor){ const r=DB.insert('tandpItems',data); DB.audit(actor,'TandPItem',r.id,'CREATE',null,r); return r; },
     update(id,patch,actor){ const p=DB.find('tandpItems',id); const r=DB.update('tandpItems',id,patch); DB.audit(actor,'TandPItem',id,'UPDATE',p,r); return r; },
     delete(id,actor){ const p=DB.find('tandpItems',id); DB.audit(actor,'TandPItem',id,'DELETE',p,null); return DB.delete('tandpItems',id); },
@@ -73,7 +87,7 @@ const ViewTandPInventory = (() => {
   /* ── Public gate check (called by other modules) ─────────────── */
   function checkCalibrationGate(projectId) {
     const expired = TandPItems.all().filter(i =>
-      (!projectId || i.projectId === projectId) && isCalibrationExpired(i)
+      (!projectId || !i.projectId || i.projectId === projectId) && isCalibrationExpired(i)
     );
     return expired; // empty = all OK
   }
@@ -84,9 +98,8 @@ const ViewTandPInventory = (() => {
     const all     = TandPItems.all();
     const expired = all.filter(isCalibrationExpired);
     const expiringSoon = all.filter(i => {
-      if (!i.requiresCalibration || !i.calibrationExpiryDate) return false;
-      const daysLeft = Math.ceil((new Date(i.calibrationExpiryDate) - new Date()) / 86400000);
-      return daysLeft >= 0 && daysLeft < 30;
+      const daysLeft = calDaysLeft(i);
+      return daysLeft !== null && daysLeft >= 0 && daysLeft < 30;
     });
 
     renderMain(`
@@ -239,6 +252,13 @@ const ViewTandPInventory = (() => {
           <input type="text" id="tp-itemCode" placeholder="e.g. MEAS-001">
         </div>
         <div class="form-group">
+          <label for="tp-projectId">Project</label>
+          <select id="tp-projectId">
+            <option value="">— Site-wide —</option>
+            ${Projects.all().map(p => `<option value="${p.id}">${p.projectCode} — ${p.title}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group">
           <label for="tp-itemName">Item Name *</label>
           <input type="text" id="tp-itemName" required placeholder="e.g. Tan Delta Test Kit">
         </div>
@@ -330,7 +350,7 @@ const ViewTandPInventory = (() => {
     if (!item) return;
     openAdd();
     setTimeout(() => {
-      ['itemCode','itemName','makeModel','serialNumber','location','assignedTo',
+      ['itemCode','projectId','itemName','makeModel','serialNumber','location','assignedTo',
        'calibrationAgency','calibrationCertNumber','lastCalibratedDate','calibrationExpiryDate','notes'].forEach(f => {
         const el = document.getElementById('tp-'+f);
         if (el) el.value = item[f] ?? '';
@@ -353,6 +373,7 @@ const ViewTandPInventory = (() => {
 
     const data = {
       itemCode:              document.getElementById('tp-itemCode')?.value.trim() || null,
+      projectId:             document.getElementById('tp-projectId')?.value || null,
       itemName:              document.getElementById('tp-itemName')?.value.trim(),
       category:              document.getElementById('tp-cat')?.value,
       categoryGroup:         groupOfCategory(document.getElementById('tp-cat')?.value),   // R1 review
@@ -374,6 +395,7 @@ const ViewTandPInventory = (() => {
       category: [Validate.required('Category')],
     });
     if (!valid) { Validate.showErrors(errors, document.getElementById('tp-form')); return; }
+    if (data.requiresCalibration && !data.calibrationExpiryDate) { toast('Calibration expiry date is required for instruments that require calibration.', 'error'); return; }
 
     if (editId) { TandPItems.update(editId, data, actor); toast('Item updated.', 'success'); }
     else        { TandPItems.create(data, actor);          toast('Item added.',   'success'); }
