@@ -433,3 +433,295 @@ const CodeSeq = (() => {
   }
   return { next };
 })();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   CONFIRM — promise-based confirmation dialog (replaces window.confirm)
+   ══════════════════════════════════════════════════════════════════════════ */
+const Confirm = (() => {
+  function ask(message, opts = {}) {
+    const {
+      title = 'Please confirm',
+      okLabel = 'Confirm',
+      cancelLabel = 'Cancel',
+      danger = false,
+    } = opts;
+    return new Promise(resolve => {
+      const id = 'confirm-' + Math.random().toString(36).slice(2, 8);
+      const overlay = document.createElement('div');
+      overlay.className = 'confirm-overlay';
+      overlay.innerHTML = `
+        <div class="confirm-box" role="alertdialog" aria-labelledby="${id}-t" aria-describedby="${id}-m">
+          <h3 id="${id}-t" class="confirm-title">${title}</h3>
+          <div id="${id}-m" class="confirm-msg">${message}</div>
+          <div class="confirm-actions">
+            <button class="btn btn-secondary" data-act="cancel">${cancelLabel}</button>
+            <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-act="ok">${okLabel}</button>
+          </div>
+        </div>`;
+      const done = (val) => { overlay.remove(); document.removeEventListener('keydown', onKey); resolve(val); };
+      const onKey = e => {
+        if (e.key === 'Escape') done(false);
+        if (e.key === 'Enter')  done(true);
+      };
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) done(false);
+        const a = e.target.closest('[data-act]');
+        if (a) done(a.dataset.act === 'ok');
+      });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(overlay);
+      setTimeout(() => overlay.querySelector('[data-act="ok"]').focus(), 30);
+    });
+  }
+  return { ask };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   BULK ACTIONS — stateful row-selection for tables
+   ══════════════════════════════════════════════════════════════════════════ */
+const BulkActions = (() => {
+  const state = {}; // { [viewKey]: Set<string> }
+
+  function getSet(viewKey) {
+    if (!state[viewKey]) state[viewKey] = new Set();
+    return state[viewKey];
+  }
+  function clear(viewKey) { state[viewKey] = new Set(); }
+  function selected(viewKey) { return Array.from(getSet(viewKey)); }
+  function count(viewKey) { return getSet(viewKey).size; }
+  function isOn(viewKey, id) { return getSet(viewKey).has(id); }
+
+  function toggle(viewKey, id) {
+    const s = getSet(viewKey);
+    s.has(id) ? s.delete(id) : s.add(id);
+    updateToolbar(viewKey);
+  }
+  function selectAll(viewKey, ids) {
+    const s = getSet(viewKey);
+    const allOn = ids.every(id => s.has(id));
+    if (allOn) ids.forEach(id => s.delete(id));
+    else       ids.forEach(id => s.add(id));
+    Router.dispatch();
+  }
+
+  /** Render a selectable header checkbox. */
+  function thCheckbox(viewKey, ids) {
+    const s = getSet(viewKey);
+    const allOn = ids.length > 0 && ids.every(id => s.has(id));
+    return `<th style="width:32px"><input type="checkbox" class="bulk-cb"
+        ${allOn ? 'checked' : ''}
+        onclick="BulkActions.selectAll('${viewKey}', ${JSON.stringify(ids).replace(/"/g,'&quot;')})"></th>`;
+  }
+  /** Render a per-row checkbox cell. */
+  function tdCheckbox(viewKey, id) {
+    const on = isOn(viewKey, id);
+    return `<td><input type="checkbox" class="bulk-cb" ${on ? 'checked' : ''}
+      onclick="event.stopPropagation();BulkActions.toggle('${viewKey}','${id}')"></td>`;
+  }
+  /** Floating action toolbar: pass action buttons as HTML. */
+  function renderToolbar(viewKey, actionsHtml) {
+    const n = count(viewKey);
+    return `<div id="bulk-bar-${viewKey}" class="bulk-bar ${n ? 'open' : ''}">
+      <span class="bulk-count">${n} selected</span>
+      <div class="bulk-actions">${actionsHtml}</div>
+      <button class="btn btn-ghost btn-sm" onclick="BulkActions.clearAndRender('${viewKey}')">Clear</button>
+    </div>`;
+  }
+  function updateToolbar(viewKey) {
+    const bar = document.getElementById('bulk-bar-' + viewKey);
+    if (!bar) return;
+    const n = count(viewKey);
+    bar.classList.toggle('open', n > 0);
+    const lbl = bar.querySelector('.bulk-count');
+    if (lbl) lbl.textContent = `${n} selected`;
+  }
+  function clearAndRender(viewKey) { clear(viewKey); Router.dispatch(); }
+
+  return { toggle, selectAll, selected, count, isOn, clear, clearAndRender,
+           thCheckbox, tdCheckbox, renderToolbar };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   FILTER CHIPS — stateful filter pills for table views
+   ══════════════════════════════════════════════════════════════════════════ */
+const FilterChips = (() => {
+  const PREFIX = 'tfsp_filter_';
+  function get(viewKey)        { try { return JSON.parse(sessionStorage.getItem(PREFIX + viewKey) || '{}'); } catch { return {}; } }
+  function set(viewKey, state) { sessionStorage.setItem(PREFIX + viewKey, JSON.stringify(state)); }
+  function reset(viewKey)      { sessionStorage.removeItem(PREFIX + viewKey); }
+
+  /** Toggle a single chip value for the given facet. */
+  function toggle(viewKey, facet, value) {
+    const s = get(viewKey);
+    s[facet] = s[facet] || [];
+    const i = s[facet].indexOf(value);
+    if (i >= 0) s[facet].splice(i, 1);
+    else        s[facet].push(value);
+    if (!s[facet].length) delete s[facet];
+    set(viewKey, s);
+    Paginator.resetPage(viewKey);
+    Router.dispatch();
+  }
+  /** Apply current state to an array. facets = { fieldName: [allowedValues] } */
+  function apply(viewKey, items, facets) {
+    const s = get(viewKey);
+    return items.filter(it => {
+      for (const f of Object.keys(s)) {
+        if (!facets[f]) continue;
+        if (!s[f].includes(it[f])) return false;
+      }
+      return true;
+    });
+  }
+  /** Render a chip group for a facet. */
+  function renderGroup(viewKey, facet, label, values, labelFn = v => v) {
+    const s = get(viewKey);
+    const active = s[facet] || [];
+    const chips = values.map(v => {
+      const on = active.includes(v);
+      return `<button class="chip ${on ? 'chip-on' : ''}"
+        onclick="FilterChips.toggle('${viewKey}','${facet}','${v}')">${labelFn(v)}</button>`;
+    }).join('');
+    const clear = active.length
+      ? `<button class="chip chip-clear" onclick="FilterChips.clearFacet('${viewKey}','${facet}')">×</button>`
+      : '';
+    return `<div class="chip-row"><span class="chip-label">${label}:</span>${chips}${clear}</div>`;
+  }
+  function clearFacet(viewKey, facet) {
+    const s = get(viewKey);
+    delete s[facet];
+    set(viewKey, s);
+    Router.dispatch();
+  }
+  function clearAll(viewKey) { reset(viewKey); Router.dispatch(); }
+
+  return { get, set, reset, toggle, apply, renderGroup, clearFacet, clearAll };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PRINT — open current view in a print-friendly window
+   ══════════════════════════════════════════════════════════════════════════ */
+const Print = (() => {
+  /** Open the browser print dialog with the current main content. */
+  function current(title) {
+    document.body.classList.add('printing');
+    const t = document.title;
+    if (title) document.title = title;
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing');
+        document.title = t;
+      }, 100);
+    }, 50);
+  }
+  /** Render a Print button HTML you can drop into any page-header. */
+  function btn(title = 'Print', label = 'Print') {
+    const esc = (title || '').replace(/'/g, "\\'");
+    return `<button class="btn btn-secondary btn-sm" onclick="Print.current('${esc}')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      ${label}
+    </button>`;
+  }
+  return { current, btn };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   KEY SHORTCUT — global keyboard binding registry
+   ══════════════════════════════════════════════════════════════════════════ */
+const KeyShortcut = (() => {
+  const bindings = new Map(); // 'ctrl+k' -> { fn, desc }
+  let installed = false;
+
+  function normalize(combo) {
+    return combo.toLowerCase().split('+').map(s => s.trim()).sort().join('+');
+  }
+  function fromEvent(e) {
+    const parts = [];
+    if (e.ctrlKey || e.metaKey) parts.push('ctrl');
+    if (e.shiftKey)              parts.push('shift');
+    if (e.altKey)                parts.push('alt');
+    const k = (e.key || '').toLowerCase();
+    if (!['control','shift','alt','meta'].includes(k)) parts.push(k);
+    return parts.sort().join('+');
+  }
+  function install() {
+    if (installed) return;
+    installed = true;
+    document.addEventListener('keydown', e => {
+      // Don't intercept while typing in inputs (except modifier combos)
+      const inField = /^(input|textarea|select)$/i.test(e.target.tagName) || e.target.isContentEditable;
+      if (inField && !(e.ctrlKey || e.metaKey || e.altKey)) return;
+      const combo = fromEvent(e);
+      const b = bindings.get(combo);
+      if (b) { e.preventDefault(); b.fn(e); }
+    });
+  }
+  function bind(combo, fn, desc = '') {
+    install();
+    bindings.set(normalize(combo), { fn, desc });
+  }
+  function unbind(combo) { bindings.delete(normalize(combo)); }
+  function list() {
+    return Array.from(bindings.entries()).map(([combo, v]) => ({ combo, desc: v.desc }));
+  }
+  return { bind, unbind, list };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ATTACHMENTS — file-to-base64 helper for offline document storage
+   ══════════════════════════════════════════════════════════════════════════ */
+const Attachments = (() => {
+  const MAX_BYTES = 4 * 1024 * 1024; // 4 MB per file (localStorage friendly)
+
+  /** Read a File/Blob as data URL. Rejects if oversized. */
+  function read(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return reject(new Error('No file'));
+      if (file.size > MAX_BYTES) return reject(new Error(`File exceeds ${Math.round(MAX_BYTES/1024/1024)} MB limit`));
+      const r = new FileReader();
+      r.onload  = () => resolve({ name: file.name, type: file.type, size: file.size, dataUrl: r.result });
+      r.onerror = () => reject(r.error || new Error('Read failed'));
+      r.readAsDataURL(file);
+    });
+  }
+  /** Bind a file input → callback with the attachment object. */
+  function bindInput(inputEl, onAttach) {
+    inputEl.addEventListener('change', async () => {
+      const files = Array.from(inputEl.files || []);
+      for (const f of files) {
+        try { onAttach(await read(f)); }
+        catch (err) { toast(err.message, 'danger'); }
+      }
+      inputEl.value = ''; // allow re-selecting same file
+    });
+  }
+  function humanSize(bytes) {
+    if (!bytes) return '0 B';
+    const u = ['B','KB','MB','GB'];
+    const i = Math.min(u.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+    return (bytes / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + u[i];
+  }
+  return { read, bindInput, humanSize, MAX_BYTES };
+})();
+
+/* ══════════════════════════════════════════════════════════════════════════
+   GEO — best-effort geolocation for site reports
+   ══════════════════════════════════════════════════════════════════════════ */
+const Geo = (() => {
+  function fix(opts = { timeout: 8000, maximumAge: 30000, enableHighAccuracy: false }) {
+    return new Promise((resolve, reject) => {
+      if (!('geolocation' in navigator)) return reject(new Error('Geolocation unavailable'));
+      navigator.geolocation.getCurrentPosition(
+        p => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy, at: new Date().toISOString() }),
+        err => reject(err),
+        opts
+      );
+    });
+  }
+  function format(fix) {
+    if (!fix) return '—';
+    return `${fix.lat.toFixed(5)}, ${fix.lng.toFixed(5)} (±${Math.round(fix.accuracy)} m)`;
+  }
+  return { fix, format };
+})();

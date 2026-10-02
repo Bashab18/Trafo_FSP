@@ -131,15 +131,19 @@ const ViewDefects = (() => {
     const wo = WorkOrders.find(woId);
     if (!wo) { toast('Work order not found', 'danger'); Router.navigate('/workorders'); return; }
 
-    const t        = Transformers.find(wo.transformerId);
-    const defects  = byWorkOrder(woId);
-    const total    = defects.length;
-    const open     = defects.filter(d => d.status === 'OPEN').length;
-    const inProg   = defects.filter(d => d.status === 'IN_PROGRESS').length;
-    const critical = defects.filter(d => d.severity === 'CRITICAL').length;
-    const resolved = defects.filter(d => ['RESOLVED', 'CLOSED'].includes(d.status)).length;
-    const canCreate = Auth.canDo('updateStep');
-    const isAdmin   = Auth.can(['ADMIN']);
+    const t            = Transformers.find(wo.transformerId);
+    const allForWo     = byWorkOrder(woId);
+    const viewKey      = `defects_${woId}`;
+    const defects      = FilterChips.apply(viewKey, allForWo, { severity: SEVERITIES, status: STATUSES });
+    const total        = allForWo.length;
+    const open         = allForWo.filter(d => d.status === 'OPEN').length;
+    const inProg       = allForWo.filter(d => d.status === 'IN_PROGRESS').length;
+    const critical     = allForWo.filter(d => d.severity === 'CRITICAL').length;
+    const resolved     = allForWo.filter(d => ['RESOLVED', 'CLOSED'].includes(d.status)).length;
+    const canCreate    = Auth.canDo('updateStep');
+    const isAdmin      = Auth.can(['ADMIN']);
+    const visibleIds   = defects.map(d => d.id);
+    const deletableIds = defects.filter(d => d.status === 'OPEN').map(d => d.id);
 
     setBreadcrumb([
       { label: 'Work Orders', href: '/workorders' },
@@ -154,9 +158,20 @@ const ViewDefects = (() => {
           <div class="page-sub">${t ? t.tagNumber : '—'} · Non-Conformance Tracker</div>
         </div>
         <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="ViewDefects.exportCsv('${woId}')">Export CSV</button>
+          ${Print.btn(`Defects — ${wo.workOrderCode}`)}
           ${canCreate ? `<button class="btn btn-primary" onclick="ViewDefects.openAddModal('${woId}')">${iconPlus()} New Defect</button>` : ''}
         </div>
       </div>
+
+      <!-- Filter chips -->
+      ${FilterChips.renderGroup(viewKey, 'severity', 'Severity', SEVERITIES)}
+      ${FilterChips.renderGroup(viewKey, 'status',   'Status',   STATUSES, v => v.replace('_',' '))}
+
+      <!-- Bulk actions toolbar -->
+      ${isAdmin ? BulkActions.renderToolbar(viewKey, `
+        <button class="btn btn-danger btn-sm" onclick="ViewDefects.bulkDelete('${woId}','${viewKey}')">Delete selected</button>
+      `) : ''}
 
       <!-- Summary KPI bar -->
       <div class="stats-row" style="margin-bottom:1.25rem">
@@ -190,6 +205,7 @@ const ViewDefects = (() => {
         : `<div class="table-wrap">
              <table>
                <thead><tr>
+                 ${isAdmin ? BulkActions.thCheckbox(viewKey, deletableIds) : ''}
                  <th>Code</th><th>Title</th><th>Severity</th><th>Status</th>
                  <th>Step</th><th>Found By</th><th>Found At</th>
                  <th>Assigned To</th><th>Resolved At</th><th>Actions</th>
@@ -200,6 +216,7 @@ const ViewDefects = (() => {
                    const assignee  = d.assignedToId ? Users.find(d.assignedToId) : null;
                    const step      = d.stepId       ? CommissioningSteps.find(d.stepId) : null;
                    return `<tr>
+                     ${isAdmin ? (d.status === 'OPEN' ? BulkActions.tdCheckbox(viewKey, d.id) : '<td></td>') : ''}
                      <td class="font-medium font-mono" style="white-space:nowrap">${d.defectCode}</td>
                      <td>
                        <div class="font-medium">${d.title}</div>
@@ -433,20 +450,79 @@ const ViewDefects = (() => {
     renderForWorkOrder(d.workOrderId);
   }
 
-  /* ── Delete defect ────────────────────────────────────────────────────── */
-  function deleteDefect(defectId, woId) {
+  /* ── Delete defect (with Undo) ────────────────────────────────────────── */
+  async function deleteDefect(defectId, woId) {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete defects', 'danger'); return; }
     const d = DB.find('defects', defectId);
     if (!d) { toast('Defect not found', 'danger'); return; }
     if (d.status !== 'OPEN') { toast('Only OPEN defects can be deleted', 'danger'); return; }
 
-    Modal.confirmDanger('Delete Defect', `Delete defect ${d.defectCode} — "${d.title}"? This cannot be undone.`, () => {
-      const u = Auth.currentUser();
-      DB.audit(u.id, 'Defect', defectId, 'DELETE', d, null);
-      DB.delete('defects', defectId);
-      toast('Defect deleted', 'success');
-      renderForWorkOrder(woId || d.workOrderId);
+    const ok = await Confirm.ask(
+      `Delete defect <strong>${d.defectCode}</strong> — &ldquo;${d.title}&rdquo;?`,
+      { title: 'Delete defect', okLabel: 'Delete', danger: true },
+    );
+    if (!ok) return;
+
+    const u = Auth.currentUser();
+    const snapshot = JSON.parse(JSON.stringify(d));
+    DB.audit(u.id, 'Defect', defectId, 'DELETE', d, null);
+    DB.delete('defects', defectId);
+    renderForWorkOrder(woId || d.workOrderId);
+    Undo.offer(`Defect ${snapshot.defectCode} deleted`, () => {
+      DB.restore('defects', snapshot);
+      DB.audit(u.id, 'Defect', defectId, 'UNDO_DELETE', null, snapshot);
+      renderForWorkOrder(woId || snapshot.workOrderId);
     });
+  }
+
+  /* ── Bulk delete defects ──────────────────────────────────────────────── */
+  async function bulkDelete(woId, viewKey) {
+    if (!Auth.can(['ADMIN'])) { toast('Only admins can delete defects', 'danger'); return; }
+    const ids = BulkActions.selected(viewKey);
+    if (!ids.length) { toast('Nothing selected', 'warning'); return; }
+
+    const ok = await Confirm.ask(
+      `Delete <strong>${ids.length}</strong> selected defect${ids.length === 1 ? '' : 's'}?`,
+      { title: 'Bulk delete', okLabel: `Delete ${ids.length}`, danger: true },
+    );
+    if (!ok) return;
+
+    const u = Auth.currentUser();
+    const snapshots = [];
+    ids.forEach(id => {
+      const d = DB.find('defects', id);
+      if (!d || d.status !== 'OPEN') return;
+      snapshots.push(JSON.parse(JSON.stringify(d)));
+      DB.audit(u.id, 'Defect', id, 'BULK_DELETE', d, null);
+      DB.delete('defects', id);
+    });
+    BulkActions.clear(viewKey);
+    renderForWorkOrder(woId);
+    Undo.offer(`${snapshots.length} defect${snapshots.length === 1 ? '' : 's'} deleted`, () => {
+      snapshots.forEach(s => DB.restore('defects', s));
+      renderForWorkOrder(woId);
+    });
+  }
+
+  /* ── Export defects to CSV ────────────────────────────────────────────── */
+  function exportCsv(woId) {
+    const wo = WorkOrders.find(woId);
+    const rows = byWorkOrder(woId).map(d => ({
+      code:       d.defectCode,
+      title:      d.title,
+      severity:   d.severity,
+      status:     d.status,
+      foundAt:    d.foundAt,
+      foundBy:    d.foundById   ? (Users.find(d.foundById)?.fullName   || '') : '',
+      assignedTo: d.assignedToId ? (Users.find(d.assignedToId)?.fullName || '') : '',
+      resolvedAt: d.resolvedAt || '',
+      rootCause:  d.rootCause   || '',
+      description: d.description || '',
+    }));
+    if (!rows.length) { toast('No defects to export', 'warning'); return; }
+    const headers = ['code','title','severity','status','foundAt','foundBy','assignedTo','resolvedAt','rootCause','description'];
+    ExportUtils.csv(rows, headers, `defects_${wo?.workOrderCode || woId}.csv`);
+    toast('CSV exported', 'success');
   }
 
   return {
@@ -456,5 +532,7 @@ const ViewDefects = (() => {
     openUpdateModal,
     updateDefect,
     deleteDefect,
+    bulkDelete,
+    exportCsv,
   };
 })();

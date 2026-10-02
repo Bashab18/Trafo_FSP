@@ -141,6 +141,8 @@ const ViewOilLog = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${Number(t.oilVolumeLitres).toLocaleString()} L oil</div>
         </div>
         <div class="page-actions">
+          <button class="btn btn-secondary btn-sm" onclick="ViewOilLog.exportCsv('${t.id}')">Export CSV</button>
+          ${Print.btn(`Oil Log — ${t.tagNumber}`)}
           ${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log Entry</button>` : ''}
         </div>
       </div>
@@ -667,19 +669,40 @@ const ViewOilLog = (() => {
     renderForTransformer(transformerId);
   }
 
-  /* ── Delete entry ────────────────────────────────────────────────────── */
-  function deleteEntry(entryId, transformerId) {
+  /* ── Delete entry (with Undo) ────────────────────────────────────────── */
+  async function deleteEntry(entryId, transformerId) {
     if (!Auth.can(['ADMIN'])) { toast('Only admins can delete oil log entries', 'danger'); return; }
     const e = DB.find('oilLog', entryId);
     if (!e) { toast('Entry not found', 'danger'); return; }
 
-    Modal.confirmDanger('Delete Oil Log Entry', `Delete this ${e.entryType} entry from ${fmtDate(e.recordedAt)}? This cannot be undone.`, () => {
-      const u = Auth.currentUser();
-      DB.audit(u.id, 'OilLog', entryId, 'DELETE', e, null);
-      DB.delete('oilLog', entryId);
-      toast('Entry deleted', 'success');
-      renderForTransformer(transformerId || e.transformerId);
+    const ok = await Confirm.ask(
+      `Delete this <strong>${e.entryType}</strong> entry from <em>${fmtDate(e.recordedAt)}</em>?`,
+      { title: 'Delete oil entry', okLabel: 'Delete', danger: true },
+    );
+    if (!ok) return;
+
+    const u = Auth.currentUser();
+    const snapshot = JSON.parse(JSON.stringify(e));
+    DB.audit(u.id, 'OilLog', entryId, 'DELETE', e, null);
+    DB.delete('oilLog', entryId);
+    renderForTransformer(transformerId || e.transformerId);
+    Undo.offer(`Oil entry from ${fmtDate(snapshot.recordedAt)} deleted`, () => {
+      DB.restore('oilLog', snapshot);
+      DB.audit(u.id, 'OilLog', entryId, 'UNDO_DELETE', null, snapshot);
+      renderForTransformer(transformerId || snapshot.transformerId);
     });
+  }
+
+  /* ── Export entries to CSV ───────────────────────────────────────────── */
+  function exportCsv(transformerId) {
+    const t = Transformers.find(transformerId);
+    const all = DB.filter('oilLog', e => e.transformerId === transformerId)
+      .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
+    if (!all.length) { toast('No oil entries to export', 'warning'); return; }
+    const headers = ['recordedAt','entryType','dielectricStrengthKV','moisturePpm','acidityMgKOHg',
+                     'colorIndex','ifTC','temperatureC','volumeLitres','batchNumber','notes'];
+    ExportUtils.csv(all, headers, `oillog_${t?.tagNumber || transformerId}.csv`);
+    toast('CSV exported', 'success');
   }
 
   // Expose type-change handler globally so the inline onchange attribute works
@@ -690,6 +713,7 @@ const ViewOilLog = (() => {
     openAddModal,
     createEntry,
     deleteEntry,
+    exportCsv,
     _onTypeChange,
   };
 })();

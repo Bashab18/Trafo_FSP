@@ -780,6 +780,21 @@ const DB = {
   /** v4: which persistence backend is active — 'ls' or 'idb'. */
   backend() { return _backend; },
 
+  /**
+   * Re-insert a previously deleted record preserving its original id and
+   * timestamps. Used by Undo.offer() toasts; no-op if an id collision occurs.
+   */
+  restore(table, record) {
+    if (!record || !record.id) return null;
+    const s = getStore();
+    if (!s[table]) s[table] = [];
+    if (s[table].some(r => r.id === record.id)) return null;
+    s[table].push(record);
+    saveStore(s);
+    _fireMutation('INSERT', table, record.id, record);
+    return record;
+  },
+
   /* Audit trail helper */
   audit(actorId, entityType, entityId, action, prev, next) {
     DB.insert('auditTrail', {
