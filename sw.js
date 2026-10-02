@@ -3,7 +3,7 @@
  * Strategy: Cache-first for static assets, stale-while-revalidate for app shell.
  */
 
-const CACHE_NAME = 'tfsp-v63';
+const CACHE_NAME = 'tfsp-v64';
 const SHELL_FILES = [
   '/',
   '/index.html',
@@ -15,6 +15,7 @@ const SHELL_FILES = [
   '/js/router.js',
   '/js/utils.js',          // v3 fix: was missing from the precache list — offline boot broke without it
   '/js/standards.js',      // v5: IEC/IEEE acceptance-criteria engine (DGA, oil, tests)
+  '/js/commandpalette.js', // v6: Ctrl+Shift+P command palette
   '/js/lazyload.js',       // v4: on-demand view loader — all views below stay precached so lazy loads work offline
   '/js/app.js',
   '/js/views/dashboard.js',

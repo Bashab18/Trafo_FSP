@@ -889,6 +889,38 @@ function iconProtection()  { return `<svg ${svgAttr}><path d="M12 22s8-4 8-10V5l
 function iconEfficiency()  { return `<svg ${svgAttr}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><line x1="7" y1="21" x2="7" y2="18"/><line x1="12" y1="21" x2="12" y2="15"/><line x1="17" y1="21" x2="17" y2="12"/></svg>`; }
 function iconAdminPanel()  { return `<svg ${svgAttr}><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/><circle cx="19" cy="19" r="3"/><line x1="19" y1="16" x2="19" y2="22"/><line x1="16" y1="19" x2="22" y2="19"/></svg>`; }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   UNDO — show a toast with an Undo button after destructive actions.
+   Usage:
+     Undo.offer('3 defects deleted', () => DB.restore(snapshot));
+   ══════════════════════════════════════════════════════════════════════════ */
+const Undo = (() => {
+  function offer(msg, undoFn, duration = 6000) {
+    const tc = document.getElementById('toast-container');
+    if (!tc) { if (typeof undoFn === 'function') { /* no-op */ } return; }
+    const el = document.createElement('div');
+    el.className = 'toast toast-default toast-undo';
+    el.innerHTML = `
+      <em class="toast-icon-pill">↶</em>
+      <span style="flex:1">${msg}</span>
+      <button class="undo-btn" type="button">Undo</button>
+      <button class="undo-close" type="button" aria-label="Dismiss">✕</button>`;
+    tc.appendChild(el);
+    let used = false;
+    const close = () => { if (el.isConnected) { el.style.animation = 'toastOut .28s ease forwards'; setTimeout(() => el.remove(), 280); } };
+    const timer = setTimeout(close, duration);
+    el.querySelector('.undo-btn').addEventListener('click', () => {
+      if (used) return; used = true;
+      clearTimeout(timer);
+      try { undoFn && undoFn(); toast('Restored', 'success'); }
+      catch (e) { toast('Undo failed: ' + (e.message || e), 'danger'); }
+      close();
+    });
+    el.querySelector('.undo-close').addEventListener('click', () => { clearTimeout(timer); close(); });
+  }
+  return { offer };
+})();
+
 /* ── Render main content ──────────────────────────────────────────────── */
 function renderMain(html) {
   const mc = document.getElementById('main-content');

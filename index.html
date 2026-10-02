@@ -12,8 +12,8 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=37" />
-  <link rel="stylesheet" href="styles.enterprise.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
+  <link rel="stylesheet" href="styles.enterprise.css?v=38" />
   <script>
     // Template + dark mode — applied before first paint so the shell never
     // flashes the wrong skin. Dark mode MUST be set here: it is driven by the
@@ -133,6 +133,12 @@
           <span>Search…</span>
           <kbd>⌘K</kbd>
         </button>
+        <!-- Command palette -->
+        <button class="btn-icon" onclick="CommandPalette.openPalette()" title="Command palette (Ctrl+Shift+P)" aria-label="Open command palette">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
+          </svg>
+        </button>
         <!-- Sync indicator -->
         <div id="sync-indicator" class="sync-indicator" title="All changes saved locally">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
@@ -216,18 +222,19 @@
 <!-- v4: only the core boots eagerly. View modules are lazy-loaded per route
      by js/lazyload.js (with background preload after first paint). -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<!-- ?v=37 — version-busts browser/SW caches deterministically on upgrade -->
-<script src="js/db.js?v=37"></script>
-<script src="js/auth.js?v=37"></script>
-<script src="js/router.js?v=37"></script>
-<script src="js/utils.js?v=37"></script>
-<script src="js/standards.js?v=37"></script>
-<script src="js/lazyload.js?v=37"></script>
+<!-- ?v=38 — version-busts browser/SW caches deterministically on upgrade -->
+<script src="js/db.js?v=38"></script>
+<script src="js/auth.js?v=38"></script>
+<script src="js/router.js?v=38"></script>
+<script src="js/utils.js?v=38"></script>
+<script src="js/standards.js?v=38"></script>
+<script src="js/commandpalette.js?v=38"></script>
+<script src="js/lazyload.js?v=38"></script>
 <!-- Infrastructure "views" needed by the shell itself — stay eager -->
-<script src="js/views/sync.js?v=37"></script>
-<script src="js/views/notifications.js?v=37"></script>
-<script src="js/views/search.js?v=37"></script>
-<script src="js/app.js?v=37"></script>
+<script src="js/views/sync.js?v=38"></script>
+<script src="js/views/notifications.js?v=38"></script>
+<script src="js/views/search.js?v=38"></script>
+<script src="js/app.js?v=38"></script>
 <script>
   // Register service worker.
   // sw.js calls skipWaiting() + clients.claim(), so a new worker takes over a
@@ -337,9 +344,10 @@
   })();
 </script>
 <script>
-  // Initialize global search (Ctrl+K)
+  // Initialize global search (Ctrl+K) and command palette (Ctrl+Shift+P)
   document.addEventListener('DOMContentLoaded', () => {
     GlobalSearch.init();
+    CommandPalette.init();
     DarkMode.apply(DarkMode.isDark()); // re-sync icons after DOM ready
     Template.apply(Template.current()); // re-sync toggle tooltip after DOM ready
   });
