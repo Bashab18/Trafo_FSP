@@ -313,6 +313,7 @@ const AdminSettings = (() => {
     dashboardStoragePanel:   true,
     warrantyAlertDays:       90,
     longStorageDays:         90,
+    sequentialStepLock:      false,   // Admin Panel → Step Sequence
   };
 
   function get() {
@@ -1576,10 +1577,15 @@ onMutation((op, table, id, data) => {
       }
     } catch (e) {} finally { _logging = false; }
   }
-  window.addEventListener('error', e =>
-    logError(e.message, (e.filename || '') + ':' + (e.lineno || '')));
-  window.addEventListener('unhandledrejection', e =>
-    logError(e.reason && e.reason.message ? e.reason.message : String(e.reason), 'unhandled promise'));
+  // A StepLockedError is an expected business rule (already shown to the user as a toast), not a fault.
+  window.addEventListener('error', e => {
+    if (e.error && e.error.stepLock) { e.preventDefault(); return; }
+    logError(e.message, (e.filename || '') + ':' + (e.lineno || ''));
+  });
+  window.addEventListener('unhandledrejection', e => {
+    if (e.reason && e.reason.stepLock) { e.preventDefault(); return; }
+    logError(e.reason && e.reason.message ? e.reason.message : String(e.reason), 'unhandled promise');
+  });
 })();
 
 /* ── Sync indicator pulse when saving ────────────────────────────────── */
