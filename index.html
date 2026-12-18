@@ -12,8 +12,8 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=38" />
-  <link rel="stylesheet" href="styles.enterprise.css?v=38" />
+  <link rel="stylesheet" href="styles.css?v=39" />
+  <link rel="stylesheet" href="styles.enterprise.css?v=39" />
   <script>
     // Template + dark mode — applied before first paint so the shell never
     // flashes the wrong skin. Dark mode MUST be set here: it is driven by the
@@ -222,19 +222,19 @@
 <!-- v4: only the core boots eagerly. View modules are lazy-loaded per route
      by js/lazyload.js (with background preload after first paint). -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<!-- ?v=38 — version-busts browser/SW caches deterministically on upgrade -->
-<script src="js/db.js?v=38"></script>
-<script src="js/auth.js?v=38"></script>
-<script src="js/router.js?v=38"></script>
-<script src="js/utils.js?v=38"></script>
-<script src="js/standards.js?v=38"></script>
-<script src="js/commandpalette.js?v=38"></script>
-<script src="js/lazyload.js?v=38"></script>
+<!-- ?v=39 — version-busts browser/SW caches deterministically on upgrade -->
+<script src="js/db.js?v=39"></script>
+<script src="js/auth.js?v=39"></script>
+<script src="js/router.js?v=39"></script>
+<script src="js/utils.js?v=39"></script>
+<script src="js/standards.js?v=39"></script>
+<script src="js/commandpalette.js?v=39"></script>
+<script src="js/lazyload.js?v=39"></script>
 <!-- Infrastructure "views" needed by the shell itself — stay eager -->
-<script src="js/views/sync.js?v=38"></script>
-<script src="js/views/notifications.js?v=38"></script>
-<script src="js/views/search.js?v=38"></script>
-<script src="js/app.js?v=38"></script>
+<script src="js/views/sync.js?v=39"></script>
+<script src="js/views/notifications.js?v=39"></script>
+<script src="js/views/search.js?v=39"></script>
+<script src="js/app.js?v=39"></script>
 <script>
   // Register service worker.
   // sw.js calls skipWaiting() + clients.claim(), so a new worker takes over a

@@ -7,6 +7,7 @@
  *  3. Module Access     — per-module role override table
  *  4. System Settings   — app name, subtitle, theme accent
  *  5. Data Management   — export, import, selective wipe, factory reset
+ *  6. Step Sequence     — lock each lifecycle step until the previous one is complete
  */
 
 const ViewAdminPanel = (() => {
@@ -42,6 +43,7 @@ const ViewAdminPanel = (() => {
     { id: 'features',  label: '🚦 Feature Flags'    },
     { id: 'access',    label: '🔐 Module Access'     },
     { id: 'useraccess',label: '👤 User Access'       },
+    { id: 'steps',     label: '🔗 Step Sequence'     },
     { id: 'system',    label: '🏷 System Settings'   },
     { id: 'data',      label: '💾 Data Management'   },
   ];
@@ -96,6 +98,7 @@ const ViewAdminPanel = (() => {
       case 'features': return renderFeaturesTab();
       case 'access':   return renderAccessTab();
       case 'useraccess': return renderUserAccessTab();
+      case 'steps':    return renderStepsTab();
       case 'system':   return renderSystemTab();
       case 'data':     return renderDataTab();
       default:         return '';
@@ -361,6 +364,156 @@ const ViewAdminPanel = (() => {
     AdminSettings.save({ featureFlags: flags });
     document.getElementById('ap-content').innerHTML = renderTab('features');
     toast(`${key} set to ${val}`, 'success');
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════
+     TAB — STEP SEQUENCE
+     Optional rule: each lifecycle step unlocks only after the previous step is
+     complete for that transformer. Engine: StepSequence (db.js), enforced in
+     DB.insert. Force-unlocks are stored in AdminSettings.stepUnlocks.
+  ═══════════════════════════════════════════════════════════════════════ */
+  const STEP_STATE = {
+    DONE:   { icon: '✓',  label: 'Complete',        bg: 'var(--green-100,#dcfce7)',  fg: 'var(--green-700,#15803d)',  bd: 'var(--green-300,#86efac)' },
+    OPEN:   { icon: '→',  label: 'Open',            bg: 'var(--indigo-50,#eef2ff)',  fg: 'var(--indigo-700,#4338ca)', bd: 'var(--indigo-300,#a5b4fc)' },
+    FORCED: { icon: '⚡', label: 'Force-unlocked',  bg: 'var(--amber-100,#fef3c7)',  fg: 'var(--amber-700,#b45309)',  bd: 'var(--amber-300,#fcd34d)' },
+    LOCKED: { icon: '🔒', label: 'Locked',          bg: 'var(--slate-100,#f1f5f9)',  fg: 'var(--slate-500,#64748b)',  bd: 'var(--slate-200,#e2e8f0)' },
+  };
+
+  function renderStepsTab() {
+    const on     = StepSequence.enabled();
+    const stages = StepSequence.STAGES;
+    const trans  = Transformers.all();
+    const cfg    = AdminSettings.get();
+    const forcedTotal = Object.values(cfg.stepUnlocks || {}).reduce((n, o) => n + Object.keys(o).length, 0);
+
+    const orderList = stages.map((s, i) => `
+      <li style="display:flex;gap:.6rem;align-items:baseline;padding:.3rem 0;border-bottom:1px dashed var(--slate-200)">
+        <span style="min-width:1.6rem;text-align:right;font-weight:700;color:var(--slate-400);font-size:.8rem">${i + 1}</span>
+        <span style="font-weight:600;color:var(--slate-800);font-size:.85rem">${esc(s.label)}</span>
+        <span style="color:var(--slate-500);font-size:.78rem">— complete when: ${esc(s.rule)}</span>
+      </li>`).join('');
+
+    const head = stages.map((s, i) =>
+      `<th title="${esc(s.label)}" style="padding:.4rem .3rem;font-size:.72rem;color:var(--slate-500);text-align:center;min-width:2.4rem">${i + 1}</th>`).join('');
+
+    const body = trans.length === 0
+      ? `<tr><td colspan="${stages.length + 1}" style="padding:1rem;color:var(--slate-500);font-size:.85rem">No transformers yet.</td></tr>`
+      : trans.map(t => {
+          const cells = StepSequence.status(t.id).map(r => {
+            const m = STEP_STATE[r.state];
+            const tip = `${r.index + 1}. ${r.stage.label} — ${m.label}${r.override ? ' (' + r.override.reason + ')' : ''}`;
+            const clickable = r.state === 'LOCKED' ? `ViewAdminPanel.openForceUnlock('${t.id}','${r.stage.id}')`
+                            : r.forced ? `ViewAdminPanel.relockStep('${t.id}','${r.stage.id}')` : '';
+            return `<td style="padding:.25rem;text-align:center">
+              <button ${clickable ? `onclick="${clickable}"` : 'disabled'} title="${esc(tip)}" aria-label="${esc(tip)}"
+                style="width:2rem;height:1.8rem;border-radius:.35rem;border:1px solid ${m.bd};background:${m.bg};color:${m.fg};
+                       font-size:.78rem;font-weight:700;cursor:${clickable ? 'pointer' : 'default'}">${m.icon}</button></td>`;
+          }).join('');
+          return `<tr style="border-bottom:1px solid var(--slate-100)">
+            <td style="padding:.5rem .6rem;font-size:.85rem;font-weight:600;color:var(--slate-700);white-space:nowrap">${esc(t.tagNumber || t.id)}</td>${cells}</tr>`;
+        }).join('');
+
+    const legend = Object.values(STEP_STATE).map(m =>
+      `<span style="display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem;color:var(--slate-600)">
+        <span style="display:inline-block;width:1.4rem;text-align:center;border-radius:.3rem;border:1px solid ${m.bd};background:${m.bg};color:${m.fg};font-weight:700">${m.icon}</span>${m.label}</span>`).join('');
+
+    return `
+      <style>
+        .toggle-pill { display:inline-block;width:32px;height:18px;border-radius:9px;background:var(--slate-300);position:relative;cursor:pointer;transition:background .2s }
+        .toggle-pill.on { background:var(--indigo-500) }
+        .toggle-pill::after { content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s }
+        .toggle-pill.on::after { left:16px }
+        .toggle-wrap { display:inline-flex;align-items:center }
+      </style>
+
+      <div style="display:flex;align-items:center;gap:1rem;padding:.875rem 1rem;background:var(--white,#fff);
+                  border:1px solid var(--slate-200);border-radius:.5rem;margin-bottom:1rem">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:600;color:var(--slate-800);font-size:.9rem">Sequential Step Lock</div>
+          <div style="color:var(--slate-500);font-size:.8rem;margin-top:.15rem">
+            When ON, a transformer's next lifecycle step can only be recorded after the previous step is complete.
+            Applies to new records only — existing data and editing are never blocked.
+          </div>
+        </div>
+        <label class="toggle-wrap" title="${on ? 'Turn off' : 'Turn on'}">
+          <input type="checkbox" ${on ? 'checked' : ''} aria-label="Sequential Step Lock"
+            onchange="ViewAdminPanel.saveStepLock(this.checked)" style="display:none">
+          <span class="toggle-pill${on ? ' on' : ''}"></span>
+        </label>
+      </div>
+
+      ${on ? '' : `<p style="margin:0 0 1rem;padding:.6rem .8rem;background:var(--slate-50);border:1px solid var(--slate-200);
+          border-radius:.4rem;color:var(--slate-600);font-size:.82rem">The lock is <strong>OFF</strong> — nothing is blocked. The table below shows where each transformer would stand if it were ON.</p>`}
+
+      <h3 style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate-500);margin:1.25rem 0 .5rem">Transformer progress</h3>
+      <p style="margin:0 0 .6rem;color:var(--slate-600);font-size:.82rem">
+        Column numbers match the step order below. Click a 🔒 cell to force-unlock that step for one transformer (reason required, audited);
+        click ⚡ to lock it again. ${forcedTotal ? `<strong>${forcedTotal}</strong> step${forcedTotal > 1 ? 's' : ''} currently force-unlocked.` : ''}
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:.6rem">${legend}</div>
+      <div class="table-wrap" style="overflow-x:auto;border:1px solid var(--slate-200);border-radius:.5rem">
+        <table style="border-collapse:collapse;width:100%">
+          <thead><tr style="background:var(--slate-50);border-bottom:2px solid var(--slate-200)">
+            <th style="padding:.4rem .6rem;text-align:left;font-size:.72rem;color:var(--slate-500)">Transformer</th>${head}
+          </tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+
+      <h3 style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate-500);margin:1.5rem 0 .5rem">Step order &amp; completion rule</h3>
+      <ol style="list-style:none;margin:0;padding:0">${orderList}</ol>`;
+  }
+
+  function saveStepLock(value) {
+    const cfg   = AdminSettings.get();
+    const flags = Object.assign({}, cfg.featureFlags || {});
+    flags.sequentialStepLock = !!value;
+    AdminSettings.save({ featureFlags: flags });
+    try { DB.audit(Auth.currentUser()?.id, 'AdminSetting', 'sequentialStepLock', 'UPDATE', { enabled: !value }, { enabled: !!value }); } catch (e) {}
+    document.getElementById('ap-content').innerHTML = renderTab('steps');
+    toast(`Sequential Step Lock ${value ? 'enabled' : 'disabled'}`, 'success');
+  }
+
+  function openForceUnlock(tid, stageId) {
+    const t = Transformers.find(tid);
+    const i = StepSequence.STAGES.findIndex(s => s.id === stageId);
+    if (!t || i < 1) return;
+    const cur = StepSequence.STAGES[i], prev = StepSequence.STAGES[i - 1];
+    Modal.open('Force-unlock step', `
+      <div style="padding:.25rem 0">
+        <div class="alert alert-warning" style="margin-bottom:.75rem"><div>
+          <strong>${esc(t.tagNumber || t.id)}</strong>: “${esc(prev.label)}” is not complete, so
+          “${esc(cur.label)}” is locked. Unlocking lets users record it anyway; the reason is written to the audit trail.
+        </div></div>
+        <div class="form-group">
+          <label for="ap-su-reason">Reason <span style="color:var(--color-danger)">*</span></label>
+          <textarea id="ap-su-reason" rows="3" style="width:100%;margin-top:.35rem"
+            placeholder="Why does this step need to proceed out of order?"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-warning" onclick="ViewAdminPanel.confirmForceUnlock('${tid}','${stageId}')">Force-unlock</button>
+      </div>`, 'md');
+  }
+
+  function confirmForceUnlock(tid, stageId) {
+    if (!Auth.can(['ADMIN'])) { toast('Permission denied', 'error'); return; }
+    const reason = (document.getElementById('ap-su-reason')?.value || '').trim();
+    if (!reason) { toast('A reason is required', 'error'); return; }
+    const r = StepSequence.forceUnlock(tid, stageId, reason, Auth.currentUser()?.id);
+    if (!r.ok) { toast(r.error, 'error'); return; }
+    Modal.close();
+    document.getElementById('ap-content').innerHTML = renderTab('steps');
+    toast('Step force-unlocked — recorded in the audit trail', 'warning');
+  }
+
+  function relockStep(tid, stageId) {
+    if (!Auth.can(['ADMIN'])) { toast('Permission denied', 'error'); return; }
+    const r = StepSequence.relock(tid, stageId, Auth.currentUser()?.id);
+    if (!r.ok) { toast(r.error, 'error'); return; }
+    document.getElementById('ap-content').innerHTML = renderTab('steps');
+    toast('Step locked again', 'success');
   }
 
   /* ═══════════════════════════════════════════════════════════════════════
@@ -837,6 +990,8 @@ const ViewAdminPanel = (() => {
     sbToggle, sbMove, sbSave, sbReset,
     // Features
     saveFeatureBool, saveFeatureNum,
+    // Step sequence
+    saveStepLock, openForceUnlock, confirmForceUnlock, relockStep,
     // Access
     toggleRole, resetModuleRoles,
     // System

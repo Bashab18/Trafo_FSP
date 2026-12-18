@@ -658,6 +658,162 @@ function _binCapture(s, table, record) {
   while (s.recycleBin.length > BIN_MAX_ENTRIES) s.recycleBin.shift();
 }
 
+/* ── Sequential step lock (Admin Panel → Step Sequence) ───────────────────
+   Optional workflow rule: a lifecycle step can only be recorded for a
+   transformer once the previous step is complete for that transformer.
+   OFF by default (feature flag `sequentialStepLock`).
+
+   Enforced centrally in DB.insert so no module can bypass it. Only NEW
+   records are checked — editing or viewing existing data is never blocked.
+   An administrator can force-unlock one step of one transformer with a
+   mandatory reason (stored in AdminSettings.stepUnlocks and audited). */
+class StepLockedError extends Error {
+  constructor(message, detail) {
+    super(message);
+    this.name = 'StepLockedError';
+    this.stepLock = true;          // lets the global error handler stay quiet
+    this.detail = detail || null;
+  }
+}
+
+const StepSequence = (() => {
+  const has = (table, tid, pred) =>
+    DB.all(table).some(r => r.transformerId === tid && (!pred || pred(r)));
+
+  /* Order = the sidebar's lifecycle order. `writes` = the tables whose NEW
+     records are gated behind the previous step; `done` = when this step
+     counts as complete for a transformer. */
+  const STAGES = [
+    { id: 'dispatch',   label: 'Factory Dispatch Data',          href: '/dispatchdata',
+      rule: 'A dispatch data record exists',
+      writes: [{ table: 'factoryDispatchData' }],
+      done: tid => has('factoryDispatchData', tid) },
+    { id: 'transport',  label: 'Transport Log',                  href: '/transportationlog',
+      rule: 'A transport log entry exists',
+      writes: [{ table: 'transportationLogs' }],
+      done: tid => has('transportationLogs', tid) },
+    { id: 'receipt',    label: 'Main Tank Receipt Inspection',   href: '/receiptinspection',
+      rule: 'A receipt inspection exists',
+      writes: [{ table: 'receiptInspections' }],
+      done: tid => has('receiptInspections', tid) },
+    { id: 'oilreceipt', label: 'Oil Receipt at Site',            href: '/oillog',
+      rule: 'An Oil Log entry of type OIL_RECEIPT exists',
+      writes: [{ table: 'oilLog', match: d => d.entryType === 'OIL_RECEIPT' }],
+      done: tid => has('oilLog', tid, r => r.entryType === 'OIL_RECEIPT') },
+    { id: 'foundation', label: 'Foundation Checks',              href: '/foundation-checks',
+      rule: 'A foundation check exists',
+      writes: [{ table: 'foundationChecks' }],
+      done: tid => has('foundationChecks', tid) },
+    { id: 'tandp',      label: 'T&P Checks for ETC Activities',  href: '/tpchecks',
+      rule: 'A T&P readiness check exists',
+      writes: [{ table: 'tpReadinessChecks' }],
+      done: tid => has('tpReadinessChecks', tid) },
+    { id: 'tank',       label: 'Main Tank Internal Checks',      href: '/tank-checks',
+      rule: 'A tank check exists',
+      writes: [{ table: 'tankChecks' }],
+      done: tid => has('tankChecks', tid) },
+    { id: 'preerect',   label: 'Pre-Erection Tests & Checks',    href: '/bushingtest',
+      rule: 'A bushing test AND a device IR check both exist',
+      writes: [{ table: 'bushingTests' }, { table: 'erectionDeviceChecks' }],
+      done: tid => has('bushingTests', tid) && has('erectionDeviceChecks', tid) },
+    { id: 'erection',   label: 'Erection Log',                   href: '/erectionlog',
+      rule: 'An erection log entry exists',
+      writes: [{ table: 'erectionLogs' }],
+      done: tid => has('erectionLogs', tid) },
+    { id: 'vacuum',     label: 'Vacuum Processing',              href: '/vacuumprocessing',
+      rule: 'Dry Air Repressurization (the last vacuum step) is logged as PASS or COMPLETED',
+      writes: [{ table: 'vacuumLogs' }],
+      done: tid => has('vacuumLogs', tid, r => r.processType === 'DRY_AIR_REPRESSURIZE' && (r.status === 'PASS' || r.status === 'COMPLETED')) },
+    { id: 'precomm',    label: 'Pre-Commissioning Tests',        href: '/precommtests',
+      rule: 'A pre-commissioning test record exists',
+      writes: [{ table: 'preCommTests' }],
+      done: tid => has('preCommTests', tid) },
+    { id: 'commcheck',  label: 'Commissioning Checklist',        href: '/commissioningchecklist',
+      rule: 'A commissioning checklist exists',
+      writes: [{ table: 'commissioningChecklists' }],
+      done: tid => has('commissioningChecklists', tid) },
+    { id: 'charging',   label: 'Charging Clearance',             href: '/charging-clearances',
+      rule: 'A charging clearance has been ISSUED',
+      writes: [{ table: 'chargingClearances' }],
+      done: tid => has('chargingClearances', tid, r => r.status === 'ISSUED') },
+    { id: 'postcharge', label: 'Post-Charging Checks & HV Tests', href: '/post-charging',
+      rule: 'A post-charging check exists',
+      writes: [{ table: 'postChargingChecks' }],
+      done: tid => has('postChargingChecks', tid) },
+    { id: 'postcomm',   label: 'Post-Commissioning Log',         href: '/postcommissioninglog',
+      rule: 'A post-commissioning log entry exists',
+      writes: [{ table: 'postCommLogs' }],
+      done: tid => has('postCommLogs', tid) },
+  ];
+
+  function enabled() {
+    try { return typeof AdminSettings !== 'undefined' && AdminSettings.feature('sequentialStepLock') === true; }
+    catch (e) { return false; }
+  }
+  function overrides() {
+    try { return (AdminSettings.get().stepUnlocks) || {}; } catch (e) { return {}; }
+  }
+  function stageIndexFor(table, data) {
+    return STAGES.findIndex(s => s.writes.some(w => w.table === table && (!w.match || w.match(data || {}))));
+  }
+  /** Can a NEW record be recorded for step `idx` of transformer `tid`? */
+  function isOpen(idx, tid) {
+    if (idx <= 0) return true;
+    if ((overrides()[tid] || {})[STAGES[idx].id]) return true;
+    return STAGES[idx - 1].done(tid);
+  }
+  /** Per-step state for one transformer: DONE | OPEN | FORCED | LOCKED. */
+  function status(tid) {
+    const ov = overrides()[tid] || {};
+    let prevDone = true;
+    return STAGES.map((stage, index) => {
+      const done = stage.done(tid);
+      const forced = !!ov[stage.id];
+      const open = index === 0 || prevDone || forced;
+      const state = done ? 'DONE' : (!open ? 'LOCKED' : (forced && !prevDone ? 'FORCED' : 'OPEN'));
+      prevDone = done;
+      return { stage, index, done, open, forced, override: ov[stage.id] || null, state };
+    });
+  }
+  /** Called by DB.insert. Throws StepLockedError when the lock is on and the previous step is incomplete. */
+  function assertAllowed(table, data) {
+    if (!data || !data.transformerId || !enabled()) return;
+    const idx = stageIndexFor(table, data);
+    if (idx <= 0 || isOpen(idx, data.transformerId)) return;
+    let tag = data.transformerId;
+    try { const t = DB.find('transformers', data.transformerId); if (t && t.tagNumber) tag = t.tagNumber; } catch (e) {}
+    const msg = `Step locked — complete “${STAGES[idx - 1].label}” for ${tag} before recording “${STAGES[idx].label}”.`;
+    if (typeof toast === 'function') { try { toast(msg, 'warning', 6000); } catch (e) {} }
+    throw new StepLockedError(msg, { table, transformerId: data.transformerId, step: STAGES[idx].id, requires: STAGES[idx - 1].id });
+  }
+  function _stage(id) { return STAGES.find(s => s.id === id) || null; }
+
+  /** Admin: open one step of one transformer without completing the previous one. Reason is mandatory. */
+  function forceUnlock(tid, stageId, reason, actorId) {
+    const stage = _stage(stageId);
+    const why = String(reason || '').trim();
+    if (!stage || STAGES.indexOf(stage) === 0) return { ok: false, error: 'Unknown or always-open step' };
+    if (!why) return { ok: false, error: 'A reason is required' };
+    const all = Object.assign({}, overrides());
+    all[tid] = Object.assign({}, all[tid] || {}, { [stageId]: { reason: why, by: actorId || null, at: new Date().toISOString() } });
+    AdminSettings.save({ stepUnlocks: all });
+    DB.audit(actorId, 'StepSequence', tid, 'GATE_OVERRIDE', { step: stageId, locked: true }, { step: stageId, reason: why });
+    return { ok: true };
+  }
+  /** Admin: remove a force-unlock so the step is gated by the previous step again. */
+  function relock(tid, stageId, actorId) {
+    const all = Object.assign({}, overrides());
+    if (!all[tid] || !all[tid][stageId]) return { ok: false, error: 'Not force-unlocked' };
+    const rest = Object.assign({}, all[tid]); delete rest[stageId];
+    if (Object.keys(rest).length) all[tid] = rest; else delete all[tid];
+    AdminSettings.save({ stepUnlocks: all });
+    DB.audit(actorId, 'StepSequence', tid, 'GATE_RELOCK', { step: stageId, locked: false }, { step: stageId, locked: true });
+    return { ok: true };
+  }
+
+  return { STAGES, enabled, isOpen, status, assertAllowed, forceUnlock, relock };
+})();
+
 /* ── Generic CRUD ─────────────────────────────────────────────────────── */
 const DB = {
   /** 'CORRUPT' | 'BACKEND_SWITCH' | null — see loadStore(). */
@@ -667,6 +823,7 @@ const DB = {
   filter(table, pred) { return DB.all(table).filter(pred); },
 
   insert(table, data) {
+    StepSequence.assertAllowed(table, data);   // no-op unless Admin Panel → Step Sequence is ON
     const s = getStore();
     if (!s[table]) s[table] = [];
     const rec = { id: uid(), createdAt: now(), updatedAt: now(), ...data };
