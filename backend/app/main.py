@@ -25,6 +25,7 @@ app = FastAPI(title="Transformer FSP API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 ph = PasswordHasher()
 _login_attempts: dict[str, tuple[int, float]] = {}
+_password_reset_attempts: dict[str, tuple[int, float]] = {}
 _dev_mailbox: list[dict[str, str]] = []
 
 @app.middleware("http")
@@ -248,7 +249,13 @@ def change_password(body: PasswordChange, ident=Depends(write_auth), db: DBSessi
 
 @app.post("/api/v1/auth/password/reset/request")
 def request_password_reset(body: PasswordResetRequest, db: DBSession = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == body.email.strip().lower(), User.is_active.is_(True)))
+    import time
+    key = body.email.strip().lower()[:320]
+    attempts, blocked_until = _password_reset_attempts.get(key, (0, 0.0))
+    if blocked_until > time.monotonic():
+        fail(429, "PASSWORD_RESET_RATE_LIMITED", "Too many password reset requests; try again later")
+    _password_reset_attempts[key] = (attempts + 1, time.monotonic() + min(60, 2 ** min(attempts, 5)))
+    user = db.scalar(select(User).where(User.email == key, User.is_active.is_(True)))
     if user:
         raw = issue_auth_token(db, user, "password_reset")
         send_email(user.email, "Transformer FSP password reset", f"Use this password reset token: {raw}")

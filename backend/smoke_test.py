@@ -117,6 +117,8 @@ with TestClient(app) as client:
     _dev_mailbox.clear()
     reset_request = client.post("/api/v1/auth/password/reset/request", json={"email":user.email})
     assert reset_request.status_code == 200 and _dev_mailbox
+    blocked_reset_request = client.post("/api/v1/auth/password/reset/request", json={"email":user.email})
+    assert blocked_reset_request.status_code == 429 and blocked_reset_request.json()["detail"]["code"] == "PASSWORD_RESET_RATE_LIMITED"
     reset_token = _dev_mailbox[-1]["body"].split(": ", 1)[1]
     reset = client.post("/api/v1/auth/password/reset", json={"token":reset_token, "new_password":"ResetSmokePass-123!"})
     assert reset.status_code == 200
