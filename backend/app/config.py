@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     max_request_bytes: int = 10 * 1024 * 1024
     allowed_attachment_mime_types: str = "application/pdf,image/jpeg,image/png,text/plain"
     upload_dir: str = "./data/attachments"
+    smtp_host: str = ""
+    smtp_port: int = 1025
+    smtp_from: str = "no-reply@transformer-fsp.local"
+    auth_token_ttl_minutes: int = 30
 
     @property
     def origins(self) -> list[str]:

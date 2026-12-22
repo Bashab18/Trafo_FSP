@@ -12,7 +12,7 @@ else:
 
 from fastapi.testclient import TestClient
 from argon2 import PasswordHasher
-from app.main import app
+from app.main import app, _dev_mailbox
 from app.db import SessionLocal, engine
 from app.models import Tenant, User, TenantMembership
 
@@ -48,6 +48,12 @@ with TestClient(app) as client:
     assert len(client.get("/api/v1/projects?limit=1").json()["items"]) == 1
     assert client.post("/api/v1/projects", json={"name":""}, headers={"X-CSRF-Token":csrf}).status_code == 422
     assert client.post("/api/v1/auth/password", json={"current_password":"wrong-password", "new_password":"NewSmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 401
+    _dev_mailbox.clear()
+    verification_request = client.post("/api/v1/auth/email/verification/request")
+    assert verification_request.status_code == 200 and _dev_mailbox
+    verification_token = _dev_mailbox[-1]["body"].split(": ", 1)[1]
+    verified = client.post("/api/v1/auth/email/verify", json={"token":verification_token})
+    assert verified.status_code == 200
     transformer = client.post(
         "/api/v1/transformers",
         json={"tag":f"SMOKE-TRF-{run_id}", "project_id":project.json()["id"], "status":"IN_TRANSIT", "payload":{"mvaRating":50}},
@@ -71,6 +77,14 @@ with TestClient(app) as client:
     assert client.get("/api/v1/audit").status_code == 200
     assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 200
     assert client.get("/api/v1/projects").status_code == 401
+    _dev_mailbox.clear()
+    reset_request = client.post("/api/v1/auth/password/reset/request", json={"email":user.email})
+    assert reset_request.status_code == 200 and _dev_mailbox
+    reset_token = _dev_mailbox[-1]["body"].split(": ", 1)[1]
+    reset = client.post("/api/v1/auth/password/reset", json={"token":reset_token, "new_password":"ResetSmokePass-123!"})
+    assert reset.status_code == 200
+    reset_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"ResetSmokePass-123!"})
+    assert reset_login.status_code == 200
 print("API smoke: PASS")
 engine.dispose()
 if not smoke_database_url: smoke_db.unlink(missing_ok=True)

@@ -1,5 +1,6 @@
 from datetime import timedelta
 from hashlib import sha256
+import smtplib
 from pathlib import Path
 from secrets import token_urlsafe
 from uuid import uuid4
@@ -13,13 +14,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
 from .config import get_settings
 from .db import Base, engine, get_db
-from .models import AuditEvent, ChangeLog, Project, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
+from .models import AuditEvent, AuthToken, ChangeLog, Project, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 ph = PasswordHasher()
 _login_attempts: dict[str, tuple[int, float]] = {}
+_dev_mailbox: list[dict[str, str]] = []
 
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
@@ -41,6 +43,13 @@ class Credentials(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=12, max_length=256)
+class PasswordResetRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+class PasswordReset(BaseModel):
+    token: str = Field(min_length=20, max_length=256)
+    new_password: str = Field(min_length=12, max_length=256)
+class EmailVerification(BaseModel):
+    token: str = Field(min_length=20, max_length=256)
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
@@ -89,6 +98,21 @@ def dump(obj):
     return out
 def audit(db, ident, action, entity_type, entity_id=None, details=None):
     db.add(AuditEvent(tenant_id=ident["tenant"].id, actor_id=ident["user"].id, action=action, entity_type=entity_type, entity_id=entity_id, details=details or {}, request_id=str(uuid4())))
+def send_email(to: str, subject: str, body: str):
+    if settings.smtp_host:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=5) as smtp:
+            smtp.sendmail(settings.smtp_from, [to], f"From: {settings.smtp_from}\nTo: {to}\nSubject: {subject}\n\n{body}")
+    else:
+        _dev_mailbox.append({"to": to, "subject": subject, "body": body})
+def issue_auth_token(db, user: User, purpose: str) -> str:
+    raw = token_urlsafe(32)
+    db.add(AuthToken(user_id=user.id, purpose=purpose, token_hash=sha256(raw.encode()).hexdigest(), expires_at=utcnow() + timedelta(minutes=settings.auth_token_ttl_minutes)))
+    return raw
+def consume_auth_token(db, raw: str, purpose: str):
+    row = db.scalar(select(AuthToken).where(AuthToken.token_hash == sha256(raw.encode()).hexdigest(), AuthToken.purpose == purpose, AuthToken.used_at.is_(None)))
+    if not row or row.expires_at <= utcnow(): fail(400, "INVALID_TOKEN", "Token is invalid or expired")
+    row.used_at = utcnow()
+    return row
 def auth(request: Request, db: DBSession = Depends(get_db)):
     sid = request.cookies.get(settings.session_cookie)
     s = db.get(Session, sid) if sid else None
@@ -176,6 +200,42 @@ def change_password(body: PasswordChange, ident=Depends(write_auth), db: DBSessi
     if body.current_password == body.new_password: fail(422, "PASSWORD_REUSED", "New password must differ from the current password")
     ident["user"].password_hash = ph.hash(body.new_password)
     audit(db, ident, "auth.password_change", "user", ident["user"].id)
+    db.commit()
+    return {"ok": True}
+
+@app.post("/api/v1/auth/password/reset/request")
+def request_password_reset(body: PasswordResetRequest, db: DBSession = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == body.email.strip().lower(), User.is_active.is_(True)))
+    if user:
+        raw = issue_auth_token(db, user, "password_reset")
+        send_email(user.email, "Transformer FSP password reset", f"Use this password reset token: {raw}")
+        db.commit()
+    return {"ok": True, "message": "If the account exists, reset instructions have been sent."}
+
+@app.post("/api/v1/auth/password/reset")
+def reset_password(body: PasswordReset, response: Response, db: DBSession = Depends(get_db)):
+    row = consume_auth_token(db, body.token, "password_reset")
+    user = db.get(User, row.user_id)
+    if not user or not user.is_active: fail(400, "INVALID_TOKEN", "Token is invalid or expired")
+    user.password_hash = ph.hash(body.new_password)
+    db.query(Session).filter(Session.user_id == user.id, Session.revoked_at.is_(None)).update({Session.revoked_at: utcnow()})
+    db.commit()
+    response.delete_cookie(settings.session_cookie)
+    return {"ok": True}
+
+@app.post("/api/v1/auth/email/verification/request")
+def request_email_verification(ident=Depends(auth), db: DBSession = Depends(get_db)):
+    raw = issue_auth_token(db, ident["user"], "email_verification")
+    send_email(ident["user"].email, "Verify your Transformer FSP email", f"Use this email verification token: {raw}")
+    db.commit()
+    return {"ok": True}
+
+@app.post("/api/v1/auth/email/verify")
+def verify_email(body: EmailVerification, db: DBSession = Depends(get_db)):
+    row = consume_auth_token(db, body.token, "email_verification")
+    user = db.get(User, row.user_id)
+    if not user or not user.is_active: fail(400, "INVALID_TOKEN", "Token is invalid or expired")
+    user.email_verified_at = utcnow()
     db.commit()
     return {"ok": True}
 
