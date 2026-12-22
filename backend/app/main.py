@@ -58,6 +58,8 @@ class Credentials(BaseModel):
 class PasswordChange(BaseModel):
     current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=12, max_length=256)
+class AccountDeactivate(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
 class PasswordResetRequest(BaseModel):
     email: str = Field(min_length=3, max_length=320)
 class PasswordReset(BaseModel):
@@ -254,6 +256,18 @@ def change_password(body: PasswordChange, ident=Depends(write_auth), db: DBSessi
     ident["user"].password_hash = ph.hash(body.new_password)
     audit(db, ident, "auth.password_change", "user", ident["user"].id)
     db.commit()
+    return {"ok": True}
+
+@app.post("/api/v1/auth/deactivate")
+def deactivate_account(body: AccountDeactivate, response: Response, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    try: valid = ph.verify(ident["user"].password_hash, body.current_password)
+    except Exception: valid = False
+    if not valid: fail(401, "INVALID_PASSWORD", "Current password is incorrect")
+    ident["user"].is_active = False
+    db.query(Session).filter(Session.user_id == ident["user"].id, Session.revoked_at.is_(None)).update({Session.revoked_at: utcnow()})
+    audit(db, ident, "auth.account_deactivate", "user", ident["user"].id)
+    db.commit()
+    response.delete_cookie(settings.session_cookie)
     return {"ok": True}
 
 @app.post("/api/v1/auth/password/reset/request")

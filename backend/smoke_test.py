@@ -128,8 +128,13 @@ with TestClient(app) as client:
     reset_token = _dev_mailbox[-1]["body"].split(": ", 1)[1]
     reset = client.post("/api/v1/auth/password/reset", json={"token":reset_token, "new_password":"ResetSmokePass-123!"})
     assert reset.status_code == 200
+    assert client.post("/api/v1/auth/password/reset", json={"token":reset_token, "new_password":"AnotherSmokePass-123!"}).status_code == 400
     reset_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"ResetSmokePass-123!"})
     assert reset_login.status_code == 200
+    deactivate = client.post("/api/v1/auth/deactivate", json={"current_password":"ResetSmokePass-123!"}, headers={"X-CSRF-Token":reset_login.json()["csrf_token"]})
+    assert deactivate.status_code == 200, deactivate.text
+    assert client.get("/api/v1/auth/me").status_code == 401
+    assert client.post("/api/v1/auth/login", json={"email":user.email, "password":"ResetSmokePass-123!"}).status_code == 401
 print("API smoke: PASS")
 engine.dispose()
 if not smoke_database_url: smoke_db.unlink(missing_ok=True)
