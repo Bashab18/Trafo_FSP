@@ -7,6 +7,15 @@ Thumbs.db
 *.log
 .env
 
+# Transformer FSP backend local/runtime files
+backend/.env
+backend/.venv/
+backend/data/
+backend/**/__pycache__/
+backend/*.egg-info/
+backend/.pytest_cache/
+backend/*.sqlite
+
 # Large binary docs — kept out of version control to keep clones fast
 *.docx
 system_overview.html

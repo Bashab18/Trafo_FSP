@@ -1,0 +1,208 @@
+from datetime import timedelta
+from hashlib import sha256
+from pathlib import Path
+from secrets import token_urlsafe
+from uuid import uuid4
+from argon2 import PasswordHasher
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session as DBSession
+from .config import get_settings
+from .db import Base, engine, get_db
+from .models import AuditEvent, ChangeLog, Project, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
+
+settings = get_settings()
+app = FastAPI(title="Transformer FSP API", version="0.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+ph = PasswordHasher()
+
+class Credentials(BaseModel):
+    email: str
+    password: str
+class ProjectInput(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    status: str = "ACTIVE"
+    payload: dict = {}
+class ProjectPatch(BaseModel):
+    name: str | None = None
+    status: str | None = None
+    payload: dict | None = None
+    base_version: int | None = None
+class TransformerInput(BaseModel):
+    tag: str = Field(min_length=1, max_length=120)
+    project_id: str | None = None
+    status: str = "PLANNED"
+    payload: dict = {}
+class TransformerPatch(BaseModel):
+    tag: str | None = None
+    project_id: str | None = None
+    status: str | None = None
+    payload: dict | None = None
+    base_version: int | None = None
+class RecordInput(BaseModel):
+    id: str | None = None
+    record_type: str
+    transformer_id: str | None = None
+    project_id: str | None = None
+    status: str = "DRAFT"
+    payload: dict = {}
+class SyncItem(BaseModel):
+    operation_id: str
+    device_id: str
+    entity_type: str
+    entity_id: str
+    kind: str = "update"
+    base_version: int | None = None
+    data: dict = {}
+class SyncBatch(BaseModel):
+    operations: list[SyncItem] = Field(max_length=50)
+
+def fail(status, code, message, details=None):
+    raise HTTPException(status, {"code": code, "message": message, "details": details or {}, "request_id": str(uuid4())})
+def dump(obj):
+    out = {}
+    for c in obj.__table__.columns:
+        value = getattr(obj, c.name)
+        out[c.name] = value.isoformat() if hasattr(value, "isoformat") else value
+    return out
+def audit(db, ident, action, entity_type, entity_id=None, details=None):
+    db.add(AuditEvent(tenant_id=ident["tenant"].id, actor_id=ident["user"].id, action=action, entity_type=entity_type, entity_id=entity_id, details=details or {}, request_id=str(uuid4())))
+def auth(request: Request, db: DBSession = Depends(get_db)):
+    sid = request.cookies.get(settings.session_cookie)
+    s = db.get(Session, sid) if sid else None
+    expires = s.expires_at.replace(tzinfo=utcnow().tzinfo) if s and s.expires_at.tzinfo is None else (s.expires_at if s else None)
+    if not s or s.revoked_at or expires <= utcnow(): fail(401, "AUTH_REQUIRED", "Login required")
+    user, tenant = db.get(User, s.user_id), db.get(Tenant, s.tenant_id)
+    membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == s.user_id, TenantMembership.tenant_id == s.tenant_id))
+    if not user or not user.is_active or not tenant or not membership: fail(401, "INVALID_SESSION", "Session is no longer valid")
+    return {"session": s, "user": user, "tenant": tenant, "membership": membership}
+def write_auth(request: Request, ident=Depends(auth)):
+    if request.method in {"POST", "PATCH", "PUT", "DELETE"} and request.headers.get("X-CSRF-Token") != ident["session"].csrf_token: fail(403, "CSRF_REQUIRED", "Missing or invalid CSRF token")
+    return ident
+def role(*roles):
+    def dep(ident=Depends(write_auth)):
+        if ident["membership"].role not in roles: fail(403, "FORBIDDEN", "Insufficient permission")
+        return ident
+    return dep
+
+@app.on_event("startup")
+def startup():
+    Base.metadata.create_all(engine)
+    Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
+@app.get("/health/live")
+def live(): return {"status": "ok"}
+@app.get("/health/ready")
+def ready(db: DBSession = Depends(get_db)):
+    try: db.execute(select(1)); return {"status": "ready", "database": "ok"}
+    except Exception: raise HTTPException(503, {"status": "not_ready"})
+
+@app.post("/api/v1/auth/login")
+def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
+    try: valid = bool(user and user.is_active and ph.verify(user.password_hash, body.password))
+    except Exception: valid = False
+    if not valid: fail(401, "INVALID_LOGIN", "Invalid email or password")
+    membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id)); tenant = db.get(Tenant, membership.tenant_id) if membership else None
+    if not tenant: fail(403, "NO_TENANT", "User has no tenant access")
+    sid, csrf = token_urlsafe(32), token_urlsafe(24)
+    db.add(Session(id=sid, user_id=user.id, tenant_id=tenant.id, csrf_token=csrf, expires_at=utcnow() + timedelta(hours=settings.session_ttl_hours))); db.commit()
+    response.set_cookie(settings.session_cookie, sid, httponly=True, secure=settings.app_env == "production", samesite="lax", max_age=settings.session_ttl_hours * 3600)
+    return {"id": user.id, "email": user.email, "display_name": user.display_name, "tenant": {"id": tenant.id, "name": tenant.name}, "role": membership.role, "csrf_token": csrf}
+@app.post("/api/v1/auth/logout")
+def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    ident["session"].revoked_at = utcnow(); db.commit(); response.delete_cookie(settings.session_cookie); return {"ok": True}
+@app.get("/api/v1/auth/me")
+def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "csrf_token": ident["session"].csrf_token}
+
+@app.get("/api/v1/projects")
+def projects(ident=Depends(auth), db: DBSession = Depends(get_db)):
+    rows = db.scalars(select(Project).where(Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None))).all(); return {"items": [dump(x) for x in rows], "next_cursor": None}
+@app.post("/api/v1/projects")
+def create_project(body: ProjectInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+    row = Project(tenant_id=ident["tenant"].id, name=body.name, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush()
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.create", "project", row.id); db.commit(); return dump(row)
+@app.patch("/api/v1/projects/{project_id}")
+def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+    row = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)))
+    if not row: fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
+    if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Project was changed on the server", {"current": dump(row)})
+    for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
+    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id); db.commit(); return dump(row)
+@app.get("/api/v1/transformers")
+def transformers(ident=Depends(auth), db: DBSession = Depends(get_db)):
+    rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None))).all(); return {"items": [dump(x) for x in rows], "next_cursor": None}
+@app.post("/api/v1/transformers")
+def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+    row = Transformer(tenant_id=ident["tenant"].id, project_id=body.project_id, tag=body.tag, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row)
+    try: db.flush()
+    except IntegrityError:
+        db.rollback(); fail(409, "DUPLICATE_TAG", "Transformer tag already exists")
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.create", "transformer", row.id); db.commit(); return dump(row)
+@app.patch("/api/v1/transformers/{transformer_id}")
+def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+    row = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
+    if not row: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Transformer was changed on the server", {"current": dump(row)})
+    for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
+    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.update", "transformer", row.id); db.commit(); return dump(row)
+
+ALLOWED_TYPES = {"commissioning", "test", "dga", "oil_quality", "permit_to_work", "loto", "incident", "defect", "post_commissioning"}
+@app.get("/api/v1/records/{record_type}")
+def records(record_type: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
+    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    rows = db.scalars(select(Record).where(Record.tenant_id == ident["tenant"].id, Record.record_type == record_type, Record.deleted_at.is_(None))).all(); return {"items": [dump(x) for x in rows], "next_cursor": None}
+@app.post("/api/v1/records/{record_type}")
+def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
+
+@app.post("/api/v1/sync/push")
+def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    out=[]
+    for op in batch.operations:
+        previous=db.scalar(select(SyncOperation).where(SyncOperation.tenant_id==ident["tenant"].id, SyncOperation.device_id==op.device_id, SyncOperation.operation_id==op.operation_id))
+        if previous: out.append(previous.result); continue
+        row = db.get(Record, op.entity_id) if op.entity_type in ALLOWED_TYPES else db.get(Project, op.entity_id) if op.entity_type == "project" else db.get(Transformer, op.entity_id) if op.entity_type == "transformer" else None
+        if not row and op.entity_type in ALLOWED_TYPES: row=Record(id=op.entity_id, tenant_id=ident["tenant"].id, record_type=op.entity_type, created_by=ident["user"].id); db.add(row)
+        if not row: result={"operation_id":op.operation_id,"status":"rejected","error":{"code":"UNKNOWN_ENTITY"}}
+        elif row.tenant_id != ident["tenant"].id: result={"operation_id":op.operation_id,"status":"rejected","error":{"code":"OUT_OF_SCOPE"}}
+        elif op.base_version is not None and row.version != op.base_version: result={"operation_id":op.operation_id,"status":"conflict","current":dump(row)}
+        else:
+            for key in ("payload","status","name","tag","project_id","transformer_id"): 
+                if key in op.data and hasattr(row,key): setattr(row,key,op.data[key])
+            row.version = (row.version or 1) + 1; db.flush(); result={"operation_id":op.operation_id,"status":"accepted","server_version":row.version,"data":dump(row)}; db.add(ChangeLog(tenant_id=row.tenant_id,entity_type=op.entity_type,entity_id=row.id,kind=op.kind,version=row.version,payload=dump(row),actor_id=ident["user"].id)); audit(db,ident,"sync.accept",op.entity_type,row.id)
+        db.add(SyncOperation(id=uid(),tenant_id=ident["tenant"].id,device_id=op.device_id,operation_id=op.operation_id,result=result)); out.append(result)
+    db.commit(); return {"results":out}
+@app.get("/api/v1/sync/pull")
+def sync_pull(cursor: int=0, limit: int=100, ident=Depends(auth), db: DBSession=Depends(get_db)):
+    rows=db.scalars(select(ChangeLog).where(ChangeLog.tenant_id==ident["tenant"].id,ChangeLog.sequence>cursor).order_by(ChangeLog.sequence).limit(min(limit,100))).all(); return {"items":[{"cursor":r.sequence,"entity_type":r.entity_type,"entity_id":r.entity_id,"kind":r.kind,"version":r.version,"data":r.payload} for r in rows],"next_cursor":rows[-1].sequence if rows else cursor,"has_more":len(rows)==min(limit,100)}
+
+@app.post("/api/v1/attachments/init")
+def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
+    if bytes < 0 or bytes > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
+    aid = uid(); key = f"{ident['tenant'].id}/{aid}/{Path(filename).name}"
+    from .models import Attachment
+    row = Attachment(id=aid, tenant_id=ident["tenant"].id, owner_type=owner_type, owner_id=owner_id, object_key=key, filename=Path(filename).name, mime_type=mime_type, bytes=bytes, sha256=sha256_hex)
+    db.add(row); db.commit(); return {"id": aid, "upload_url": f"/api/v1/attachments/{aid}/upload", "state": "PENDING"}
+
+@app.post("/api/v1/attachments/{attachment_id}/upload")
+async def attachment_upload(attachment_id: str, file: UploadFile=File(...), ident=Depends(write_auth), db: DBSession=Depends(get_db)):
+    from .models import Attachment
+    row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == ident["tenant"].id))
+    if not row: fail(404, "ATTACHMENT_NOT_FOUND", "Attachment not found")
+    data = await file.read(settings.max_attachment_bytes + 1)
+    if len(data) > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
+    if sha256(data).hexdigest() != row.sha256: fail(422, "HASH_MISMATCH", "SHA-256 does not match initialization")
+    path = Path(settings.upload_dir) / row.object_key; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(data)
+    row.state = "COMPLETE"; db.commit(); return {"id": row.id, "state": row.state}
+
+@app.get("/api/v1/attachments/{attachment_id}/download")
+def attachment_download(attachment_id: str, ident=Depends(auth), db: DBSession=Depends(get_db)):
+    from .models import Attachment
+    row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == ident["tenant"].id, Attachment.state == "COMPLETE"))
+    if not row: fail(404, "ATTACHMENT_NOT_FOUND", "Attachment not found")
+    return FileResponse(Path(settings.upload_dir) / row.object_key, media_type=row.mime_type, filename=row.filename)
