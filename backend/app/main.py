@@ -110,7 +110,8 @@ def issue_auth_token(db, user: User, purpose: str) -> str:
     return raw
 def consume_auth_token(db, raw: str, purpose: str):
     row = db.scalar(select(AuthToken).where(AuthToken.token_hash == sha256(raw.encode()).hexdigest(), AuthToken.purpose == purpose, AuthToken.used_at.is_(None)))
-    if not row or row.expires_at <= utcnow(): fail(400, "INVALID_TOKEN", "Token is invalid or expired")
+    expires = row.expires_at.replace(tzinfo=utcnow().tzinfo) if row and row.expires_at.tzinfo is None else (row.expires_at if row else None)
+    if not row or expires <= utcnow(): fail(400, "INVALID_TOKEN", "Token is invalid or expired")
     row.used_at = utcnow()
     return row
 def auth(request: Request, db: DBSession = Depends(get_db)):
