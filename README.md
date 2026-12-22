@@ -5,8 +5,6 @@ tenant scope, permissions, accepted record versions, audit history, sync
 idempotency, and private attachment metadata. The existing PWA can continue to
 work offline and use the API for push/pull when server mode is enabled.
 
-Planning and environment boundaries are documented in [Phase 0 — Application plan](docs/PHASE_0_PLAN.md).
-Repository setup and quality gates are documented in [Phase 1 — Repository and development setup](docs/PHASE_1_SETUP.md).
 
 ## Architecture
 
