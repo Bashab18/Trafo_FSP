@@ -56,5 +56,4 @@ tmp/pdfs/proposal-09.png
 tmp/pdfs/proposal-10.png
 
 # Local phase planning notes
-docs/PHASE_0_PLAN.md
-docs/PHASE_1_SETUP.md
+docs/PHASE_*.md
