@@ -12,7 +12,7 @@ else:
 
 from fastapi.testclient import TestClient
 from argon2 import PasswordHasher
-from app.main import app, _dev_mailbox
+from app.main import app, _dev_mailbox, totp_code
 from app.db import SessionLocal, engine
 from app.models import Tenant, User, TenantMembership
 
@@ -30,6 +30,19 @@ with TestClient(app) as client:
     login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert login.status_code == 200, login.text
     csrf = login.json()["csrf_token"]
+    enroll = client.post("/api/v1/auth/mfa/enroll", headers={"X-CSRF-Token":csrf})
+    assert enroll.status_code == 200, enroll.text
+    mfa_secret = enroll.json()["secret"]
+    verify_mfa = client.post("/api/v1/auth/mfa/verify", json={"otp":totp_code(mfa_secret)}, headers={"X-CSRF-Token":csrf})
+    assert verify_mfa.status_code == 200, verify_mfa.text
+    assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 200
+    blocked_mfa_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
+    assert blocked_mfa_login.status_code == 401 and blocked_mfa_login.json()["detail"]["code"] == "MFA_REQUIRED"
+    mfa_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!", "otp":totp_code(mfa_secret)})
+    assert mfa_login.status_code == 200
+    csrf = mfa_login.json()["csrf_token"]
+    disabled_mfa = client.post("/api/v1/auth/mfa/disable", json={"otp":totp_code(mfa_secret)}, headers={"X-CSRF-Token":csrf})
+    assert disabled_mfa.status_code == 200, disabled_mfa.text
     second = TestClient(app)
     second_login = second.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert second_login.status_code == 200, second_login.text

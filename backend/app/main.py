@@ -1,4 +1,8 @@
 from datetime import timedelta
+import base64
+import hmac
+import struct
+import time
 from hashlib import sha256
 import smtplib
 from pathlib import Path
@@ -40,6 +44,7 @@ async def security_middleware(request: Request, call_next):
 class Credentials(BaseModel):
     email: str
     password: str
+    otp: str | None = Field(default=None, min_length=6, max_length=6)
 class PasswordChange(BaseModel):
     current_password: str = Field(min_length=1, max_length=256)
     new_password: str = Field(min_length=12, max_length=256)
@@ -114,6 +119,16 @@ def consume_auth_token(db, raw: str, purpose: str):
     if not row or expires <= utcnow(): fail(400, "INVALID_TOKEN", "Token is invalid or expired")
     row.used_at = utcnow()
     return row
+def totp_code(secret: str, timestamp: int | None = None) -> str:
+    counter = int((timestamp or time.time()) // 30)
+    key = base64.b32decode(secret + "=" * ((8 - len(secret) % 8) % 8), casefold=True)
+    digest = hmac.new(key, struct.pack(">Q", counter), "sha1").digest()
+    offset = digest[-1] & 0x0F
+    value = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 1_000_000
+    return f"{value:06d}"
+def valid_totp(secret: str, otp: str) -> bool:
+    now = int(time.time())
+    return any(hmac.compare_digest(totp_code(secret, now + drift * 30), otp) for drift in (-1, 0, 1))
 def auth(request: Request, db: DBSession = Depends(get_db)):
     sid = request.cookies.get(settings.session_cookie)
     s = db.get(Session, sid) if sid else None
@@ -156,6 +171,8 @@ def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)
         attempts += 1
         _login_attempts[key] = (attempts, time.monotonic() + min(60, 2 ** min(attempts, 5)))
         fail(401, "INVALID_LOGIN", "Invalid email or password")
+    if user.mfa_enabled and (not body.otp or not valid_totp(user.mfa_secret or "", body.otp)):
+        fail(401, "MFA_REQUIRED", "A valid authenticator code is required")
     _login_attempts.pop(key, None)
     membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id)); tenant = db.get(Tenant, membership.tenant_id) if membership else None
     if not tenant: fail(403, "NO_TENANT", "User has no tenant access")
@@ -168,6 +185,31 @@ def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depend
     ident["session"].revoked_at = utcnow(); db.commit(); response.delete_cookie(settings.session_cookie); return {"ok": True}
 @app.get("/api/v1/auth/me")
 def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "csrf_token": ident["session"].csrf_token}
+@app.post("/api/v1/auth/mfa/enroll")
+def enroll_mfa(ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    secret = base64.b32encode(token_urlsafe(20).encode()[:20]).decode().rstrip("=")
+    ident["user"].mfa_secret = secret
+    ident["user"].mfa_enabled = False
+    db.commit()
+    label = f"Transformer FSP:{ident['user'].email}"
+    issuer = "Transformer FSP"
+    uri = f"otpauth://totp/{label}?secret={secret}&issuer={issuer}&algorithm=SHA1&digits=6&period=30"
+    return {"secret": secret, "otpauth_uri": uri, "enabled": False}
+@app.post("/api/v1/auth/mfa/verify")
+def verify_mfa(body: dict, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    otp = str(body.get("otp", ""))
+    if not ident["user"].mfa_secret or not valid_totp(ident["user"].mfa_secret, otp): fail(422, "INVALID_MFA_CODE", "Invalid authenticator code")
+    ident["user"].mfa_enabled = True
+    db.commit()
+    return {"ok": True, "enabled": True}
+@app.post("/api/v1/auth/mfa/disable")
+def disable_mfa(body: dict, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    otp = str(body.get("otp", ""))
+    if not ident["user"].mfa_secret or not valid_totp(ident["user"].mfa_secret, otp): fail(422, "INVALID_MFA_CODE", "Invalid authenticator code")
+    ident["user"].mfa_enabled = False
+    ident["user"].mfa_secret = None
+    db.commit()
+    return {"ok": True, "enabled": False}
 @app.get("/api/v1/auth/sessions")
 def sessions(request: Request, ident=Depends(auth), db: DBSession = Depends(get_db)):
     now = utcnow()
