@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from uuid import uuid4
 
 smoke_database_url = os.environ.get("SMOKE_DATABASE_URL")
 smoke_db = Path(os.environ.get("SMOKE_DB_PATH", Path.cwd() / "tmp" / "backend_smoke.sqlite"))
@@ -15,21 +16,22 @@ from app.main import app
 from app.db import SessionLocal, engine
 from app.models import Tenant, User, TenantMembership
 
+run_id = uuid4().hex[:10]
 if not smoke_database_url and smoke_db.exists(): smoke_db.unlink()
 with TestClient(app) as client:
     db = SessionLocal()
     tenant = Tenant(name="Smoke tenant")
-    user = User(email="smoke@example.com", password_hash=PasswordHasher().hash("SmokePass-123!"), display_name="Smoke")
+    user = User(email=f"smoke-{run_id}@example.com", password_hash=PasswordHasher().hash("SmokePass-123!"), display_name="Smoke")
     db.add_all([tenant, user]); db.flush(); db.add(TenantMembership(tenant_id=tenant.id, user_id=user.id, role="ADMIN")); db.commit(); db.close()
     assert client.get("/health/live").status_code == 200
     assert client.get("/health/ready").status_code == 200
     assert client.get("/health/live").headers["x-content-type-options"] == "nosniff"
     assert client.get("/api/v1/projects").status_code == 401
-    login = client.post("/api/v1/auth/login", json={"email":"smoke@example.com", "password":"SmokePass-123!"})
+    login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert login.status_code == 200, login.text
     csrf = login.json()["csrf_token"]
     second = TestClient(app)
-    second_login = second.post("/api/v1/auth/login", json={"email":"smoke@example.com", "password":"SmokePass-123!"})
+    second_login = second.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert second_login.status_code == 200, second_login.text
     second_sessions = second.get("/api/v1/auth/sessions")
     assert second_sessions.status_code == 200
@@ -41,26 +43,26 @@ with TestClient(app) as client:
     assert revoked.status_code == 200, revoked.text
     assert second.get("/api/v1/auth/me").status_code == 401
     second.close()
-    project = client.post("/api/v1/projects", json={"name":"Smoke project"}, headers={"X-CSRF-Token":csrf})
+    project = client.post("/api/v1/projects", json={"name":f"Smoke project {run_id}"}, headers={"X-CSRF-Token":csrf})
     assert project.status_code == 200, project.text
     assert len(client.get("/api/v1/projects?limit=1").json()["items"]) == 1
     assert client.post("/api/v1/projects", json={"name":""}, headers={"X-CSRF-Token":csrf}).status_code == 422
     assert client.post("/api/v1/auth/password", json={"current_password":"wrong-password", "new_password":"NewSmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 401
     transformer = client.post(
         "/api/v1/transformers",
-        json={"tag":"SMOKE-TRF-001", "project_id":project.json()["id"], "status":"IN_TRANSIT", "payload":{"mvaRating":50}},
+        json={"tag":f"SMOKE-TRF-{run_id}", "project_id":project.json()["id"], "status":"IN_TRANSIT", "payload":{"mvaRating":50}},
         headers={"X-CSRF-Token":csrf},
     )
     assert transformer.status_code == 200, transformer.text
-    assert transformer.json()["tag"] == "SMOKE-TRF-001"
-    duplicate = client.post("/api/v1/transformers", json={"tag":"SMOKE-TRF-001"}, headers={"X-CSRF-Token":csrf})
+    assert transformer.json()["tag"] == f"SMOKE-TRF-{run_id}"
+    duplicate = client.post("/api/v1/transformers", json={"tag":f"SMOKE-TRF-{run_id}"}, headers={"X-CSRF-Token":csrf})
     assert duplicate.status_code == 409, duplicate.text
     rejected_upload = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":project.json()["id"], "filename":"x.exe", "mime_type":"application/x-msdownload", "bytes":1, "sha256_hex":"0" * 64}, headers={"X-CSRF-Token":csrf})
     assert rejected_upload.status_code == 422, rejected_upload.text
-    sync_transformer = {"operation_id":"op-transformer-1", "device_id":"device-1", "entity_type":"transformer", "entity_id":"offline-transformer-1", "kind":"create", "data":{"tag":"OFFLINE-TRF-001", "project_id":project.json()["id"], "status":"RECEIVED", "payload":{"kvPrimary":132}}}
+    sync_transformer = {"operation_id":f"op-transformer-{run_id}", "device_id":f"device-{run_id}", "entity_type":"transformer", "entity_id":f"offline-transformer-{run_id}", "kind":"create", "data":{"tag":f"OFFLINE-TRF-{run_id}", "project_id":project.json()["id"], "status":"RECEIVED", "payload":{"kvPrimary":132}}}
     pushed_transformer = client.post("/api/v1/sync/push", json={"operations":[sync_transformer]}, headers={"X-CSRF-Token":csrf})
     assert pushed_transformer.status_code == 200 and pushed_transformer.json()["results"][0]["status"] == "accepted", pushed_transformer.text
-    op = {"operation_id":"op-1", "device_id":"device-1", "entity_type":"commissioning", "entity_id":"record-1", "kind":"create", "data":{"status":"DRAFT", "payload":{"ok":True}}}
+    op = {"operation_id":f"op-{run_id}", "device_id":f"device-{run_id}", "entity_type":"commissioning", "entity_id":f"record-{run_id}", "kind":"create", "data":{"status":"DRAFT", "payload":{"ok":True}}}
     pushed = client.post("/api/v1/sync/push", json={"operations":[op]}, headers={"X-CSRF-Token":csrf})
     assert pushed.status_code == 200 and pushed.json()["results"][0]["status"] == "accepted", pushed.text
     replay = client.post("/api/v1/sync/push", json={"operations":[op]}, headers={"X-CSRF-Token":csrf})
