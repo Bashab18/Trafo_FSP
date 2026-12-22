@@ -9,11 +9,17 @@ class Settings(BaseSettings):
     session_ttl_hours: int = 24
     frontend_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     max_attachment_bytes: int = 4 * 1024 * 1024
+    max_request_bytes: int = 10 * 1024 * 1024
+    allowed_attachment_mime_types: str = "application/pdf,image/jpeg,image/png,text/plain"
     upload_dir: str = "./data/attachments"
 
     @property
     def origins(self) -> list[str]:
         return [x.strip() for x in self.frontend_origins.split(",") if x.strip()]
+
+    @property
+    def allowed_mime_types(self) -> set[str]:
+        return {x.strip().lower() for x in self.allowed_attachment_mime_types.split(",") if x.strip()}
 
 @lru_cache
 def get_settings() -> Settings:

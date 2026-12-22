@@ -4,8 +4,8 @@ from pathlib import Path
 from secrets import token_urlsafe
 from uuid import uuid4
 from argon2 import PasswordHasher
-from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -19,6 +19,21 @@ settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 ph = PasswordHasher()
+_login_attempts: dict[str, tuple[int, float]] = {}
+
+@app.middleware("http")
+async def security_middleware(request: Request, call_next):
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > settings.max_request_bytes:
+        return JSONResponse(status_code=413, content={"detail": {"code": "REQUEST_TOO_LARGE", "message": "Request exceeds the configured limit"}})
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if settings.app_env == "production":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    return response
 
 class Credentials(BaseModel):
     email: str
@@ -102,10 +117,18 @@ def ready(db: DBSession = Depends(get_db)):
 
 @app.post("/api/v1/auth/login")
 def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)):
+    import time
+    key = body.email.strip().lower()[:320]
+    attempts, blocked_until = _login_attempts.get(key, (0, 0.0))
+    if blocked_until > time.monotonic(): fail(429, "LOGIN_RATE_LIMITED", "Too many login attempts; try again later")
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     try: valid = bool(user and user.is_active and ph.verify(user.password_hash, body.password))
     except Exception: valid = False
-    if not valid: fail(401, "INVALID_LOGIN", "Invalid email or password")
+    if not valid:
+        attempts += 1
+        _login_attempts[key] = (attempts, time.monotonic() + min(60, 2 ** min(attempts, 5)))
+        fail(401, "INVALID_LOGIN", "Invalid email or password")
+    _login_attempts.pop(key, None)
     membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id)); tenant = db.get(Tenant, membership.tenant_id) if membership else None
     if not tenant: fail(403, "NO_TENANT", "User has no tenant access")
     sid, csrf = token_urlsafe(32), token_urlsafe(24)
@@ -119,8 +142,9 @@ def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depend
 def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "csrf_token": ident["session"].csrf_token}
 
 @app.get("/api/v1/projects")
-def projects(ident=Depends(auth), db: DBSession = Depends(get_db)):
-    rows = db.scalars(select(Project).where(Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None))).all(); return {"items": [dump(x) for x in rows], "next_cursor": None}
+def projects(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
+    rows = db.scalars(select(Project).where(Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
+    return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/projects")
 def create_project(body: ProjectInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
     row = Project(tenant_id=ident["tenant"].id, name=body.name, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush()
@@ -133,8 +157,9 @@ def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role("ADMIN
     for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
     row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id); db.commit(); return dump(row)
 @app.get("/api/v1/transformers")
-def transformers(ident=Depends(auth), db: DBSession = Depends(get_db)):
-    rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None))).all(); return {"items": [dump(x) for x in rows], "next_cursor": None}
+def transformers(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
+    rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
+    return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/transformers")
 def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
     if body.project_id:
@@ -160,9 +185,10 @@ def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends
 
 ALLOWED_TYPES = {"commissioning", "test", "dga", "oil_quality", "permit_to_work", "loto", "incident", "defect", "post_commissioning"}
 @app.get("/api/v1/records/{record_type}")
-def records(record_type: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
+def records(record_type: str, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
-    rows = db.scalars(select(Record).where(Record.tenant_id == ident["tenant"].id, Record.record_type == record_type, Record.deleted_at.is_(None))).all(); return {"items": [dump(x) for x in rows], "next_cursor": None}
+    rows = db.scalars(select(Record).where(Record.tenant_id == ident["tenant"].id, Record.record_type == record_type, Record.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
+    return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/records/{record_type}")
 def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
@@ -226,6 +252,8 @@ def sync_pull(cursor: int=0, limit: int=100, ident=Depends(auth), db: DBSession=
 @app.post("/api/v1/attachments/init")
 def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
     if bytes < 0 or bytes > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
+    if mime_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
+    if len(sha256_hex) != 64 or any(c not in "0123456789abcdefABCDEF" for c in sha256_hex): fail(422, "INVALID_HASH", "SHA-256 must be a 64-character hexadecimal value")
     aid = uid(); key = f"{ident['tenant'].id}/{aid}/{Path(filename).name}"
     from .models import Attachment
     row = Attachment(id=aid, tenant_id=ident["tenant"].id, owner_type=owner_type, owner_id=owner_id, object_key=key, filename=Path(filename).name, mime_type=mime_type, bytes=bytes, sha256=sha256_hex)
@@ -236,6 +264,7 @@ async def attachment_upload(attachment_id: str, file: UploadFile=File(...), iden
     from .models import Attachment
     row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == ident["tenant"].id))
     if not row: fail(404, "ATTACHMENT_NOT_FOUND", "Attachment not found")
+    if file.content_type and file.content_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
     data = await file.read(settings.max_attachment_bytes + 1)
     if len(data) > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
     if sha256(data).hexdigest() != row.sha256: fail(422, "HASH_MISMATCH", "SHA-256 does not match initialization")

@@ -9,6 +9,8 @@ Thumbs.db
 
 # Transformer FSP backend local/runtime files
 backend/.env
+backend/.env.*
+!backend/.env.example
 backend/.venv/
 backend/data/
 backend/**/__pycache__/
