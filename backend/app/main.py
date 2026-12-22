@@ -400,6 +400,17 @@ def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: st
     if bytes < 0 or bytes > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
     if mime_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
     if len(sha256_hex) != 64 or any(c not in "0123456789abcdefABCDEF" for c in sha256_hex): fail(422, "INVALID_HASH", "SHA-256 must be a 64-character hexadecimal value")
+    owner_type = owner_type.lower()
+    if owner_type == "project":
+        owner = db.scalar(select(Project).where(Project.id == owner_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)))
+    elif owner_type == "transformer":
+        owner = db.scalar(select(Transformer).where(Transformer.id == owner_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
+    elif owner_type in ALLOWED_TYPES:
+        owner = db.scalar(select(Record).where(Record.id == owner_id, Record.tenant_id == ident["tenant"].id, Record.record_type == owner_type, Record.deleted_at.is_(None)))
+    else:
+        fail(422, "UNKNOWN_OWNER_TYPE", "Attachment owner type is not registered")
+    if not owner:
+        fail(404, "OWNER_NOT_FOUND", "Attachment owner is outside scope")
     aid = uid(); key = f"{ident['tenant'].id}/{aid}/{Path(filename).name}"
     from .models import Attachment
     row = Attachment(id=aid, tenant_id=ident["tenant"].id, owner_type=owner_type, owner_id=owner_id, object_key=key, filename=Path(filename).name, mime_type=mime_type, bytes=bytes, sha256=sha256_hex)

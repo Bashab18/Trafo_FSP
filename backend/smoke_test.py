@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from hashlib import sha256
 from uuid import uuid4
 
 smoke_database_url = os.environ.get("SMOKE_DATABASE_URL")
@@ -91,6 +92,12 @@ with TestClient(app) as client:
     assert duplicate.status_code == 409, duplicate.text
     rejected_upload = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":project.json()["id"], "filename":"x.exe", "mime_type":"application/x-msdownload", "bytes":1, "sha256_hex":"0" * 64}, headers={"X-CSRF-Token":csrf})
     assert rejected_upload.status_code == 422, rejected_upload.text
+    valid_attachment = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":project.json()["id"], "filename":"readme.txt", "mime_type":"text/plain", "bytes":3, "sha256_hex":sha256(b"abc").hexdigest()}, headers={"X-CSRF-Token":csrf})
+    assert valid_attachment.status_code == 200, valid_attachment.text
+    foreign_attachment = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":foreign_project_id, "filename":"readme.txt", "mime_type":"text/plain", "bytes":3, "sha256_hex":sha256(b"abc").hexdigest()}, headers={"X-CSRF-Token":csrf})
+    assert foreign_attachment.status_code == 404, foreign_attachment.text
+    unknown_attachment = client.post("/api/v1/attachments/init", params={"owner_type":"unknown", "owner_id":project.json()["id"], "filename":"readme.txt", "mime_type":"text/plain", "bytes":3, "sha256_hex":sha256(b"abc").hexdigest()}, headers={"X-CSRF-Token":csrf})
+    assert unknown_attachment.status_code == 422, unknown_attachment.text
     sync_transformer = {"operation_id":f"op-transformer-{run_id}", "device_id":f"device-{run_id}", "entity_type":"transformer", "entity_id":f"offline-transformer-{run_id}", "kind":"create", "data":{"tag":f"OFFLINE-TRF-{run_id}", "project_id":project.json()["id"], "status":"RECEIVED", "payload":{"kvPrimary":132}}}
     pushed_transformer = client.post("/api/v1/sync/push", json={"operations":[sync_transformer]}, headers={"X-CSRF-Token":csrf})
     assert pushed_transformer.status_code == 200 and pushed_transformer.json()["results"][0]["status"] == "accepted", pushed_transformer.text
