@@ -63,6 +63,14 @@ jobs:
         working-directory: backend
         run: python -m compileall -q app
 
+      - name: Check Python dependency consistency
+        working-directory: backend
+        run: python -m pip check
+
+      - name: Run focused Python lint checks
+        working-directory: backend
+        run: ruff check app smoke_test.py --select E9,F
+
       - name: Check frontend JavaScript syntax
         shell: bash
         run: |
