@@ -26,7 +26,11 @@ with TestClient(app) as client:
     db.add_all([tenant, user]); db.flush(); db.add(TenantMembership(tenant_id=tenant.id, user_id=user.id, role="ADMIN")); db.commit(); db.close()
     assert client.get("/health/live").status_code == 200
     assert client.get("/health/ready").status_code == 200
-    assert client.get("/health/live").headers["x-content-type-options"] == "nosniff"
+    live_headers = client.get("/health/live").headers
+    assert live_headers["x-content-type-options"] == "nosniff"
+    assert live_headers["referrer-policy"] == "no-referrer"
+    assert live_headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert live_headers["permissions-policy"] == "camera=(), microphone=(), geolocation=()"
     assert client.get("/api/v1/projects").status_code == 401
     login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert login.status_code == 200, login.text
