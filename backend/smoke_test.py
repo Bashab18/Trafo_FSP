@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from argon2 import PasswordHasher
 from app.main import app, _dev_mailbox, totp_code
 from app.db import SessionLocal, engine
-from app.models import Tenant, User, TenantMembership
+from app.models import Project, Tenant, TenantMembership, Transformer, User
 
 run_id = uuid4().hex[:10]
 if not smoke_database_url and smoke_db.exists(): smoke_db.unlink()
@@ -59,6 +59,19 @@ with TestClient(app) as client:
     project = client.post("/api/v1/projects", json={"name":f"Smoke project {run_id}"}, headers={"X-CSRF-Token":csrf})
     assert project.status_code == 200, project.text
     assert len(client.get("/api/v1/projects?limit=1").json()["items"]) == 1
+    foreign_db = SessionLocal()
+    foreign_tenant = Tenant(name=f"Foreign tenant {run_id}")
+    foreign_user = User(email=f"foreign-{run_id}@example.com", password_hash=PasswordHasher().hash("ForeignPass-123!"), display_name="Foreign")
+    foreign_db.add_all([foreign_tenant, foreign_user]); foreign_db.flush()
+    foreign_db.add(TenantMembership(tenant_id=foreign_tenant.id, user_id=foreign_user.id, role="ADMIN"))
+    foreign_project = Project(tenant_id=foreign_tenant.id, name=f"Foreign project {run_id}", created_by=foreign_user.id)
+    foreign_db.add(foreign_project); foreign_db.flush()
+    foreign_transformer = Transformer(tenant_id=foreign_tenant.id, project_id=foreign_project.id, tag=f"FOREIGN-{run_id}", created_by=foreign_user.id)
+    foreign_db.add(foreign_transformer); foreign_db.commit(); foreign_project_id = foreign_project.id; foreign_transformer_id = foreign_transformer.id; foreign_db.close()
+    assert all(item["id"] != foreign_project_id for item in client.get("/api/v1/projects").json()["items"])
+    assert client.patch(f"/api/v1/projects/{foreign_project_id}", json={"name":"IDOR attempt"}, headers={"X-CSRF-Token":csrf}).status_code == 404
+    assert all(item["id"] != foreign_transformer_id for item in client.get("/api/v1/transformers").json()["items"])
+    assert client.patch(f"/api/v1/transformers/{foreign_transformer_id}", json={"status":"COMPLETE"}, headers={"X-CSRF-Token":csrf}).status_code == 404
     assert client.post("/api/v1/projects", json={"name":""}, headers={"X-CSRF-Token":csrf}).status_code == 422
     assert client.post("/api/v1/auth/password", json={"current_password":"wrong-password", "new_password":"NewSmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 401
     _dev_mailbox.clear()
