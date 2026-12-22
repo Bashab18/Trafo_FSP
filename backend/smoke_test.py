@@ -1,15 +1,16 @@
-import os
-os.environ["DATABASE_URL"] = "sqlite:///D:/Trafo_FSP/tmp/backend_smoke.sqlite"
 from pathlib import Path
 import os
+
+smoke_db = Path(os.environ.get("SMOKE_DB_PATH", Path.cwd() / "tmp" / "backend_smoke.sqlite"))
+smoke_db.parent.mkdir(parents=True, exist_ok=True)
+os.environ["DATABASE_URL"] = f"sqlite:///{smoke_db.as_posix()}"
+
 from fastapi.testclient import TestClient
 from argon2 import PasswordHasher
 from app.main import app
 from app.db import SessionLocal, engine
 from app.models import Tenant, User, TenantMembership
 
-smoke_db = Path("D:/Trafo_FSP/tmp/backend_smoke.sqlite")
-smoke_db.parent.mkdir(exist_ok=True)
 if smoke_db.exists(): smoke_db.unlink()
 with TestClient(app) as client:
     db = SessionLocal()
