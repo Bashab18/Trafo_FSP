@@ -143,6 +143,31 @@ def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depend
     ident["session"].revoked_at = utcnow(); db.commit(); response.delete_cookie(settings.session_cookie); return {"ok": True}
 @app.get("/api/v1/auth/me")
 def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "csrf_token": ident["session"].csrf_token}
+@app.get("/api/v1/auth/sessions")
+def sessions(request: Request, ident=Depends(auth), db: DBSession = Depends(get_db)):
+    now = utcnow()
+    current_sid = request.cookies.get(settings.session_cookie)
+    rows = db.scalars(select(Session).where(
+        Session.user_id == ident["user"].id,
+        Session.tenant_id == ident["tenant"].id,
+        Session.revoked_at.is_(None),
+        Session.expires_at > now,
+    ).order_by(Session.expires_at.desc())).all()
+    return {"items": [{"id": row.id, "current": row.id == current_sid, "expires_at": row.expires_at.isoformat()} for row in rows]}
+@app.post("/api/v1/auth/sessions/{session_id}/revoke")
+def revoke_session(session_id: str, response: Response, request: Request, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    row = db.scalar(select(Session).where(
+        Session.id == session_id,
+        Session.user_id == ident["user"].id,
+        Session.tenant_id == ident["tenant"].id,
+        Session.revoked_at.is_(None),
+    ))
+    if not row: fail(404, "SESSION_NOT_FOUND", "Session not found or already revoked")
+    row.revoked_at = utcnow()
+    audit(db, ident, "auth.session_revoke", "session", row.id, {"current": request.cookies.get(settings.session_cookie) == row.id})
+    db.commit()
+    if request.cookies.get(settings.session_cookie) == row.id: response.delete_cookie(settings.session_cookie)
+    return {"ok": True}
 @app.post("/api/v1/auth/password")
 def change_password(body: PasswordChange, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     try: valid = ph.verify(ident["user"].password_hash, body.current_password)

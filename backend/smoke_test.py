@@ -28,6 +28,19 @@ with TestClient(app) as client:
     login = client.post("/api/v1/auth/login", json={"email":"smoke@example.com", "password":"SmokePass-123!"})
     assert login.status_code == 200, login.text
     csrf = login.json()["csrf_token"]
+    second = TestClient(app)
+    second_login = second.post("/api/v1/auth/login", json={"email":"smoke@example.com", "password":"SmokePass-123!"})
+    assert second_login.status_code == 200, second_login.text
+    second_sessions = second.get("/api/v1/auth/sessions")
+    assert second_sessions.status_code == 200
+    second_session_id = next(item["id"] for item in second_sessions.json()["items"] if item["current"] is True)
+    sessions = client.get("/api/v1/auth/sessions")
+    assert sessions.status_code == 200
+    assert any(item["id"] == second_session_id and item["current"] is False for item in sessions.json()["items"])
+    revoked = client.post(f"/api/v1/auth/sessions/{second_session_id}/revoke", headers={"X-CSRF-Token":csrf})
+    assert revoked.status_code == 200, revoked.text
+    assert second.get("/api/v1/auth/me").status_code == 401
+    second.close()
     project = client.post("/api/v1/projects", json={"name":"Smoke project"}, headers={"X-CSRF-Token":csrf})
     assert project.status_code == 200, project.text
     assert len(client.get("/api/v1/projects?limit=1").json()["items"]) == 1
