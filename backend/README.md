@@ -1,13 +1,136 @@
 # Transformer FSP backend
 
+The backend is a FastAPI service backed by PostgreSQL. It owns authentication,
+tenant scope, permissions, accepted record versions, audit history, sync
+idempotency, and private attachment metadata. The existing PWA can continue to
+work offline and use the API for push/pull when server mode is enabled.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    PWA[Static PWA\nIndexedDB + offline outbox]
+    API[FastAPI\n/api/v1]
+    DB[(PostgreSQL\ntransformer_fsp)]
+    FILES[(Private attachment\nfilesystem / object storage adapter)]
+    PWA <-->|HTTPS login, push, pull| API
+    API --> DB
+    API --> FILES
+    API --> AUDIT[Audit events\nand change log]
+```
+
+## Local setup
+
+PostgreSQL must be running locally. The configured development database is
+`transformer_fsp` on `127.0.0.1:5432`.
+
 ```powershell
-cd backend
+cd D:\Trafo_FSP\backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 Copy-Item .env.example .env
+# Edit .env and set DATABASE_URL with the local PostgreSQL password.
 python -m app.seed
-uvicorn app.main:app --reload --port 8001
+alembic upgrade head
+uvicorn app.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
-OpenAPI is at `http://127.0.0.1:8001/docs`. Login returns a CSRF token; send it as `X-CSRF-Token` on mutating requests.
+Useful URLs:
+
+- API: `http://127.0.0.1:8001`
+- OpenAPI UI: `http://127.0.0.1:8001/docs`
+- Liveness: `http://127.0.0.1:8001/health/live`
+- Readiness: `http://127.0.0.1:8001/health/ready`
+
+The local seed creates `admin@transformer-fsp.local` with the password supplied
+in `ADMIN_PASSWORD`, or the development-only default shown by `app/seed.py`.
+Change it before using real data.
+
+## Authentication and authorization
+
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant API
+    participant PostgreSQL
+    Browser->>API: POST /api/v1/auth/login
+    API->>PostgreSQL: Verify Argon2 password hash
+    PostgreSQL-->>API: User + tenant membership + role
+    API-->>Browser: HttpOnly session cookie + CSRF token
+    Browser->>API: Mutating request + X-CSRF-Token
+    API->>PostgreSQL: Validate session, tenant scope, and role
+    API-->>Browser: Accepted result or structured error
+```
+
+Mutating requests require the CSRF token returned by login. Sessions are stored
+server-side and can expire or be revoked. Password hashes are never returned by
+the API.
+
+## Offline synchronization
+
+```mermaid
+sequenceDiagram
+    participant PWA
+    participant Outbox as IndexedDB outbox
+    participant API
+    participant DB as PostgreSQL
+    PWA->>Outbox: Save local record + full operation
+    Note over Outbox: operation_id, device_id, entity_id, base_version
+    PWA->>API: POST /api/v1/sync/push
+    API->>DB: Check idempotency key
+    alt First submission
+        API->>DB: Check scope and base_version
+        API->>DB: Write row, change_log, audit_event
+        API-->>PWA: accepted + server_version
+    else Replay
+        API-->>PWA: Original result
+    end
+    PWA->>API: GET /api/v1/sync/pull?cursor=...
+    API-->>PWA: Ordered changes + next_cursor
+```
+
+Stale versions return `409` with the current authorized row. The server decides
+the accepted version; client timestamps never win conflicts.
+
+## Core data model
+
+```mermaid
+erDiagram
+    TENANTS ||--o{ USERS : contains
+    TENANTS ||--o{ TENANT_MEMBERSHIPS : scopes
+    USERS ||--o{ TENANT_MEMBERSHIPS : belongs_to
+    TENANTS ||--o{ SESSIONS : owns
+    TENANTS ||--o{ PROJECTS : owns
+    PROJECTS ||--o{ TRANSFORMERS : contains
+    TENANTS ||--o{ COMMISSIONING_RECORDS : owns
+    TENANTS ||--o{ SYNC_OPERATIONS : deduplicates
+    TENANTS ||--o{ CHANGE_LOG : records
+    TENANTS ||--o{ AUDIT_EVENTS : records
+    TENANTS ||--o{ ATTACHMENTS : owns
+```
+
+## API groups
+
+| Group | Routes | Purpose |
+|---|---|---|
+| Auth | `/api/v1/auth/login`, `/me`, `/logout` | Server sessions and identity |
+| Projects | `/api/v1/projects` | Tenant-scoped project list/create/update |
+| Transformers | `/api/v1/transformers` | Tenant-scoped asset list/create/update |
+| Records | `/api/v1/records/{record_type}` | Registered commissioning and safety records |
+| Sync | `/api/v1/sync/push`, `/pull` | Offline outbox submission and ordered change feed |
+| Attachments | `/api/v1/attachments/*` | Private file initialization, upload, and download |
+| Health | `/health/live`, `/health/ready` | Process and database checks |
+
+## Verification
+
+```powershell
+python -m compileall -q app
+python smoke_test.py
+alembic upgrade head
+```
+
+The smoke test exercises login, CSRF, project creation, sync acceptance,
+idempotent replay, and change-feed retrieval. Production CI should run the same
+tests against a disposable PostgreSQL database rather than using SQLite as the
+only database.

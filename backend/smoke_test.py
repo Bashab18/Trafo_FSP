@@ -8,8 +8,9 @@ from app.main import app
 from app.db import SessionLocal, engine
 from app.models import Tenant, User, TenantMembership
 
-Path("tmp").mkdir(exist_ok=True)
-if Path("tmp/backend_smoke.sqlite").exists(): os.remove("tmp/backend_smoke.sqlite")
+smoke_db = Path("D:/Trafo_FSP/tmp/backend_smoke.sqlite")
+smoke_db.parent.mkdir(exist_ok=True)
+if smoke_db.exists(): smoke_db.unlink()
 with TestClient(app) as client:
     db = SessionLocal()
     tenant = Tenant(name="Smoke tenant")
@@ -23,6 +24,16 @@ with TestClient(app) as client:
     project = client.post("/api/v1/projects", json={"name":"Smoke project"}, headers={"X-CSRF-Token":csrf})
     assert project.status_code == 200, project.text
     assert len(client.get("/api/v1/projects").json()["items"]) == 1
+    transformer = client.post(
+        "/api/v1/transformers",
+        json={"tag":"SMOKE-TRF-001", "project_id":project.json()["id"], "status":"IN_TRANSIT", "payload":{"mvaRating":50}},
+        headers={"X-CSRF-Token":csrf},
+    )
+    assert transformer.status_code == 200, transformer.text
+    assert transformer.json()["tag"] == "SMOKE-TRF-001"
+    sync_transformer = {"operation_id":"op-transformer-1", "device_id":"device-1", "entity_type":"transformer", "entity_id":"offline-transformer-1", "kind":"create", "data":{"tag":"OFFLINE-TRF-001", "project_id":project.json()["id"], "status":"RECEIVED", "payload":{"kvPrimary":132}}}
+    pushed_transformer = client.post("/api/v1/sync/push", json={"operations":[sync_transformer]}, headers={"X-CSRF-Token":csrf})
+    assert pushed_transformer.status_code == 200 and pushed_transformer.json()["results"][0]["status"] == "accepted", pushed_transformer.text
     op = {"operation_id":"op-1", "device_id":"device-1", "entity_type":"commissioning", "entity_id":"record-1", "kind":"create", "data":{"status":"DRAFT", "payload":{"ok":True}}}
     pushed = client.post("/api/v1/sync/push", json={"operations":[op]}, headers={"X-CSRF-Token":csrf})
     assert pushed.status_code == 200 and pushed.json()["results"][0]["status"] == "accepted", pushed.text
@@ -31,4 +42,4 @@ with TestClient(app) as client:
     assert len(client.get("/api/v1/sync/pull").json()["items"]) >= 1
 print("API smoke: PASS")
 engine.dispose()
-Path("tmp/backend_smoke.sqlite").unlink(missing_ok=True)
+smoke_db.unlink(missing_ok=True)

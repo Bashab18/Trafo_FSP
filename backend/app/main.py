@@ -137,6 +137,14 @@ def transformers(ident=Depends(auth), db: DBSession = Depends(get_db)):
     rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None))).all(); return {"items": [dump(x) for x in rows], "next_cursor": None}
 @app.post("/api/v1/transformers")
 def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+    if body.project_id:
+        project = db.scalar(select(Project).where(
+            Project.id == body.project_id,
+            Project.tenant_id == ident["tenant"].id,
+            Project.deleted_at.is_(None),
+        ))
+        if not project:
+            fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     row = Transformer(tenant_id=ident["tenant"].id, project_id=body.project_id, tag=body.tag, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row)
     try: db.flush()
     except IntegrityError:
@@ -167,6 +175,40 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         previous=db.scalar(select(SyncOperation).where(SyncOperation.tenant_id==ident["tenant"].id, SyncOperation.device_id==op.device_id, SyncOperation.operation_id==op.operation_id))
         if previous: out.append(previous.result); continue
         row = db.get(Record, op.entity_id) if op.entity_type in ALLOWED_TYPES else db.get(Project, op.entity_id) if op.entity_type == "project" else db.get(Transformer, op.entity_id) if op.entity_type == "transformer" else None
+        # Offline clients keep their UUIDs locally. Preserve those IDs when a
+        # queued create reaches the server so later transformer/project links
+        # remain valid and sync is idempotent across devices.
+        if not row and op.kind == "create" and op.entity_type == "project":
+            row = Project(
+                id=op.entity_id,
+                tenant_id=ident["tenant"].id,
+                name=op.data.get("name") or op.data.get("title") or "Unnamed project",
+                status=op.data.get("status") or "DRAFT",
+                payload=op.data.get("payload") or op.data,
+                created_by=ident["user"].id,
+            )
+            db.add(row)
+        elif not row and op.kind == "create" and op.entity_type == "transformer":
+            project_id = op.data.get("project_id") or op.data.get("projectId")
+            if project_id:
+                project = db.scalar(select(Project).where(
+                    Project.id == project_id,
+                    Project.tenant_id == ident["tenant"].id,
+                    Project.deleted_at.is_(None),
+                ))
+                if not project:
+                    result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "PROJECT_NOT_FOUND"}}
+                    db.add(SyncOperation(id=uid(), tenant_id=ident["tenant"].id, device_id=op.device_id, operation_id=op.operation_id, result=result)); out.append(result); continue
+            row = Transformer(
+                id=op.entity_id,
+                tenant_id=ident["tenant"].id,
+                project_id=project_id,
+                tag=op.data.get("tag") or op.data.get("tagNumber") or op.entity_id,
+                status=op.data.get("status") or "IN_TRANSIT",
+                payload=op.data.get("payload") or op.data,
+                created_by=ident["user"].id,
+            )
+            db.add(row)
         if not row and op.entity_type in ALLOWED_TYPES: row=Record(id=op.entity_id, tenant_id=ident["tenant"].id, record_type=op.entity_type, created_by=ident["user"].id); db.add(row)
         if not row: result={"operation_id":op.operation_id,"status":"rejected","error":{"code":"UNKNOWN_ENTITY"}}
         elif row.tenant_id != ident["tenant"].id: result={"operation_id":op.operation_id,"status":"rejected","error":{"code":"OUT_OF_SCOPE"}}

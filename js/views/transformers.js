@@ -128,7 +128,7 @@ const ViewTransformers = (() => {
           <div class="page-sub">${all.length} transformer${all.length !== 1 ? 's' : ''} across ${projects.length} project${projects.length !== 1 ? 's' : ''}</div>
         </div>
         <div class="page-actions">
-          ${canManage ? `<button class="btn btn-primary" onclick="ViewTransformers.openCreate(null)">${iconPlus()} Add Transformer</button>` : ''}
+          ${canManage ? `<button type="button" id="add-transformer-btn" class="btn btn-primary">${iconPlus()} Add Transformer</button>` : ''}
           <div class="view-toggle" style="display:flex;gap:4px;margin-left:8px;">
             <button id="btn-card-view" class="btn btn-secondary btn-sm btn-icon active" title="Card view" onclick="ViewTransformers._setView('cards')" style="padding:6px 10px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -201,6 +201,11 @@ const ViewTransformers = (() => {
       </div>
     `);
 
+    // Bind this action directly after rendering. Inline handlers are fragile
+    // here because this view is lazy-loaded and the app uses top-level const
+    // modules; a direct listener remains valid after route refreshes/cache
+    // updates.
+    document.getElementById('add-transformer-btn')?.addEventListener('click', () => openCreate(null));
     applyFilter();
   }
 

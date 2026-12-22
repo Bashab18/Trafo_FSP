@@ -54,10 +54,34 @@ const ViewSync = (() => {
     });
   }
 
-  /* ── Simulate a sync pass ────────────────────────────────────────── */
+  /* ── Sync pass: real server when enabled, deterministic local fallback otherwise ── */
   async function syncNow(onProgress) {
     const pending = DB.filter('actionQueue', a => a.status === 'PENDING');
     if (pending.length === 0) return { processed: 0, failed: 0 };
+
+    if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
+      pending.forEach(a => DB.update('actionQueue', a.id, { status: 'PROCESSING' }));
+      try {
+        const result = await TFSPApi.push(pending.map(a => ({
+          operation_id: a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
+          entity_type: a.type, entity_id: a.payload?.id || a.payload?.entityId || a.id,
+          kind: a.operation === 'delete' ? 'delete' : a.operation === 'create' ? 'create' : 'update',
+          base_version: a.payload?.version ?? null, data: a.payload || {},
+        })));
+        let processed = 0, failed = 0;
+        (result.results || []).forEach((r, i) => {
+          const a = pending[i];
+          if (r.status === 'accepted') { DB.update('actionQueue', a.id, { status: 'DONE', errorMessage: null }); processed++; }
+          else { DB.update('actionQueue', a.id, { status: r.status === 'conflict' ? 'FAILED' : 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: r.error?.code || r.status }); failed++; }
+          onProgress?.({ action: a, processed, total: pending.length });
+        });
+        setLastSync(new Date().toISOString()); pruneQueue();
+        return { processed, failed };
+      } catch (e) {
+        pending.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: e.message }));
+        return { processed: 0, failed: pending.length };
+      }
+    }
 
     let processed = 0, failed = 0;
 

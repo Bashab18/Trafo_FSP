@@ -1,0 +1,18 @@
+/* Optional server bridge. Offline/local mode remains the default until enabled. */
+const TFSPApi = (() => {
+  const base = () => { try { return localStorage.getItem('tfsp_api_url') || 'http://127.0.0.1:8001'; } catch (_) { return 'http://127.0.0.1:8001'; } };
+  const enabled = () => { try { return localStorage.getItem('tfsp_api_enabled') === 'true'; } catch (_) { return false; } };
+  let csrf = null;
+  async function request(path, options = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (csrf) headers['X-CSRF-Token'] = csrf;
+    const res = await fetch(base() + path, { credentials: 'include', ...options, headers });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail?.message || data.detail || `API ${res.status}`);
+    return data;
+  }
+  async function login(email, password) { const data = await request('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); csrf = data.csrf_token; return data; }
+  async function push(operations) { return request('/api/v1/sync/push', { method: 'POST', body: JSON.stringify({ operations }) }); }
+  async function pull(cursor = 0) { return request(`/api/v1/sync/pull?cursor=${encodeURIComponent(cursor)}`, { method: 'GET' }); }
+  return { enabled, login, push, pull, setEnabled: v => localStorage.setItem('tfsp_api_enabled', String(v)), setUrl: v => localStorage.setItem('tfsp_api_url', v) };
+})();
