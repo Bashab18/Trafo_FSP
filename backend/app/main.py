@@ -38,6 +38,9 @@ async def security_middleware(request: Request, call_next):
 class Credentials(BaseModel):
     email: str
     password: str
+class PasswordChange(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=12, max_length=256)
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
@@ -140,6 +143,16 @@ def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depend
     ident["session"].revoked_at = utcnow(); db.commit(); response.delete_cookie(settings.session_cookie); return {"ok": True}
 @app.get("/api/v1/auth/me")
 def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "csrf_token": ident["session"].csrf_token}
+@app.post("/api/v1/auth/password")
+def change_password(body: PasswordChange, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    try: valid = ph.verify(ident["user"].password_hash, body.current_password)
+    except Exception: valid = False
+    if not valid: fail(401, "INVALID_PASSWORD", "Current password is incorrect")
+    if body.current_password == body.new_password: fail(422, "PASSWORD_REUSED", "New password must differ from the current password")
+    ident["user"].password_hash = ph.hash(body.new_password)
+    audit(db, ident, "auth.password_change", "user", ident["user"].id)
+    db.commit()
+    return {"ok": True}
 
 @app.get("/api/v1/projects")
 def projects(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
@@ -248,6 +261,11 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
 @app.get("/api/v1/sync/pull")
 def sync_pull(cursor: int=0, limit: int=100, ident=Depends(auth), db: DBSession=Depends(get_db)):
     rows=db.scalars(select(ChangeLog).where(ChangeLog.tenant_id==ident["tenant"].id,ChangeLog.sequence>cursor).order_by(ChangeLog.sequence).limit(min(limit,100))).all(); return {"items":[{"cursor":r.sequence,"entity_type":r.entity_type,"entity_id":r.entity_id,"kind":r.kind,"version":r.version,"data":r.payload} for r in rows],"next_cursor":rows[-1].sequence if rows else cursor,"has_more":len(rows)==min(limit,100)}
+
+@app.get("/api/v1/audit")
+def audit_events(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(role("ADMIN", "SERVICE_MANAGER", "PLANT_HEAD")), db: DBSession = Depends(get_db)):
+    rows = db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == ident["tenant"].id).order_by(AuditEvent.created_at.desc()).offset(offset).limit(limit + 1)).all()
+    return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 
 @app.post("/api/v1/attachments/init")
 def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(write_auth), db: DBSession=Depends(get_db)):

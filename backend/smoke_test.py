@@ -32,6 +32,7 @@ with TestClient(app) as client:
     assert project.status_code == 200, project.text
     assert len(client.get("/api/v1/projects?limit=1").json()["items"]) == 1
     assert client.post("/api/v1/projects", json={"name":""}, headers={"X-CSRF-Token":csrf}).status_code == 422
+    assert client.post("/api/v1/auth/password", json={"current_password":"wrong-password", "new_password":"NewSmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 401
     transformer = client.post(
         "/api/v1/transformers",
         json={"tag":"SMOKE-TRF-001", "project_id":project.json()["id"], "status":"IN_TRANSIT", "payload":{"mvaRating":50}},
@@ -52,6 +53,7 @@ with TestClient(app) as client:
     replay = client.post("/api/v1/sync/push", json={"operations":[op]}, headers={"X-CSRF-Token":csrf})
     assert replay.json() == pushed.json()
     assert len(client.get("/api/v1/sync/pull").json()["items"]) >= 1
+    assert client.get("/api/v1/audit").status_code == 200
     assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 200
     assert client.get("/api/v1/projects").status_code == 401
 print("API smoke: PASS")

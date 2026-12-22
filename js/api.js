@@ -12,7 +12,11 @@ const TFSPApi = (() => {
     return data;
   }
   async function login(email, password) { const data = await request('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); csrf = data.csrf_token; return data; }
-  async function push(operations) { return request('/api/v1/sync/push', { method: 'POST', body: JSON.stringify({ operations }) }); }
+  async function ensureSession() { if (!csrf) { const data = await request('/api/v1/auth/me'); csrf = data.csrf_token; return data; } return null; }
+  async function logout() { await ensureSession(); const data = await request('/api/v1/auth/logout', { method: 'POST' }); csrf = null; return data; }
+  async function ready() { const res = await fetch(base() + '/health/ready', { credentials: 'include' }); return res.json(); }
+  async function push(operations) { await ensureSession(); return request('/api/v1/sync/push', { method: 'POST', body: JSON.stringify({ operations }) }); }
   async function pull(cursor = 0) { return request(`/api/v1/sync/pull?cursor=${encodeURIComponent(cursor)}`, { method: 'GET' }); }
-  return { enabled, login, push, pull, setEnabled: v => localStorage.setItem('tfsp_api_enabled', String(v)), setUrl: v => localStorage.setItem('tfsp_api_url', v) };
+  function url() { return base(); }
+  return { enabled, login, ensureSession, logout, ready, push, pull, url, setEnabled: v => localStorage.setItem('tfsp_api_enabled', String(v)), setUrl: v => localStorage.setItem('tfsp_api_url', v) };
 })();

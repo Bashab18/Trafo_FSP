@@ -1,7 +1,7 @@
 /**
  * sync.js — Offline action queue viewer + manual sync trigger
  * The action queue stores mutations made offline; sync pushes them to the server.
- * In this HTML-only version, sync is simulated (marks PENDING → DONE).
+ * Offline mode remains local; connected mode pushes the outbox to the FastAPI service.
  */
 
 const ViewSync = (() => {
@@ -62,9 +62,18 @@ const ViewSync = (() => {
     if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
       pending.forEach(a => DB.update('actionQueue', a.id, { status: 'PROCESSING' }));
       try {
+        const entityTypes = {
+          projects: 'project', project: 'project',
+          transformers: 'transformer', transformer: 'transformer',
+          commissioningRecords: 'commissioning', commissioning: 'commissioning',
+          testRecords: 'test', test: 'test', dgaReadings: 'dga',
+          oilQualityTests: 'oil_quality', permitToWorks: 'permit_to_work',
+          lotoRecords: 'loto', incidents: 'incident', defects: 'defect',
+          postCommissioningRecords: 'post_commissioning',
+        };
         const result = await TFSPApi.push(pending.map(a => ({
           operation_id: a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
-          entity_type: a.type, entity_id: a.payload?.id || a.payload?.entityId || a.id,
+          entity_type: entityTypes[a.type] || a.type, entity_id: a.payload?.id || a.payload?.entityId || a.id,
           kind: a.operation === 'delete' ? 'delete' : a.operation === 'create' ? 'create' : 'update',
           base_version: a.payload?.version ?? null, data: a.payload || {},
         })));
@@ -183,6 +192,19 @@ const ViewSync = (() => {
         </div>
       </div>
 
+      <div class="card" style="margin-bottom:1rem">
+        <h3 style="margin-top:0">Server synchronization</h3>
+        <p class="text-muted">Connect this browser to the FastAPI backend before pushing queued changes to PostgreSQL.</p>
+        <form id="sync-api-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem;align-items:end">
+          <div class="form-group"><label for="sync-api-url">API URL</label><input id="sync-api-url" type="url" placeholder="http://127.0.0.1:8001"></div>
+          <div class="form-group"><label for="sync-api-email">API email</label><input id="sync-api-email" type="email" autocomplete="username" required></div>
+          <div class="form-group"><label for="sync-api-password">API password</label><input id="sync-api-password" type="password" autocomplete="current-password" required></div>
+          <button class="btn btn-primary" type="submit">Connect API</button>
+          <button class="btn btn-outline" type="button" id="sync-api-disconnect">Disconnect</button>
+        </form>
+        <div id="sync-api-status" class="text-muted" role="status" style="margin-top:.5rem"></div>
+      </div>
+
       <div class="stats-row" style="margin-bottom:1rem">
         <div class="stat-card"><div class="stat-value">${s.total}</div><div class="stat-label">Total</div></div>
         <div class="stat-card"><div class="stat-value text-warning">${s.pending}</div><div class="stat-label">Pending</div></div>
@@ -209,6 +231,28 @@ const ViewSync = (() => {
         <div id="sync-progress-text" class="text-muted" style="font-size:.8125rem; margin-top:.25rem; text-align:center"></div>
       </div>
     `);
+    const urlInput = document.getElementById('sync-api-url');
+    if (urlInput) urlInput.value = TFSPApi.url();
+    const status = document.getElementById('sync-api-status');
+    if (status) status.textContent = TFSPApi.enabled() ? `Connected mode enabled: ${TFSPApi.url()}` : 'Offline mode: queued changes stay in this browser.';
+    document.getElementById('sync-api-form')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      const url = document.getElementById('sync-api-url').value.trim().replace(/\/$/, '');
+      const email = document.getElementById('sync-api-email').value.trim();
+      const password = document.getElementById('sync-api-password').value;
+      TFSPApi.setUrl(url);
+      try {
+        await TFSPApi.ready();
+        await TFSPApi.login(email, password);
+        TFSPApi.setEnabled(true);
+        toast('API connected. Sync Now will push to PostgreSQL.', 'success');
+        drawPage();
+      } catch (err) { TFSPApi.setEnabled(false); toast(`API connection failed: ${err.message}`, 'danger', 7000); }
+    });
+    document.getElementById('sync-api-disconnect')?.addEventListener('click', async () => {
+      try { if (TFSPApi.enabled()) await TFSPApi.logout(); } catch (_) {}
+      TFSPApi.setEnabled(false); toast('API disconnected; offline mode restored.', 'info'); drawPage();
+    });
   }
 
   async function triggerSync() {
