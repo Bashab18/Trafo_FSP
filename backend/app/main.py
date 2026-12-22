@@ -1,6 +1,7 @@
 from datetime import timedelta
 import base64
 import hmac
+import logging
 import struct
 import time
 from hashlib import sha256
@@ -23,6 +24,7 @@ from .models import AuditEvent, AuthToken, ChangeLog, Project, Record, Session, 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+logger = logging.getLogger("transformer_fsp.api")
 ph = PasswordHasher()
 _login_attempts: dict[str, tuple[int, float]] = {}
 _password_reset_attempts: dict[str, tuple[int, float]] = {}
@@ -30,14 +32,21 @@ _dev_mailbox: list[dict[str, str]] = []
 
 @app.middleware("http")
 async def security_middleware(request: Request, call_next):
+    request_id = str(uuid4())
+    request.state.request_id = request_id
     content_length = request.headers.get("content-length")
     if content_length and content_length.isdigit() and int(content_length) > settings.max_request_bytes:
-        return JSONResponse(status_code=413, content={"detail": {"code": "REQUEST_TOO_LARGE", "message": "Request exceeds the configured limit"}})
-    response = await call_next(request)
+        return JSONResponse(status_code=413, content={"detail": {"code": "REQUEST_TOO_LARGE", "message": "Request exceeds the configured limit"}}, headers={"X-Request-ID": request_id})
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception("Unhandled API error request_id=%s method=%s path=%s", request_id, request.method, request.url.path)
+        return JSONResponse(status_code=500, content={"detail": {"code": "INTERNAL_ERROR", "message": "An unexpected server error occurred", "request_id": request_id}}, headers={"X-Request-ID": request_id})
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("X-Request-ID", request_id)
     if settings.app_env == "production":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response

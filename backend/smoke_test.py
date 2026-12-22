@@ -31,10 +31,15 @@ with TestClient(app) as client:
     assert live_headers["referrer-policy"] == "no-referrer"
     assert live_headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'"
     assert live_headers["permissions-policy"] == "camera=(), microphone=(), geolocation=()"
+    assert live_headers["x-request-id"]
     assert client.get("/api/v1/projects").status_code == 401
     login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert login.status_code == 200, login.text
     csrf = login.json()["csrf_token"]
+    oversized = client.get("/health/live", headers={"content-length":str(11 * 1024 * 1024)})
+    assert oversized.status_code == 413 and oversized.headers["x-request-id"]
+    malformed = client.post("/api/v1/projects", data="{", headers={"Content-Type":"application/json", "X-CSRF-Token":csrf})
+    assert malformed.status_code == 422 and "Traceback" not in malformed.text and malformed.headers["x-request-id"]
     enroll = client.post("/api/v1/auth/mfa/enroll", headers={"X-CSRF-Token":csrf})
     assert enroll.status_code == 200, enroll.text
     mfa_secret = enroll.json()["secret"]
@@ -79,6 +84,7 @@ with TestClient(app) as client:
     assert client.patch(f"/api/v1/transformers/{foreign_transformer_id}", json={"status":"COMPLETE"}, headers={"X-CSRF-Token":csrf}).status_code == 404
     assert client.post("/api/v1/projects", json={"name":""}, headers={"X-CSRF-Token":csrf}).status_code == 422
     assert client.post("/api/v1/auth/password", json={"current_password":"wrong-password", "new_password":"NewSmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 401
+    assert client.post("/api/v1/auth/password", json={"current_password":"SmokePass-123!", "new_password":"SmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 422
     _dev_mailbox.clear()
     verification_request = client.post("/api/v1/auth/email/verification/request")
     assert verification_request.status_code == 200 and _dev_mailbox
