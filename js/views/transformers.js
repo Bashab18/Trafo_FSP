@@ -859,6 +859,16 @@ const ViewTransformers = (() => {
           <input name="manufactureYear" type="number" min="1950" max="2099" value="${v.manufactureYear || ''}" placeholder="2025" id="transformers-manufactureYear-6">
         </div>
       </div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-group">
+          <label for="transformers-governingProfile-12c">Governing Grid Profile</label>
+          <input name="governingProfile" value="${v.governingProfile || ''}" placeholder="e.g. India / CEA" id="transformers-governingProfile-12c">
+        </div>
+        <div class="form-group">
+          <label for="transformers-governingStandard-12d">Governing Standard</label>
+          <input name="governingStandard" value="${v.governingStandard || ''}" placeholder="e.g. CEA, IEC 60076" id="transformers-governingStandard-12d">
+        </div>
+      </div>
       <div class="form-row">
         <div class="form-group">
           <label for="transformers-designStandard-7">Design Standard</label>
@@ -1105,6 +1115,8 @@ const ViewTransformers = (() => {
       toast('Arrival date cannot be before dispatch date', 'error'); return false;
     }
     const guard = FspIntelligence.validate(data);
+    data.validationRuleSet = '2026.12.23-provisional-1';
+    data.validationState = { findings: guard.findings, outcome: guard.allowed ? (guard.warnings.length ? 'ACCEPTED_WITH_OVERRIDE' : 'ACCEPTED') : (guard.errors.length ? 'BLOCKED' : 'REVIEW_REQUIRED') };
     if (guard.errors.length) {
       toast(guard.errors.map(x => `${x.field}: ${x.message}`).join(' '), 'danger', 9000);
       return false;
@@ -1137,6 +1149,8 @@ const ViewTransformers = (() => {
       applicationType:     fd.get('applicationType') || null,
       frequencyHz:         numOrNull('frequencyHz'),
       phase:               fd.get('phase') || null,
+      governingProfile:    fd.get('governingProfile').trim() || null,
+      governingStandard:   fd.get('governingStandard').trim() || null,
       kvTertiary:          parseFloat(fd.get('kvTertiary')) || null,
       tertiaryCurrentA:    parseFloat(fd.get('tertiaryCurrentA')) || null,
       mvaRatingsMulti:     (fd.get('mvaRatingsMulti') || '').trim() || null,

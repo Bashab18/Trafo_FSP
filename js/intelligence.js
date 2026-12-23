@@ -7,6 +7,9 @@ const FspIntelligence = (() => {
     const out = [], country = text(data, 'countryOfOrigin', 'country'), frequency = num(data, 'frequencyHz', 'frequency'), phase = text(data, 'phase', 'phases', 'phaseType');
     const hv = num(data, 'kvPrimary', 'hvVoltageKV'), lv = num(data, 'kvSecondary', 'lvVoltageKV'), mva = num(data, 'mvaRating', 'mva');
     const app = text(data, 'applicationType', 'application', 'duty');
+    for (const [field, value] of [['frequencyHz', data.frequencyHz], ['mvaRating', data.mvaRating], ['kvPrimary', data.kvPrimary], ['kvSecondary', data.kvSecondary]]) {
+      if (value !== '' && value != null && !Number.isFinite(Number(value))) out.push(finding('ERROR', field, 'Enter a numeric value using the displayed unit.'));
+    }
     const expected = { india: 50, oman: 50, japan: 50, korea: 50, 'united states': 60, usa: 60, us: 60, colombia: 60, brazil: 60 }[country];
     if (frequency != null && (frequency < 50 || frequency > 60)) out.push(finding('ERROR', 'frequencyHz', 'Enter a numeric frequency between 50 and 60 Hz.'));
     if (expected && frequency != null && frequency !== expected) out.push(finding('ERROR', 'frequencyHz', `${country[0].toUpperCase()+country.slice(1)} uses ${expected} Hz; correct the frequency.`));
@@ -20,6 +23,12 @@ const FspIntelligence = (() => {
     if (mva >= 500 && hv <= 132) out.push(finding('ERROR', 'mvaRating', '500 MVA-class equipment at 132 kV or below is not an admissible combination.'));
     if (mva <= 40 && hv >= 400) out.push(finding('ERROR', 'mvaRating', '40 MVA-class equipment at 400 kV or above is not an admissible combination.'));
     if (hv >= 765 && lv > 21.7 && app.includes('generator')) out.push(finding('ERROR', 'kvSecondary', 'A 765 kV generator transformer LV side cannot exceed 21.7 kV.'));
+    const inverterVoltage = num(data, 'inverterInputVoltageV', 'inverterVoltageV'), inverterProfile = text(data, 'inverterVoltageProfile', 'inverterProfile');
+    if (app.includes('inverter') && inverterVoltage != null) {
+      const max = inverterProfile.includes('600') ? 600 : inverterProfile.includes('800') ? 800 : null;
+      if (max == null) out.push(finding('WARNING', 'inverterVoltageProfile', 'Select the permitted inverter-duty voltage profile; 600 V and 800 V are not interchangeable.'));
+      else if (inverterVoltage > max) out.push(finding('ERROR', 'inverterInputVoltageV', `Inverter-side voltage cannot exceed the selected ${max} V profile limit.`));
+    }
     const noLoad = num(data, 'noLoadLossesKw', 'noLoadLossKW'), load = num(data, 'loadLossesKw', 'loadLossKW');
     if (mva && noLoad != null && noLoad < Math.max(2.5, mva * .005)) out.push(finding('ERROR', 'noLoadLossesKw', 'No-load loss is implausibly low for this MVA rating; check the units.'));
     if (mva && load != null && load < Math.max(5, mva * .01)) out.push(finding('ERROR', 'loadLossesKw', 'Load loss is implausibly low for this MVA rating; check the units.'));

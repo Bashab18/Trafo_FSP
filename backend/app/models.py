@@ -72,6 +72,9 @@ class Project(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    validation_status: Mapped[str] = mapped_column(String(30), default="ACCEPTED")
+    validation_state: Mapped[dict] = mapped_column(JSON, default=dict)
+    validation_rule_set: Mapped[str] = mapped_column(String(80), default="2026.12.23-provisional-1")
 
 class Transformer(Base):
     __tablename__ = "transformers"
@@ -86,6 +89,9 @@ class Transformer(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    validation_status: Mapped[str] = mapped_column(String(30), default="ACCEPTED")
+    validation_state: Mapped[dict] = mapped_column(JSON, default=dict)
+    validation_rule_set: Mapped[str] = mapped_column(String(80), default="2026.12.23-provisional-1")
     __table_args__ = (UniqueConstraint("tenant_id", "tag", name="uq_transformer_tenant_tag"),)
 
 class Record(Base):

@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session as DBSession
 from .config import get_settings
 from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
-from .intelligence import decision, validate_project, validate_transformer
+from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
@@ -134,6 +134,19 @@ def guard_intelligence(findings, ident, confirmations=0, override_reason=None):
         code = "ENGINEERING_DATA_REJECTED" if result["errors"] else "ENGINEERING_REVIEW_REQUIRED"
         fail(422, code, "Engineering guardrails rejected this data" if result["errors"] else "Engineering review and two administrator confirmations are required", result)
     return result
+def persist_validation(row, result):
+    row.validation_status = result["outcome"]
+    row.validation_state = result
+    row.validation_rule_set = result.get("rule_set_version", RULE_SET_VERSION)
+def ensure_release_gate(db, ident, transformer_id: str | None, status: str):
+    release_statuses = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
+    if not transformer_id or status.upper() not in release_statuses:
+        return
+    transformer = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
+    if not transformer:
+        fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    if transformer.validation_status != "ACCEPTED":
+        fail(423, "RELEASE_GATE_BLOCKED", "Release is blocked until transformer validation is accepted", {"validation_status": transformer.validation_status, "validation_state": transformer.validation_state})
 def send_email(to: str, subject: str, body: str):
     if settings.smtp_host:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=5) as smtp:
@@ -372,7 +385,7 @@ def projects(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100)
 @app.post("/api/v1/projects")
 def create_project(body: ProjectInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
     guard = guard_intelligence(validate_project(body.payload), ident, body.override_confirmations, body.override_reason)
-    row = Project(tenant_id=ident["tenant"].id, name=body.name, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush()
+    row = Project(tenant_id=ident["tenant"].id, name=body.name, status=body.status, payload=body.payload, created_by=ident["user"].id); persist_validation(row, guard); db.add(row); db.flush()
     db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.create", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.patch("/api/v1/projects/{project_id}")
 def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
@@ -382,7 +395,7 @@ def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role("ADMIN
     merged_payload = body.payload if body.payload is not None else row.payload
     guard = guard_intelligence(validate_project(merged_payload), ident, body.override_confirmations, body.override_reason)
     for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
-    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
+    persist_validation(row, guard); row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.get("/api/v1/transformers")
 def transformers(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
     rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
@@ -398,7 +411,7 @@ def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJ
         ))
         if not project:
             fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
-    row = Transformer(tenant_id=ident["tenant"].id, project_id=body.project_id, tag=body.tag, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row)
+    row = Transformer(tenant_id=ident["tenant"].id, project_id=body.project_id, tag=body.tag, status=body.status, payload=body.payload, created_by=ident["user"].id); persist_validation(row, guard); db.add(row)
     try: db.flush()
     except IntegrityError:
         db.rollback(); fail(409, "DUPLICATE_TAG", "Transformer tag already exists")
@@ -411,7 +424,7 @@ def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends
     merged_payload = body.payload if body.payload is not None else row.payload
     guard = guard_intelligence(validate_transformer(merged_payload), ident, body.override_confirmations, body.override_reason)
     for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
-    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.update", "transformer", row.id, {"guardrail": guard}); db.commit(); return dump(row)
+    persist_validation(row, guard); row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.update", "transformer", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 
 @app.post("/api/v1/intelligence/validate/transformer")
 def validate_transformer_data(body: TransformerInput, ident=Depends(auth)):
@@ -436,6 +449,7 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
         fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     if body.transformer_id and not db.scalar(select(Transformer).where(Transformer.id == body.transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None))):
         fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    ensure_release_gate(db, ident, body.transformer_id, body.status)
     row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
 
 @app.post("/api/v1/sync/push")
@@ -466,6 +480,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 payload=op.data.get("payload") or op.data,
                 created_by=ident["user"].id,
             )
+            persist_validation(row, guard)
             db.add(row)
         elif not row and op.kind == "create" and op.entity_type == "transformer":
             project_id = op.data.get("project_id") or op.data.get("projectId")
@@ -487,6 +502,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 payload=op.data.get("payload") or op.data,
                 created_by=ident["user"].id,
             )
+            persist_validation(row, guard)
             db.add(row)
         if not row and op.entity_type in ALLOWED_TYPES: row=Record(id=op.entity_id, tenant_id=ident["tenant"].id, record_type=op.entity_type, created_by=ident["user"].id); db.add(row)
         if not row: result={"operation_id":op.operation_id,"status":"rejected","error":{"code":"UNKNOWN_ENTITY"}}
@@ -495,6 +511,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         else:
             for key in ("payload","status","name","tag","project_id","transformer_id"): 
                 if key in op.data and hasattr(row,key): setattr(row,key,op.data[key])
+            if op.entity_type == "project": persist_validation(row, guard)
+            if op.entity_type == "transformer": persist_validation(row, guard)
             row.version = (row.version or 1) + 1; db.flush(); result={"operation_id":op.operation_id,"status":"accepted","server_version":row.version,"data":dump(row)}; db.add(ChangeLog(tenant_id=row.tenant_id,entity_type=op.entity_type,entity_id=row.id,kind=op.kind,version=row.version,payload=dump(row),actor_id=ident["user"].id)); audit(db,ident,"sync.accept",op.entity_type,row.id)
         db.add(SyncOperation(id=uid(),tenant_id=ident["tenant"].id,device_id=op.device_id,operation_id=op.operation_id,result=result)); out.append(result)
     db.commit(); return {"results":out}

@@ -104,6 +104,8 @@ with TestClient(app) as client:
     assert checked.status_code == 200 and not checked.json()["allowed"] and any(f["code"] == "COUNTRY_FREQUENCY_MISMATCH" for f in checked.json()["findings"])
     rejected = client.post("/api/v1/transformers", json=india_bad, headers={"X-CSRF-Token":csrf})
     assert rejected.status_code == 422 and rejected.json()["detail"]["code"] == "ENGINEERING_DATA_REJECTED"
+    non_numeric = client.post("/api/v1/intelligence/validate/transformer", json={"tag":"BAD-TYPE", "payload":{"frequencyHz":"AB"}})
+    assert non_numeric.status_code == 200 and any(f["code"] == "INVALID_NUMERIC" for f in non_numeric.json()["findings"])
     warning = {"tag": f"BUSHING-REVIEW-{run_id}", "payload": {"countryOfOrigin": "India", "frequencyHz": 50, "mvaRating": 50, "kvPrimary": 220, "kvSecondary": 33, "newBushing": True, "tanDeltaPct": 0.66}}
     warning_check = client.post("/api/v1/intelligence/validate/transformer", json=warning)
     assert warning_check.status_code == 200 and warning_check.json()["warnings"] >= 1 and not warning_check.json()["allowed"]
@@ -112,6 +114,13 @@ with TestClient(app) as client:
     warning["override_confirmations"], warning["override_reason"] = 2, "QA reviewed the exceptional factory result"
     warning_allowed = client.post("/api/v1/transformers", json=warning, headers={"X-CSRF-Token":csrf})
     assert warning_allowed.status_code == 200, warning_allowed.text
+    validation_db = SessionLocal()
+    persisted = validation_db.get(Transformer, warning_allowed.json()["id"])
+    assert persisted.validation_rule_set and persisted.validation_status == "ACCEPTED"
+    persisted.validation_status, persisted.validation_state = "REVIEW_REQUIRED", {"outcome":"REVIEW_REQUIRED", "findings":[{"code":"test"}]}
+    validation_db.commit(); validation_db.close()
+    release_blocked = client.post("/api/v1/records/test", json={"record_type":"test", "transformer_id":warning_allowed.json()["id"], "status":"RELEASED", "payload":{}}, headers={"X-CSRF-Token":csrf})
+    assert release_blocked.status_code == 423 and release_blocked.json()["detail"]["code"] == "RELEASE_GATE_BLOCKED"
     duplicate = client.post("/api/v1/transformers", json={"tag":f"SMOKE-TRF-{run_id}"}, headers={"X-CSRF-Token":csrf})
     assert duplicate.status_code == 409, duplicate.text
     rejected_upload = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":project.json()["id"], "filename":"x.exe", "mime_type":"application/x-msdownload", "bytes":1, "sha256_hex":"0" * 64}, headers={"X-CSRF-Token":csrf})

@@ -11,6 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass, asdict
 from typing import Any
 
+RULE_SET_VERSION = "2026.12.23-provisional-1"
+
 
 @dataclass(frozen=True)
 class Finding:
@@ -21,7 +23,9 @@ class Finding:
     standard: str
 
     def as_dict(self) -> dict[str, str]:
-        return asdict(self)
+        value = asdict(self)
+        value.update({"rule_id": self.code, "rule_set_version": RULE_SET_VERSION, "evidence_status": "PROVISIONAL", "revision": "requirements-derived; engineering approval required"})
+        return value
 
 
 COUNTRY_FREQUENCY = {
@@ -75,6 +79,17 @@ def validate_project(data: dict[str, Any]) -> list[Finding]:
 
 def validate_transformer(data: dict[str, Any]) -> list[Finding]:
     findings = validate_project(data)
+    numeric_fields = {
+        "frequencyHz": ("frequencyHz", "frequency_hz", "frequency"),
+        "mvaRating": ("mvaRating", "mva", "ratingMVA"),
+        "kvPrimary": ("kvPrimary", "hvVoltageKV", "hv_kv"),
+        "kvSecondary": ("kvSecondary", "lvVoltageKV", "lv_kv"),
+        "noLoadLossesKw": ("noLoadLossesKw", "noLoadLossKW", "no_load_loss_kw"),
+        "loadLossesKw": ("loadLossesKw", "loadLossKW", "load_loss_kw"),
+    }
+    for field, keys in numeric_fields.items():
+        if any(data.get(key) not in (None, "") for key in keys) and _num(data, *keys) is None:
+            findings.append(Finding("INVALID_NUMERIC", "ERROR", field, "Enter a numeric value using the field's displayed unit.", "Strict typed input"))
     country = _text(data, "country", "countryOfOrigin", "country_of_operation")
     frequency = _num(data, "frequencyHz", "frequency_hz", "frequency")
     phase = _text(data, "phase", "phases", "phaseType")
@@ -83,6 +98,8 @@ def validate_transformer(data: dict[str, Any]) -> list[Finding]:
     mva = _num(data, "mvaRating", "mva", "ratingMVA")
     app = _text(data, "applicationType", "application", "duty")
     equipment = _text(data, "equipmentType", "type")
+    if (country or frequency is not None) and not _text(data, "governingProfile", "profile"):
+        findings.append(Finding("GOVERNING_PROFILE_REQUIRED", "WARNING", "governingProfile", "Select the governing country/grid profile before relying on regional rules.", "Profile selection requirement"))
 
     if country == "india" and frequency == 60:
         # Keep the explicit engineering message even if the country map changes.
@@ -124,9 +141,18 @@ def validate_transformer(data: dict[str, Any]) -> list[Finding]:
     no_load = _num(data, "noLoadLossesKw", "noLoadLossKW", "no_load_loss_kw")
     load = _num(data, "loadLossesKw", "loadLossKW", "load_loss_kw")
     if mva is not None and no_load is not None and no_load < max(2.5, mva * 0.005):
-        findings.append(Finding("NO_LOAD_LOSS_TOO_LOW", "ERROR", "noLoadLossesKw", "No-load loss is implausibly low for this MVA rating; check the nameplate and units.", "CEA loss plausibility"))
+        findings.append(Finding("NO_LOAD_LOSS_TOO_LOW", "WARNING", "noLoadLossesKw", "No-load loss is implausibly low for this MVA rating; check the nameplate, guaranteed value, test temperature and units.", "CEA loss plausibility; class-specific table required"))
     if mva is not None and load is not None and load < max(5, mva * 0.01):
-        findings.append(Finding("LOAD_LOSS_TOO_LOW", "ERROR", "loadLossesKw", "Load loss is implausibly low for this MVA rating; check the nameplate and units.", "CEA loss plausibility"))
+        findings.append(Finding("LOAD_LOSS_TOO_LOW", "WARNING", "loadLossesKw", "Load loss is implausibly low for this MVA rating; check the nameplate, guaranteed value, test temperature and units.", "CEA loss plausibility; class-specific table required"))
+
+    inverter_voltage = _num(data, "inverterInputVoltageV", "inverterVoltageV", "inverterSideVoltageV")
+    if "inverter" in app and inverter_voltage is not None:
+        inverter_profile = _text(data, "inverterVoltageProfile", "inverterProfile")
+        max_voltage = 600 if "600" in inverter_profile else 800 if "800" in inverter_profile else None
+        if max_voltage is None:
+            findings.append(Finding("INVERTER_PROFILE_REQUIRED", "WARNING", "inverterVoltageProfile", "Select the permitted inverter-duty voltage profile; 600 V and 800 V are not interchangeable.", "Inverter-duty profile requirement"))
+        elif inverter_voltage > max_voltage:
+            findings.append(Finding("INVERTER_VOLTAGE_LIMIT", "ERROR", "inverterInputVoltageV", f"Inverter-side voltage cannot exceed the selected {max_voltage:g} V profile limit.", "Inverter-duty profile limit"))
 
     tan = _num(data, "tanDeltaPct", "tan_delta_pct", "measuredTanD1Pct")
     new_bushing = _text(data, "bushingCondition", "bushingStatus", "condition") in {"new", "new bushing"} or bool(data.get("newBushing"))
@@ -144,4 +170,5 @@ def decision(findings: list[Finding], confirmations: int = 0, override_reason: s
     errors = [f for f in findings if f.severity == "ERROR"]
     warnings = [f for f in findings if f.severity == "WARNING"]
     overridden = bool(warnings) and not errors and is_admin and confirmations >= 2 and bool((override_reason or "").strip())
-    return {"findings": [f.as_dict() for f in findings], "errors": len(errors), "warnings": len(warnings), "allowed": not errors and (not warnings or overridden), "overridden": overridden}
+    outcome = "BLOCKED" if errors else ("ACCEPTED" if not warnings or overridden else "REVIEW_REQUIRED")
+    return {"rule_set_version": RULE_SET_VERSION, "findings": [f.as_dict() for f in findings], "errors": len(errors), "warnings": len(warnings), "outcome": outcome, "allowed": outcome != "BLOCKED" and outcome != "REVIEW_REQUIRED", "overridden": overridden}
