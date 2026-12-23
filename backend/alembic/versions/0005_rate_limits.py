@@ -9,17 +9,19 @@ depends_on = None
 
 
 def upgrade():
-    op.create_table(
-        "rate_limits",
-        sa.Column("key", sa.String(length=400), primary_key=True),
-        sa.Column("attempts", sa.Integer(), nullable=False, server_default="0"),
-        sa.Column("blocked_until", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-    )
     bind = op.get_bind()
+    if not sa.inspect(bind).has_table("rate_limits"):
+        op.create_table(
+            "rate_limits",
+            sa.Column("key", sa.String(length=400), primary_key=True),
+            sa.Column("attempts", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("blocked_until", sa.DateTime(timezone=True), nullable=True),
+            sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        )
     if bind.dialect.name == "postgresql":
         for table in ("projects", "transformers", "commissioning_records", "sync_operations", "change_log", "audit_events", "attachments"):
             op.execute(sa.text(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY"))
+            op.execute(sa.text(f"DROP POLICY IF EXISTS {table}_tenant_isolation ON {table}"))
             op.execute(sa.text(
                 f"CREATE POLICY {table}_tenant_isolation ON {table} "
                 "USING (tenant_id = current_setting('app.tenant_id', true)) "
@@ -28,4 +30,8 @@ def upgrade():
 
 
 def downgrade():
+    bind = op.get_bind()
+    if bind.dialect.name == "postgresql":
+        for table in ("projects", "transformers", "commissioning_records", "sync_operations", "change_log", "audit_events", "attachments"):
+            op.execute(sa.text(f"DROP POLICY IF EXISTS {table}_tenant_isolation ON {table}"))
     op.drop_table("rate_limits")
