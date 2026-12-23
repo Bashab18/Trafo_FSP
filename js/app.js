@@ -8,7 +8,21 @@ function toast(msg, type = 'default', duration = 3200) {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   const icons = { success: '✓', error: '✕', danger: '✕', warning: '⚠', default: '●' };
-  el.innerHTML = `<em class="toast-icon-pill">${icons[type] || '●'}</em><span style="flex:1">${msg}</span><button type="button" aria-label="Dismiss" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;opacity:.4;font-size:.875rem;padding:0;color:inherit;flex-shrink:0;transition:opacity .15s" onmouseenter="this.style.opacity='.8'" onmouseleave="this.style.opacity='.4'">✕</button>`;
+  const icon = document.createElement('em');
+  icon.className = 'toast-icon-pill';
+  icon.textContent = icons[type] || '●';
+  const text = document.createElement('span');
+  text.style.flex = '1';
+  text.textContent = String(msg ?? '');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss');
+  close.textContent = '✕';
+  close.style.cssText = "background:none;border:none;cursor:pointer;opacity:.4;font-size:.875rem;padding:0;color:inherit;flex-shrink:0;transition:opacity .15s";
+  close.addEventListener('mouseenter', () => { close.style.opacity = '.8'; });
+  close.addEventListener('mouseleave', () => { close.style.opacity = '.4'; });
+  close.addEventListener('click', () => el.remove());
+  el.append(icon, text, close);
   el.style.cursor = 'default';
   tc.appendChild(el);
   const timer = setTimeout(() => {

@@ -86,8 +86,9 @@ with TestClient(app) as client:
     assert client.post("/api/v1/auth/password", json={"current_password":"wrong-password", "new_password":"NewSmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 401
     assert client.post("/api/v1/auth/password", json={"current_password":"SmokePass-123!", "new_password":"SmokePass-123!"}, headers={"X-CSRF-Token":csrf}).status_code == 422
     _dev_mailbox.clear()
-    verification_request = client.post("/api/v1/auth/email/verification/request")
+    verification_request = client.post("/api/v1/auth/email/verification/request", headers={"X-CSRF-Token":csrf})
     assert verification_request.status_code == 200 and _dev_mailbox
+    assert client.post("/api/v1/auth/email/verification/request").status_code == 403
     verification_token = _dev_mailbox[-1]["body"].split(": ", 1)[1]
     verified = client.post("/api/v1/auth/email/verify", json={"token":verification_token})
     assert verified.status_code == 200
@@ -104,8 +105,14 @@ with TestClient(app) as client:
     assert rejected_upload.status_code == 422, rejected_upload.text
     valid_attachment = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":project.json()["id"], "filename":"readme.txt", "mime_type":"text/plain", "bytes":3, "sha256_hex":sha256(b"abc").hexdigest()}, headers={"X-CSRF-Token":csrf})
     assert valid_attachment.status_code == 200, valid_attachment.text
+    bad_signature = client.post(f"/api/v1/attachments/{valid_attachment.json()['id']}/upload", files={"file":("readme.txt", b"a\x00c", "text/plain")}, headers={"X-CSRF-Token":csrf})
+    assert bad_signature.status_code == 422 and bad_signature.json()["detail"]["code"] == "FILE_SIGNATURE_MISMATCH"
+    good_upload = client.post(f"/api/v1/attachments/{valid_attachment.json()['id']}/upload", files={"file":("readme.txt", b"abc", "text/plain")}, headers={"X-CSRF-Token":csrf})
+    assert good_upload.status_code == 200 and good_upload.json()["state"] == "COMPLETE"
     foreign_attachment = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":foreign_project_id, "filename":"readme.txt", "mime_type":"text/plain", "bytes":3, "sha256_hex":sha256(b"abc").hexdigest()}, headers={"X-CSRF-Token":csrf})
     assert foreign_attachment.status_code == 404, foreign_attachment.text
+    foreign_record = client.post("/api/v1/records/commissioning", json={"record_type":"commissioning", "project_id":foreign_project_id, "status":"DRAFT", "payload":{}}, headers={"X-CSRF-Token":csrf})
+    assert foreign_record.status_code == 404, foreign_record.text
     unknown_attachment = client.post("/api/v1/attachments/init", params={"owner_type":"unknown", "owner_id":project.json()["id"], "filename":"readme.txt", "mime_type":"text/plain", "bytes":3, "sha256_hex":sha256(b"abc").hexdigest()}, headers={"X-CSRF-Token":csrf})
     assert unknown_attachment.status_code == 422, unknown_attachment.text
     sync_transformer = {"operation_id":f"op-transformer-{run_id}", "device_id":f"device-{run_id}", "entity_type":"transformer", "entity_id":f"offline-transformer-{run_id}", "kind":"create", "data":{"tag":f"OFFLINE-TRF-{run_id}", "project_id":project.json()["id"], "status":"RECEIVED", "payload":{"kvPrimary":132}}}

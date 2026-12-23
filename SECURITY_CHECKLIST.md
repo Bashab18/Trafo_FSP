@@ -17,6 +17,14 @@ explicitly marked as deployment-owned and are not claimed as passing locally.
   frontend asset/secret/accessibility checks, and repository secret scan.
 - `.env.example` contains placeholders only; real `.env` files are ignored.
 
+## Accepted tooling risk
+
+- The local-only presentation tooling keeps `pptxgenjs`, whose transitive
+  `image-size` dependency has unresolved high-severity denial-of-service
+  advisories in JXL, HEIF, and ICNS parsing. It is not part of the backend or
+  deployed frontend. Only trusted local images may be supplied to the deck
+  scripts until an upstream fix is available.
+
 ## Deployment-owned before production
 
 - HTTPS certificate issuance/renewal, HTTP-to-HTTPS redirect, HSTS validation.

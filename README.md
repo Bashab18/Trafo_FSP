@@ -45,8 +45,18 @@ Useful URLs:
 - Readiness: `http://127.0.0.1:8001/health/ready`
 
 The local seed creates `admin@transformer-fsp.local` with the password supplied
-in `ADMIN_PASSWORD`, or the development-only default shown by `app/seed.py`.
-Change it before using real data.
+in `ADMIN_PASSWORD`. The variable is mandatory; no fallback administrator
+password is used.
+
+### Presentation tooling security note
+
+The optional local deck-generation scripts under `scripts/` retain the
+`pptxgenjs` dependency. Its transitive `image-size` dependency currently has
+known high-severity denial-of-service advisories in its JXL, HEIF, and ICNS
+parsers, with no clean non-breaking upstream fix available. This dependency is
+not used by the FastAPI backend or deployed frontend. Treat all images supplied
+to the deck scripts as trusted local inputs, do not run them on untrusted or
+internet-uploaded files, and review `npm audit` before using the tooling in CI.
 
 ## Authentication and authorization
 

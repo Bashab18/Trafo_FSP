@@ -155,7 +155,7 @@ const ViewAttendance = (() => {
           <label for="att-projectId">Project</label>
           <select id="att-projectId">
             <option value="">— none —</option>
-            ${projects.map(p=>`<option value="${p.id}">${p.title}</option>`).join('')}
+            ${projects.map(p=>`<option value="${esc(p.id)}">${esc(p.title)}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
@@ -273,7 +273,7 @@ const ViewAttendance = (() => {
       return `<tr>
         <td>${Fmt.date(r.date)}</td>
         <td>${r.personName}</td>
-        <td>${r.company||'—'}</td>
+        <td>${esc(r.company||'—')}</td>
         <td>${r.role||'—'}</td>
         <td>${r.checkInTime||'—'}</td>
         <td>${r.checkOutTime||'—'}</td>

@@ -14,20 +14,24 @@ from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Respo
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
 from .config import get_settings
 from .db import Base, engine, get_db
-from .models import AuditEvent, AuthToken, ChangeLog, Project, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
+from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=settings.origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-CSRF-Token"],
+)
 logger = logging.getLogger("transformer_fsp.api")
 ph = PasswordHasher()
-_login_attempts: dict[str, tuple[int, float]] = {}
-_password_reset_attempts: dict[str, tuple[int, float]] = {}
 _dev_mailbox: list[dict[str, str]] = []
 
 @app.middleware("http")
@@ -121,6 +125,37 @@ def send_email(to: str, subject: str, body: str):
             smtp.sendmail(settings.smtp_from, [to], f"From: {settings.smtp_from}\nTo: {to}\nSubject: {subject}\n\n{body}")
     else:
         _dev_mailbox.append({"to": to, "subject": subject, "body": body})
+def check_rate_limit(db: DBSession, key: str, limit: int = 5, code: str = "RATE_LIMITED") -> RateLimit:
+    now = utcnow()
+    row = db.get(RateLimit, key)
+    if not row:
+        row = RateLimit(key=key, attempts=0)
+        db.add(row)
+        db.flush()
+    blocked = row.blocked_until.replace(tzinfo=now.tzinfo) if row.blocked_until and row.blocked_until.tzinfo is None else row.blocked_until
+    if blocked and blocked > now:
+        fail(429, code, "Too many requests; try again later")
+    return row
+def record_rate_limit(db: DBSession, row: RateLimit, limit: int = 5):
+    row.attempts += 1
+    row.blocked_until = utcnow() + timedelta(seconds=min(60, 2 ** min(row.attempts, 5))) if row.attempts >= limit else None
+    db.commit()
+def clear_rate_limit(db: DBSession, key: str):
+    row = db.get(RateLimit, key)
+    if row:
+        db.delete(row)
+        db.commit()
+def valid_attachment_signature(data: bytes, mime_type: str) -> bool:
+    mime = mime_type.lower()
+    if mime == "application/pdf":
+        return data.startswith(b"%PDF-")
+    if mime == "image/png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if mime == "image/jpeg":
+        return data.startswith(b"\xff\xd8\xff")
+    if mime == "text/plain":
+        return b"\x00" not in data
+    return False
 def issue_auth_token(db, user: User, purpose: str) -> str:
     raw = token_urlsafe(32)
     db.add(AuthToken(user_id=user.id, purpose=purpose, token_hash=sha256(raw.encode()).hexdigest(), expires_at=utcnow() + timedelta(minutes=settings.auth_token_ttl_minutes)))
@@ -149,6 +184,8 @@ def auth(request: Request, db: DBSession = Depends(get_db)):
     user, tenant = db.get(User, s.user_id), db.get(Tenant, s.tenant_id)
     membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == s.user_id, TenantMembership.tenant_id == s.tenant_id))
     if not user or not user.is_active or not tenant or not membership: fail(401, "INVALID_SESSION", "Session is no longer valid")
+    if db.bind and db.bind.dialect.name == "postgresql":
+        db.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"), {"tenant_id": tenant.id})
     return {"session": s, "user": user, "tenant": tenant, "membership": membership}
 def write_auth(request: Request, ident=Depends(auth)):
     if request.method in {"POST", "PATCH", "PUT", "DELETE"} and request.headers.get("X-CSRF-Token") != ident["session"].csrf_token: fail(403, "CSRF_REQUIRED", "Missing or invalid CSRF token")
@@ -172,20 +209,17 @@ def ready(db: DBSession = Depends(get_db)):
 
 @app.post("/api/v1/auth/login")
 def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)):
-    import time
     key = body.email.strip().lower()[:320]
-    attempts, blocked_until = _login_attempts.get(key, (0, 0.0))
-    if blocked_until > time.monotonic(): fail(429, "LOGIN_RATE_LIMITED", "Too many login attempts; try again later")
+    rate = check_rate_limit(db, f"login:{key}")
     user = db.scalar(select(User).where(User.email == body.email.strip().lower()))
     try: valid = bool(user and user.is_active and ph.verify(user.password_hash, body.password))
     except Exception: valid = False
     if not valid:
-        attempts += 1
-        _login_attempts[key] = (attempts, time.monotonic() + min(60, 2 ** min(attempts, 5)))
+        record_rate_limit(db, rate)
         fail(401, "INVALID_LOGIN", "Invalid email or password")
     if user.mfa_enabled and (not body.otp or not valid_totp(user.mfa_secret or "", body.otp)):
         fail(401, "MFA_REQUIRED", "A valid authenticator code is required")
-    _login_attempts.pop(key, None)
+    clear_rate_limit(db, f"login:{key}")
     membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id)); tenant = db.get(Tenant, membership.tenant_id) if membership else None
     if not tenant: fail(403, "NO_TENANT", "User has no tenant access")
     sid, csrf = token_urlsafe(32), token_urlsafe(24)
@@ -279,12 +313,9 @@ def deactivate_account(body: AccountDeactivate, response: Response, ident=Depend
 
 @app.post("/api/v1/auth/password/reset/request")
 def request_password_reset(body: PasswordResetRequest, db: DBSession = Depends(get_db)):
-    import time
     key = body.email.strip().lower()[:320]
-    attempts, blocked_until = _password_reset_attempts.get(key, (0, 0.0))
-    if blocked_until > time.monotonic():
-        fail(429, "PASSWORD_RESET_RATE_LIMITED", "Too many password reset requests; try again later")
-    _password_reset_attempts[key] = (attempts + 1, time.monotonic() + min(60, 2 ** min(attempts, 5)))
+    rate = check_rate_limit(db, f"password-reset:{key}", limit=1, code="PASSWORD_RESET_RATE_LIMITED")
+    record_rate_limit(db, rate, limit=1)
     user = db.scalar(select(User).where(User.email == key, User.is_active.is_(True)))
     if user:
         raw = issue_auth_token(db, user, "password_reset")
@@ -304,7 +335,7 @@ def reset_password(body: PasswordReset, response: Response, db: DBSession = Depe
     return {"ok": True}
 
 @app.post("/api/v1/auth/email/verification/request")
-def request_email_verification(ident=Depends(auth), db: DBSession = Depends(get_db)):
+def request_email_verification(ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     raw = issue_auth_token(db, ident["user"], "email_verification")
     send_email(ident["user"].email, "Verify your Transformer FSP email", f"Use this email verification token: {raw}")
     db.commit()
@@ -370,6 +401,10 @@ def records(record_type: str, offset: int = Query(0, ge=0), limit: int = Query(1
 @app.post("/api/v1/records/{record_type}")
 def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    if body.project_id and not db.scalar(select(Project).where(Project.id == body.project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None))):
+        fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
+    if body.transformer_id and not db.scalar(select(Transformer).where(Transformer.id == body.transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None))):
+        fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
     row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
 
 @app.post("/api/v1/sync/push")
@@ -436,6 +471,7 @@ def audit_events(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=
 def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
     if bytes < 0 or bytes > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
     if mime_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
+    if len(Path(filename).name) > 255: fail(422, "INVALID_FILENAME", "Filename is too long")
     if len(sha256_hex) != 64 or any(c not in "0123456789abcdefABCDEF" for c in sha256_hex): fail(422, "INVALID_HASH", "SHA-256 must be a 64-character hexadecimal value")
     owner_type = owner_type.lower()
     if owner_type == "project":
@@ -461,6 +497,7 @@ async def attachment_upload(attachment_id: str, file: UploadFile=File(...), iden
     if file.content_type and file.content_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
     data = await file.read(settings.max_attachment_bytes + 1)
     if len(data) > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
+    if not valid_attachment_signature(data, row.mime_type): fail(422, "FILE_SIGNATURE_MISMATCH", "File contents do not match the declared type")
     if sha256(data).hexdigest() != row.sha256: fail(422, "HASH_MISMATCH", "SHA-256 does not match initialization")
     path = Path(settings.upload_dir) / row.object_key; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(data)
     row.state = "COMPLETE"; db.commit(); return {"id": row.id, "state": row.state}

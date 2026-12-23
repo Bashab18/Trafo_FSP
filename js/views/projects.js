@@ -240,23 +240,23 @@ const ViewProjects = (() => {
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;margin-bottom:.625rem">
             <span style="font-family:monospace;font-size:.75rem;font-weight:700;color:var(--gray-500);
               background:var(--gray-50);border:1px solid var(--gray-200);border-radius:4px;
-              padding:.1rem .45rem;letter-spacing:.03em">${p.projectCode}</span>
+              padding:.1rem .45rem;letter-spacing:.03em">${esc(p.projectCode)}</span>
             ${badge(p.status)}
           </div>
 
           <!-- Title -->
           <div style="font-size:.9375rem;font-weight:600;color:var(--gray-900);line-height:1.35;
             margin-bottom:.5rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
-            ${p.title}
+            ${esc(p.title)}
           </div>
 
           <!-- Client / substation / state -->
           <div style="display:flex;flex-direction:column;gap:.2rem;margin-bottom:.875rem">
             <div style="display:flex;align-items:center;gap:.375rem;font-size:.8125rem;color:var(--gray-600)">
-              ${iconUser()} <span style="font-weight:500">${p.clientName}</span>
+              ${iconUser()} <span style="font-weight:500">${esc(p.clientName)}</span>
             </div>
             <div style="display:flex;align-items:center;gap:.375rem;font-size:.8125rem;color:var(--gray-500)">
-              ${iconMapPin()} <span>${p.substationName || '—'}${p.stateCode ? ` · <strong>${p.stateCode}</strong>` : ''}</span>
+              ${iconMapPin()} <span>${esc(p.substationName || '—')}${p.stateCode ? ` · <strong>${esc(p.stateCode)}</strong>` : ''}</span>
             </div>
           </div>
 
@@ -338,14 +338,14 @@ const ViewProjects = (() => {
                 <td>
                   <span style="font-family:monospace;font-size:.8125rem;font-weight:700;cursor:pointer;
                     color:var(--brand-600)"
-                    onclick="Router.navigate('/projects/${p.id}')">${p.projectCode}</span>
+                onclick="Router.navigate('/projects/${p.id}')">${esc(p.projectCode)}</span>
                 </td>
                 <td>
                   <span style="font-weight:500;cursor:pointer"
-                    onclick="Router.navigate('/projects/${p.id}')">${p.title}</span>
-                  <div style="font-size:.75rem;color:var(--gray-500)">${p.substationName || ''}${p.stateCode ? ' · ' + p.stateCode : ''}</div>
+                    onclick="Router.navigate('/projects/${p.id}')">${esc(p.title)}</span>
+                  <div style="font-size:.75rem;color:var(--gray-500)">${esc(p.substationName || '')}${p.stateCode ? ' · ' + esc(p.stateCode) : ''}</div>
                 </td>
-                <td style="font-size:.875rem">${p.clientName}</td>
+                <td style="font-size:.875rem">${esc(p.clientName)}</td>
                 <td>${badge(p.status)}</td>
                 <td style="text-align:center;font-size:.875rem;font-weight:600">${tCount}</td>
                 <td style="text-align:center;font-size:.875rem;font-weight:600">${wCount}</td>
@@ -356,7 +356,7 @@ const ViewProjects = (() => {
                     ${fmtDate(p.targetDate)}
                   </span>
                 </td>
-                <td style="font-size:.875rem">${mgr ? mgr.fullName : '—'}</td>
+                <td style="font-size:.875rem">${mgr ? esc(mgr.fullName) : '—'}</td>
                 <td>
                   <div class="table-action-cell">
                     <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/projects/${p.id}')">
@@ -409,17 +409,17 @@ const ViewProjects = (() => {
           <div style="display:flex;align-items:center;gap:.625rem;margin-bottom:.25rem">
             <span style="font-family:monospace;font-size:.875rem;font-weight:700;color:var(--gray-500);
               background:var(--gray-100);border:1px solid var(--gray-200);border-radius:5px;
-              padding:.175rem .55rem">${p.projectCode}</span>
+              padding:.175rem .55rem">${esc(p.projectCode)}</span>
             ${badge(p.status)}
             ${over ? `<span style="display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;
               font-weight:600;color:var(--red-600,#dc2626);background:#fef2f2;border:1px solid #fecaca;
               border-radius:4px;padding:.175rem .55rem">${iconAlertTriangle()} Overdue</span>` : ''}
           </div>
-          <div class="page-title" style="margin-bottom:.25rem">${p.title}</div>
+          <div class="page-title" style="margin-bottom:.25rem">${esc(p.title)}</div>
           <div class="page-sub" style="display:flex;align-items:center;gap:.5rem">
-            ${iconUser()} ${p.clientName}
+            ${iconUser()} ${esc(p.clientName)}
             &nbsp;·&nbsp;
-            ${iconMapPin()} ${p.substationName || '—'}${p.stateCode ? `, ${p.stateCode}` : ''}
+            ${iconMapPin()} ${esc(p.substationName || '—')}${p.stateCode ? `, ${esc(p.stateCode)}` : ''}
           </div>
         </div>
         <div class="page-actions">
@@ -444,10 +444,10 @@ const ViewProjects = (() => {
         <div style="height:3px;background:${accent}"></div>
         <div class="card-body">
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem">
-            ${infoItem('Client', p.clientName)}
-            ${infoItem('Substation', p.substationName || '—')}
-            ${infoItem('State', p.stateCode || '—')}
-            ${infoItem('Manager', mgr ? mgr.fullName : '—')}
+            ${infoItem('Client', esc(p.clientName))}
+            ${infoItem('Substation', esc(p.substationName || '—'))}
+            ${infoItem('State', esc(p.stateCode || '—'))}
+            ${infoItem('Manager', mgr ? esc(mgr.fullName) : '—')}
             ${infoItem('Contracted', fmtDate(p.contractedDate))}
             ${infoItem('Target Date', fmtDate(p.targetDate), over ? '#dc2626' : null)}
             ${infoItem('Created', fmtDate(p.createdAt))}
@@ -543,8 +543,8 @@ const ViewProjects = (() => {
         <div style="padding:.875rem 1rem">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.5rem">
             <div>
-              <div style="font-family:monospace;font-size:.8125rem;font-weight:700;color:var(--gray-700)">${t.serialNumber || '—'}</div>
-              <div style="font-size:.75rem;color:var(--gray-500);margin-top:.1rem">${t.tagNumber ? 'Tag: ' + t.tagNumber : ''}</div>
+              <div style="font-family:monospace;font-size:.8125rem;font-weight:700;color:var(--gray-700)">${esc(t.serialNumber || '—')}</div>
+              <div style="font-size:.75rem;color:var(--gray-500);margin-top:.1rem">${t.tagNumber ? 'Tag: ' + esc(t.tagNumber) : ''}</div>
             </div>
             ${badge(t.status)}
           </div>

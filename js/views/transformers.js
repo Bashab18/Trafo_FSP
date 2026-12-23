@@ -278,8 +278,8 @@ const ViewTransformers = (() => {
             <!-- Tag + serial -->
             <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
               <div>
-                <div style="font-family:monospace;font-size:17px;font-weight:700;letter-spacing:.5px;color:var(--color-gray-900)">${t.tagNumber}</div>
-                <div style="font-size:11px;color:var(--color-gray-500);margin-top:2px;">${t.serialNumber}</div>
+                <div style="font-family:monospace;font-size:17px;font-weight:700;letter-spacing:.5px;color:var(--color-gray-900)">${esc(t.tagNumber)}</div>
+                <div style="font-size:11px;color:var(--color-gray-500);margin-top:2px;">${esc(t.serialNumber)}</div>
               </div>
               ${badge(t.status)}
             </div>
@@ -304,14 +304,14 @@ const ViewTransformers = (() => {
             ${proj ? `
               <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--color-gray-500)"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                <span style="font-size:12px;color:var(--color-gray-600);font-weight:500;">${proj.projectCode}</span>
-                ${proj.substationName ? `<span style="font-size:11px;color:var(--color-gray-500);">· ${proj.substationName}</span>` : ''}
+                <span style="font-size:12px;color:var(--color-gray-600);font-weight:500;">${esc(proj.projectCode)}</span>
+                ${proj.substationName ? `<span style="font-size:11px;color:var(--color-gray-500);">· ${esc(proj.substationName)}</span>` : ''}
               </div>` : ''}
 
             <!-- Vector group + cooling chips -->
             <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;">
-              ${t.vectorGroup ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-gray-100);color:var(--color-gray-600);font-family:monospace;font-weight:600;">${t.vectorGroup}</span>` : ''}
-              ${t.coolingType ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-blue-50);color:var(--color-blue-600);font-weight:600;">${t.coolingType}</span>` : ''}
+              ${t.vectorGroup ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-gray-100);color:var(--color-gray-600);font-family:monospace;font-weight:600;">${esc(t.vectorGroup)}</span>` : ''}
+              ${t.coolingType ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-blue-50);color:var(--color-blue-600);font-weight:600;">${esc(t.coolingType)}</span>` : ''}
               ${t.oilVolumeLitres ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-gray-100);color:var(--color-gray-500);">${Number(t.oilVolumeLitres).toLocaleString()} L</span>` : ''}
             </div>
 
@@ -333,7 +333,7 @@ const ViewTransformers = (() => {
               <span style="font-size:11px;color:var(--color-gray-500);">
                 ${lastDt ? `Last test: ${fmtDate(lastDt)}` : 'No tests recorded'}
               </span>
-              <span style="font-size:11px;color:${c.hex};font-weight:600;">${STAGE_LABELS[t.status]}</span>
+              <span style="font-size:11px;color:${c.hex};font-weight:600;">${esc(STAGE_LABELS[t.status])}</span>
             </div>
 
           </div>
@@ -354,16 +354,16 @@ const ViewTransformers = (() => {
       const c     = stageColor(t.status);
       return `<tr style="cursor:pointer;" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">
         <td>
-          <div style="font-family:monospace;font-weight:700;font-size:13px;">${t.tagNumber}</div>
-          <div style="font-size:11px;color:var(--color-gray-500);">${t.serialNumber}</div>
+          <div style="font-family:monospace;font-weight:700;font-size:13px;">${esc(t.tagNumber)}</div>
+          <div style="font-size:11px;color:var(--color-gray-500);">${esc(t.serialNumber)}</div>
         </td>
         <td><span style="font-weight:600;">${t.mvaRating}</span> MVA</td>
         <td style="font-size:12px;white-space:nowrap;">${t.kvPrimary} / ${t.kvSecondary} kV</td>
         <td style="font-size:12px;">
-          ${t.vectorGroup ? `<span style="font-family:monospace;">${t.vectorGroup}</span>` : '—'}
-          ${t.coolingType ? ` · ${t.coolingType}` : ''}
+          ${t.vectorGroup ? `<span style="font-family:monospace;">${esc(t.vectorGroup)}</span>` : '—'}
+          ${t.coolingType ? ` · ${esc(t.coolingType)}` : ''}
         </td>
-        <td style="font-size:12px;">${proj ? `${proj.projectCode}` : '—'}</td>
+        <td style="font-size:12px;">${proj ? esc(proj.projectCode) : '—'}</td>
         <td>${badge(t.status)}</td>
         <td style="min-width:100px;">
           ${prog.total > 0 ? `
