@@ -190,7 +190,14 @@ def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)
     if not tenant: fail(403, "NO_TENANT", "User has no tenant access")
     sid, csrf = token_urlsafe(32), token_urlsafe(24)
     db.add(Session(id=sid, user_id=user.id, tenant_id=tenant.id, csrf_token=csrf, expires_at=utcnow() + timedelta(hours=settings.session_ttl_hours))); db.commit()
-    response.set_cookie(settings.session_cookie, sid, httponly=True, secure=settings.app_env == "production", samesite="lax", max_age=settings.session_ttl_hours * 3600)
+    response.set_cookie(
+        settings.session_cookie,
+        sid,
+        httponly=True,
+        secure=settings.app_env == "production",
+        samesite=settings.session_cookie_samesite,
+        max_age=settings.session_ttl_hours * 3600,
+    )
     return {"id": user.id, "email": user.email, "display_name": user.display_name, "tenant": {"id": tenant.id, "name": tenant.name}, "role": membership.role, "csrf_token": csrf}
 @app.post("/api/v1/auth/logout")
 def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depends(get_db)):

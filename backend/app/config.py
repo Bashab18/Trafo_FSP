@@ -6,6 +6,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/transformer_fsp"
     app_env: str = "development"
     session_cookie: str = "transformer_fsp_session"
+    # Use "none" only when the frontend and API are hosted on different sites.
+    # Cookies with SameSite=None must also be Secure, enforced in the login route.
+    session_cookie_samesite: str = "lax"
     session_ttl_hours: int = 24
     frontend_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     max_attachment_bytes: int = 4 * 1024 * 1024
