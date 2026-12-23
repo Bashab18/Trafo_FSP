@@ -99,6 +99,19 @@ with TestClient(app) as client:
     )
     assert transformer.status_code == 200, transformer.text
     assert transformer.json()["tag"] == f"SMOKE-TRF-{run_id}"
+    india_bad = {"tag": f"INDIA-BAD-{run_id}", "payload": {"countryOfOrigin": "India", "frequencyHz": 60, "mvaRating": 50, "kvPrimary": 220, "kvSecondary": 33}}
+    checked = client.post("/api/v1/intelligence/validate/transformer", json=india_bad)
+    assert checked.status_code == 200 and not checked.json()["allowed"] and any(f["code"] == "COUNTRY_FREQUENCY_MISMATCH" for f in checked.json()["findings"])
+    rejected = client.post("/api/v1/transformers", json=india_bad, headers={"X-CSRF-Token":csrf})
+    assert rejected.status_code == 422 and rejected.json()["detail"]["code"] == "ENGINEERING_DATA_REJECTED"
+    warning = {"tag": f"BUSHING-REVIEW-{run_id}", "payload": {"countryOfOrigin": "India", "frequencyHz": 50, "mvaRating": 50, "kvPrimary": 220, "kvSecondary": 33, "newBushing": True, "tanDeltaPct": 0.66}}
+    warning_check = client.post("/api/v1/intelligence/validate/transformer", json=warning)
+    assert warning_check.status_code == 200 and warning_check.json()["warnings"] >= 1 and not warning_check.json()["allowed"]
+    warning_rejected = client.post("/api/v1/transformers", json=warning, headers={"X-CSRF-Token":csrf})
+    assert warning_rejected.status_code == 422 and warning_rejected.json()["detail"]["code"] == "ENGINEERING_REVIEW_REQUIRED"
+    warning["override_confirmations"], warning["override_reason"] = 2, "QA reviewed the exceptional factory result"
+    warning_allowed = client.post("/api/v1/transformers", json=warning, headers={"X-CSRF-Token":csrf})
+    assert warning_allowed.status_code == 200, warning_allowed.text
     duplicate = client.post("/api/v1/transformers", json={"tag":f"SMOKE-TRF-{run_id}"}, headers={"X-CSRF-Token":csrf})
     assert duplicate.status_code == 409, duplicate.text
     rejected_upload = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":project.json()["id"], "filename":"x.exe", "mime_type":"application/x-msdownload", "bytes":1, "sha256_hex":"0" * 64}, headers={"X-CSRF-Token":csrf})

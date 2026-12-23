@@ -31,6 +31,7 @@ if (!html.includes('aria-live="polite"')) throw new Error('Missing live-region a
 if (!html.includes('id="login-form"')) throw new Error('Login form is missing');
 if (!source.includes("text.textContent = String(msg ?? '')")) throw new Error('Toast rendering is not text-safe');
 if (!source.includes('${esc(p.title)}') || !source.includes('${esc(t.tagNumber)}')) throw new Error('Stored project/transformer fields are not escaped');
+if (!source.includes('FspIntelligence') || !source.includes('765 kV Indian equipment')) throw new Error('Engineering fool-proofing rules are not wired into the frontend');
 const escSource = source.match(/function esc\(v\) \{[\s\S]*?\n\}/)?.[0];
 if (!escSource) throw new Error('HTML escape helper is missing');
 const esc = Function(`${escSource}; return esc;`)();

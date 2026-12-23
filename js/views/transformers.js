@@ -909,6 +909,23 @@ const ViewTransformers = (() => {
           <input name="tertiaryCurrentA" type="number" step="any" min="0" value="${v.tertiaryCurrentA || ''}" placeholder="Load-bearing capacity" id="transformers-tertiaryCurrentA-14">
         </div>
       </div>
+      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-group">
+          <label for="transformers-frequencyHz-12a">System Frequency (Hz)</label>
+          <input name="frequencyHz" type="number" step="any" min="50" max="60" value="${v.frequencyHz || ''}" placeholder="50 or 60" id="transformers-frequencyHz-12a">
+        </div>
+        <div class="form-group">
+          <label for="transformers-phase-12b">Phase</label>
+          <select name="phase" id="transformers-phase-12b">
+            <option value="">Select…</option>
+            <option value="single-phase" ${v.phase === 'single-phase' ? 'selected' : ''}>Single-phase</option>
+            <option value="three-phase" ${v.phase === 'three-phase' ? 'selected' : ''}>Three-phase</option>
+          </select>
+        </div>
+        <div class="form-group" style="display:flex;align-items:end;color:var(--gray-500);font-size:.75rem;padding-bottom:.6rem">
+          Frequency and phase are checked against the country and voltage profile before saving.
+        </div>
+      </div>
       <div class="form-row">
         <div class="form-group">
           <label for="transformers-mvaRatingsMulti-15">Multiple MVA Ratings</label>
@@ -1087,6 +1104,15 @@ const ViewTransformers = (() => {
     if (data.dispatchDate && data.arrivalDate && new Date(data.arrivalDate) < new Date(data.dispatchDate)) {
       toast('Arrival date cannot be before dispatch date', 'error'); return false;
     }
+    const guard = FspIntelligence.validate(data);
+    if (guard.errors.length) {
+      toast(guard.errors.map(x => `${x.field}: ${x.message}`).join(' '), 'danger', 9000);
+      return false;
+    }
+    if (guard.warnings.length) {
+      toast(guard.warnings.map(x => `${x.field}: ${x.message}`).join(' '), 'warning', 9000);
+      if (!window.confirm('Engineering review is required for this exceptional data. Continue?')) return false;
+    }
     return true;
   }
 
@@ -1109,6 +1135,8 @@ const ViewTransformers = (() => {
       kvSecondary:         parseFloat(fd.get('kvSecondary')),
       /* R1 review (Section 01) */
       applicationType:     fd.get('applicationType') || null,
+      frequencyHz:         numOrNull('frequencyHz'),
+      phase:               fd.get('phase') || null,
       kvTertiary:          parseFloat(fd.get('kvTertiary')) || null,
       tertiaryCurrentA:    parseFloat(fd.get('tertiaryCurrentA')) || null,
       mvaRatingsMulti:     (fd.get('mvaRatingsMulti') || '').trim() || null,

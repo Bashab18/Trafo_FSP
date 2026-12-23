@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session as DBSession
 from .config import get_settings
 from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
+from .intelligence import decision, validate_project, validate_transformer
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
@@ -75,22 +76,30 @@ class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
     payload: dict = {}
+    override_confirmations: int = Field(default=0, ge=0, le=2)
+    override_reason: str | None = Field(default=None, max_length=500)
 class ProjectPatch(BaseModel):
     name: str | None = None
     status: str | None = None
     payload: dict | None = None
     base_version: int | None = None
+    override_confirmations: int = Field(default=0, ge=0, le=2)
+    override_reason: str | None = Field(default=None, max_length=500)
 class TransformerInput(BaseModel):
     tag: str = Field(min_length=1, max_length=120)
     project_id: str | None = None
     status: str = "PLANNED"
     payload: dict = {}
+    override_confirmations: int = Field(default=0, ge=0, le=2)
+    override_reason: str | None = Field(default=None, max_length=500)
 class TransformerPatch(BaseModel):
     tag: str | None = None
     project_id: str | None = None
     status: str | None = None
     payload: dict | None = None
     base_version: int | None = None
+    override_confirmations: int = Field(default=0, ge=0, le=2)
+    override_reason: str | None = Field(default=None, max_length=500)
 class RecordInput(BaseModel):
     id: str | None = None
     record_type: str
@@ -119,6 +128,12 @@ def dump(obj):
     return out
 def audit(db, ident, action, entity_type, entity_id=None, details=None):
     db.add(AuditEvent(tenant_id=ident["tenant"].id, actor_id=ident["user"].id, action=action, entity_type=entity_type, entity_id=entity_id, details=details or {}, request_id=str(uuid4())))
+def guard_intelligence(findings, ident, confirmations=0, override_reason=None):
+    result = decision(findings, confirmations, override_reason, ident["membership"].role == "ADMIN")
+    if not result["allowed"]:
+        code = "ENGINEERING_DATA_REJECTED" if result["errors"] else "ENGINEERING_REVIEW_REQUIRED"
+        fail(422, code, "Engineering guardrails rejected this data" if result["errors"] else "Engineering review and two administrator confirmations are required", result)
+    return result
 def send_email(to: str, subject: str, body: str):
     if settings.smtp_host:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=5) as smtp:
@@ -356,21 +371,25 @@ def projects(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100)
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/projects")
 def create_project(body: ProjectInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+    guard = guard_intelligence(validate_project(body.payload), ident, body.override_confirmations, body.override_reason)
     row = Project(tenant_id=ident["tenant"].id, name=body.name, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush()
-    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.create", "project", row.id); db.commit(); return dump(row)
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.create", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.patch("/api/v1/projects/{project_id}")
 def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
     row = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)))
     if not row: fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Project was changed on the server", {"current": dump(row)})
+    merged_payload = body.payload if body.payload is not None else row.payload
+    guard = guard_intelligence(validate_project(merged_payload), ident, body.override_confirmations, body.override_reason)
     for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
-    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id); db.commit(); return dump(row)
+    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.get("/api/v1/transformers")
 def transformers(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
     rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/transformers")
 def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+    guard = guard_intelligence(validate_transformer(body.payload), ident, body.override_confirmations, body.override_reason)
     if body.project_id:
         project = db.scalar(select(Project).where(
             Project.id == body.project_id,
@@ -383,14 +402,26 @@ def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJ
     try: db.flush()
     except IntegrityError:
         db.rollback(); fail(409, "DUPLICATE_TAG", "Transformer tag already exists")
-    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.create", "transformer", row.id); db.commit(); return dump(row)
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.create", "transformer", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.patch("/api/v1/transformers/{transformer_id}")
 def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
     row = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
     if not row: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
     if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Transformer was changed on the server", {"current": dump(row)})
+    merged_payload = body.payload if body.payload is not None else row.payload
+    guard = guard_intelligence(validate_transformer(merged_payload), ident, body.override_confirmations, body.override_reason)
     for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
-    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.update", "transformer", row.id); db.commit(); return dump(row)
+    row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.update", "transformer", row.id, {"guardrail": guard}); db.commit(); return dump(row)
+
+@app.post("/api/v1/intelligence/validate/transformer")
+def validate_transformer_data(body: TransformerInput, ident=Depends(auth)):
+    findings = validate_transformer(body.payload)
+    return decision(findings, body.override_confirmations, body.override_reason, ident["membership"].role == "ADMIN")
+
+@app.post("/api/v1/intelligence/validate/project")
+def validate_project_data(body: ProjectInput, ident=Depends(auth)):
+    findings = validate_project(body.payload)
+    return decision(findings, body.override_confirmations, body.override_reason, ident["membership"].role == "ADMIN")
 
 ALLOWED_TYPES = {"commissioning", "test", "dga", "oil_quality", "permit_to_work", "loto", "incident", "defect", "post_commissioning"}
 @app.get("/api/v1/records/{record_type}")
@@ -414,6 +445,15 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         previous=db.scalar(select(SyncOperation).where(SyncOperation.tenant_id==ident["tenant"].id, SyncOperation.device_id==op.device_id, SyncOperation.operation_id==op.operation_id))
         if previous: out.append(previous.result); continue
         row = db.get(Record, op.entity_id) if op.entity_type in ALLOWED_TYPES else db.get(Project, op.entity_id) if op.entity_type == "project" else db.get(Transformer, op.entity_id) if op.entity_type == "transformer" else None
+        if op.entity_type in {"project", "transformer"}:
+            current_payload = row.payload if row is not None else {}
+            incoming_payload = op.data.get("payload") if isinstance(op.data.get("payload"), dict) else op.data
+            candidate_payload = {**(current_payload or {}), **(incoming_payload or {})}
+            findings = validate_project(candidate_payload) if op.entity_type == "project" else validate_transformer(candidate_payload)
+            guard = decision(findings, int(op.data.get("override_confirmations", 0) or 0), op.data.get("override_reason"), ident["membership"].role == "ADMIN")
+            if not guard["allowed"]:
+                result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "ENGINEERING_DATA_REJECTED" if guard["errors"] else "ENGINEERING_REVIEW_REQUIRED", "details": guard}}
+                db.add(SyncOperation(id=uid(), tenant_id=ident["tenant"].id, device_id=op.device_id, operation_id=op.operation_id, result=result)); out.append(result); continue
         # Offline clients keep their UUIDs locally. Preserve those IDs when a
         # queued create reaches the server so later transformer/project links
         # remain valid and sync is idempotent across devices.
