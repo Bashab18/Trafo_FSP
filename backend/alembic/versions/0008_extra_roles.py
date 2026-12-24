@@ -8,7 +8,11 @@ branch_labels = None
 depends_on = None
 
 def upgrade():
-    op.add_column("tenant_memberships", sa.Column("extra_roles", sa.JSON(), nullable=False, server_default=sa.text("'[]'")))
+    columns = {column["name"] for column in sa.inspect(op.get_bind()).get_columns("tenant_memberships")}
+    if "extra_roles" not in columns:
+        op.add_column("tenant_memberships", sa.Column("extra_roles", sa.JSON(), nullable=False, server_default=sa.text("'[]'")))
 
 def downgrade():
-    op.drop_column("tenant_memberships", "extra_roles")
+    # The initial migration creates the current model schema, including this column.
+    # Removing it here would damage databases where 0008 did not create it.
+    pass
