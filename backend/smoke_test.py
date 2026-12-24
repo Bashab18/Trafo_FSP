@@ -13,9 +13,10 @@ else:
 
 from fastapi.testclient import TestClient
 from argon2 import PasswordHasher
+from sqlalchemy import select, text
 from app.main import app, _dev_mailbox, totp_code
 from app.db import SessionLocal, engine
-from app.models import Project, Tenant, TenantMembership, Transformer, User
+from app.models import Project, RateLimit, Tenant, TenantMembership, Transformer, User
 
 run_id = uuid4().hex[:10]
 if not smoke_database_url and smoke_db.exists(): smoke_db.unlink()
@@ -48,6 +49,9 @@ with TestClient(app) as client:
     assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 200
     blocked_mfa_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert blocked_mfa_login.status_code == 401 and blocked_mfa_login.json()["detail"]["code"] == "MFA_REQUIRED"
+    rate_db = SessionLocal()
+    assert rate_db.get(RateLimit, f"login:{user.email}").attempts == 1
+    rate_db.close()
     mfa_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!", "otp":totp_code(mfa_secret)})
     assert mfa_login.status_code == 200
     csrf = mfa_login.json()["csrf_token"]
@@ -73,11 +77,21 @@ with TestClient(app) as client:
     foreign_tenant = Tenant(name=f"Foreign tenant {run_id}")
     foreign_user = User(email=f"foreign-{run_id}@example.com", password_hash=PasswordHasher().hash("ForeignPass-123!"), display_name="Foreign")
     foreign_db.add_all([foreign_tenant, foreign_user]); foreign_db.flush()
+    if foreign_db.bind.dialect.name == "postgresql":
+        foreign_db.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"), {"tenant_id": foreign_tenant.id})
     foreign_db.add(TenantMembership(tenant_id=foreign_tenant.id, user_id=foreign_user.id, role="ADMIN"))
     foreign_project = Project(tenant_id=foreign_tenant.id, name=f"Foreign project {run_id}", created_by=foreign_user.id)
     foreign_db.add(foreign_project); foreign_db.flush()
     foreign_transformer = Transformer(tenant_id=foreign_tenant.id, project_id=foreign_project.id, tag=f"FOREIGN-{run_id}", created_by=foreign_user.id)
     foreign_db.add(foreign_transformer); foreign_db.commit(); foreign_project_id = foreign_project.id; foreign_transformer_id = foreign_transformer.id; foreign_db.close()
+    if engine.dialect.name == "postgresql":
+        rls_db = SessionLocal()
+        is_superuser = rls_db.scalar(text("SELECT rolsuper FROM pg_roles WHERE rolname = current_user"))
+        if not is_superuser:
+            assert rls_db.scalar(select(Project).where(Project.id == foreign_project_id)) is None
+            rls_db.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"), {"tenant_id": tenant.id})
+            assert rls_db.scalar(select(Project).where(Project.id == foreign_project_id)) is None
+        rls_db.close()
     assert all(item["id"] != foreign_project_id for item in client.get("/api/v1/projects").json()["items"])
     assert client.patch(f"/api/v1/projects/{foreign_project_id}", json={"name":"IDOR attempt"}, headers={"X-CSRF-Token":csrf}).status_code == 404
     assert all(item["id"] != foreign_transformer_id for item in client.get("/api/v1/transformers").json()["items"])
@@ -99,6 +113,7 @@ with TestClient(app) as client:
     )
     assert transformer.status_code == 200, transformer.text
     assert transformer.json()["tag"] == f"SMOKE-TRF-{run_id}"
+    assert client.patch(f"/api/v1/transformers/{transformer.json()['id']}", json={"project_id":foreign_project_id}, headers={"X-CSRF-Token":csrf}).status_code == 404
     india_bad = {"tag": f"INDIA-BAD-{run_id}", "payload": {"countryOfOrigin": "India", "frequencyHz": 60, "mvaRating": 50, "kvPrimary": 220, "kvSecondary": 33}}
     checked = client.post("/api/v1/intelligence/validate/transformer", json=india_bad)
     assert checked.status_code == 200 and not checked.json()["allowed"] and any(f["code"] == "COUNTRY_FREQUENCY_MISMATCH" for f in checked.json()["findings"])
@@ -129,12 +144,16 @@ with TestClient(app) as client:
     warning_allowed = client.post("/api/v1/transformers", json=warning, headers={"X-CSRF-Token":csrf})
     assert warning_allowed.status_code == 200, warning_allowed.text
     validation_db = SessionLocal()
+    if validation_db.bind.dialect.name == "postgresql":
+        validation_db.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"), {"tenant_id": tenant.id})
     persisted = validation_db.get(Transformer, warning_allowed.json()["id"])
     assert persisted.validation_rule_set and persisted.validation_status == "ACCEPTED"
     persisted.validation_status, persisted.validation_state = "REVIEW_REQUIRED", {"outcome":"REVIEW_REQUIRED", "findings":[{"code":"test"}]}
     validation_db.commit(); validation_db.close()
     release_blocked = client.post("/api/v1/records/test", json={"record_type":"test", "transformer_id":warning_allowed.json()["id"], "status":"RELEASED", "payload":{}}, headers={"X-CSRF-Token":csrf})
     assert release_blocked.status_code == 423 and release_blocked.json()["detail"]["code"] == "RELEASE_GATE_BLOCKED"
+    missing_release_link = client.post("/api/v1/records/test", json={"record_type":"test", "status":"RELEASED", "payload":{}}, headers={"X-CSRF-Token":csrf})
+    assert missing_release_link.status_code == 422 and missing_release_link.json()["detail"]["code"] == "TRANSFORMER_REQUIRED"
     duplicate = client.post("/api/v1/transformers", json={"tag":f"SMOKE-TRF-{run_id}"}, headers={"X-CSRF-Token":csrf})
     assert duplicate.status_code == 409, duplicate.text
     rejected_upload = client.post("/api/v1/attachments/init", params={"owner_type":"project", "owner_id":project.json()["id"], "filename":"x.exe", "mime_type":"application/x-msdownload", "bytes":1, "sha256_hex":"0" * 64}, headers={"X-CSRF-Token":csrf})
@@ -152,6 +171,48 @@ with TestClient(app) as client:
     unknown_attachment = client.post("/api/v1/attachments/init", params={"owner_type":"unknown", "owner_id":project.json()["id"], "filename":"readme.txt", "mime_type":"text/plain", "bytes":3, "sha256_hex":sha256(b"abc").hexdigest()}, headers={"X-CSRF-Token":csrf})
     assert unknown_attachment.status_code == 422, unknown_attachment.text
     sync_transformer = {"operation_id":f"op-transformer-{run_id}", "device_id":f"device-{run_id}", "entity_type":"transformer", "entity_id":f"offline-transformer-{run_id}", "kind":"create", "data":{"tag":f"OFFLINE-TRF-{run_id}", "project_id":project.json()["id"], "status":"RECEIVED", "payload":{"kvPrimary":132}}}
+    engineer_db = SessionLocal()
+    engineer = User(email=f"engineer-{run_id}@example.com", password_hash=PasswordHasher().hash("EngineerPass-123!"), display_name="Engineer")
+    engineer_db.add(engineer); engineer_db.flush()
+    engineer_db.add(TenantMembership(tenant_id=tenant.id, user_id=engineer.id, role="FIELD_ENGINEER"))
+    engineer_db.commit(); engineer_db.close()
+    engineer_client = TestClient(app)
+    engineer_login = engineer_client.post("/api/v1/auth/login", json={"email":engineer.email, "password":"EngineerPass-123!"})
+    assert engineer_login.status_code == 200, engineer_login.text
+    engineer_csrf = {"X-CSRF-Token": engineer_login.json()["csrf_token"]}
+    forbidden_create = {"operation_id":f"forbidden-create-{run_id}", "device_id":"security-test", "entity_type":"project", "entity_id":f"forbidden-project-{run_id}", "kind":"create", "data":{"name":"Forbidden"}}
+    forbidden_result = engineer_client.post("/api/v1/sync/push", json={"operations":[forbidden_create]}, headers=engineer_csrf)
+    assert forbidden_result.status_code == 200 and forbidden_result.json()["results"][0]["error"]["code"] == "FORBIDDEN"
+    forbidden_update = {"operation_id":f"forbidden-update-{run_id}", "device_id":"security-test", "entity_type":"transformer", "entity_id":transformer.json()["id"], "kind":"update", "data":{"tag":"HACKED"}}
+    forbidden_result = engineer_client.post("/api/v1/sync/push", json={"operations":[forbidden_update]}, headers=engineer_csrf)
+    assert forbidden_result.json()["results"][0]["error"]["code"] == "FORBIDDEN"
+    assert all(item["tag"] != "HACKED" for item in client.get("/api/v1/transformers").json()["items"])
+    engineer_client.close()
+    foreign_link = {"operation_id":f"foreign-link-{run_id}", "device_id":"security-test", "entity_type":"commissioning", "entity_id":f"foreign-link-record-{run_id}", "kind":"create", "data":{"project_id":foreign_project_id, "status":"DRAFT", "payload":{}}}
+    foreign_link_result = client.post("/api/v1/sync/push", json={"operations":[foreign_link]}, headers={"X-CSRF-Token":csrf})
+    assert foreign_link_result.json()["results"][0]["error"]["code"] == "PROJECT_NOT_FOUND"
+    second_project = client.post("/api/v1/projects", json={"name":f"Second project {run_id}"}, headers={"X-CSRF-Token":csrf})
+    assert second_project.status_code == 200
+    direct_mismatch = client.post("/api/v1/records/test", json={"record_type":"test", "project_id":second_project.json()["id"], "transformer_id":transformer.json()["id"], "status":"DRAFT", "payload":{}}, headers={"X-CSRF-Token":csrf})
+    assert direct_mismatch.status_code == 422 and direct_mismatch.json()["detail"]["code"] == "PROJECT_TRANSFORMER_MISMATCH"
+    mismatch = {"operation_id":f"mismatch-{run_id}", "device_id":"security-test", "entity_type":"test", "entity_id":f"mismatch-record-{run_id}", "kind":"create", "data":{"project_id":second_project.json()["id"], "transformer_id":transformer.json()["id"], "status":"DRAFT", "payload":{}}}
+    mismatch_result = client.post("/api/v1/sync/push", json={"operations":[mismatch]}, headers={"X-CSRF-Token":csrf})
+    assert mismatch_result.json()["results"][0]["error"]["code"] == "PROJECT_TRANSFORMER_MISMATCH"
+    blocked_release = {"operation_id":f"blocked-release-{run_id}", "device_id":"security-test", "entity_type":"test", "entity_id":f"blocked-release-record-{run_id}", "kind":"create", "data":{"transformer_id":warning_allowed.json()["id"], "status":"RELEASED", "payload":{}}}
+    blocked_release_result = client.post("/api/v1/sync/push", json={"operations":[blocked_release]}, headers={"X-CSRF-Token":csrf})
+    assert blocked_release_result.json()["results"][0]["error"]["code"] == "RELEASE_GATE_BLOCKED"
+    missing_link_sync = {"operation_id":f"missing-link-{run_id}", "device_id":"security-test", "entity_type":"test", "entity_id":f"missing-link-record-{run_id}", "kind":"create", "data":{"status":"RELEASED", "payload":{}}}
+    missing_link_result = client.post("/api/v1/sync/push", json={"operations":[missing_link_sync]}, headers={"X-CSRF-Token":csrf})
+    assert missing_link_result.json()["results"][0]["error"]["code"] == "TRANSFORMER_REQUIRED"
+    unsupported_delete = {"operation_id":f"unsupported-delete-{run_id}", "device_id":"security-test", "entity_type":"project", "entity_id":project.json()["id"], "kind":"delete", "data":{}}
+    delete_result = client.post("/api/v1/sync/push", json={"operations":[unsupported_delete]}, headers={"X-CSRF-Token":csrf})
+    assert delete_result.json()["results"][0]["error"]["code"] == "UNSUPPORTED_OPERATION"
+    malformed_sync = {"operation_id":f"malformed-{run_id}", "device_id":"security-test", "entity_type":"transformer", "entity_id":f"malformed-trf-{run_id}", "kind":"create", "data":{"tag":["bad"], "payload":{}}}
+    malformed_result = client.post("/api/v1/sync/push", json={"operations":[malformed_sync]}, headers={"X-CSRF-Token":csrf})
+    assert malformed_result.json()["results"][0]["error"]["code"] == "INVALID_FIELD"
+    duplicate_tag_sync = {"operation_id":f"duplicate-tag-{run_id}", "device_id":"security-test", "entity_type":"transformer", "entity_id":f"duplicate-trf-{run_id}", "kind":"create", "data":{"tag":transformer.json()["tag"], "payload":{}}}
+    duplicate_result = client.post("/api/v1/sync/push", json={"operations":[duplicate_tag_sync]}, headers={"X-CSRF-Token":csrf})
+    assert duplicate_result.json()["results"][0]["error"]["code"] == "ID_CONFLICT"
     pushed_transformer = client.post("/api/v1/sync/push", json={"operations":[sync_transformer]}, headers={"X-CSRF-Token":csrf})
     assert pushed_transformer.status_code == 200 and pushed_transformer.json()["results"][0]["status"] == "accepted", pushed_transformer.text
     op = {"operation_id":f"op-{run_id}", "device_id":f"device-{run_id}", "entity_type":"commissioning", "entity_id":f"record-{run_id}", "kind":"create", "data":{"status":"DRAFT", "payload":{"ok":True}}}

@@ -57,5 +57,8 @@ tmp/pdfs/proposal-08.png
 tmp/pdfs/proposal-09.png
 tmp/pdfs/proposal-10.png
 
-# Local phase planning notes
-docs/PHASE_*.md
+# Local planning, audit reports, and user attachments
+docs/
+.codex-attachments/
+SECURITY_ROADMAP.md
+SECURITY_REPORT.md

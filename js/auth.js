@@ -39,7 +39,7 @@ const Auth = (() => {
 
   /** Hash a plaintext password into the v3 storage format. */
   async function hashPassword(password) {
-    if (!cryptoAvailable()) return password; // insecure context fallback (file://)
+    if (!cryptoAvailable()) throw new Error('A secure browser context is required to store passwords');
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await _derive(password, salt, PBKDF2_ITERS);
     return `pbkdf2$${PBKDF2_ITERS}$${_hex(salt.buffer)}$${hash}`;
@@ -213,6 +213,7 @@ const Auth = (() => {
 
   /* ── Session helpers ─────────────────────────────────────────────────── */
   async function login(email, password, remember = false) {
+    if (!cryptoAvailable()) return { ok: false, error: 'Open the app over HTTPS or localhost to sign in.' };
     const normEmail = email.trim().toLowerCase();
     const lockSecs = _guardCheck(normEmail);
     if (lockSecs) return { ok: false, error: `Too many failed attempts. Try again in ${lockSecs}s.` };

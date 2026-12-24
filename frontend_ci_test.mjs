@@ -1,4 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { runInNewContext } from 'node:vm';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -36,4 +38,13 @@ const escSource = source.match(/function esc\(v\) \{[\s\S]*?\n\}/)?.[0];
 if (!escSource) throw new Error('HTML escape helper is missing');
 const esc = Function(`${escSource}; return esc;`)();
 if (esc('<img src=x onerror=alert(1)>') !== '&lt;img src=x onerror=alert(1)&gt;') throw new Error('HTML escape regression');
+const isolatedAuth = runInNewContext(readFileSync(join(root, 'js/auth.js'), 'utf8') + '\nAuth', {});
+if ((await isolatedAuth.login('admin@tfsp.com', 'anything')).ok !== false) throw new Error('Insecure browser context accepted login');
+let insecureHashRejected = false;
+try { await isolatedAuth.hashPassword('test'); } catch { insecureHashRejected = true; }
+if (!insecureHashRejected) throw new Error('Password hashing fell back to plaintext');
+execFileSync(process.execPath, [join(root, 'scripts/build_frontend.mjs')], { cwd: root });
+if (existsSync(join(root, 'frontend-dist/autologin.html'))) throw new Error('Auto-login page was published');
+const headers = readFileSync(join(root, 'frontend-dist/_headers'), 'utf8');
+if (!headers.includes("frame-ancestors 'none'") || !headers.includes('X-Frame-Options: DENY')) throw new Error('Clickjacking protection missing from Pages bundle');
 console.log(`Frontend static checks: PASS (${scripts.length} script assets, secret scan, accessibility markers)`);

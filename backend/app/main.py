@@ -108,11 +108,11 @@ class RecordInput(BaseModel):
     status: str = "DRAFT"
     payload: dict = {}
 class SyncItem(BaseModel):
-    operation_id: str
-    device_id: str
-    entity_type: str
-    entity_id: str
-    kind: str = "update"
+    operation_id: str = Field(min_length=1, max_length=120)
+    device_id: str = Field(min_length=1, max_length=120)
+    entity_type: str = Field(min_length=1, max_length=80)
+    entity_id: str = Field(min_length=1, max_length=36)
+    kind: str = Field(default="update", pattern="^(create|update|delete)$")
     base_version: int | None = None
     data: dict = {}
 class SyncBatch(BaseModel):
@@ -138,9 +138,16 @@ def persist_validation(row, result):
     row.validation_status = result["outcome"]
     row.validation_state = result
     row.validation_rule_set = result.get("rule_set_version", RULE_SET_VERSION)
-def ensure_release_gate(db, ident, transformer_id: str | None, status: str):
-    release_statuses = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
-    if not transformer_id or status.upper() not in release_statuses:
+RELEASE_STATUSES = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
+RELEASE_REQUIRES_TRANSFORMER = {"commissioning", "test", "post_commissioning"}
+
+
+def ensure_release_gate(db, ident, record_type: str, transformer_id: str | None, status: str):
+    if status.upper() not in RELEASE_STATUSES:
+        return
+    if not transformer_id:
+        if record_type in RELEASE_REQUIRES_TRANSFORMER:
+            fail(422, "TRANSFORMER_REQUIRED", "A transformer is required before this record can be released")
         return
     transformer = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
     if not transformer:
@@ -226,7 +233,8 @@ def role(*roles):
 
 @app.on_event("startup")
 def startup():
-    Base.metadata.create_all(engine)
+    if settings.app_env != "production":
+        Base.metadata.create_all(engine)
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
 @app.get("/health/live")
 def live(): return {"status": "ok"}
@@ -246,6 +254,7 @@ def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)
         record_rate_limit(db, rate)
         fail(401, "INVALID_LOGIN", "Invalid email or password")
     if user.mfa_enabled and (not body.otp or not valid_totp(user.mfa_secret or "", body.otp)):
+        record_rate_limit(db, rate)
         fail(401, "MFA_REQUIRED", "A valid authenticator code is required")
     clear_rate_limit(db, f"login:{key}")
     membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id)); tenant = db.get(Tenant, membership.tenant_id) if membership else None
@@ -421,6 +430,12 @@ def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends
     row = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
     if not row: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
     if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Transformer was changed on the server", {"current": dump(row)})
+    if body.project_id is not None and not db.scalar(select(Project).where(
+        Project.id == body.project_id,
+        Project.tenant_id == ident["tenant"].id,
+        Project.deleted_at.is_(None),
+    )):
+        fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     merged_payload = body.payload if body.payload is not None else row.payload
     guard = guard_intelligence(validate_transformer(merged_payload), ident, body.override_confirmations, body.override_reason)
     for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
@@ -447,75 +462,129 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
     if body.project_id and not db.scalar(select(Project).where(Project.id == body.project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None))):
         fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
-    if body.transformer_id and not db.scalar(select(Transformer).where(Transformer.id == body.transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None))):
-        fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
-    ensure_release_gate(db, ident, body.transformer_id, body.status)
+    transformer = None
+    if body.transformer_id:
+        transformer = db.scalar(select(Transformer).where(Transformer.id == body.transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
+        if not transformer:
+            fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    if body.project_id and transformer and transformer.project_id and transformer.project_id != body.project_id:
+        fail(422, "PROJECT_TRANSFORMER_MISMATCH", "Transformer belongs to a different project")
+    ensure_release_gate(db, ident, record_type, body.transformer_id, body.status)
     row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
 
 @app.post("/api/v1/sync/push")
 def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
-    out=[]
+    out = []
+    tenant_id = ident["tenant"].id
     for op in batch.operations:
-        previous=db.scalar(select(SyncOperation).where(SyncOperation.tenant_id==ident["tenant"].id, SyncOperation.device_id==op.device_id, SyncOperation.operation_id==op.operation_id))
-        if previous: out.append(previous.result); continue
-        row = db.get(Record, op.entity_id) if op.entity_type in ALLOWED_TYPES else db.get(Project, op.entity_id) if op.entity_type == "project" else db.get(Transformer, op.entity_id) if op.entity_type == "transformer" else None
-        if op.entity_type in {"project", "transformer"}:
-            current_payload = row.payload if row is not None else {}
-            incoming_payload = op.data.get("payload") if isinstance(op.data.get("payload"), dict) else op.data
-            candidate_payload = {**(current_payload or {}), **(incoming_payload or {})}
-            findings = validate_project(candidate_payload) if op.entity_type == "project" else validate_transformer(candidate_payload)
-            guard = decision(findings, int(op.data.get("override_confirmations", 0) or 0), op.data.get("override_reason"), ident["membership"].role == "ADMIN")
-            if not guard["allowed"]:
+        previous = db.scalar(select(SyncOperation).where(
+            SyncOperation.tenant_id == tenant_id,
+            SyncOperation.device_id == op.device_id,
+            SyncOperation.operation_id == op.operation_id,
+        ))
+        if previous:
+            out.append(previous.result)
+            continue
+
+        def reject(code):
+            return {"operation_id": op.operation_id, "status": "rejected", "error": {"code": code}}
+
+        model = Project if op.entity_type == "project" else Transformer if op.entity_type == "transformer" else Record if op.entity_type in ALLOWED_TYPES else None
+        row = db.get(model, op.entity_id) if model else None
+        result = None
+        text_fields = {"status": 40, "name": 200, "title": 200, "tag": 120, "tagNumber": 120, "project_id": 36, "projectId": 36, "transformer_id": 36, "transformerId": 36, "override_reason": 500}
+        invalid_field = any(
+            key in op.data and op.data[key] is not None
+            and (not isinstance(op.data[key], str) or len(op.data[key]) > max_length or (key != "override_reason" and not op.data[key].strip()))
+            for key, max_length in text_fields.items()
+        )
+        if invalid_field:
+            result = reject("INVALID_FIELD")
+        elif model is None:
+            result = reject("UNKNOWN_ENTITY")
+        elif op.kind == "delete":
+            result = reject("UNSUPPORTED_OPERATION")
+        elif op.entity_type in {"project", "transformer"} and ident["membership"].role not in {"ADMIN", "PROJECT_MANAGER"}:
+            result = reject("FORBIDDEN")
+        elif row and (row.tenant_id != tenant_id or row.deleted_at is not None or (isinstance(row, Record) and row.record_type != op.entity_type)):
+            result = reject("OUT_OF_SCOPE")
+        elif op.kind == "create" and row:
+            result = reject("ALREADY_EXISTS")
+        elif op.kind == "update" and not row:
+            result = reject("UNKNOWN_ENTITY")
+        elif row and op.base_version is not None and row.version != op.base_version:
+            result = {"operation_id": op.operation_id, "status": "conflict", "current": dump(row)}
+
+        payload = op.data.get("payload", op.data if row is None else row.payload)
+        if result is None and not isinstance(payload, dict):
+            result = reject("INVALID_PAYLOAD")
+
+        project_id = op.data.get("project_id", op.data.get("projectId", getattr(row, "project_id", None)))
+        transformer_id = op.data.get("transformer_id", op.data.get("transformerId", getattr(row, "transformer_id", None)))
+        if result is None and op.entity_type in {"transformer", *ALLOWED_TYPES} and project_id:
+            project = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == tenant_id, Project.deleted_at.is_(None)))
+            if not project:
+                result = reject("PROJECT_NOT_FOUND")
+        if result is None and op.entity_type in ALLOWED_TYPES and transformer_id:
+            transformer = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == tenant_id, Transformer.deleted_at.is_(None)))
+            if not transformer:
+                result = reject("TRANSFORMER_NOT_FOUND")
+            elif project_id and transformer.project_id and transformer.project_id != project_id:
+                result = reject("PROJECT_TRANSFORMER_MISMATCH")
+            elif transformer.validation_status != "ACCEPTED" and str(op.data.get("status", getattr(row, "status", "DRAFT"))).upper() in {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}:
+                result = reject("RELEASE_GATE_BLOCKED")
+        if result is None and op.entity_type in RELEASE_REQUIRES_TRANSFORMER and not transformer_id and str(op.data.get("status", getattr(row, "status", "DRAFT"))).upper() in RELEASE_STATUSES:
+            result = reject("TRANSFORMER_REQUIRED")
+
+        guard = None
+        if result is None and op.entity_type in {"project", "transformer"}:
+            candidate = {**((row.payload or {}) if row else {}), **payload}
+            findings = validate_project(candidate) if op.entity_type == "project" else validate_transformer(candidate)
+            try:
+                confirmations = int(op.data.get("override_confirmations", 0) or 0)
+            except (TypeError, ValueError):
+                confirmations = -1
+            if confirmations < 0 or confirmations > 2:
+                result = reject("INVALID_OVERRIDE")
+            else:
+                guard = decision(findings, confirmations, op.data.get("override_reason"), ident["membership"].role == "ADMIN")
+            if guard and not guard["allowed"]:
                 result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "ENGINEERING_DATA_REJECTED" if guard["errors"] else "ENGINEERING_REVIEW_REQUIRED", "details": guard}}
-                db.add(SyncOperation(id=uid(), tenant_id=ident["tenant"].id, device_id=op.device_id, operation_id=op.operation_id, result=result)); out.append(result); continue
-        # Offline clients keep their UUIDs locally. Preserve those IDs when a
-        # queued create reaches the server so later transformer/project links
-        # remain valid and sync is idempotent across devices.
-        if not row and op.kind == "create" and op.entity_type == "project":
-            row = Project(
-                id=op.entity_id,
-                tenant_id=ident["tenant"].id,
-                name=op.data.get("name") or op.data.get("title") or "Unnamed project",
-                status=op.data.get("status") or "DRAFT",
-                payload=op.data.get("payload") or op.data,
-                created_by=ident["user"].id,
-            )
-            persist_validation(row, guard)
-            db.add(row)
-        elif not row and op.kind == "create" and op.entity_type == "transformer":
-            project_id = op.data.get("project_id") or op.data.get("projectId")
-            if project_id:
-                project = db.scalar(select(Project).where(
-                    Project.id == project_id,
-                    Project.tenant_id == ident["tenant"].id,
-                    Project.deleted_at.is_(None),
-                ))
-                if not project:
-                    result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "PROJECT_NOT_FOUND"}}
-                    db.add(SyncOperation(id=uid(), tenant_id=ident["tenant"].id, device_id=op.device_id, operation_id=op.operation_id, result=result)); out.append(result); continue
-            row = Transformer(
-                id=op.entity_id,
-                tenant_id=ident["tenant"].id,
-                project_id=project_id,
-                tag=op.data.get("tag") or op.data.get("tagNumber") or op.entity_id,
-                status=op.data.get("status") or "IN_TRANSIT",
-                payload=op.data.get("payload") or op.data,
-                created_by=ident["user"].id,
-            )
-            persist_validation(row, guard)
-            db.add(row)
-        if not row and op.entity_type in ALLOWED_TYPES: row=Record(id=op.entity_id, tenant_id=ident["tenant"].id, record_type=op.entity_type, created_by=ident["user"].id); db.add(row)
-        if not row: result={"operation_id":op.operation_id,"status":"rejected","error":{"code":"UNKNOWN_ENTITY"}}
-        elif row.tenant_id != ident["tenant"].id: result={"operation_id":op.operation_id,"status":"rejected","error":{"code":"OUT_OF_SCOPE"}}
-        elif op.base_version is not None and row.version != op.base_version: result={"operation_id":op.operation_id,"status":"conflict","current":dump(row)}
-        else:
-            for key in ("payload","status","name","tag","project_id","transformer_id"): 
-                if key in op.data and hasattr(row,key): setattr(row,key,op.data[key])
-            if op.entity_type == "project": persist_validation(row, guard)
-            if op.entity_type == "transformer": persist_validation(row, guard)
-            row.version = (row.version or 1) + 1; db.flush(); result={"operation_id":op.operation_id,"status":"accepted","server_version":row.version,"data":dump(row)}; db.add(ChangeLog(tenant_id=row.tenant_id,entity_type=op.entity_type,entity_id=row.id,kind=op.kind,version=row.version,payload=dump(row),actor_id=ident["user"].id)); audit(db,ident,"sync.accept",op.entity_type,row.id)
-        db.add(SyncOperation(id=uid(),tenant_id=ident["tenant"].id,device_id=op.device_id,operation_id=op.operation_id,result=result)); out.append(result)
-    db.commit(); return {"results":out}
+
+        if result is None:
+            savepoint = db.begin_nested()
+            try:
+                if row is None:
+                    if model is Project:
+                        row = Project(id=op.entity_id, tenant_id=tenant_id, name=op.data.get("name") or op.data.get("title") or "Unnamed project", created_by=ident["user"].id)
+                    elif model is Transformer:
+                        row = Transformer(id=op.entity_id, tenant_id=tenant_id, tag=op.data.get("tag") or op.data.get("tagNumber") or op.entity_id, created_by=ident["user"].id)
+                    else:
+                        row = Record(id=op.entity_id, tenant_id=tenant_id, record_type=op.entity_type, created_by=ident["user"].id)
+                    db.add(row)
+                for key in ("status", "name", "tag"):
+                    if key in op.data and hasattr(row, key):
+                        setattr(row, key, op.data[key])
+                if hasattr(row, "project_id"):
+                    row.project_id = project_id
+                if isinstance(row, Record):
+                    row.transformer_id = transformer_id
+                row.payload = payload
+                if guard:
+                    persist_validation(row, guard)
+                row.version = 1 if op.kind == "create" else row.version + 1
+                db.flush()
+                result = {"operation_id": op.operation_id, "status": "accepted", "server_version": row.version, "data": dump(row)}
+                db.add(ChangeLog(tenant_id=tenant_id, entity_type=op.entity_type, entity_id=row.id, kind=op.kind, version=row.version, payload=dump(row), actor_id=ident["user"].id))
+                audit(db, ident, "sync.accept", op.entity_type, row.id)
+                savepoint.commit()
+            except IntegrityError:
+                savepoint.rollback()
+                result = reject("ID_CONFLICT")
+        db.add(SyncOperation(id=uid(), tenant_id=tenant_id, device_id=op.device_id, operation_id=op.operation_id, result=result))
+        out.append(result)
+    db.commit()
+    return {"results": out}
 @app.get("/api/v1/sync/pull")
 def sync_pull(cursor: int=0, limit: int=100, ident=Depends(auth), db: DBSession=Depends(get_db)):
     rows=db.scalars(select(ChangeLog).where(ChangeLog.tenant_id==ident["tenant"].id,ChangeLog.sequence>cursor).order_by(ChangeLog.sequence).limit(min(limit,100))).all(); return {"items":[{"cursor":r.sequence,"entity_type":r.entity_type,"entity_id":r.entity_id,"kind":r.kind,"version":r.version,"data":r.payload} for r in rows],"next_cursor":rows[-1].sequence if rows else cursor,"has_more":len(rows)==min(limit,100)}

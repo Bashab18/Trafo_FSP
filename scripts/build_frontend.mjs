@@ -5,7 +5,7 @@ const root = new URL('..', import.meta.url);
 const output = new URL('../frontend-dist/', import.meta.url);
 const files = [
   'index.html',
-  'autologin.html',
+  '_headers',
   'manifest.webmanifest',
   'styles.css',
   'styles.enterprise.css',
