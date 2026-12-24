@@ -1,6 +1,13 @@
 /* Live backend bridge. The Cloudflare UI authenticates against Render. */
 const TFSPApi = (() => {
-  const base = () => { try { return localStorage.getItem('tfsp_api_url') || 'https://transformer-fsp-api.onrender.com'; } catch (_) { return 'https://transformer-fsp-api.onrender.com'; } };
+  const base = () => {
+    // Never let a deployed Pages build inherit an old localhost override from
+    // a previous offline test. Local overrides remain available on localhost.
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+      try { return localStorage.getItem('tfsp_api_url') || 'http://127.0.0.1:8001'; } catch (_) { return 'http://127.0.0.1:8001'; }
+    }
+    return 'https://transformer-fsp-api.onrender.com';
+  };
   const enabled = () => true;
   let csrf = null;
   async function request(path, options = {}) {
