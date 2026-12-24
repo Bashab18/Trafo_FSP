@@ -215,6 +215,18 @@ const Auth = (() => {
   async function login(email, password, remember = false) {
     if (!cryptoAvailable()) return { ok: false, error: 'Open the app over HTTPS or localhost to sign in.' };
     const normEmail = email.trim().toLowerCase();
+    if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
+      try {
+        const remote = await TFSPApi.login(normEmail, password);
+        const user = DB._useLiveUser(remote);
+        const session = { userId: user.id, loginAt: now(), lastActiveAt: now(), remember, live: true };
+        (remember ? localStorage : sessionStorage).setItem(remember ? PERM_KEY : KEY, JSON.stringify(session));
+        if (remember) sessionStorage.removeItem(KEY); else localStorage.removeItem(PERM_KEY);
+        return { ok: true, user };
+      } catch (error) {
+        return { ok: false, error: error.message || 'Live sign-in failed.' };
+      }
+    }
     const lockSecs = _guardCheck(normEmail);
     if (lockSecs) return { ok: false, error: `Too many failed attempts. Try again in ${lockSecs}s.` };
 
@@ -256,6 +268,7 @@ const Auth = (() => {
   }
 
   function logout() {
+    if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) TFSPApi.logout().catch(() => {});
     // Must never throw: the click handler's remaining steps (clearing the
     // screen, returning to login) used to be skipped entirely if storage was
     // unavailable, leaving the user apparently still signed in.

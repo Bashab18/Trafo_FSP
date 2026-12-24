@@ -1005,6 +1005,16 @@ const DB = {
     saveStore(s);
   },
 
+  /** Replace browser demo state with the current live backend identity. */
+  _useLiveUser(user) {
+    const s = getStore();
+    Object.keys(s).forEach(table => { if (Array.isArray(s[table])) s[table] = []; });
+    s.users = [{ id: user.id, email: user.email, fullName: user.display_name || user.email,
+      role: user.role, isActive: true, createdAt: now(), updatedAt: now() }];
+    saveStore(s);
+    return s.users[0];
+  },
+
   /** Return list of all table names in the store. */
   _tableNames() { return Object.keys(getStore()); },
 };

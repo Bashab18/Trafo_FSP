@@ -1155,10 +1155,6 @@ Router.register('post-charging/:tid',             ({tid})     => ViewPostChargin
 /* ── Login form ───────────────────────────────────────────────────────── */
 document.getElementById('login-form').addEventListener('submit', async e => {
   e.preventDefault();
-  // The Cloudflare shell no longer authenticates against browser-seeded demo users.
-  // Live identities and tenant data are handled by the backend portal.
-  window.location.assign('https://transformer-fsp-api.onrender.com/portal');
-  return;
   const email    = document.getElementById('login-email').value;
   const pass     = document.getElementById('login-password').value;
   const remember = document.getElementById('login-remember')?.checked ?? false;
@@ -1540,6 +1536,10 @@ onMutation((op, table, id, data) => {
   // The badge previously refreshed only on a network change, so saving a record
   // never updated the pending count the user was looking at.
   try { _updateSyncBadge(); } catch(e) {}
+  if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
+    clearTimeout(window._tfspAutoSync);
+    window._tfspAutoSync = setTimeout(() => ViewSync.syncNow().catch(() => {}), 500);
+  }
 });
 
 /* ── v5: standards-driven alerting ────────────────────────────────────────

@@ -1,7 +1,7 @@
-/* Optional server bridge. Offline/local mode remains the default until enabled. */
+/* Live backend bridge. The Cloudflare UI authenticates against Render. */
 const TFSPApi = (() => {
-  const base = () => { try { return localStorage.getItem('tfsp_api_url') || 'http://127.0.0.1:8001'; } catch (_) { return 'http://127.0.0.1:8001'; } };
-  const enabled = () => { try { return localStorage.getItem('tfsp_api_enabled') === 'true'; } catch (_) { return false; } };
+  const base = () => { try { return localStorage.getItem('tfsp_api_url') || 'https://transformer-fsp-api.onrender.com'; } catch (_) { return 'https://transformer-fsp-api.onrender.com'; } };
+  const enabled = () => true;
   let csrf = null;
   async function request(path, options = {}) {
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
