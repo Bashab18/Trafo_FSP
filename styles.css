@@ -1879,8 +1879,10 @@ th.sortable.sort-desc::after { content: ' ↓'; opacity: 1; color: var(--brand-5
   background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.4);
   font-size: 1.125rem; font-weight: 800; color: #fff;
   display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; backdrop-filter: blur(4px);
+  flex-shrink: 0; backdrop-filter: blur(4px); position: relative;
 }
+.dash-holiday-hat { display: none; position: absolute; width: 50px; height: 30px; left: 0; top: -19px; pointer-events: none; }
+.holiday-snow .dash-holiday-hat { display: block; }
 .dash-hero-greeting {
   font-size: 1.125rem; font-weight: 700; color: #fff;
   line-height: 1.3;

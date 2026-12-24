@@ -18,7 +18,7 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=41" />
+  <link rel="stylesheet" href="styles.css?v=42" />
   <link rel="stylesheet" href="styles.enterprise.css?v=39" />
   <script>
     // Template + dark mode — applied before first paint so the shell never
@@ -38,11 +38,14 @@
           : v === 'true';
         if (dark) el.classList.add('dark');
       } catch (e) {}
-      // Keep the decorative snow to the holiday season (Dec 1–Jan 6).
-      var today = new Date();
-      if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
-        el.classList.add('holiday-snow');
+      // Holiday decoration ends automatically at local midnight on January 7.
+      function refreshHolidayDecorations() {
+        var today = new Date();
+        el.classList.toggle('holiday-snow', today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6));
+        var nextMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+        setTimeout(refreshHolidayDecorations, nextMidnight - today);
       }
+      refreshHolidayDecorations();
     })();
   </script>
 </head>
@@ -240,7 +243,7 @@
 <script src="js/intelligence.js?v=2"></script>
 <script src="js/country-profiles.js?v=2"></script>
 <script src="js/commandpalette.js?v=40"></script>
-<script src="js/lazyload.js?v=40"></script>
+<script src="js/lazyload.js?v=41"></script>
 <!-- Infrastructure "views" needed by the shell itself — stay eager -->
 <script src="js/api.js?v=3"></script>
 <script src="js/views/sync.js?v=42"></script>

@@ -38,6 +38,33 @@ if (!html.includes('transformer-fsp-api.onrender.com/portal')) throw new Error('
 if (!source.includes("text.textContent = String(msg ?? '')")) throw new Error('Toast rendering is not text-safe');
 if (!source.includes('${esc(p.title)}') || !source.includes('${esc(t.tagNumber)}')) throw new Error('Stored project/transformer fields are not escaped');
 if (!source.includes('FspIntelligence') || !source.includes('765 kV Indian equipment')) throw new Error('Engineering fool-proofing rules are not wired into the frontend');
+const holidayScript = html.match(/<script>\s*(\/\/ Template \+ dark mode[\s\S]*?)<\/script>/)?.[1];
+if (!holidayScript) throw new Error('Holiday date gate is missing');
+let simulatedTime = new Date(2026, 11, 25).getTime();
+let midnightRefresh;
+const holidayClasses = new Set();
+class HolidayDate extends Date {
+  constructor(...args) { super(...(args.length ? args : [simulatedTime])); }
+}
+runInNewContext(holidayScript, {
+  document: { documentElement: { classList: {
+    add: name => holidayClasses.add(name),
+    toggle: (name, enabled) => enabled ? holidayClasses.add(name) : holidayClasses.delete(name),
+  } } },
+  localStorage: { getItem: () => null },
+  matchMedia: () => ({ matches: false }),
+  Date: HolidayDate,
+  setTimeout: callback => { midnightRefresh = callback; },
+});
+if (!holidayClasses.has('holiday-snow') || !midnightRefresh) throw new Error('Holiday decoration did not start');
+simulatedTime = new Date(2027, 0, 6).getTime();
+midnightRefresh();
+if (!holidayClasses.has('holiday-snow')) throw new Error('Holiday decoration ended before January 7');
+simulatedTime = new Date(2027, 0, 7).getTime();
+midnightRefresh();
+if (holidayClasses.has('holiday-snow')) throw new Error('Holiday decoration did not end January 7');
+const holidayCss = readFileSync(join(root, 'styles.css'), 'utf8');
+if (!holidayCss.includes('.holiday-snow .dash-holiday-hat { display: block; }') || !holidayCss.includes('.dash-holiday-hat { display: none;')) throw new Error('Dashboard hat is not seasonal');
 const escSource = source.match(/function esc\(v\) \{[\s\S]*?\n\}/)?.[0];
 if (!escSource) throw new Error('HTML escape helper is missing');
 const esc = Function(`${escSource}; return esc;`)();

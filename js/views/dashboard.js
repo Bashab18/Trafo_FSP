@@ -363,7 +363,13 @@ const ViewDashboard = (() => {
     <!-- ── Hero Welcome ─────────────────────────────────────────────── -->
     <div class="dash-hero">
       <div class="dash-hero-left">
-        <div class="dash-hero-avatar">${initials}</div>
+        <div class="dash-hero-avatar">${initials}
+          <svg class="dash-holiday-hat" aria-hidden="true" viewBox="0 0 50 30" focusable="false">
+            <path d="M7 21 C12 14 23 4 32 2 C35 8 39 14 45 20 Z" fill="#dc2626"/>
+            <path d="M6 20 Q25 16 45 20 L46 25 Q25 22 5 25 Z" fill="#fff"/>
+            <circle cx="32" cy="3" r="3" fill="#fff"/>
+          </svg>
+        </div>
         <div>
           <div class="dash-hero-greeting">Good ${greeting()}, ${u.fullName.split(' ')[0]} ${greetIcon()}</div>
           <div class="dash-hero-sub">${new Date().toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' })} · ${roleLabel(u.role)}</div>
