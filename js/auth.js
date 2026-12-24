@@ -91,7 +91,7 @@ const Auth = (() => {
 
   /* ── All defined roles ──────────────────────────────────────────────── */
   const ALL_ROLES = [
-    'ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER',
+    'ADMIN', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER',
     'QA_INSPECTOR', 'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR',
     'SAFETY_OFFICER', 'VIEWER',
   ];
@@ -110,8 +110,8 @@ const Auth = (() => {
     viewAudit:        ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
 
     // ── Project & Work Execution ──────────────────────────────────────
-    manageProjects:     ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
-    manageTransformers: ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
+    manageProjects:     ['ADMIN', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+    manageTransformers: ['ADMIN', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
     createWorkOrder:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
     approveWorkOrder:   ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
     updateStep:         ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],

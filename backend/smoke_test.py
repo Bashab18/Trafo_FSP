@@ -104,6 +104,21 @@ with TestClient(app) as client:
     second.close()
     project = client.post("/api/v1/projects", json={"name":f"Smoke project {run_id}"}, headers={"X-CSRF-Token":csrf})
     assert project.status_code == 200, project.text
+    manager_db = SessionLocal()
+    manager = User(email=f"manager-{run_id}@example.com", password_hash=PasswordHasher().hash("ManagerPass-123!"), display_name="Manager")
+    manager_db.add(manager); manager_db.flush()
+    manager_db.add(TenantMembership(tenant_id=tenant.id, user_id=manager.id, role="PROJECT_MANAGER"))
+    manager_db.commit(); manager_db.close()
+    manager_client = TestClient(app)
+    manager_login = manager_client.post("/api/v1/auth/login", json={"email": manager.email, "password": "ManagerPass-123!"})
+    assert manager_login.status_code == 200, manager_login.text
+    manager_csrf = {"X-CSRF-Token": manager_login.json()["csrf_token"]}
+    manager_project = manager_client.post("/api/v1/projects", json={"name": f"Manager project {run_id}"}, headers=manager_csrf)
+    assert manager_project.status_code == 200, manager_project.text
+    manager_transformer = manager_client.post("/api/v1/transformers", json={"tag": f"MGR-{run_id}", "project_id": manager_project.json()["id"]}, headers=manager_csrf)
+    assert manager_transformer.status_code == 200, manager_transformer.text
+    assert manager_client.get("/api/v1/admin/users").status_code == 403
+    manager_client.close()
     assert len(client.get("/api/v1/projects?limit=1").json()["items"]) == 1
     foreign_db = SessionLocal()
     foreign_tenant = Tenant(name=f"Foreign tenant {run_id}")
