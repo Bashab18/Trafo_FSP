@@ -3,7 +3,7 @@
  * Strategy: Cache-first for static assets, stale-while-revalidate for app shell.
  */
 
-const CACHE_NAME = 'tfsp-v70-live-api';
+const CACHE_NAME = 'tfsp-v71-live-api-bootstrap';
 const SHELL_FILES = [
   '/',
   '/index.html',

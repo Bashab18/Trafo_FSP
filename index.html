@@ -1,6 +1,11 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    // Clear API settings left by local development when this bundle runs on Pages.
+    if (location.hostname === 'trafo-frp.pages.dev') {
+      try { localStorage.setItem('tfsp_api_url', 'https://transformer-fsp-api.onrender.com'); localStorage.setItem('tfsp_api_enabled', 'true'); } catch (_) {}
+    }
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Transformer FSP — Field Service Platform</title>
