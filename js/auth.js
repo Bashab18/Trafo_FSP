@@ -333,7 +333,7 @@ const Auth = (() => {
     const u = currentUser();
     if (!u) return false;
     if (!roles || roles.length === 0) return true;
-    return roles.includes(u.role);
+    return roles.includes(u.role) || (u.extraRoles || []).some(role => role !== 'ADMIN' && roles.includes(role));
   }
 
   function canDo(perm) {
@@ -359,7 +359,7 @@ const Auth = (() => {
   function myPerms() {
     const u = currentUser();
     if (!u) return [];
-    return Object.keys(PERMS).filter(k => (PERMS[k] || []).includes(u.role));
+    return Object.keys(PERMS).filter(k => can(PERMS[k] || []));
   }
 
   return {

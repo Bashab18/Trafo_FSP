@@ -208,12 +208,36 @@ const ViewUsers = (() => {
     const user = _liveUsers?.find(u => u.id === id);
     if (!user || !Auth.canDo('manageUsers')) return;
     const roles = ['VIEWER', 'FIELD_ENGINEER', 'QA_INSPECTOR', 'MANUFACTURER_ENGINEER', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD'];
-    Modal.open('Manage role', `<p>${esc(user.display_name)} · ${esc(user.email)}</p><label for="live-user-role" class="form-label">Role</label><select id="live-user-role" class="form-control">${roles.map(r => `<option value="${r}" ${user.role === r ? 'selected' : ''}>${esc(r.replaceAll('_', ' '))}</option>`).join('')}</select><p class="text-sm">Changing the role signs this person out. Their new permissions apply when they sign in again.</p><button id="save-live-role" class="btn btn-primary">Save role</button>`);
+    Modal.open('Manage access', `<p>${esc(user.display_name)} · ${esc(user.email)}</p>
+      <label for="live-user-role" class="form-label">Primary role</label>
+      <select id="live-user-role" class="form-control">${roles.map(r => `<option value="${r}" ${user.role === r ? 'selected' : ''}>${esc(r.replaceAll('_', ' '))}</option>`).join('')}</select>
+      <p class="text-sm" style="margin:.75rem 0">Grant another role for as long as needed. Uncheck it later to revoke it.</p>
+      <div id="live-extra-roles">${roles.map(r => `<label style="display:inline-flex;align-items:center;gap:.35rem;margin:.25rem .75rem .25rem 0"><input type="checkbox" value="${r}" ${(user.extra_roles || []).includes(r) ? 'checked' : ''}> ${esc(r.replaceAll('_', ' '))}</label>`).join('')}</div>
+      <div id="live-role-preview" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;max-height:35vh;overflow:auto"></div>
+      <p class="text-sm">Saving signs this person out. Updated access applies at their next sign-in.</p>
+      <button id="save-live-role" class="btn btn-primary">Save access</button>`, 'lg');
+    const primary = document.getElementById('live-user-role');
+    const extras = [...document.querySelectorAll('#live-extra-roles input')];
+    function updatePreview() {
+      extras.forEach(box => { if (box.value === primary.value) { box.checked = false; box.disabled = true; } else box.disabled = false; });
+      const grantedRoles = [primary.value, ...extras.filter(box => box.checked).map(box => box.value)];
+      const permissions = Auth.allPerms();
+      const granted = permissions.filter(p => p.roles.some(r => grantedRoles.includes(r)));
+      const denied = permissions.filter(p => !granted.includes(p));
+      const grouped = (items, isGranted) => PERM_GROUPS.map(group => {
+        const entries = items.filter(p => group.perms.includes(p.key));
+        return entries.length ? `<div><strong>${esc(group.group)}</strong><div style="display:flex;flex-wrap:wrap;gap:.25rem;margin:.35rem 0 .8rem">${entries.map(p => `<span class="badge" style="${isGranted ? 'background:#dcfce7;color:#166534' : 'background:#f1f5f9;color:#64748b'}">${isGranted ? '✓ ' : '— '}${esc(p.label)}</span>`).join('')}</div></div>` : '';
+      }).join('');
+      document.getElementById('live-role-preview').innerHTML = `<div><strong>✓ Can access (${granted.length})</strong>${grouped(granted, true)}</div><div><strong>— Not accessible (${denied.length})</strong>${grouped(denied, false)}</div>`;
+    }
+    primary.addEventListener('change', updatePreview);
+    extras.forEach(box => box.addEventListener('change', updatePreview));
+    updatePreview();
     document.getElementById('save-live-role').addEventListener('click', async () => {
       const button = document.getElementById('save-live-role');
       button.disabled = true;
       try {
-        await TFSPApi.updateUserRole(id, document.getElementById('live-user-role').value);
+        await TFSPApi.updateUserExtraRoles(id, primary.value, extras.filter(box => box.checked).map(box => box.value));
         Modal.close();
         await loadLiveUsers();
         toast('Role updated', 'success');

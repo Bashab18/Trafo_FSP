@@ -79,6 +79,10 @@ class ManagedUserInput(BaseModel):
     role: str = Field(default="VIEWER", pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
 class ManagedUserRoleInput(BaseModel):
     role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
+GRANTABLE_ROLES = {"VIEWER", "FIELD_ENGINEER", "QA_INSPECTOR", "MANUFACTURER_ENGINEER", "PROJECT_MANAGER", "SERVICE_MANAGER", "PLANT_HEAD"}
+class ManagedUserExtraRolesInput(BaseModel):
+    role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
+    roles: list[str] = Field(max_length=7)
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
@@ -234,7 +238,10 @@ def write_auth(request: Request, ident=Depends(auth)):
     return ident
 def role(*roles):
     def dep(ident=Depends(write_auth)):
-        if ident["membership"].role not in roles: fail(403, "FORBIDDEN", "Insufficient permission")
+        membership = ident["membership"]
+        # Only the primary administrator role can administer accounts.
+        allowed = membership.role in roles or bool(set(membership.extra_roles or []) & (set(roles) - {"ADMIN"}))
+        if not allowed: fail(403, "FORBIDDEN", "Insufficient permission")
         return ident
     return dep
 
@@ -294,16 +301,16 @@ def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)
         samesite=settings.session_cookie_samesite,
         max_age=settings.session_ttl_hours * 3600,
     )
-    return {"id": user.id, "email": user.email, "display_name": user.display_name, "tenant": {"id": tenant.id, "name": tenant.name}, "role": membership.role, "csrf_token": csrf}
+    return {"id": user.id, "email": user.email, "display_name": user.display_name, "tenant": {"id": tenant.id, "name": tenant.name}, "role": membership.role, "extra_roles": membership.extra_roles or [], "csrf_token": csrf}
 @app.post("/api/v1/auth/logout")
 def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     ident["session"].revoked_at = utcnow(); db.commit(); response.delete_cookie(settings.session_cookie); return {"ok": True}
 @app.get("/api/v1/auth/me")
-def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "csrf_token": ident["session"].csrf_token}
+def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "extra_roles": ident["membership"].extra_roles or [], "csrf_token": ident["session"].csrf_token}
 
 def managed_user_view(user: User, membership: TenantMembership) -> dict:
     return {"id": user.id, "email": user.email, "display_name": user.display_name,
-            "role": membership.role, "is_active": user.is_active, "created_at": user.created_at.isoformat()}
+            "role": membership.role, "extra_roles": membership.extra_roles or [], "is_active": user.is_active, "created_at": user.created_at.isoformat()}
 
 @app.get("/api/v1/admin/users")
 def list_managed_users(ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
@@ -355,6 +362,24 @@ def update_managed_user_role(user_id: str, body: ManagedUserRoleInput, ident=Dep
         for session in db.scalars(select(Session).where(Session.user_id == user.id, Session.tenant_id == ident["tenant"].id, Session.revoked_at.is_(None))):
             session.revoked_at = utcnow()
         audit(db, ident, "user.role_change", "user", user.id, {"old_role": old_role, "new_role": body.role})
+        db.commit()
+    return {"user": managed_user_view(user, membership)}
+
+@app.put("/api/v1/admin/users/{user_id}/extra-roles")
+def update_managed_user_extra_roles(user_id: str, body: ManagedUserExtraRolesInput, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
+    user = scoped_managed_user(db, ident, user_id)
+    membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id, TenantMembership.tenant_id == ident["tenant"].id))
+    roles = set(body.roles)
+    if not roles <= GRANTABLE_ROLES or body.role in roles or len(roles) != len(body.roles):
+        fail(422, "INVALID_ROLE_GRANT", "Choose distinct supplementary roles other than the primary role")
+    before = set(membership.extra_roles or [])
+    old_role = membership.role
+    if before != roles or old_role != body.role:
+        membership.role = body.role
+        membership.extra_roles = sorted(roles)
+        for session in db.scalars(select(Session).where(Session.user_id == user.id, Session.tenant_id == ident["tenant"].id, Session.revoked_at.is_(None))):
+            session.revoked_at = utcnow()
+        audit(db, ident, "user.roles_change", "user", user.id, {"old_role": old_role, "new_role": body.role, "added": sorted(roles - before), "revoked": sorted(before - roles)})
         db.commit()
     return {"user": managed_user_view(user, membership)}
 
@@ -608,7 +633,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             result = reject("UNKNOWN_ENTITY")
         elif op.kind == "delete":
             result = reject("UNSUPPORTED_OPERATION")
-        elif op.entity_type in {"project", "transformer"} and ident["membership"].role not in {"ADMIN", "PROJECT_MANAGER"}:
+        elif op.entity_type in {"project", "transformer"} and not ({ident["membership"].role, *(ident["membership"].extra_roles or [])} & {"ADMIN", "PROJECT_MANAGER"}):
             result = reject("FORBIDDEN")
         elif row and (row.tenant_id != tenant_id or row.deleted_at is not None or (isinstance(row, Record) and row.record_type != op.entity_type)):
             result = reject("OUT_OF_SCOPE")

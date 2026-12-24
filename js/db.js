@@ -1010,7 +1010,7 @@ const DB = {
     const s = getStore();
     Object.keys(s).forEach(table => { if (Array.isArray(s[table])) s[table] = []; });
     s.users = [{ id: user.id, email: user.email, fullName: user.display_name || user.email,
-      role: user.role, isActive: true, createdAt: now(), updatedAt: now() }];
+      role: user.role, extraRoles: user.extra_roles || [], isActive: true, createdAt: now(), updatedAt: now() }];
     saveStore(s);
     return s.users[0];
   },
