@@ -9,7 +9,6 @@ const SHELL_FILES = [
   '/index.html',
   '/styles.css',
   '/styles.enterprise.css',   // v5.2: Enterprise Neutral template layer
-  'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
   '/js/db.js',
   '/js/auth.js',
   '/js/router.js',
