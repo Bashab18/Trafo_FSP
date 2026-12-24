@@ -60,6 +60,13 @@ with TestClient(app) as client:
     assert tester_client.get("/api/v1/admin/users").status_code == 403
     assert tester_client.post("/api/v1/admin/users", json={"email": "intruder@example.com", "display_name": "Intruder"}, headers={"X-CSRF-Token": tester_login.json()["csrf_token"]}).status_code == 403
     assert tester_client.post("/api/v1/projects", json={"name": "Forbidden"}, headers={"X-CSRF-Token": tester_login.json()["csrf_token"]}).status_code == 403
+    role_path = f"/api/v1/admin/users/{tester_id}/role"
+    assert tester_client.patch(role_path, json={"role": "PROJECT_MANAGER"}, headers={"X-CSRF-Token": tester_login.json()["csrf_token"]}).status_code == 403
+    assert client.patch(role_path, json={"role": "PROJECT_MANAGER"}).status_code == 403
+    assert client.patch(role_path, json={"role": "ADMIN"}, headers={"X-CSRF-Token": csrf}).status_code == 422
+    changed_role = client.patch(role_path, json={"role": "PROJECT_MANAGER"}, headers={"X-CSRF-Token": csrf})
+    assert changed_role.status_code == 200 and changed_role.json()["user"]["role"] == "PROJECT_MANAGER"
+    assert tester_client.get("/api/v1/auth/me").status_code == 401
     reset_tester = client.post(f"/api/v1/admin/users/{tester_id}/reset-password", headers={"X-CSRF-Token": csrf})
     assert reset_tester.status_code == 200 and reset_tester.headers["cache-control"] == "no-store"
     assert tester_client.get("/api/v1/auth/me").status_code == 401

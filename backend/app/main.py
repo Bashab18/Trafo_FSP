@@ -77,6 +77,8 @@ class ManagedUserInput(BaseModel):
     email: str = Field(min_length=3, max_length=320)
     display_name: str = Field(min_length=1, max_length=200)
     role: str = Field(default="VIEWER", pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
+class ManagedUserRoleInput(BaseModel):
+    role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
@@ -342,6 +344,19 @@ def scoped_managed_user(db: DBSession, ident: dict, user_id: str) -> User:
     if not row or user_id == ident["user"].id:
         fail(404, "USER_NOT_FOUND", "Tester account not found")
     return row
+
+@app.patch("/api/v1/admin/users/{user_id}/role")
+def update_managed_user_role(user_id: str, body: ManagedUserRoleInput, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
+    user = scoped_managed_user(db, ident, user_id)
+    membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id, TenantMembership.tenant_id == ident["tenant"].id))
+    old_role = membership.role
+    if old_role != body.role:
+        membership.role = body.role
+        for session in db.scalars(select(Session).where(Session.user_id == user.id, Session.tenant_id == ident["tenant"].id, Session.revoked_at.is_(None))):
+            session.revoked_at = utcnow()
+        audit(db, ident, "user.role_change", "user", user.id, {"old_role": old_role, "new_role": body.role})
+        db.commit()
+    return {"user": managed_user_view(user, membership)}
 
 @app.post("/api/v1/admin/users/{user_id}/reset-password")
 def reset_managed_user_password(user_id: str, response: Response, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):

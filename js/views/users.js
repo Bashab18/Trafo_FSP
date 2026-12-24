@@ -199,8 +199,26 @@ const ViewUsers = (() => {
     if (st === 'inactive') list = list.filter(u => !u.isActive);
     if (Auth.getSession()?.live) {
       const tbody = document.getElementById('user-tbody');
-      if (tbody) tbody.innerHTML = list.length ? list.map(u => `<tr><td>${esc(u.fullName)}<br><small>${esc(u.email)}</small></td><td>${esc(u.role)}</td><td>—</td><td>—</td><td>${u.isActive ? 'Active' : 'Inactive'}</td><td>—</td><td><a href="https://transformer-fsp-api.onrender.com/portal">Manage</a></td></tr>`).join('') : '<tr><td colspan="7">No organization accounts found</td></tr>';
+      if (tbody) tbody.innerHTML = list.length ? list.map(u => `<tr><td>${esc(u.fullName)}<br><small>${esc(u.email)}</small></td><td>${esc(u.role)}</td><td>—</td><td>—</td><td>${u.isActive ? 'Active' : 'Inactive'}</td><td>—</td><td>${Auth.currentUser()?.id !== u.id && Auth.canDo('manageUsers') ? `<button class="btn btn-secondary btn-sm" data-manage-user="${esc(u.id)}">Manage role</button>` : '—'}</td></tr>`).join('') : '<tr><td colspan="7">No organization accounts found</td></tr>';
+      tbody?.querySelectorAll('[data-manage-user]').forEach(button => button.addEventListener('click', () => openLiveRole(button.dataset.manageUser)));
     } else renderTable(list);
+  }
+
+  function openLiveRole(id) {
+    const user = _liveUsers?.find(u => u.id === id);
+    if (!user || !Auth.canDo('manageUsers')) return;
+    const roles = ['VIEWER', 'FIELD_ENGINEER', 'QA_INSPECTOR', 'MANUFACTURER_ENGINEER', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD'];
+    Modal.open('Manage role', `<p>${esc(user.display_name)} · ${esc(user.email)}</p><label for="live-user-role" class="form-label">Role</label><select id="live-user-role" class="form-control">${roles.map(r => `<option value="${r}" ${user.role === r ? 'selected' : ''}>${esc(r.replaceAll('_', ' '))}</option>`).join('')}</select><p class="text-sm">Changing the role signs this person out. Their new permissions apply when they sign in again.</p><button id="save-live-role" class="btn btn-primary">Save role</button>`);
+    document.getElementById('save-live-role').addEventListener('click', async () => {
+      const button = document.getElementById('save-live-role');
+      button.disabled = true;
+      try {
+        await TFSPApi.updateUserRole(id, document.getElementById('live-user-role').value);
+        Modal.close();
+        await loadLiveUsers();
+        toast('Role updated', 'success');
+      } catch (error) { button.disabled = false; toast(error.message || 'Role update failed', 'error'); }
+    });
   }
 
   function renderTable(list) {
