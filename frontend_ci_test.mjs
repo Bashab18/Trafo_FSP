@@ -31,6 +31,8 @@ for (const pattern of [/BEGIN (?:RSA|OPENSSH) PRIVATE KEY/, /ghp_[A-Za-z0-9]{20,
 }
 if (!html.includes('aria-live="polite"')) throw new Error('Missing live-region accessibility affordance');
 if (!html.includes('id="login-form"')) throw new Error('Login form is missing');
+if (html.includes('admin@tfsp.com') || html.includes('hq@tfsp.com') || html.includes('eng@tfsp.com')) throw new Error('Browser demo credentials remain published');
+if (!html.includes('transformer-fsp-api.onrender.com/portal')) throw new Error('Live account portal link is missing');
 if (!source.includes("text.textContent = String(msg ?? '')")) throw new Error('Toast rendering is not text-safe');
 if (!source.includes('${esc(p.title)}') || !source.includes('${esc(t.tagNumber)}')) throw new Error('Stored project/transformer fields are not escaped');
 if (!source.includes('FspIntelligence') || !source.includes('765 kV Indian equipment')) throw new Error('Engineering fool-proofing rules are not wired into the frontend');
