@@ -4,13 +4,16 @@ const FspIntelligence = (() => {
   const text = (o, ...keys) => { for (const k of keys) if (o[k] != null && String(o[k]).trim()) return String(o[k]).trim().toLowerCase(); return ''; };
   const finding = (severity, field, message) => ({ severity, field, message });
   function validateTransformer(data) {
-    const out = [], country = text(data, 'countryOfOrigin', 'country'), frequency = num(data, 'frequencyHz', 'frequency'), phase = text(data, 'phase', 'phases', 'phaseType');
+    const out = [], country = Object.hasOwn(data, 'operatingCountry') ? text(data, 'operatingCountry') : text(data, 'country', 'countryOfOrigin'), frequency = num(data, 'frequencyHz', 'frequency'), phase = text(data, 'phase', 'phases', 'phaseType');
     const hv = num(data, 'kvPrimary', 'hvVoltageKV'), lv = num(data, 'kvSecondary', 'lvVoltageKV'), mva = num(data, 'mvaRating', 'mva');
     const app = text(data, 'applicationType', 'application', 'duty');
     for (const [field, value] of [['frequencyHz', data.frequencyHz], ['mvaRating', data.mvaRating], ['kvPrimary', data.kvPrimary], ['kvSecondary', data.kvSecondary]]) {
       if (value !== '' && value != null && !Number.isFinite(Number(value))) out.push(finding('ERROR', field, 'Enter a numeric value using the displayed unit.'));
     }
-    const expected = { india: 50, oman: 50, japan: 50, korea: 50, 'united states': 60, usa: 60, us: 60, colombia: 60, brazil: 60 }[country];
+    const japanRegion = text(data, 'japanGridRegion');
+    const expected = country === 'japan' ? FspCountries.japanFrequency[japanRegion]?.hz : Object.entries(FspCountries.fixed).find(([name]) => name.toLowerCase() === country)?.[1];
+    if (country === 'japan' && !japanRegion) out.push(finding('WARNING', 'japanGridRegion', 'Select a Japanese region or city to determine the grid frequency.'));
+    if (country === 'japan' && japanRegion && !FspCountries.japanFrequency[japanRegion]) out.push(finding('ERROR', 'japanGridRegion', 'Select a valid Japanese region or city.'));
     if (frequency != null && (frequency < 50 || frequency > 60)) out.push(finding('ERROR', 'frequencyHz', 'Enter a numeric frequency between 50 and 60 Hz.'));
     if (expected && frequency != null && frequency !== expected) out.push(finding('ERROR', 'frequencyHz', `${country[0].toUpperCase()+country.slice(1)} uses ${expected} Hz; correct the frequency.`));
     if (country === 'india' && hv >= 765 && phase && !['single','single-phase','single phase'].includes(phase)) out.push(finding('ERROR', 'phase', '765 kV Indian equipment must be single-phase.'));

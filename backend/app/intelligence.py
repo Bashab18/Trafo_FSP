@@ -29,15 +29,12 @@ class Finding:
 
 
 COUNTRY_FREQUENCY = {
-    "india": 50,
-    "oman": 50,
-    "japan": 50,
-    "korea": 50,
-    "united states": 60,
-    "usa": 60,
-    "us": 60,
-    "colombia": 60,
-    "brazil": 60,
+    **{name: 50 for name in """afghanistan|albania|algeria|andorra|angola|argentina|armenia|australia|austria|azerbaijan|bahrain|bangladesh|belarus|belgium|bosnia and herzegovina|botswana|brunei|bulgaria|cambodia|cameroon|china|croatia|cyprus|czech republic|denmark|egypt|estonia|ethiopia|finland|france|georgia|germany|ghana|greece|hong kong|hungary|iceland|india|indonesia|iran|iraq|ireland|israel|italy|jordan|kazakhstan|kenya|kuwait|kyrgyzstan|laos|latvia|lebanon|libya|lithuania|luxembourg|malaysia|maldives|malta|mongolia|morocco|myanmar|nepal|netherlands|new zealand|nigeria|north macedonia|norway|oman|pakistan|paraguay|poland|portugal|qatar|romania|russia|serbia|singapore|slovakia|slovenia|south africa|spain|sri lanka|sweden|switzerland|tanzania|thailand|tunisia|turkey|ukraine|united arab emirates|united kingdom|uruguay|uzbekistan|vietnam|zambia|zimbabwe""".split("|")},
+    **{name: 60 for name in """brazil|canada|chile|colombia|costa rica|cuba|dominican republic|ecuador|el salvador|guatemala|honduras|jamaica|mexico|nicaragua|panama|peru|philippines|south korea|taiwan|united states|venezuela""".split("|")},
+}
+JAPAN_LOCATION_FREQUENCY = {
+    **{name: 50 for name in "hokkaido|tohoku|kanto|tokyo|yokohama|eastern-chubu|east".split("|")},
+    **{name: 60 for name in "western-chubu|kansai|osaka|kyoto|chugoku|shikoku|kyushu|west".split("|")},
 }
 
 
@@ -64,9 +61,14 @@ def _text(data: dict[str, Any], *keys: str) -> str:
 
 def validate_project(data: dict[str, Any]) -> list[Finding]:
     findings: list[Finding] = []
-    country = _text(data, "country", "countryOfOrigin", "country_of_operation")
+    country = _text(data, "operatingCountry") if "operatingCountry" in data else _text(data, "country", "countryOfOrigin", "country_of_operation")
     frequency = _num(data, "frequencyHz", "frequency_hz", "frequency")
-    expected = COUNTRY_FREQUENCY.get(country)
+    japan_region = _text(data, "japanGridRegion")
+    expected = JAPAN_LOCATION_FREQUENCY.get(japan_region) if country == "japan" else COUNTRY_FREQUENCY.get(country)
+    if country == "japan" and not japan_region:
+        findings.append(Finding("JAPAN_REGION_REQUIRED", "WARNING", "japanGridRegion", "Select a Japanese region or city to determine the grid frequency.", "Japan regional grid profile"))
+    if country == "japan" and japan_region and japan_region not in JAPAN_LOCATION_FREQUENCY:
+        findings.append(Finding("INVALID_JAPAN_REGION", "ERROR", "japanGridRegion", "Select a valid Japanese region or city.", "Japan regional grid profile"))
     if expected is not None and frequency is not None and frequency != expected:
         findings.append(Finding("COUNTRY_FREQUENCY_MISMATCH", "ERROR", "frequencyHz",
             f"{country.title()} is configured for {expected} Hz; {frequency:g} Hz is not permitted.",
@@ -90,7 +92,7 @@ def validate_transformer(data: dict[str, Any]) -> list[Finding]:
     for field, keys in numeric_fields.items():
         if any(data.get(key) not in (None, "") for key in keys) and _num(data, *keys) is None:
             findings.append(Finding("INVALID_NUMERIC", "ERROR", field, "Enter a numeric value using the field's displayed unit.", "Strict typed input"))
-    country = _text(data, "country", "countryOfOrigin", "country_of_operation")
+    country = _text(data, "operatingCountry") if "operatingCountry" in data else _text(data, "country", "countryOfOrigin", "country_of_operation")
     frequency = _num(data, "frequencyHz", "frequency_hz", "frequency")
     phase = _text(data, "phase", "phases", "phaseType")
     hv = _num(data, "kvPrimary", "hvVoltageKV", "hv_kv")

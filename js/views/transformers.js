@@ -728,6 +728,7 @@ const ViewTransformers = (() => {
   function openCreate(projectId) {
     const projects = Projects.all();
     Modal.open('Add Transformer', _formHtml(null, projectId, projects), 'lg');
+    _bindCountryControls();
     document.getElementById('tf-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = _collectForm();
@@ -748,6 +749,7 @@ const ViewTransformers = (() => {
     const t        = Transformers.find(id);
     const projects = Projects.all();
     Modal.open('Edit Transformer', _formHtml(t, t.projectId, projects), 'lg');
+    _bindCountryControls();
     document.getElementById('tf-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = _collectForm();
@@ -758,6 +760,60 @@ const ViewTransformers = (() => {
       toast('Transformer updated', 'success');
       renderDetail(id, t.projectId);
     });
+  }
+
+  function _bindCountryControls() {
+    const form = document.getElementById('tf-form');
+    const operating = form.elements.operatingCountry;
+    const origin = form.elements.countryOfOrigin;
+    const japanRegion = form.elements.japanGridRegion;
+    const japanRegionRow = document.getElementById('transformers-japan-region-row');
+    const frequency = form.elements.frequencyHz;
+    const hv = form.elements.kvPrimary;
+    const phase = form.elements.phase;
+    const threePhase = phase.querySelector('option[value="three-phase"]');
+    const hint = document.getElementById('transformers-frequency-hint');
+    const profiles = FspCountries.fixed;
+    let lastCountry = operating.value;
+    let lastJapanRegion = japanRegion.value;
+    const update = () => {
+      japanRegionRow.hidden = operating.value !== 'Japan';
+      japanRegionRow.style.display = operating.value === 'Japan' ? '' : 'none';
+      if (operating.value !== 'Japan') japanRegion.value = '';
+      const japanProfile = FspCountries.japanFrequency[japanRegion.value];
+      const expected = operating.value === 'Japan' ? japanProfile?.hz : profiles[operating.value];
+      if (expected) {
+        frequency.value = String(expected);
+        frequency.readOnly = true;
+        hint.textContent = operating.value === 'Japan' ? `${japanProfile.side} Japan uses ${expected} Hz. Frequency is locked and cannot be edited here.` : `${operating.value} uses a nominal ${expected} Hz grid profile. Frequency is locked and cannot be edited here.`;
+        frequency.title = hint.textContent;
+      } else {
+        frequency.readOnly = false;
+        if (operating.value !== lastCountry || japanRegion.value !== lastJapanRegion) frequency.value = '';
+        hint.textContent = operating.value === 'Japan' ? 'Select the Japan location above to lock the correct frequency.' : operating.value === 'Saudi Arabia' ? 'Confirm the governing project grid profile before entering frequency.' : 'Enter the frequency from the applicable grid specification.';
+        frequency.title = hint.textContent;
+      }
+      lastCountry = operating.value;
+      lastJapanRegion = japanRegion.value;
+      const singleOnly = operating.value === 'India' && Number(hv.value) >= 765;
+      threePhase.disabled = singleOnly;
+      if (singleOnly) phase.value = 'single-phase';
+    };
+    operating.addEventListener('change', update);
+    japanRegion.addEventListener('change', update);
+    let previousOrigin = origin.value;
+    origin.addEventListener('change', () => {
+      if (!operating.value || operating.value === previousOrigin) {
+        operating.value = origin.value;
+        update();
+      }
+      previousOrigin = origin.value;
+    });
+    hv.addEventListener('input', update);
+    frequency.addEventListener('focus', () => {
+      if (frequency.readOnly) toast(hint.textContent, 'info', 5000);
+    });
+    update();
   }
 
   function openStatusUpdate(id) {
@@ -822,6 +878,8 @@ const ViewTransformers = (() => {
   /* ── Form HTML ────────────────────────────────────────────────────── */
   function _formHtml(t, presetProjectId, projects) {
     const v = t || {};
+    const COUNTRIES = FspCountries.names.concat('Other');
+    const countryOptions = selected => [''].concat(COUNTRIES, selected && !COUNTRIES.includes(selected) ? [selected] : []).filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}" ${selected === x ? 'selected' : ''}>${x || 'Select country…'}</option>`).join('');
     const DESIGN_STANDARDS = ['','IEC 60076','IEEE C57','IS 2026','AS 60076','Other'];
     const TAP_CHANGER_TYPES = ['OLTC','DETC','NONE'];
     const INSULATION_CLASSES = ['','Oil Immersed Self-Cooled','Oil Immersed Water-Cooled','Dry Type','Gas Insulated','Other'];
@@ -852,11 +910,29 @@ const ViewTransformers = (() => {
         </div>
         <div class="form-group">
           <label for="transformers-countryOfOrigin-5">Country of Origin</label>
-          <input name="countryOfOrigin" value="${v.countryOfOrigin || ''}" placeholder="e.g. India, Germany" id="transformers-countryOfOrigin-5">
+          <select name="countryOfOrigin" id="transformers-countryOfOrigin-5">${countryOptions(v.countryOfOrigin)}</select>
         </div>
         <div class="form-group">
           <label for="transformers-manufactureYear-6">Year of Manufacture</label>
           <input name="manufactureYear" type="number" min="1950" max="2099" value="${v.manufactureYear || ''}" placeholder="2025" id="transformers-manufactureYear-6">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="transformers-operatingCountry">Operating Country / Grid</label>
+          <select name="operatingCountry" id="transformers-operatingCountry">${countryOptions(v.operatingCountry)}</select>
+          <small>Used for grid rules; manufacture origin does not determine grid frequency.</small>
+        </div>
+      </div>
+      <div class="form-row" id="transformers-japan-region-row" hidden style="display:none">
+        <div class="form-group">
+          <label for="transformers-japanGridRegion">Location in Japan</label>
+          <select name="japanGridRegion" id="transformers-japanGridRegion">
+            <option value="">Select region or city…</option>
+            ${FspCountries.japanLocations.map(x => `<option value="${x.value}" ${v.japanGridRegion === x.value ? 'selected' : ''}>${x.label}</option>`).join('')}
+            ${['east', 'west'].includes(v.japanGridRegion) ? `<option value="${v.japanGridRegion}" selected>${v.japanGridRegion === 'east' ? 'Eastern' : 'Western'} Japan (saved selection)</option>` : ''}
+          </select>
+          <small>Choose the location to set and lock the grid frequency.</small>
         </div>
       </div>
       <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
@@ -923,6 +999,7 @@ const ViewTransformers = (() => {
         <div class="form-group">
           <label for="transformers-frequencyHz-12a">System Frequency (Hz)</label>
           <input name="frequencyHz" type="number" step="any" min="50" max="60" value="${v.frequencyHz || ''}" placeholder="50 or 60" id="transformers-frequencyHz-12a">
+          <small id="transformers-frequency-hint">Select an operating country to apply a grid profile.</small>
         </div>
         <div class="form-group">
           <label for="transformers-phase-12b">Phase</label>
@@ -1139,6 +1216,8 @@ const ViewTransformers = (() => {
       tagNumber:           fd.get('tagNumber').trim(),
       manufacturer:        fd.get('manufacturer').trim() || null,
       countryOfOrigin:     fd.get('countryOfOrigin').trim() || null,
+      operatingCountry:    fd.get('operatingCountry').trim() || null,
+      japanGridRegion:    fd.get('japanGridRegion') || null,
       manufactureYear:     parseInt(fd.get('manufactureYear')) || null,
       designStandard:      fd.get('designStandard') || null,
       insulationClass:     fd.get('insulationClass') || null,
