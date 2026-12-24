@@ -771,7 +771,11 @@ const App = {
     const isOpen = body ? !body.classList.contains('nav-section-closed') : false;
     collapsed[key] = isOpen;
     localStorage.setItem(App.NAV_COLLAPSE_KEY, JSON.stringify(collapsed));
-    App.renderSidebar();
+    if (!body) return;
+    body.classList.toggle('nav-section-closed', isOpen);
+    const toggle = body.previousElementSibling;
+    toggle?.setAttribute('aria-expanded', String(!isOpen));
+    toggle?.querySelector('.nav-chevron')?.classList.toggle('open', !isOpen);
   },
 
   filterNav(q) {

@@ -18,7 +18,7 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=39" />
+  <link rel="stylesheet" href="styles.css?v=40" />
   <link rel="stylesheet" href="styles.enterprise.css?v=39" />
   <script>
     // Template + dark mode — applied before first paint so the shell never
@@ -92,6 +92,7 @@
   <!-- Sidebar -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
+      <a class="sidebar-home" href="#/dashboard" aria-label="Transformer FSP home">
       <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
         <rect width="48" height="48" rx="12" fill="#4f46e5"/>
         <rect width="48" height="48" rx="12" fill="url(#sg)"/>
@@ -100,7 +101,8 @@
         <circle cx="35" cy="30" r="7" fill="#312e81" stroke="white" stroke-width="1.8"/>
         <path d="M32.5 30l2 2 3.5-3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <span>Transformer FSP <span style="font-size:.6rem;font-weight:600;background:rgba(255,255,255,.15);border-radius:4px;padding:1px 5px;vertical-align:middle;letter-spacing:.05em">v5</span></span>
+      <span>Transformer FSP</span>
+      </a>
     </div>
     <nav id="sidebar-nav" class="sidebar-nav"></nav>
     <div class="sidebar-footer">
@@ -235,7 +237,7 @@
 <script src="js/views/sync.js?v=42"></script>
 <script src="js/views/notifications.js?v=40"></script>
 <script src="js/views/search.js?v=40"></script>
-<script src="js/app.js?v=40"></script>
+<script src="js/app.js?v=41"></script>
 <script>
   // Register service worker.
   // sw.js calls skipWaiting() + clients.claim(), so a new worker takes over a
