@@ -249,7 +249,11 @@
       _swReloading = true;
       location.reload();
     });
-    navigator.serviceWorker.register('/sw.js').catch(function () {});
+    navigator.serviceWorker.getRegistrations().then(function (registrations) {
+      registrations.forEach(function (registration) {
+        if (registration.scope.startsWith(location.origin)) registration.unregister();
+      });
+    }).catch(function () {});
   }
 </script>
 <script>
