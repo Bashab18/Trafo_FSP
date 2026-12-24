@@ -2,6 +2,7 @@ from datetime import timedelta
 import base64
 import hmac
 import logging
+import os
 import struct
 import time
 from hashlib import sha256
@@ -72,6 +73,10 @@ class PasswordReset(BaseModel):
     new_password: str = Field(min_length=12, max_length=256)
 class EmailVerification(BaseModel):
     token: str = Field(min_length=20, max_length=256)
+class ManagedUserInput(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    display_name: str = Field(min_length=1, max_length=200)
+    role: str = Field(default="VIEWER", pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
@@ -235,6 +240,9 @@ def role(*roles):
 def startup():
     if settings.app_env != "production":
         Base.metadata.create_all(engine)
+    elif os.getenv("ADMIN_EMAIL") or os.getenv("ADMIN_PASSWORD"):
+        from .seed import bootstrap_admin
+        bootstrap_admin()
     Path(settings.upload_dir).mkdir(parents=True, exist_ok=True)
 @app.get("/health/live")
 def live(): return {"status": "ok"}
@@ -242,6 +250,21 @@ def live(): return {"status": "ok"}
 def ready(db: DBSession = Depends(get_db)):
     try: db.execute(select(1)); return {"status": "ready", "database": "ok"}
     except Exception: raise HTTPException(503, {"status": "not_ready"})
+
+@app.get("/portal")
+def account_portal():
+    response = FileResponse(Path(__file__).with_name("portal.html"), media_type="text/html")
+    response.headers["Content-Security-Policy"] = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+@app.get("/portal/portal.js")
+def account_portal_script():
+    return FileResponse(Path(__file__).with_name("portal.js"), media_type="text/javascript")
+
+@app.get("/portal/portal.css")
+def account_portal_style():
+    return FileResponse(Path(__file__).with_name("portal.css"), media_type="text/css")
 
 @app.post("/api/v1/auth/login")
 def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)):
@@ -275,6 +298,72 @@ def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depend
     ident["session"].revoked_at = utcnow(); db.commit(); response.delete_cookie(settings.session_cookie); return {"ok": True}
 @app.get("/api/v1/auth/me")
 def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "csrf_token": ident["session"].csrf_token}
+
+def managed_user_view(user: User, membership: TenantMembership) -> dict:
+    return {"id": user.id, "email": user.email, "display_name": user.display_name,
+            "role": membership.role, "is_active": user.is_active, "created_at": user.created_at.isoformat()}
+
+@app.get("/api/v1/admin/users")
+def list_managed_users(ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
+    rows = db.execute(select(User, TenantMembership).join(
+        TenantMembership, TenantMembership.user_id == User.id
+    ).where(TenantMembership.tenant_id == ident["tenant"].id).order_by(User.created_at)).all()
+    return {"items": [managed_user_view(user, membership) for user, membership in rows]}
+
+@app.post("/api/v1/admin/users", status_code=201)
+def create_managed_user(body: ManagedUserInput, response: Response, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
+    email = body.email.strip().lower()
+    if email.count("@") != 1 or " " in email or "." not in email.split("@")[1]:
+        fail(422, "INVALID_EMAIL", "A valid email address is required")
+    if db.scalar(select(User.id).where(User.email == email)):
+        fail(409, "EMAIL_EXISTS", "An account with that email already exists")
+    name = body.display_name.strip()
+    if not name:
+        fail(422, "INVALID_NAME", "A display name is required")
+    password = token_urlsafe(24)
+    user = User(email=email, display_name=name, password_hash=ph.hash(password))
+    db.add(user)
+    try:
+        db.flush()
+        membership = TenantMembership(tenant_id=ident["tenant"].id, user_id=user.id, role=body.role)
+        db.add(membership)
+        audit(db, ident, "user.create", "user", user.id, {"role": body.role})
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        fail(409, "EMAIL_EXISTS", "An account with that email already exists")
+    response.headers["Cache-Control"] = "no-store"
+    return {"user": managed_user_view(user, membership), "temporary_password": password}
+
+def scoped_managed_user(db: DBSession, ident: dict, user_id: str) -> User:
+    row = db.scalar(select(User).join(
+        TenantMembership, TenantMembership.user_id == User.id
+    ).where(User.id == user_id, TenantMembership.tenant_id == ident["tenant"].id))
+    if not row or user_id == ident["user"].id:
+        fail(404, "USER_NOT_FOUND", "Tester account not found")
+    return row
+
+@app.post("/api/v1/admin/users/{user_id}/reset-password")
+def reset_managed_user_password(user_id: str, response: Response, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
+    user = scoped_managed_user(db, ident, user_id)
+    password = token_urlsafe(24)
+    user.password_hash = ph.hash(password)
+    for session in db.scalars(select(Session).where(Session.user_id == user.id, Session.revoked_at.is_(None))):
+        session.revoked_at = utcnow()
+    audit(db, ident, "user.password_reset", "user", user.id)
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"temporary_password": password}
+
+@app.post("/api/v1/admin/users/{user_id}/deactivate")
+def deactivate_managed_user(user_id: str, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
+    user = scoped_managed_user(db, ident, user_id)
+    user.is_active = False
+    for session in db.scalars(select(Session).where(Session.user_id == user.id, Session.revoked_at.is_(None))):
+        session.revoked_at = utcnow()
+    audit(db, ident, "user.deactivate", "user", user.id)
+    db.commit()
+    return {"ok": True}
 @app.post("/api/v1/auth/mfa/enroll")
 def enroll_mfa(ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     secret = base64.b32encode(token_urlsafe(20).encode()[:20]).decode().rstrip("=")

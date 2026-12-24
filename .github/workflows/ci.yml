@@ -65,6 +65,10 @@ jobs:
         working-directory: backend
         run: python smoke_test.py
 
+      - name: Verify one-time administrator bootstrap
+        working-directory: backend
+        run: python bootstrap_test.py
+
       - name: Compile Python sources
         working-directory: backend
         run: python -m compileall -q app
@@ -75,12 +79,13 @@ jobs:
 
       - name: Run focused Python lint checks
         working-directory: backend
-        run: ruff check app smoke_test.py rls_test.py --select E9,F
+        run: ruff check app smoke_test.py bootstrap_test.py rls_test.py --select E9,F
 
       - name: Check frontend JavaScript syntax
         shell: bash
         run: |
           while IFS= read -r file; do node --check "$file"; done < <(find js -name '*.js' -print)
+          node --check backend/app/portal.js
 
       - name: Check frontend assets and source secrets
         run: node frontend_ci_test.mjs

@@ -27,6 +27,11 @@ with TestClient(app) as client:
     db.add_all([tenant, user]); db.flush(); db.add(TenantMembership(tenant_id=tenant.id, user_id=user.id, role="ADMIN")); db.commit(); db.close()
     assert client.get("/health/live").status_code == 200
     assert client.get("/health/ready").status_code == 200
+    portal = client.get("/portal")
+    assert portal.status_code == 200 and "Live backend" in portal.text
+    assert "script-src 'self'" in portal.headers["content-security-policy"]
+    assert client.get("/portal/portal.js").status_code == 200
+    assert client.get("/portal/portal.css").status_code == 200
     live_headers = client.get("/health/live").headers
     assert live_headers["x-content-type-options"] == "nosniff"
     assert live_headers["referrer-policy"] == "no-referrer"
@@ -37,6 +42,33 @@ with TestClient(app) as client:
     login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
     assert login.status_code == 200, login.text
     csrf = login.json()["csrf_token"]
+    assert client.get("/api/v1/admin/users").status_code == 200
+    assert client.post("/api/v1/admin/users", json={"email": "blocked@example.com", "display_name": "Blocked"}).status_code == 403
+    tester_email = f"tester-{run_id}@example.com"
+    created_tester = client.post("/api/v1/admin/users", json={"email": tester_email, "display_name": "End Tester", "role": "VIEWER"}, headers={"X-CSRF-Token": csrf})
+    assert created_tester.status_code == 201, created_tester.text
+    assert created_tester.headers["cache-control"] == "no-store"
+    tester_id = created_tester.json()["user"]["id"]
+    tester_password = created_tester.json()["temporary_password"]
+    assert len(tester_password) >= 24
+    assert any(row["email"] == tester_email for row in client.get("/api/v1/admin/users").json()["items"])
+    assert client.post("/api/v1/admin/users", json={"email": tester_email, "display_name": "Duplicate"}, headers={"X-CSRF-Token": csrf}).status_code == 409
+    tester_client = TestClient(app)
+    tester_login = tester_client.post("/api/v1/auth/login", json={"email": tester_email, "password": tester_password})
+    assert tester_login.status_code == 200, tester_login.text
+    assert tester_client.get("/api/v1/auth/me").json()["role"] == "VIEWER"
+    assert tester_client.get("/api/v1/admin/users").status_code == 403
+    assert tester_client.post("/api/v1/admin/users", json={"email": "intruder@example.com", "display_name": "Intruder"}, headers={"X-CSRF-Token": tester_login.json()["csrf_token"]}).status_code == 403
+    assert tester_client.post("/api/v1/projects", json={"name": "Forbidden"}, headers={"X-CSRF-Token": tester_login.json()["csrf_token"]}).status_code == 403
+    reset_tester = client.post(f"/api/v1/admin/users/{tester_id}/reset-password", headers={"X-CSRF-Token": csrf})
+    assert reset_tester.status_code == 200 and reset_tester.headers["cache-control"] == "no-store"
+    assert tester_client.get("/api/v1/auth/me").status_code == 401
+    tester_password = reset_tester.json()["temporary_password"]
+    assert tester_client.post("/api/v1/auth/login", json={"email": tester_email, "password": tester_password}).status_code == 200
+    assert client.post(f"/api/v1/admin/users/{tester_id}/deactivate", headers={"X-CSRF-Token": csrf}).status_code == 200
+    assert tester_client.get("/api/v1/auth/me").status_code == 401
+    assert tester_client.post("/api/v1/auth/login", json={"email": tester_email, "password": tester_password}).status_code == 401
+    tester_client.close()
     oversized = client.get("/health/live", headers={"content-length":str(11 * 1024 * 1024)})
     assert oversized.status_code == 413 and oversized.headers["x-request-id"]
     malformed = client.post("/api/v1/projects", data="{", headers={"Content-Type":"application/json", "X-CSRF-Token":csrf})
