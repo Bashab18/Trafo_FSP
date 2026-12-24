@@ -18,7 +18,7 @@
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=41" />
   <link rel="stylesheet" href="styles.enterprise.css?v=39" />
   <script>
     // Template + dark mode — applied before first paint so the shell never
@@ -38,6 +38,11 @@
           : v === 'true';
         if (dark) el.classList.add('dark');
       } catch (e) {}
+      // Keep the decorative snow to the holiday season (Dec 1–Jan 6).
+      var today = new Date();
+      if (today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6)) {
+        el.classList.add('holiday-snow');
+      }
     })();
   </script>
 </head>
@@ -88,6 +93,10 @@
 <!-- ── Main App Shell ─────────────────────────────────────────────────────── -->
 <div id="app-shell" class="app-shell hidden">
   <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="snowfall" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
 
   <!-- Sidebar -->
   <aside id="sidebar" class="sidebar">
