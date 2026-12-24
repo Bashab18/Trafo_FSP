@@ -66,6 +66,7 @@ const ViewUsers = (() => {
 
   /* ── Active tab state ─────────────────────────────────────────────── */
   let _activeTab = 'users';
+  let _liveUsers = null;
 
   /* ── Entry point ──────────────────────────────────────────────────── */
   function render(tab) {
@@ -87,7 +88,7 @@ const ViewUsers = (() => {
           <div class="page-sub">Manage accounts, roles, and view the permission matrix</div>
         </div>
         <div class="page-actions">
-          ${canAdmin ? `<button class="btn btn-primary" onclick="ViewUsers.openCreate()">${iconPlus()} Add User</button>` : ''}
+          ${canAdmin ? (Auth.getSession()?.live ? `<a class="btn btn-primary" href="https://transformer-fsp-api.onrender.com/portal">Manage live accounts</a>` : `<button class="btn btn-primary" onclick="ViewUsers.openCreate()">${iconPlus()} Add User</button>`) : ''}
         </div>
       </div>
 
@@ -134,7 +135,23 @@ const ViewUsers = (() => {
     else if (tab === 'permissions') el.innerHTML = permissionsTabHtml();
     else if (tab === 'myaccess')    el.innerHTML = myAccessTabHtml();
 
-    if (tab === 'users') applyFilter();
+    if (tab === 'users') {
+      if (Auth.getSession()?.live) loadLiveUsers();
+      else applyFilter();
+    }
+  }
+
+  async function loadLiveUsers() {
+    const tbody = document.getElementById('user-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7">Loading organization accounts…</td></tr>';
+    try {
+      const result = await TFSPApi.listUsers();
+      _liveUsers = result.items || [];
+      if (document.getElementById('user-tbody') === tbody) applyFilter();
+    } catch (error) {
+      tbody.innerHTML = `<tr><td colspan="7">${esc(error.message || 'Could not load accounts')}</td></tr>`;
+    }
   }
 
   /* ════════════════════════════════════════════════════════════════════
@@ -175,12 +192,15 @@ const ViewUsers = (() => {
     const q   = (document.getElementById('user-search')?.value || '').toLowerCase();
     const r   = document.getElementById('user-role-filter')?.value || '';
     const st  = document.getElementById('user-status-filter')?.value || '';
-    let list  = Users.all();
+    let list  = Auth.getSession()?.live ? (_liveUsers || []).map(u => ({ ...u, fullName: u.display_name, isActive: u.is_active })) : Users.all();
     if (q)  list = list.filter(u => (u.fullName + u.email + (u.employeeCode||'')).toLowerCase().includes(q));
     if (r)  list = list.filter(u => u.role === r);
     if (st === 'active')   list = list.filter(u => u.isActive);
     if (st === 'inactive') list = list.filter(u => !u.isActive);
-    renderTable(list);
+    if (Auth.getSession()?.live) {
+      const tbody = document.getElementById('user-tbody');
+      if (tbody) tbody.innerHTML = list.length ? list.map(u => `<tr><td>${esc(u.fullName)}<br><small>${esc(u.email)}</small></td><td>${esc(u.role)}</td><td>—</td><td>—</td><td>${u.isActive ? 'Active' : 'Inactive'}</td><td>—</td><td><a href="https://transformer-fsp-api.onrender.com/portal">Manage</a></td></tr>`).join('') : '<tr><td colspan="7">No organization accounts found</td></tr>';
+    } else renderTable(list);
   }
 
   function renderTable(list) {

@@ -24,6 +24,7 @@ const TFSPApi = (() => {
   async function ready() { const res = await fetch(base() + '/health/ready', { credentials: 'include' }); return res.json(); }
   async function push(operations) { await ensureSession(); return request('/api/v1/sync/push', { method: 'POST', body: JSON.stringify({ operations }) }); }
   async function pull(cursor = 0) { return request(`/api/v1/sync/pull?cursor=${encodeURIComponent(cursor)}`, { method: 'GET' }); }
+  async function listUsers() { return request('/api/v1/admin/users'); }
   function url() { return base(); }
-  return { enabled, login, ensureSession, logout, ready, push, pull, url, setEnabled: v => localStorage.setItem('tfsp_api_enabled', String(v)), setUrl: v => localStorage.setItem('tfsp_api_url', v) };
+  return { enabled, login, ensureSession, logout, ready, push, pull, listUsers, url, setEnabled: v => localStorage.setItem('tfsp_api_enabled', String(v)), setUrl: v => localStorage.setItem('tfsp_api_url', v) };
 })();
