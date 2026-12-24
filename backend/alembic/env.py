@@ -4,7 +4,7 @@ from app import models
 from app.config import get_settings
 target_metadata = Base.metadata
 config = context.config
-config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", get_settings().sqlalchemy_database_url.replace("%", "%%"))
 def run_migrations_online():
     from sqlalchemy import engine_from_config, pool
     connectable = engine_from_config(config.get_section(config.config_ini_section), prefix="sqlalchemy.", poolclass=pool.NullPool)

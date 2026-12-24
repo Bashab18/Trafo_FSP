@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     auth_token_ttl_minutes: int = 30
 
     @property
+    def sqlalchemy_database_url(self) -> str:
+        """Render provides a standard Postgres URL; this app uses psycopg 3."""
+        if self.database_url.startswith("postgres://"):
+            return "postgresql+psycopg://" + self.database_url[len("postgres://"):]
+        if self.database_url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + self.database_url[len("postgresql://"):]
+        return self.database_url
+
+    @property
     def origins(self) -> list[str]:
         return [x.strip() for x in self.frontend_origins.split(",") if x.strip()]
 
