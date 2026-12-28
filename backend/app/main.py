@@ -24,6 +24,7 @@ from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record
 from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
 from .record_validation import validate_record
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
+from .policy import GRANTABLE_ROLES, RELEASE_STATUSES, has_role, requires_release_gate
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
@@ -81,7 +82,6 @@ class ManagedUserInput(BaseModel):
     role: str = Field(default="VIEWER", pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD|SAFETY_OFFICER|CUSTOMER_REP|THIRD_PARTY_INSPECTOR)$")
 class ManagedUserRoleInput(BaseModel):
     role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD|SAFETY_OFFICER|CUSTOMER_REP|THIRD_PARTY_INSPECTOR)$")
-GRANTABLE_ROLES = {"VIEWER", "FIELD_ENGINEER", "QA_INSPECTOR", "MANUFACTURER_ENGINEER", "PROJECT_MANAGER", "SERVICE_MANAGER", "PLANT_HEAD", "SAFETY_OFFICER", "CUSTOMER_REP", "THIRD_PARTY_INSPECTOR"}
 class ManagedUserExtraRolesInput(BaseModel):
     role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD|SAFETY_OFFICER|CUSTOMER_REP|THIRD_PARTY_INSPECTOR)$")
     roles: list[str] = Field(max_length=10)
@@ -151,9 +151,8 @@ def persist_validation(row, result):
     row.validation_status = result["outcome"]
     row.validation_state = result
     row.validation_rule_set = result.get("rule_set_version", RULE_SET_VERSION)
-RELEASE_STATUSES = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
 def ensure_release_gate(db, ident, record_type: str, transformer_id: str | None, status: str):
-    if status.upper() not in RELEASE_STATUSES:
+    if not requires_release_gate(status):
         return
     if not transformer_id:
         if record_type in RELEASE_REQUIRES_TRANSFORMER:
@@ -239,7 +238,7 @@ def role(*roles):
     def dep(ident=Depends(write_auth)):
         membership = ident["membership"]
         # Only the primary administrator role can administer accounts.
-        allowed = membership.role in roles or bool(set(membership.extra_roles or []) & (set(roles) - {"ADMIN"}))
+        allowed = has_role(membership.role, membership.extra_roles, set(roles))
         if not allowed: fail(403, "FORBIDDEN", "Insufficient permission")
         return ident
     return dep
