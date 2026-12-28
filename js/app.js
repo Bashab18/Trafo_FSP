@@ -429,6 +429,7 @@ const App = globalThis.App = {
     App.renderUserChip();
     Notifications.seedFromState();
     Notifications.updateBadge();
+    _updateSyncBadge();
     App.showLoadFault();
   },
 

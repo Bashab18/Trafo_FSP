@@ -123,6 +123,13 @@ try {
     if (!deleted) await sleep(200);
   }
   assert(deleted, 'Project delete did not sync');
+  await page.evaluate(async () => {
+    DB.insert('actionQueue', { type: 'documents', operation: 'INSERT', status: 'FAILED',
+      payload: { id: 'fixture-failed' }, errorMessage: 'FORBIDDEN', clientTimestamp: new Date().toISOString() });
+    await DB.flush();
+  });
+  await page.reload();
+  await page.getByRole('link', { name: /Open Sync Queue.*failed to sync/ }).waitFor();
   console.log('Normal-screen authenticated project and document save/sync/pull: PASS');
 } finally {
   await browser?.close();
