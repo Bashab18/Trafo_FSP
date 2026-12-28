@@ -13,7 +13,7 @@
   <!-- v5: content-security policy — blocks any external script injection beyond
        the app itself and the pinned chart.js CDN ('unsafe-inline' is required
        by the app's inline event handlers). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://transformer-fsp-api.onrender.com http://127.0.0.1:8001 http://localhost:8001 https://*.nip.io; object-src 'none'; base-uri 'self'; frame-ancestors 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://transformer-fsp-api.onrender.com http://127.0.0.1:8001 http://localhost:8001; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'">
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
