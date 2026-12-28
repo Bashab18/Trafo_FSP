@@ -22,6 +22,7 @@ from .config import get_settings
 from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
 from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
+from .record_validation import validate_record
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
@@ -150,7 +151,11 @@ def persist_validation(row, result):
     row.validation_state = result
     row.validation_rule_set = result.get("rule_set_version", RULE_SET_VERSION)
 RELEASE_STATUSES = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
-RELEASE_REQUIRES_TRANSFORMER = {"commissioning", "test", "post_commissioning"}
+RELEASE_REQUIRES_TRANSFORMER = {
+    "commissioning", "test", "post_commissioning", "protectionSettings",
+    "chargingClearances", "postChargingChecks", "vacuumLogs", "preCommTests",
+    "commissioningChecklists", "postCommLogs", "dielectricTests",
+}
 
 
 def ensure_release_gate(db, ident, record_type: str, transformer_id: str | None, status: str):
@@ -580,7 +585,14 @@ def validate_project_data(body: ProjectInput, ident=Depends(auth)):
     findings = validate_project(body.payload)
     return decision(findings, body.override_confirmations, body.override_reason, ident["membership"].role == "ADMIN")
 
-ALLOWED_TYPES = {"commissioning", "test", "dga", "oil_quality", "permit_to_work", "loto", "incident", "defect", "post_commissioning"}
+ALLOWED_TYPES = {
+    "commissioning", "test", "dga", "oil_quality", "permit_to_work", "loto",
+    "incident", "defect", "post_commissioning",
+    # Existing browser tables with operational records. Unknown tables remain rejected.
+    "workOrders", "protectionSettings", "chargingClearances", "postChargingChecks",
+    "vacuumLogs", "preCommTests", "commissioningChecklists", "postCommLogs",
+    "dielectricTests", "hotWorkPermits", "riskAssessments", "documents",
+}
 @app.get("/api/v1/records/{record_type}")
 def records(record_type: str, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
@@ -599,6 +611,10 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
     if body.project_id and transformer and transformer.project_id and transformer.project_id != body.project_id:
         fail(422, "PROJECT_TRANSFORMER_MISMATCH", "Transformer belongs to a different project")
     ensure_release_gate(db, ident, record_type, body.transformer_id, body.status)
+    errors = validate_record(record_type, body.payload, body.status, creating=True,
+                             creator_id=None, actor_id=ident["user"].id)
+    if errors:
+        fail(422, "INVALID_RECORD", "Record validation failed", errors)
     row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
 
 @app.post("/api/v1/sync/push")
@@ -644,7 +660,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         elif row and op.base_version is not None and row.version != op.base_version:
             result = {"operation_id": op.operation_id, "status": "conflict", "current": dump(row)}
 
-        payload = op.data.get("payload", op.data if row is None else row.payload)
+        payload = op.data.get("payload", {**((row.payload or {}) if row else {}), **op.data})
         if result is None and not isinstance(payload, dict):
             result = reject("INVALID_PAYLOAD")
 
@@ -664,6 +680,13 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 result = reject("RELEASE_GATE_BLOCKED")
         if result is None and op.entity_type in RELEASE_REQUIRES_TRANSFORMER and not transformer_id and str(op.data.get("status", getattr(row, "status", "DRAFT"))).upper() in RELEASE_STATUSES:
             result = reject("TRANSFORMER_REQUIRED")
+
+        if result is None and op.entity_type in ALLOWED_TYPES:
+            status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
+            errors = validate_record(op.entity_type, payload, status, creating=row is None,
+                                     creator_id=getattr(row, "created_by", None), actor_id=ident["user"].id)
+            if errors:
+                result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "INVALID_RECORD", "details": errors}}
 
         guard = None
         if result is None and op.entity_type in {"project", "transformer"}:

@@ -419,7 +419,7 @@ const ViewHealthIndex = (() => {
       <!-- Recommendation -->
       ${latest.recommendation ? `
       <div class="alert alert-info" style="margin-bottom:1.25rem">
-        <strong>Recommendation:</strong> ${latest.recommendation}
+        <strong>Recommendation:</strong> ${esc(latest.recommendation)}
       </div>` : ''}
 
       <!-- Latest values used -->
@@ -484,7 +484,7 @@ const ViewHealthIndex = (() => {
                   </td>
                   <td>${riskBadge(s.riskLevel)}</td>
                   <td style="font-size:.83rem;max-width:260px;white-space:normal">
-                    ${s.recommendation || `<span style="color:var(--color-text-muted)">—</span>`}
+                    ${s.recommendation ? esc(s.recommendation) : `<span style="color:var(--color-text-muted)">—</span>`}
                   </td>
                   ${isAdmin ? `<td><button class="btn btn-sm btn-danger" onclick="ViewHealthIndex.deleteSnapshot('${s.id}','${t.id}')">Delete</button></td>` : ''}
                 </tr>`).join('')}

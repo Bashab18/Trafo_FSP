@@ -78,13 +78,15 @@ const ViewSync = (() => {
           base_version: a.payload?.version ?? null, data: a.payload || {},
         })));
         let processed = 0, failed = 0;
-        (result.results || []).forEach((r, i) => {
-          const a = pending[i];
-          if (r.status === 'accepted') { DB.update('actionQueue', a.id, { status: 'DONE', errorMessage: null }); processed++; }
-          else { DB.update('actionQueue', a.id, { status: r.status === 'conflict' ? 'FAILED' : 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: r.error?.code || r.status }); failed++; }
+        const responses = new Map((result.results || []).map(r => [r.operation_id, r]));
+        pending.forEach(a => {
+          const r = responses.get(a.id);
+          if (r?.status === 'accepted') { DB.update('actionQueue', a.id, { status: 'DONE', errorMessage: null }); processed++; }
+          else { DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: r?.error?.code || r?.status || 'NO_SERVER_ACK' }); failed++; }
           onProgress?.({ action: a, processed, total: pending.length });
         });
-        setLastSync(new Date().toISOString()); pruneQueue();
+        if (processed) setLastSync(new Date().toISOString());
+        pruneQueue();
         return { processed, failed };
       } catch (e) {
         pending.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: e.message }));
@@ -92,31 +94,8 @@ const ViewSync = (() => {
       }
     }
 
-    let processed = 0, failed = 0;
-
-    for (const action of pending) {
-      DB.update('actionQueue', action.id, { status: 'PROCESSING' });
-      onProgress?.({ action, processed, total: pending.length });
-
-      // Simulate network latency + 90% success rate
-      await new Promise(r => setTimeout(r, 150 + Math.random() * 200));
-
-      if (Math.random() > 0.1) {
-        DB.update('actionQueue', action.id, { status: 'DONE' });
-        processed++;
-      } else {
-        DB.update('actionQueue', action.id, {
-          status: 'FAILED',
-          retryCount: (action.retryCount || 0) + 1,
-          errorMessage: 'Simulated network timeout',
-        });
-        failed++;
-      }
-    }
-
-    setLastSync(new Date().toISOString());
-    pruneQueue();
-    return { processed, failed };
+    pending.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: 'Server sync unavailable' }));
+    return { processed: 0, failed: pending.length };
   }
 
   /* ── Retry failed actions ────────────────────────────────────────── */

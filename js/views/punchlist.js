@@ -292,8 +292,8 @@ const ViewPunchList = (() => {
         <td><span class="font-mono" style="font-size:.82rem">${p.punchCode}</span></td>
         <td style="font-size:.85rem; white-space:nowrap">${categoryLabel(p.category)}</td>
         <td>
-          <div style="font-weight:500">${p.title}</div>
-          ${p.description ? `<div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.15rem">${p.description.slice(0, 80)}${p.description.length > 80 ? '…' : ''}</div>` : ''}
+          <div style="font-weight:500">${esc(p.title)}</div>
+          ${p.description ? `<div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.15rem">${esc(p.description.slice(0, 80))}${p.description.length > 80 ? '…' : ''}</div>` : ''}
         </td>
         <td>${priorityBadge(p.priority)}</td>
         <td>${statusBadge(p.status)}</td>
@@ -434,8 +434,8 @@ const ViewPunchList = (() => {
     Modal.open(`Update Punch Item — ${p.punchCode}`, `
       <div style="padding:.6rem .85rem; border-radius:6px; background:var(--color-bg-alt); border:1px solid var(--color-border-light); margin-bottom:1rem">
         <div style="font-size:.78rem; color:var(--color-text-muted); margin-bottom:.3rem">${categoryLabel(p.category)}</div>
-        <div style="font-weight:600">${p.title}</div>
-        ${p.description ? `<div style="font-size:.82rem; color:var(--color-text-muted); margin-top:.2rem">${p.description}</div>` : ''}
+        <div style="font-weight:600">${esc(p.title)}</div>
+        ${p.description ? `<div style="font-size:.82rem; color:var(--color-text-muted); margin-top:.2rem">${esc(p.description)}</div>` : ''}
       </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
@@ -555,7 +555,7 @@ const ViewPunchList = (() => {
     if (!p) { toast('Item not found', 'danger'); return; }
     if (p.status !== 'OPEN') { toast('Only OPEN items can be deleted', 'danger'); return; }
 
-    Modal.confirmDanger('Delete Punch Item', `Delete punch item ${p.punchCode} — "${p.title}"? This cannot be undone.`, () => {
+    Modal.confirmDanger('Delete Punch Item', `Delete punch item ${p.punchCode} — "${esc(p.title)}"? This cannot be undone.`, () => {
       const u = Auth.currentUser();
       DB.audit(u.id, 'PunchList', itemId, 'DELETE', p, null);
       DB.delete('punchItems', itemId);
@@ -587,8 +587,8 @@ const ViewPunchList = (() => {
         <td style="font-family:monospace; font-size:11px; white-space:nowrap">${p.punchCode}</td>
         <td style="font-size:12px">${categoryLabel(p.category)}</td>
         <td style="font-size:12px; max-width:220px">
-          <div style="font-weight:600">${p.title}</div>
-          ${p.description ? `<div style="color:#666; font-size:11px; margin-top:2px">${p.description.slice(0, 100)}${p.description.length > 100 ? '…' : ''}</div>` : ''}
+          <div style="font-weight:600">${esc(p.title)}</div>
+          ${p.description ? `<div style="color:#666; font-size:11px; margin-top:2px">${esc(p.description.slice(0, 100))}${p.description.length > 100 ? '…' : ''}</div>` : ''}
         </td>
         <td style="font-size:11px; font-weight:700; color:${priColor[p.priority] || '#333'}">${p.priority}</td>
         <td style="font-size:11px; font-weight:700; color:${stColor[p.status] || '#333'}">${p.status.replace('_', ' ')}</td>

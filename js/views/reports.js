@@ -66,8 +66,8 @@ const ViewReports = (() => {
       const pPass = pSteps.filter(s => s.status === 'PASS' || s.status === 'PASSED').length;
       const progress = pSteps.length > 0 ? Math.round((pPass / pSteps.length) * 100) : 0;
       return `<tr>
-        <td><span class="font-medium">${p.title}</span><div class="text-muted" style="font-size:.75rem">${p.projectCode}</div></td>
-        <td>${p.clientName}</td>
+        <td><span class="font-medium">${esc(p.title)}</span><div class="text-muted" style="font-size:.75rem">${esc(p.projectCode)}</div></td>
+        <td>${esc(p.clientName)}</td>
         <td>${badge(p.status)}</td>
         <td>${pTransformers.length}</td>
         <td>${pWOs.length}</td>
@@ -91,7 +91,7 @@ const ViewReports = (() => {
         return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1">
           <div style="font-size:.75rem;font-weight:700;color:var(--gray-700)">${val}</div>
           <div style="width:100%;height:${h}px;background:${colors[i%colors.length]};border-radius:4px 4px 0 0;transition:height .3s"></div>
-          <div style="font-size:.6875rem;color:var(--gray-500);text-align:center;word-break:break-word">${label.replace(/_/g,' ')}</div>
+          <div style="font-size:.6875rem;color:var(--gray-500);text-align:center;word-break:break-word">${esc(label.replace(/_/g,' '))}</div>
         </div>`;
       }).join('');
       return `<div style="display:flex;align-items:flex-end;gap:8px;height:110px;padding-bottom:28px">${bars}</div>`;
@@ -178,7 +178,7 @@ const ViewReports = (() => {
                     : '<span class="badge badge-green">NORMAL</span>';
           return `<tr>
             <td class="text-sm">${fmtDate(r.sampledAt)}</td>
-            <td class="font-medium">${t?.tagNumber||'—'}</td>
+            <td class="font-medium">${esc(t?.tagNumber||'—')}</td>
             <td>${r.h2||0}</td><td>${r.ch4||0}</td><td>${r.c2h2||0}</td>
             <td><strong>${r.tdcg||0}</strong></td>
             <td>${sev}</td>
@@ -213,11 +213,11 @@ const ViewReports = (() => {
           const wo = WorkOrders.find(d.workOrderId);
           const sev = { CRITICAL:'badge-red', MAJOR:'badge-yellow', MINOR:'badge-cyan', OBSERVATION:'badge-gray' }[d.severity] || 'badge-gray';
           return `<tr>
-            <td class="font-mono font-medium text-sm">${d.defectCode}</td>
-            <td>${d.title}</td>
-            <td><span class="badge ${sev}">${d.severity}</span></td>
+            <td class="font-mono font-medium text-sm">${esc(d.defectCode)}</td>
+            <td>${esc(d.title)}</td>
+            <td><span class="badge ${sev}">${esc(d.severity)}</span></td>
             <td>${badge(d.status)}</td>
-            <td class="text-sm">${wo?.workOrderCode||'—'}</td>
+            <td class="text-sm">${esc(wo?.workOrderCode||'—')}</td>
             <td class="text-sm">${fmtDate(d.foundAt)}</td>
           </tr>`;
         }).join('');
@@ -267,7 +267,7 @@ const ViewReports = (() => {
             <div style="display:flex;flex-wrap:wrap;gap:.4rem">
               ${activePTWs.map(p => {
                 const wo = WorkOrders.find(p.workOrderId);
-                return `<span class="badge badge-blue" style="font-size:.8rem;cursor:pointer" onclick="Router.navigate('/ptw/${p.workOrderId}')">${p.permitNumber} — ${wo?.workOrderCode||'—'}</span>`;
+                return `<span class="badge badge-blue" style="font-size:.8rem;cursor:pointer" onclick="Router.navigate('/ptw/${p.workOrderId}')">${esc(p.permitNumber)} — ${esc(wo?.workOrderCode||'—')}</span>`;
               }).join('')}
             </div>
           </div>` : ''}
@@ -330,14 +330,14 @@ const ViewReports = (() => {
 
   function buildReportHtml({ title, sections }) {
     const sectionsHtml = sections.map(s => `
-      <h2>${s.heading}</h2>
+      <h2>${esc(s.heading)}</h2>
       <table>
-        <thead><tr>${s.table.headers.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-        <tbody>${s.table.rows.map(row => `<tr>${row.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>
+        <thead><tr>${s.table.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+        <tbody>${s.table.rows.map(row => `<tr>${row.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>`).join('');
 
     return `<!DOCTYPE html><html><head>
-      <title>${title}</title>
+      <title>${esc(title)}</title>
       <style>
         body{font-family:Arial,sans-serif;font-size:12px;padding:20mm;color:#111}
         h1{color:#1e3a8a;font-size:18px;border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:16px}
@@ -348,7 +348,7 @@ const ViewReports = (() => {
         footer{margin-top:30px;font-size:10px;color:#888;text-align:center;border-top:1px solid #ddd;padding-top:8px}
       </style>
     </head><body>
-      <h1>${title}</h1>
+      <h1>${esc(title)}</h1>
       ${sectionsHtml}
       <footer>Generated ${new Date().toLocaleString('en-IN')} · TransformerFSP · Confidential</footer>
     </body></html>`;

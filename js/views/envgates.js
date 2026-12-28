@@ -137,6 +137,11 @@ const ViewEnvGates = (() => {
   /* ── Add gate modal ───────────────────────────────────────────────── */
   function openAddModal() {
     const steps = CommissioningSteps.all().filter(s => !['PASSED','FAILED','WAIVED'].includes(s.status));
+    if (!steps.length) {
+      toast('Add a commissioning step to a work order before configuring a gate', 'warning');
+      Router.navigate('/workorders');
+      return;
+    }
     const stepOptions = steps.map(s => {
       const wo = WorkOrders.find(s.workOrderId);
       return `<option value="${s.id}">${wo?.workOrderCode ?? ''} — ${s.stepCode}: ${s.title}</option>`;

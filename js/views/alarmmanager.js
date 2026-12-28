@@ -594,7 +594,7 @@ const ViewAlarmManager = (() => {
                 </td>
                 <td style="font-size:.78rem; max-width:160px; white-space:normal;
                            color:var(--color-text-muted);">
-                  ${e.notes || '—'}
+                  ${esc(e.notes || '—')}
                 </td>
                 <td>
                   ${e.status === 'ACKNOWLEDGED' ? `<button class="btn btn-sm btn-outline"
@@ -661,7 +661,7 @@ const ViewAlarmManager = (() => {
                        <span style="font-weight:500;">${meta.label}</span>
                      </td>
                      <td style="font-weight:600;">${c.threshold}</td>
-                     <td style="font-size:.82rem;">${c.unit || '—'}</td>
+                     <td style="font-size:.82rem;">${esc(c.unit || '—')}</td>
                      <td>
                        <span class="badge ${SEV_BADGE[meta.severity] || 'badge-outline'}">
                          ${meta.severity}

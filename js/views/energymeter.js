@@ -226,7 +226,7 @@ const ViewEnergyMeter = (() => {
                           : `<span style="color:var(--color-text-muted)">—</span>`}
                       </td>
                       <td style="font-size:.82rem;max-width:160px;white-space:normal">
-                        ${r.notes || `<span style="color:var(--color-text-muted)">—</span>`}
+                        ${r.notes ? esc(r.notes) : `<span style="color:var(--color-text-muted)">—</span>`}
                       </td>
                       ${isAdmin ? `<td><button class="btn btn-sm btn-danger" onclick="ViewEnergyMeter.deleteReading('${r.id}','${t.id}')">Delete</button></td>` : ''}
                     </tr>`).join('')}

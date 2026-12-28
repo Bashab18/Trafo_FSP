@@ -188,8 +188,8 @@ const ViewPhotoLog = (() => {
                      <div style="font-weight:700; font-size:.95rem">${proj.projectCode}</div>
                      <span class="badge badge-info" style="font-size:.72rem; flex-shrink:0">${photos.length} photos</span>
                    </div>
-                   <div style="font-size:.83rem; color:var(--color-text-muted); margin-bottom:.6rem">${proj.title}</div>
-                   <div style="font-size:.8rem; color:var(--color-text-muted); margin-bottom:.5rem">${proj.clientName || ''}</div>
+                   <div style="font-size:.83rem; color:var(--color-text-muted); margin-bottom:.6rem">${esc(proj.title)}</div>
+                   <div style="font-size:.8rem; color:var(--color-text-muted); margin-bottom:.5rem">${esc(proj.clientName || '')}</div>
                    <div style="display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.6rem">
                      ${cats.map(c => `<span style="font-size:12px" title="${CATEGORY_LABELS[c] || c}">${CATEGORY_ICONS[c]}</span>`).join('')}
                      ${cats.length === 0 ? `<span style="font-size:.78rem; color:var(--color-text-muted)">No photos yet</span>` : ''}
@@ -266,7 +266,7 @@ const ViewPhotoLog = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Photo Log — ${proj.projectCode}</div>
-          <div class="page-sub">${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''} · ${keyPhotos} key · ${proj.clientName || proj.title}</div>
+          <div class="page-sub">${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''} · ${keyPhotos} key · ${esc(proj.clientName || proj.title)}</div>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
           <button class="btn btn-outline" onclick="ViewPhotoLog.render()">← All Projects</button>
@@ -303,7 +303,7 @@ const ViewPhotoLog = (() => {
               ${photoThumb(photo, 160)}
             </div>
             <div style="padding:.25rem .85rem .85rem">
-              <div style="font-weight:600; font-size:.88rem; margin-bottom:.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis" title="${photo.title}">${photo.title}</div>
+              <div style="font-weight:600; font-size:.88rem; margin-bottom:.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis" title="${esc(photo.title)}">${esc(photo.title)}</div>
               <div style="font-size:.78rem; color:var(--color-text-muted); margin-bottom:.4rem">${fmtDate(photo.takenAt)} · ${taker}</div>
               <div style="margin-bottom:.5rem">${photoCategoryBadge(photo.category)}${photo.isKeyPhoto ? ' <span style="font-size:.8rem">⭐</span>' : ''}</div>
               <div style="display:flex; gap:.3rem; flex-wrap:wrap">
@@ -337,16 +337,16 @@ const ViewPhotoLog = (() => {
         <td class="font-mono" style="font-size:.82rem; white-space:nowrap">${photo.photoCode}</td>
         <td style="padding:.5rem .75rem">${photoThumb(photo, 48)}</td>
         <td>
-          <div style="font-weight:600; font-size:.87rem">${photo.title}</div>
-          ${photo.description ? `<div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.1rem">${photo.description.slice(0, 60)}${photo.description.length > 60 ? '…' : ''}</div>` : ''}
+          <div style="font-weight:600; font-size:.87rem">${esc(photo.title)}</div>
+          ${photo.description ? `<div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.1rem">${esc(photo.description.slice(0, 60))}${photo.description.length > 60 ? '…' : ''}</div>` : ''}
         </td>
         <td>${photoCategoryBadge(photo.category)}</td>
         <td style="font-size:.82rem; white-space:nowrap">${fmtDateTime(photo.takenAt)}</td>
         <td style="font-size:.82rem">${userName(photo.takenById)}</td>
-        <td style="font-size:.82rem">${photo.location || '<span style="color:var(--color-text-muted)">—</span>'}</td>
-        <td style="font-size:.78rem; color:var(--color-text-muted)">${photo.gpsCoords || '—'}</td>
+        <td style="font-size:.82rem">${photo.location ? esc(photo.location) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+        <td style="font-size:.78rem; color:var(--color-text-muted)">${esc(photo.gpsCoords || '—')}</td>
         <td style="font-size:.78rem">${wo ? `<span class="font-mono">${wo.workOrderCode}</span>` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-        <td style="font-size:.78rem">${photo.tags ? photo.tags.split(',').map(t => t.trim()).filter(Boolean).map(t => `<span class="badge badge-outline" style="font-size:.7rem; margin:.1rem">${t}</span>`).join('') : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+        <td style="font-size:.78rem">${photo.tags ? photo.tags.split(',').map(t => t.trim()).filter(Boolean).map(t => `<span class="badge badge-outline" style="font-size:.7rem; margin:.1rem">${esc(t)}</span>`).join('') : '<span style="color:var(--color-text-muted)">—</span>'}</td>
         <td style="text-align:center">${photo.isKeyPhoto ? '⭐' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
         <td>
           <div style="display:flex; gap:.3rem">
@@ -599,11 +599,11 @@ const ViewPhotoLog = (() => {
         </div>
         <div class="form-group">
           <label for="phl-edit-title" class="form-label">Title *</label>
-          <input id="phl-edit-title" class="form-control" type="text" required value="${photo.title || ''}">
+          <input id="phl-edit-title" class="form-control" type="text" required value="${esc(photo.title || '')}">
         </div>
         <div class="form-group">
           <label for="phl-edit-description" class="form-label">Description</label>
-          <textarea id="phl-edit-description" class="form-control" rows="2">${photo.description || ''}</textarea>
+          <textarea id="phl-edit-description" class="form-control" rows="2">${esc(photo.description || '')}</textarea>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
@@ -612,17 +612,17 @@ const ViewPhotoLog = (() => {
           </div>
           <div class="form-group">
             <label for="phl-edit-location" class="form-label">Location on Site</label>
-            <input id="phl-edit-location" class="form-control" type="text" value="${photo.location || ''}">
+            <input id="phl-edit-location" class="form-control" type="text" value="${esc(photo.location || '')}">
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
             <label for="phl-edit-gps" class="form-label">GPS Coordinates</label>
-            <input id="phl-edit-gps" class="form-control" type="text" value="${photo.gpsCoords || ''}">
+            <input id="phl-edit-gps" class="form-control" type="text" value="${esc(photo.gpsCoords || '')}">
           </div>
           <div class="form-group">
             <label for="phl-edit-tags" class="form-label">Tags</label>
-            <input id="phl-edit-tags" class="form-control" type="text" value="${photo.tags || ''}">
+            <input id="phl-edit-tags" class="form-control" type="text" value="${esc(photo.tags || '')}">
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
@@ -740,7 +740,7 @@ const ViewPhotoLog = (() => {
       return;
     }
 
-    Modal.confirmDanger('Delete Photo', `Delete photo ${photo.photoCode} — "${photo.title}"? This cannot be undone.`, () => {
+    Modal.confirmDanger('Delete Photo', `Delete photo ${photo.photoCode} — "${esc(photo.title)}"? This cannot be undone.`, () => {
       DB.audit(u.id, 'PhotoLog', id, 'DELETE', photo, null);
       DB.delete('photoLog', id);
       toast('Photo deleted', 'success');
@@ -789,14 +789,14 @@ const ViewPhotoLog = (() => {
           ">${icon}</div>
         </td>
         <td>
-          <div style="font-weight:600; font-size:12px">${photo.title}${photo.isKeyPhoto ? ' ⭐' : ''}</div>
-          ${photo.description ? `<div style="font-size:10px; color:#666; margin-top:2px">${photo.description.slice(0, 80)}${photo.description.length > 80 ? '…' : ''}</div>` : ''}
+          <div style="font-weight:600; font-size:12px">${esc(photo.title)}${photo.isKeyPhoto ? ' ⭐' : ''}</div>
+          ${photo.description ? `<div style="font-size:10px; color:#666; margin-top:2px">${esc(photo.description.slice(0, 80))}${photo.description.length > 80 ? '…' : ''}</div>` : ''}
         </td>
         <td style="font-size:11px">${icon} ${CATEGORY_LABELS[photo.category] || photo.category}</td>
         <td style="font-size:11px; white-space:nowrap">${fmtDateTime(photo.takenAt)}</td>
         <td style="font-size:11px">${userName(photo.takenById)}</td>
-        <td style="font-size:11px">${photo.location || '—'}</td>
-        <td style="font-size:10px; color:#666; max-width:110px">${photo.gpsCoords || '—'}</td>
+        <td style="font-size:11px">${esc(photo.location || '—')}</td>
+        <td style="font-size:10px; color:#666; max-width:110px">${esc(photo.gpsCoords || '—')}</td>
         <td style="font-size:11px">${wo ? wo.workOrderCode : '—'}</td>
         <td style="font-size:10px; max-width:120px">${tags}</td>
       </tr>`;
@@ -835,7 +835,7 @@ const ViewPhotoLog = (() => {
 <body>
   <div class="header">
     <h1>Site Photo Register — ${proj.projectCode}</h1>
-    <div class="sub">${proj.title} · ${proj.clientName || ''} · ${photos.length} total photos · Key photos: ${photos.filter(p => p.isKeyPhoto).length} · Generated: ${new Date().toLocaleString('en-IN')}</div>
+    <div class="sub">${esc(proj.title)} · ${esc(proj.clientName || '')} · ${photos.length} total photos · Key photos: ${photos.filter(p => p.isKeyPhoto).length} · Generated: ${new Date().toLocaleString('en-IN')}</div>
   </div>
 
   <div class="summary">
@@ -869,7 +869,7 @@ const ViewPhotoLog = (() => {
       </table>`}
 
   <div class="footer">
-    <span>Project: ${proj.projectCode} · ${proj.title}</span>
+    <span>Project: ${proj.projectCode} · ${esc(proj.title)}</span>
     <span>Transformer Field Service Platform · IEC 60076 / IS 2026</span>
     <span>Printed: ${new Date().toLocaleString('en-IN')}</span>
   </div>

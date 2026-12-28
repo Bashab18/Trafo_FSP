@@ -332,7 +332,7 @@ const ViewTapChanger = (() => {
                        <td>${wearCell}</td>
                        <td style="text-align:right">${e.oilBdvKv != null ? e.oilBdvKv : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                        <td style="text-align:right">${e.motorCurrentA != null ? e.motorCurrentA : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                       <td style="font-size:.83rem;max-width:160px;white-space:normal">${e.finding || '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                       <td style="font-size:.83rem;max-width:160px;white-space:normal">${e.finding ? esc(e.finding) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                        <td style="font-size:.85rem">${perf ? perf.fullName : '—'}</td>
                        ${isAdmin ? `<td><button class="btn btn-sm btn-danger" onclick="ViewTapChanger.deleteEntry('${e.id}')">Delete</button></td>` : ''}
                      </tr>`;

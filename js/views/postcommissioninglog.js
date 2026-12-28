@@ -230,9 +230,9 @@ const ViewPostCommissioningLog = (() => {
   function _formHtml(transformerId, rec) {
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
     const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
-    const typeOpts = LOG_TYPES.map(t => `<option value="${t.value}" ${rec?.logType===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('');
+    const typeOpts = `<option value="">Select log type</option>` + LOG_TYPES.map(t => `<option value="${t.value}" ${rec?.logType===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('');
     const dgaIntervalOpts = DGA_INTERVALS.map(d => `<option value="${d.value}" ${rec?.dgaInterval===d.value?'selected':''}>${d.label}</option>`).join('');
-    const statusOpts = ['NORMAL','ATTENTION','ABNORMAL','PENDING'].map(s => `<option value="${s}" ${rec?.status===s?'selected':''}>${s}</option>`).join('');
+    const statusOpts = ['PENDING','NORMAL','ATTENTION','ABNORMAL'].map(s => `<option value="${s}" ${rec?.status===s?'selected':''}>${s}</option>`).join('');
 
     const now = new Date();
     const nowDT = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -308,7 +308,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- DGA sample section -->
-    <div id="pcl-sec-dga" style="display:none">
+    <div id="pcl-sec-dga" style="display:none" oninput="ViewPostCommissioningLog._updateTdcg()">
       <div class="form-section-title">🧪 DGA Oil Sample</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-dga-interval">Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
@@ -337,7 +337,7 @@ const ViewPostCommissioningLog = (() => {
       </div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-dga-co2">CO2 (ppm)</label><input type="number" id="pcl-dga-co2" value="${rec?.dgaCO2??''}" step="0.1" /></div>
-        <div class="form-group"><label for="pcl-dga-tdcg">TDCG (ppm)</label><input type="number" id="pcl-dga-tdcg" value="${rec?.dgaTDCG??''}" step="0.1" placeholder="Total dissolved combustible gas" /></div>
+        <div class="form-group"><label for="pcl-dga-tdcg">TDCG (ppm, calculated)</label><input type="number" id="pcl-dga-tdcg" value="${rec?.dgaTDCG??''}" readonly /></div>
         <div class="form-group"><label for="pcl-dga-lab">Lab Name</label><input type="text" id="pcl-dga-lab" value="${rec?.dgaLabName||''}" /></div>
       </div>
       <div class="form-row">
@@ -383,6 +383,23 @@ const ViewPostCommissioningLog = (() => {
       </div>
     </div>
 
+    <div id="pcl-sec-noise" style="display:none">
+      <div class="form-section-title">🔊 Noise Check</div>
+      <div class="form-group"><label for="pcl-noise-check">Noise condition</label>
+        <select id="pcl-noise-check">
+          <option value="">Select</option>
+          <option value="UNIFORM_NORMAL" ${rec?.noiseStatus==='UNIFORM_NORMAL'?'selected':''}>Uniform — Normal</option>
+          <option value="NON_UNIFORM" ${rec?.noiseStatus==='NON_UNIFORM'?'selected':''}>Non-uniform — Investigate</option>
+          <option value="ABNORMAL" ${rec?.noiseStatus==='ABNORMAL'?'selected':''}>Abnormal</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="pcl-sec-routine" style="display:none">
+      <div class="form-section-title">Routine Check</div>
+      <p>Record the observations and action taken in Notes below.</p>
+    </div>
+
     <!-- General notes -->
     <div class="form-section-title">Notes & Observations</div>
     <div class="form-row">
@@ -394,7 +411,7 @@ const ViewPostCommissioningLog = (() => {
   }
 
   function _onTypeChange(v) {
-    const secs = ['commissioning','temp','dga','loading','warranty'];
+    const secs = ['commissioning','temp','dga','loading','warranty','noise','routine'];
     secs.forEach(s => {
       const el = document.getElementById(`pcl-sec-${s}`);
       if (el) el.style.display = 'none';
@@ -405,7 +422,8 @@ const ViewPostCommissioningLog = (() => {
       DGA_SAMPLE:          'dga',
       LOADING_EVENT:       'loading',
       WARRANTY_MILESTONE:  'warranty',
-      NOISE_CHECK:         'commissioning',
+      NOISE_CHECK:         'noise',
+      ROUTINE_CHECK:       'routine',
     }[v];
     if (show) {
       const el = document.getElementById(`pcl-sec-${show}`);
@@ -431,8 +449,7 @@ const ViewPostCommissioningLog = (() => {
 
   function openAdd(transformerId) {
     Modal.open('New Post-Commissioning Entry', _formHtml(transformerId, null), 'lg');
-    _onTypeChange('OTI_WTI_READING');
-    document.getElementById('pcl-type').value = 'OTI_WTI_READING';
+    _onTypeChange('');
 
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
@@ -462,6 +479,7 @@ const ViewPostCommissioningLog = (() => {
   }
 
   function _doDelete(id, tid) {
+    DB.filter('dgaReadings', r => r.postCommLogId === id).forEach(r => DB.delete('dgaReadings', r.id));
     PCL.remove(id);
     toast('Entry deleted', 'success');
     render(tid);
@@ -469,6 +487,11 @@ const ViewPostCommissioningLog = (() => {
 
   function _v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
   function _n(id) { const v = _v(id); return v === '' ? null : Number(v); }
+  function _updateTdcg() {
+    const el = document.getElementById('pcl-dga-tdcg');
+    if (el) el.value = ['pcl-dga-h2','pcl-dga-ch4','pcl-dga-c2h6','pcl-dga-c2h4','pcl-dga-c2h2','pcl-dga-co']
+      .reduce((sum, id) => sum + (_n(id) || 0), 0);
+  }
 
   function _save(editId) {
     const tx   = _v('pcl-tx');
@@ -489,13 +512,13 @@ const ViewPostCommissioningLog = (() => {
       logType:                   type,
       logDateTime:               dt,
       recordedBy:                _v('pcl-by'),
-      status:                    _v('pcl-status') || 'NORMAL',
+      status:                    _v('pcl-status') || 'PENDING',
       // Commissioning event
       chargingVoltageKv:         _n('pcl-ce-voltage'),
       energizationMode:          _v('pcl-ce-mode') || null,
       customerWitness:           _v('pcl-ce-witness'),
       oemRepresentative:         _v('pcl-ce-oem'),
-      noiseStatus:               _v('pcl-noise') || null,
+      noiseStatus:               _v(type === 'NOISE_CHECK' ? 'pcl-noise-check' : 'pcl-noise') || null,
       minEnergizedHrsBeforeLoading: _n('pcl-ce-min-hrs'),
       // Temperature
       oilTempC:                  _n(isLd ? 'pcl-ld-oti' : 'pcl-oil-temp'),
@@ -520,7 +543,7 @@ const ViewPostCommissioningLog = (() => {
       dgaC2H2:                   _n('pcl-dga-c2h2'),
       dgaCO:                     _n('pcl-dga-co'),
       dgaCO2:                    _n('pcl-dga-co2'),
-      dgaTDCG:                   _n('pcl-dga-tdcg'),
+      dgaTDCG:                   ['pcl-dga-h2','pcl-dga-ch4','pcl-dga-c2h6','pcl-dga-c2h4','pcl-dga-c2h2','pcl-dga-co'].reduce((sum, id) => sum + (_n(id) || 0), 0),
       dgaLabName:                _v('pcl-dga-lab'),
       dgaLabReportNo:            _v('pcl-dga-report-no'),
       dgaOemReview:              _v('pcl-dga-review') || null,
@@ -533,13 +556,29 @@ const ViewPostCommissioningLog = (() => {
       notes:                     _v('pcl-notes'),
     };
 
+    if (type === 'DGA_SAMPLE') {
+      const gases = ['dgaH2','dgaCH4','dgaC2H6','dgaC2H4','dgaC2H2','dgaCO','dgaCO2'];
+      if (gases.some(key => data[key] == null || !Number.isFinite(data[key]) || data[key] < 0)) {
+        toast('Enter valid non-negative gas readings', 'error'); return;
+      }
+    }
     if (editId) {
       PCL.update(editId, data);
       toast('Entry updated', 'success');
     } else {
-      PCL.create(data);
+      const saved = PCL.create(data);
+      editId = saved.id;
       toast('Entry saved', 'success');
     }
+    const linked = DB.filter('dgaReadings', r => r.postCommLogId === editId);
+    if (type === 'DGA_SAMPLE') {
+      const reading = { postCommLogId: editId, transformerId: tx, sampledAt: new Date(dt).toISOString(),
+        h2: data.dgaH2, ch4: data.dgaCH4, c2h6: data.dgaC2H6, c2h4: data.dgaC2H4,
+        c2h2: data.dgaC2H2, co: data.dgaCO, co2: data.dgaCO2, tdcg: data.dgaTDCG,
+        oilTempC: data.dgaOilTempC, lab: data.dgaLabName, labReportNo: data.dgaLabReportNo };
+      if (linked.length) DB.update('dgaReadings', linked[0].id, reading);
+      else DGAReadings.create(reading, Auth.currentUser().id);
+    } else linked.forEach(r => DB.delete('dgaReadings', r.id));
     Modal.close();
     render(tx);
   }
@@ -551,6 +590,7 @@ const ViewPostCommissioningLog = (() => {
     confirmDelete,
     _doDelete,
     _onTypeChange,
+    _updateTdcg,
     _save,
     _warrantyDate,
   };

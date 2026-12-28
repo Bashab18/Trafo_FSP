@@ -90,6 +90,13 @@ jobs:
       - name: Check frontend assets and source secrets
         run: node frontend_ci_test.mjs
 
+      - name: Check QA regressions
+        run: |
+          node sync_queue_test.mjs
+          node reports_xss_test.mjs
+          node js/postcommissioninglog.test.mjs
+          python -m pytest backend/test_record_validation.py -q
+
       - name: Scan tracked source for committed secrets
         shell: bash
         run: |

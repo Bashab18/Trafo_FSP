@@ -364,7 +364,7 @@ const ViewComplaints = (() => {
     }
 
     // Filters
-    if (q)    list = list.filter(c => `${c.refCode} ${c.title} ${c.description}`.toLowerCase().includes(q));
+    if (q)    list = list.filter(c => `${esc(c.refCode)} ${esc(c.title)} ${c.description}`.toLowerCase().includes(q));
     if (cat)  list = list.filter(c => c.category === cat);
     if (sev)  list = list.filter(c => c.severity === sev);
     if (stat) list = list.filter(c => c.status   === stat);
@@ -420,21 +420,21 @@ const ViewComplaints = (() => {
         <td>
           <a onclick="Router.navigate('/complaints/${c.id}')"
              style="font-weight:700;color:var(--indigo-600);cursor:pointer;font-family:monospace;font-size:.875rem">
-            ${c.refCode}
+            ${esc(c.refCode)}
           </a>
           ${isMine ? '<br><span class="badge badge-blue" style="font-size:.6rem">Mine</span>' : ''}
         </td>
         <td>
           <div style="display:flex;flex-direction:column;gap:.2rem">
             ${catBadge(c.category)}
-            <span style="font-size:.875rem;font-weight:600;color:var(--slate-800)">${c.title}</span>
+            <span style="font-size:.875rem;font-weight:600;color:var(--slate-800)">${esc(c.title)}</span>
           </div>
         </td>
         <td>${sevBadge(c.severity)}</td>
         <td>${statBadge(c.status)}</td>
         <td>
           <div style="font-size:.8125rem">
-            <div style="font-weight:600;color:var(--slate-700)">${userName(c.assignedTo)}</div>
+            <div style="font-weight:600;color:var(--slate-700)">${esc(userName(c.assignedTo))}</div>
             <div style="color:var(--slate-500);font-size:.75rem">${ROLE_LABELS[c.assignedRole] || c.assignedRole || '—'}</div>
           </div>
         </td>
@@ -501,13 +501,13 @@ const ViewComplaints = (() => {
       <div class="page-header">
         <div>
           <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.35rem">
-            <span style="font-family:monospace;font-size:1.05rem;font-weight:800;color:var(--indigo-600)">${c.refCode}</span>
+            <span style="font-family:monospace;font-size:1.05rem;font-weight:800;color:var(--indigo-600)">${esc(c.refCode)}</span>
             ${catBadge(c.category)}
             ${sevBadge(c.severity)}
             ${statBadge(c.status)}
             ${od ? `<span class="badge badge-red">OVERDUE</span>` : ''}
           </div>
-          <div class="page-title" style="margin-top:.25rem">${c.title}</div>
+          <div class="page-title" style="margin-top:.25rem">${esc(c.title)}</div>
         </div>
         <div class="page-actions" style="flex-wrap:wrap;gap:.4rem">
           ${active && c.status === 'SUBMITTED' && canAct
@@ -543,13 +543,13 @@ const ViewComplaints = (() => {
           <div class="card">
             <div class="card-header">Complaint Details</div>
             <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
-              ${detailField('Reference', `<span style="font-family:monospace;font-weight:700;color:var(--indigo-600)">${c.refCode}</span>`)}
+              ${detailField('Reference', `<span style="font-family:monospace;font-weight:700;color:var(--indigo-600)">${esc(c.refCode)}</span>`)}
               ${detailField('Category', catBadge(c.category))}
               ${detailField('Severity', sevBadge(c.severity))}
               ${detailField('Status', statBadge(c.status))}
               ${detailField('Submitted By', c.anonymous
                 ? `<em style="color:var(--slate-500)">Anonymous</em>`
-                : `<span style="font-weight:600">${userName(c.submittedBy)}</span>`)}
+                : `<span style="font-weight:600">${esc(userName(c.submittedBy))}</span>`)}
               ${detailField('Submitted At', fmtDateTime(c.createdAt))}
               ${detailField('Due Date (SLA)',
                 `<span style="${od ? 'color:var(--red-600);font-weight:700' : dl !== null && dl <= 2 ? 'color:var(--amber-600);font-weight:600' : ''}">
@@ -591,7 +591,7 @@ const ViewComplaints = (() => {
               </div>
               <div style="font-size:.875rem;color:var(--slate-700);line-height:1.65;white-space:pre-wrap">${escHtml(c.resolution)}</div>
               <div style="margin-top:.5rem;font-size:.8rem;color:var(--slate-500)">
-                ${c.status === 'REJECTED' ? 'Rejected' : 'Resolved'} by <strong>${userName(c.resolvedBy)}</strong> · ${fmtDateTime(c.resolvedAt)}
+                ${c.status === 'REJECTED' ? 'Rejected' : 'Resolved'} by <strong>${esc(userName(c.resolvedBy))}</strong> · ${fmtDateTime(c.resolvedAt)}
                 ${c.status !== 'REJECTED' && resolutionDays(c) !== null ? `· <span style="color:var(--green-600);font-weight:600">${resolutionDays(c)} day${resolutionDays(c)!==1?'s':''} from submission</span>` : ''}
               </div>
             </div>` : ''}
@@ -773,7 +773,7 @@ const ViewComplaints = (() => {
           <div style="font-size:.78rem;font-weight:700;color:${active ? 'var(--indigo-700)' : 'var(--slate-600)'}">${label}</div>
           <div style="font-size:.74rem;color:var(--slate-500)">${ROLE_LABELS[role] || role}</div>
           ${active && c.assignedTo
-            ? `<div style="font-size:.76rem;color:var(--indigo-600);font-weight:600;margin-top:.2rem">▶ ${userName(c.assignedTo)}</div>`
+            ? `<div style="font-size:.76rem;color:var(--indigo-600);font-weight:600;margin-top:.2rem">▶ ${esc(userName(c.assignedTo))}</div>`
             : active
               ? `<div style="font-size:.74rem;color:var(--slate-500);margin-top:.2rem;font-style:italic">Awaiting assignment</div>`
               : ''}
@@ -853,7 +853,7 @@ const ViewComplaints = (() => {
   function openReview(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Mark Under Review — ${c.refCode}`, `
+    Modal.open(`Mark Under Review — ${esc(c.refCode)}`, `
       <div style="background:var(--yellow-50,#fefce8);border:1px solid var(--yellow-200,#fef08a);
                   border-radius:.5rem;padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--amber-700)">
         🔍 This marks the complaint as actively under review. The submitter will be notified.
@@ -885,7 +885,7 @@ const ViewComplaints = (() => {
   function openInResolution(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Mark In Resolution — ${c.refCode}`, `
+    Modal.open(`Mark In Resolution — ${esc(c.refCode)}`, `
       <div style="background:var(--purple-50,#faf5ff);border:1px solid var(--purple-200,#e9d5ff);
                   border-radius:.5rem;padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--purple-700,#6d28d9)">
         🛠 This confirms that active remediation work has begun on this complaint.
@@ -921,7 +921,7 @@ const ViewComplaints = (() => {
     if (!c) return;
     if (c.currentLevel >= 3) { toast('Already at maximum escalation level (Admin).', 'error'); return; }
     const next = escalatedRole(c.currentLevel);
-    Modal.open(`Escalate Complaint — ${c.refCode}`, `
+    Modal.open(`Escalate Complaint — ${esc(c.refCode)}`, `
       <div style="background:var(--amber-50);border:1px solid var(--amber-200);
                   border-radius:.5rem;padding:.875rem;margin-bottom:1rem">
         <div style="font-weight:700;color:var(--amber-700);margin-bottom:.25rem">
@@ -966,7 +966,7 @@ const ViewComplaints = (() => {
   function openResolve(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Resolve Complaint — ${c.refCode}`, `
+    Modal.open(`Resolve Complaint — ${esc(c.refCode)}`, `
       <div class="form-group">
         <label for="res-text" class="form-label">Resolution Description <span class="req">*</span></label>
         <textarea id="res-text" class="form-control" rows="4"
@@ -1012,7 +1012,7 @@ const ViewComplaints = (() => {
   function openReject(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Reject Complaint — ${c.refCode}`, `
+    Modal.open(`Reject Complaint — ${esc(c.refCode)}`, `
       <div style="background:var(--red-50);border:1px solid var(--red-200);border-radius:.5rem;
                   padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--red-700)">
         ⚠ Rejecting closes this complaint without resolution. Use only for invalid, duplicate, or out-of-scope submissions.
@@ -1047,7 +1047,7 @@ const ViewComplaints = (() => {
   function openClose(id) {
     const c = find(id);
     if (!c || c.status !== 'RESOLVED') return;
-    Modal.open(`Close Complaint — ${c.refCode}`, `
+    Modal.open(`Close Complaint — ${esc(c.refCode)}`, `
       <div style="background:var(--slate-50);border:1px solid var(--slate-200);border-radius:.5rem;
                   padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--slate-600)">
         🔒 Closing a resolved complaint is the final action. The submitter will be notified of the closure.
@@ -1079,7 +1079,7 @@ const ViewComplaints = (() => {
   function openReopen(id) {
     const c = find(id);
     if (!c || !canReopen(c, me())) return;
-    Modal.open(`Reopen Complaint — ${c.refCode}`, `
+    Modal.open(`Reopen Complaint — ${esc(c.refCode)}`, `
       <div style="background:var(--indigo-50);border:1px solid var(--indigo-200);border-radius:.5rem;
                   padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--indigo-700)">
         🔄 Reopening will reset the complaint to <strong>Submitted</strong> status and restart the SLA clock.
@@ -1110,7 +1110,7 @@ const ViewComplaints = (() => {
     DB.update('complaints', id, patch);
     DB.audit(user?.id, 'Complaint', id, 'REOPEN', c, find(id));
     Modal.close();
-    toast(`Complaint ${c.refCode} reopened. New SLA: ${SEVERITIES[c.severity]?.slaTxt}.`, 'success');
+    toast(`Complaint ${esc(c.refCode)} reopened. New SLA: ${SEVERITIES[c.severity]?.slaTxt}.`, 'success');
     renderDetail(id);
   }
 
@@ -1304,7 +1304,7 @@ const ViewComplaints = (() => {
     const projs = (typeof Projects !== 'undefined' && Projects?.all) ? Projects.all().filter(p => p.status === 'ACTIVE') : [];
     const trfms = (typeof Transformers !== 'undefined' && Transformers?.all) ? Transformers.all() : [];
 
-    Modal.open(`Edit Complaint — ${c.refCode}`, `
+    Modal.open(`Edit Complaint — ${esc(c.refCode)}`, `
       <div style="max-height:60vh;overflow-y:auto">
         <div class="form-group">
           <label for="edit-title" class="form-label">Title <span class="req">*</span></label>
@@ -1514,7 +1514,7 @@ const ViewComplaints = (() => {
               <tr style="border-top:1px solid var(--slate-100);background:#fff5f5">
                 <td style="padding:.5rem .875rem">
                   <a onclick="Router.navigate('/complaints/${c.id}')"
-                     style="color:var(--indigo-600);cursor:pointer;font-family:monospace;font-weight:700">${c.refCode}</a>
+                     style="color:var(--indigo-600);cursor:pointer;font-family:monospace;font-weight:700">${esc(c.refCode)}</a>
                 </td>
                 <td style="padding:.5rem .875rem;font-size:.875rem">${escHtml(c.title)}</td>
                 <td style="padding:.5rem .875rem;text-align:center">${sevBadge(c.severity)}</td>

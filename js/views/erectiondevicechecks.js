@@ -39,8 +39,8 @@ const ViewErectionDeviceChecks = (() => {
   ];
 
   /* ── Status helpers ─────────────────────────────────────────────────── */
-  const PASS_FAIL = ['PASS', 'FAIL', 'NA', 'PENDING'];
-  const OK_NOK    = ['OK', 'NOT_OK', 'NA', 'PENDING'];
+  const PASS_FAIL = ['PENDING', 'PASS', 'FAIL', 'NA'];
+  const OK_NOK    = ['PENDING', 'OK', 'NOT_OK', 'NA'];
 
   /* R1 review (Section 09): CT checks per IEC 61869-1/-2, IEEE C57.13/.13.1,
      IS 16227 / IS 2705, CBIP Manual. Turret / bushing / neutral CTs — count

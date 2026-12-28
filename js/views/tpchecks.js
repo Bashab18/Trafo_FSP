@@ -76,7 +76,7 @@ const ViewTPChecks = (() => {
     { id: 'pf_no_mseal',        label: 'No damage and no M-seal applied in threaded joints and welded joints' },
   ];
 
-  const STATUS_OPTIONS = ['OK', 'NOT_OK', 'NA', 'PENDING'];
+  const STATUS_OPTIONS = ['PENDING', 'OK', 'NOT_OK', 'NA'];
   const STATUS_COLORS  = { OK:'#10b981', NOT_OK:'#ef4444', NA:'#94a3b8', PENDING:'#f59e0b' };
 
   /* ── Domain helpers ─────────────────────────────────────────────────── */

@@ -258,7 +258,7 @@ const ViewHotWork = (() => {
 
     const precautionCheckboxes = DEFAULT_PRECAUTIONS.map((text, i) => `
       <label style="display:flex; gap:.5rem; align-items:flex-start; margin-bottom:.4rem; font-size:.875rem; cursor:pointer;">
-        <input type="checkbox" id="hwp-prec-${i}" checked style="margin-top:.15rem; flex-shrink:0;" />
+        <input type="checkbox" id="hwp-prec-${i}" style="margin-top:.15rem; flex-shrink:0;" />
         <span>${text}</span>
       </label>`).join('');
 
@@ -324,7 +324,7 @@ const ViewHotWork = (() => {
       </div>
       <div class="form-group">
         <label class="form-label" style="margin-bottom:.5rem;">
-          <input type="checkbox" id="hwp-extinguisher" checked style="margin-right:.4rem;" />
+          <input type="checkbox" id="hwp-extinguisher" style="margin-right:.4rem;" />
           Fire extinguisher verified present and charged
         </label>
       </div>

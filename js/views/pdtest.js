@@ -403,7 +403,7 @@ const ViewPDTest = (() => {
                 <td>${p.voltage_kV != null ? p.voltage_kV : '—'}</td>
                 <td style="font-weight:600">${p.pd_pC != null ? p.pd_pC : '—'}</td>
                 <td>${p.phase || '—'}</td>
-                <td style="font-size:.85rem">${p.notes || '—'}</td>
+                <td style="font-size:.85rem">${esc(p.notes || '—')}</td>
               </tr>`).join('')}
           </tbody>
         </table>
@@ -466,7 +466,7 @@ const ViewPDTest = (() => {
         <h4 class="section-heading">Observations and Findings</h4>
         ${t.observations
           ? `<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:1rem;white-space:pre-wrap;font-size:.9rem;line-height:1.6">
-               ${t.observations}
+               ${esc(t.observations)}
              </div>`
           : `<div class="empty-state"><p>No observations recorded for this test.</p></div>`}
       </div>`;

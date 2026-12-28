@@ -157,7 +157,7 @@ const ViewDeviation = (() => {
                   <td>${d.deviationNumber||'—'}</td>
                   <td>${severityBadge(d.severity)}</td>
                   <td>${statusBadge(d.status)}</td>
-                  <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.description||'—'}</td>
+                  <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.description||'—')}</td>
                   <td>${Fmt.date(d.reportedAt)}</td>
                   <td><button class="btn btn-xs btn-secondary" onclick="ViewDeviation.renderDetail('${d.id}')">View</button></td>
                 </tr>`).join('')}
@@ -224,7 +224,7 @@ const ViewDeviation = (() => {
 
         <div class="card">
           <div class="card-header"><h3 class="card-title">Description</h3></div>
-          <div class="card-body"><p style="margin:0;white-space:pre-wrap">${d.description||'—'}</p></div>
+          <div class="card-body"><p style="margin:0;white-space:pre-wrap">${esc(d.description||'—')}</p></div>
         </div>
 
         <div class="card">
@@ -444,7 +444,7 @@ const ViewDeviation = (() => {
         <td><div style="font-size:.875rem">${t?.tagNumber||'—'}</div><div style="font-size:.75rem;color:var(--gray-500)">${wo?.workOrderCode||''}</div></td>
         <td>${severityBadge(d.severity)}</td>
         <td>${statusBadge(d.status)}</td>
-        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${d.description||''}">${d.description||'—'}</td>
+        <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(d.description||'')}">${esc(d.description||'—')}</td>
         <td>${Fmt.date(d.reportedAt)}</td>
         <td>${d.reportedBy||'—'}</td>
         <td style="white-space:nowrap">

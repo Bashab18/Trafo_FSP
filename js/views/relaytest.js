@@ -571,6 +571,9 @@ const ViewRelayTest = (() => {
     if (!overallResult) { toast('Select overall result', 'warning'); return; }
 
     const isTimingMethod = TIMING_METHODS.includes(testMethod);
+    if (overallResult === 'PASS' && isTimingMethod && document.getElementById('rly-timing-result')?.value === 'FAIL') {
+      toast('Overall result cannot PASS when timing failed', 'error'); return;
+    }
 
     const rec = DB.insert('relayTests', {
       testCode:                _nextCode(),
@@ -846,6 +849,10 @@ const ViewRelayTest = (() => {
       workOrderId:             document.getElementById('rly-e-wo')?.value || null,
       updatedAt:               new Date().toISOString(),
     };
+
+    if (patch.overallResult === 'PASS' && patch.timingResult === 'FAIL') {
+      toast('Overall result cannot PASS when timing failed', 'error'); return;
+    }
 
     DB.update('relayTests', id, patch);
     DB.audit(u.id, 'RelayTest', id, 'UPDATE', r, { ...r, ...patch });

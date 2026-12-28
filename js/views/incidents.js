@@ -122,7 +122,7 @@ const ViewIncidents = (() => {
       <tr>
         <td><span class="font-mono" style="font-size:.82rem">${inc.incidentNo}</span></td>
         <td style="font-size:.85rem; white-space:nowrap">${typeLbl(inc.type)}</td>
-        <td style="font-weight:500; max-width:220px">${inc.title}</td>
+        <td style="font-weight:500; max-width:220px">${esc(inc.title)}</td>
         <td>${severityBadge(inc.severity)}</td>
         <td style="font-size:.85rem">${fmtD(inc.reportedAt)}</td>
         <td>${statusBadge(inc.status)}</td>
@@ -391,7 +391,7 @@ const ViewIncidents = (() => {
 
     Modal.open(`Update Incident — ${inc.incidentNo}`, `
       <div class="alert alert-info" style="margin-bottom:1rem">
-        <strong>${typeLbl(inc.type)}</strong> — ${inc.title}
+        <strong>${typeLbl(inc.type)}</strong> — ${esc(inc.title)}
       </div>
       ${(() => {
         const items = [
@@ -483,7 +483,7 @@ const ViewIncidents = (() => {
       <div class="alert alert-danger" style="margin-bottom:1rem">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
-      <p>Delete incident <strong>${inc.incidentNo} — ${inc.title}</strong>?</p>
+      <p>Delete incident <strong>${inc.incidentNo} — ${esc(inc.title)}</strong>?</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
         <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" onclick="ViewIncidents._confirmDelete('${id}')">Delete</button>

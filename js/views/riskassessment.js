@@ -136,7 +136,7 @@ const ViewRiskAssessment = (() => {
       : ras.map(ra => `
           <tr>
             <td class="font-mono">${ra.raCode}</td>
-            <td>${ra.title}</td>
+            <td>${esc(ra.title)}</td>
             <td>${ra.conductedAt || '—'}</td>
             <td><span ${riskBadgeStyle(ra.overallRiskLevel)}>${ra.overallRiskLevel}</span></td>
             <td>${ra.hazards ? ra.hazards.length : 0}</td>
@@ -214,7 +214,7 @@ const ViewRiskAssessment = (() => {
           return `<tr>
             <td style="color:var(--color-text-muted);font-size:.8rem">${i+1}</td>
             <td>${h.activity || '—'}</td>
-            <td>${h.hazard || '—'}</td>
+            <td>${esc(h.hazard || '—')}</td>
             <td style="font-size:.8rem">${h.consequences || '—'}</td>
             <td><span ${riskBadgeStyle(initLevel)}>${initScore} ${initLevel}</span></td>
             <td style="font-size:.8rem;max-width:180px">${h.controls || '—'}</td>
@@ -249,7 +249,7 @@ const ViewRiskAssessment = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">${ra.raCode} — ${ra.title}</div>
+          <div class="page-title">${ra.raCode} — ${esc(ra.title)}</div>
           <div class="page-sub">${wo ? wo.workOrderCode : ''} · ${ra.conductedAt || ''}</div>
         </div>
         <div style="display:flex;gap:.5rem;align-items:center">

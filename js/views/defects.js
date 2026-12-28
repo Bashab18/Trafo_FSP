@@ -219,8 +219,8 @@ const ViewDefects = (() => {
                      ${isAdmin ? (d.status === 'OPEN' ? BulkActions.tdCheckbox(viewKey, d.id) : '<td></td>') : ''}
                      <td class="font-medium font-mono" style="white-space:nowrap">${d.defectCode}</td>
                      <td>
-                       <div class="font-medium">${d.title}</div>
-                       ${d.description ? `<div class="text-sm" style="color:var(--color-text-muted);margin-top:.2rem">${d.description.slice(0, 80)}${d.description.length > 80 ? '…' : ''}</div>` : ''}
+                       <div class="font-medium">${esc(d.title)}</div>
+                       ${d.description ? `<div class="text-sm" style="color:var(--color-text-muted);margin-top:.2rem">${esc(d.description.slice(0, 80))}${d.description.length > 80 ? '…' : ''}</div>` : ''}
                      </td>
                      <td>${severityBadge(d.severity)}</td>
                      <td>${statusBadge(d.status)}</td>
@@ -385,7 +385,7 @@ const ViewDefects = (() => {
         <div style="display:flex;align-items:center;gap:.5rem">
           ${statusBadge(d.status)}
           ${severityBadge(d.severity)}
-          <span class="font-medium">${d.title}</span>
+          <span class="font-medium">${esc(d.title)}</span>
         </div>
       </div>
 
@@ -458,7 +458,7 @@ const ViewDefects = (() => {
     if (d.status !== 'OPEN') { toast('Only OPEN defects can be deleted', 'danger'); return; }
 
     const ok = await Confirm.ask(
-      `Delete defect <strong>${d.defectCode}</strong> — &ldquo;${d.title}&rdquo;?`,
+      `Delete defect <strong>${d.defectCode}</strong> — &ldquo;${esc(d.title)}&rdquo;?`,
       { title: 'Delete defect', okLabel: 'Delete', danger: true },
     );
     if (!ok) return;

@@ -361,7 +361,7 @@ const ViewShiftHandover = (() => {
       `<option value="${t}">${SHIFT_ICONS[t]} ${t}</option>`
     ).join('');
 
-    const safetyOptions = SAFETY_STATUSES.map(s =>
+    const safetyOptions = '<option value="">Select safety status</option>' + SAFETY_STATUSES.map(s =>
       `<option value="${s}">${s.replace(/_/g, ' ')}</option>`
     ).join('');
 
