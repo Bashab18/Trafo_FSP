@@ -10,20 +10,6 @@ const ViewSync = (() => {
 
   let _syncing = false;
 
-  const SERVER_TYPES = {
-    projects: 'project', transformers: 'transformer', workOrders: 'workOrders',
-    commissioningRecords: 'commissioning', testRecords: 'test', dgaReadings: 'dga',
-    oilQualityTests: 'oil_quality', permitToWorks: 'permit_to_work',
-    lotoRecords: 'loto', incidents: 'incident', defects: 'defect',
-    postCommissioningRecords: 'post_commissioning',
-    protectionSettings: 'protectionSettings', chargingClearances: 'chargingClearances',
-    postChargingChecks: 'postChargingChecks', vacuumLogs: 'vacuumLogs',
-    preCommTests: 'preCommTests', commissioningChecklists: 'commissioningChecklists',
-    postCommLogs: 'postCommLogs', dielectricTests: 'dielectricTests',
-    hotWorkPermits: 'hotWorkPermits', riskAssessments: 'riskAssessments', documents: 'documents',
-  };
-  const LOCAL_TYPES = Object.fromEntries(Object.entries(SERVER_TYPES).map(([local, remote]) => [remote, local]));
-
   function onSyncPage() { return /^#\/?sync\/?$/.test(location.hash); }
 
   const MAX_QUEUE = 500;
@@ -82,11 +68,15 @@ const ViewSync = (() => {
     do {
       const page = await TFSPApi.pull(cursor);
       for (const item of page.items || []) {
-        const table = LOCAL_TYPES[item.entity_type];
+        const table = RecordRegistryReverse[item.entity_type];
         const row = item.data || {};
-        if (!table || item.kind === 'delete' || !row.payload || typeof row.payload !== 'object') continue;
+        if (!table || item.kind === 'delete') continue;
         if (DB.filter('actionQueue', a => a.type === table && a.payload?.id === item.entity_id && a.status !== 'DONE').length) continue;
-        const record = { ...row.payload, id: item.entity_id };
+        const record = table === 'projects'
+          ? { ...row.payload, id: item.entity_id, name: row.name, status: row.status }
+          : table === 'transformers'
+            ? { ...row.payload, id: item.entity_id, tagNumber: row.tag, projectId: row.project_id, status: row.status }
+            : { ...(row.payload || {}), id: item.entity_id, status: row.status, projectId: row.project_id, transformerId: row.transformer_id };
         if (DB._applyServerRecord(table, record, item.version)) count++;
       }
       if (!page.items?.length || page.next_cursor <= cursor) break;
@@ -104,13 +94,13 @@ const ViewSync = (() => {
     if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
       pending.forEach(a => DB.update('actionQueue', a.id, { status: 'PROCESSING' }));
       try {
-        const sendable = pending.filter(a => SERVER_TYPES[a.type]);
-        const unsupported = pending.filter(a => !SERVER_TYPES[a.type]);
+        const sendable = pending.filter(a => RecordRegistry[a.type]);
+        const unsupported = pending.filter(a => !RecordRegistry[a.type]);
         unsupported.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: 'SERVER_TYPE_UNSUPPORTED' }));
         if (!sendable.length) return { processed: 0, failed: unsupported.length };
         const result = await TFSPApi.push(sendable.map(a => ({
           operation_id: a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
-          entity_type: SERVER_TYPES[a.type], entity_id: a.payload?.id || a.payload?.entityId || a.id,
+          entity_type: RecordRegistry[a.type], entity_id: a.payload?.id || a.payload?.entityId || a.id,
           kind: a.operation === 'delete' ? 'delete' : a.operation === 'create' ? 'create' : 'update',
           base_version: a.payload?.version ?? null, data: a.payload || {},
         })));

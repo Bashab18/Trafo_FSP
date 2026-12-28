@@ -219,13 +219,10 @@ const Auth = (() => {
       try {
         const remote = await TFSPApi.login(normEmail, password);
         const user = DB._useLiveUser(remote);
-        let syncError = null;
-        try { await ViewSync.pullFromServer(); }
-        catch (error) { syncError = error.message || 'Server records could not be loaded.'; }
         const session = { userId: user.id, loginAt: now(), lastActiveAt: now(), remember, live: true };
         (remember ? localStorage : sessionStorage).setItem(remember ? PERM_KEY : KEY, JSON.stringify(session));
         if (remember) sessionStorage.removeItem(KEY); else localStorage.removeItem(PERM_KEY);
-        return { ok: true, user, syncError };
+        return { ok: true, user };
       } catch (error) {
         return { ok: false, error: error.message || 'Live sign-in failed.' };
       }

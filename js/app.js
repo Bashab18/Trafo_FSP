@@ -1169,9 +1169,12 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   btn.disabled = false; btn.textContent = 'Sign In';
   if (result.ok) {
     err.classList.add('hidden');
+    let syncError = null;
+    try { await ViewSync.pullFromServer(); }
+    catch (error) { syncError = error.message || 'Server records could not be loaded.'; }
     Router.navigate('/dashboard', true);
     Router.dispatch();
-    if (result.syncError) toast(`Server records could not be loaded: ${result.syncError}`, 'danger', 7000);
+    if (syncError) toast(`Server records could not be loaded: ${syncError}`, 'danger', 7000);
   } else {
     err.textContent = result.error;
     err.classList.remove('hidden');
