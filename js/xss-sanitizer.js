@@ -4,7 +4,7 @@
   const innerHTML = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
   const write = Document.prototype.write;
   const adjacent = Element.prototype.insertAdjacentHTML;
-  const blockedTags = 'script,iframe,object,embed,applet,base,meta,link,foreignObject,animate,animateMotion,animateTransform,set,math,template'.split(',');
+  const blockedTags = 'script,iframe,object,embed,applet,base,meta,link,foreignObject,animate,animateMotion,animateTransform,animateColor,set,discard,math,template,noscript'.split(',');
   const unsafeStyle = /[\\\\@<>]|\/\*|(?:url|expression|image-set|var)\s*\(/i;
 
   function sanitizeMarkup(value) {
@@ -24,7 +24,7 @@
                      catch (_) { return true; }
                    })())) {
           node.removeAttribute(attribute.name);
-        } else if (name === 'style' && unsafeStyle.test(attribute.value)) {
+        } else if ((name === 'style' || name === 'data-csp-style') && unsafeStyle.test(attribute.value)) {
           node.removeAttribute(attribute.name);
         }
       });

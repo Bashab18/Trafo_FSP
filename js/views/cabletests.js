@@ -423,6 +423,7 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
           <div class="form-group">
             <label for="cabletests-result-15">Result *</label>
             <select name="result" required id="cabletests-result-15">
+              <option value="">Select observed result</option>
               <option value="PASS">PASS</option>
               <option value="FAIL">FAIL</option>
               <option value="MARGINAL">MARGINAL</option>
@@ -511,6 +512,10 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
     const fd     = new FormData(event.target);
     const u      = Auth.currentUser();
     const type   = fd.get('testType');
+    if (!['PASS', 'FAIL', 'MARGINAL'].includes(fd.get('result'))) {
+      toast('Select the observed test result', 'warning');
+      return;
+    }
 
     const rec = DB.insert('cableTests', {
       testCode:           _nextCode(),

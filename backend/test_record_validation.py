@@ -38,3 +38,21 @@ def test_protection_ratio_and_transition():
     errors = validate_record("protectionSettings", {"hvCtRatio": "600/0", "otiTripC": 999},
                              "APPROVED", **args)
     assert {"status", "hvCtRatio", "reviewedById", "approvedById"} <= errors.keys()
+
+
+def test_vacuum_leak_result_is_derived_at_boundary():
+    for rate, expected in [(0, True), (149.99, True), (150, False), (151, False)]:
+        payload = {"vacuumLeakRate": rate}
+        assert check(payload, record_type="vacuumLogs") == {}
+        assert payload["leakRatePass"] is expected
+        assert check({**payload, "leakRatePass": not expected}, record_type="vacuumLogs")["leakRatePass"]
+
+
+def test_vacuum_missing_and_invalid_readings_cannot_pass():
+    payload = {}
+    assert check(payload, record_type="vacuumLogs") == {}
+    assert payload["leakRatePass"] is None
+    assert "leakRatePass" in check({"leakRatePass": True}, record_type="vacuumLogs")
+    for rate in [-1, "NaN", "Infinity", " ", True, "invalid"]:
+        assert "vacuumLeakRate" in check({"vacuumLeakRate": rate}, record_type="vacuumLogs")
+    assert "leakRatePass" in check({"vacuumLeakRate": 1, "leakRatePass": "true"}, record_type="vacuumLogs")

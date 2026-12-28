@@ -45,7 +45,8 @@ const ViewThermal = globalThis.ViewThermal = (() => {
 
   function _getSeverity(deltaT) {
     const d = parseFloat(deltaT);
-    if (isNaN(d) || d < 5)  return 'NORMAL';
+    if (!Number.isFinite(d)) return null;
+    if (d < 5)              return 'NORMAL';
     if (d < 15)             return 'MINOR';
     if (d < 40)             return 'MODERATE';
     if (d <= 70)            return 'SEVERE';
@@ -94,7 +95,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
   function _norm(r) {
     if (!r) return r;
     const d = r.deltaTempC != null ? r.deltaTempC : r.deltaT;
-    return { ...r, severity: r.severity || _getSeverity(d), status: r.status || 'CLOSED' };
+    return { ...r, severity: _getSeverity(d), status: r.status || 'OPEN' };
   }
 
   function _allRecords() {
@@ -501,7 +502,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
 
     if (!component)                     { toast('Select a component', 'warning'); return; }
     if (!inspectedById)                 { toast('Select an inspector', 'warning'); return; }
-    if (isNaN(hotspot) || isNaN(ambient)) { toast('Enter valid temperature values', 'warning'); return; }
+    if (!Number.isFinite(hotspot) || !Number.isFinite(ambient) || !Number.isFinite(hotspot - ambient)) { toast('Enter valid temperature values', 'warning'); return; }
 
     const delta    = hotspot - ambient;
     const severity = _getSeverity(delta);

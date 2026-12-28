@@ -59,6 +59,27 @@ def _number(value, key, errors, upper=None):
     return number
 
 
+def _validate_vacuum_result(payload, errors):
+    """Match the vacuumLogs form's leak-rate calculation (mmHg·L/min).
+
+    Normalize the accepted payload so direct writes and sync persist the same
+    derived value. An absent reading cannot establish a passing result.
+    """
+    raw = payload.get("vacuumLeakRate")
+    if isinstance(raw, bool) or (isinstance(raw, str) and not raw.strip()):
+        errors["vacuumLeakRate"] = "Enter a non-negative finite leak rate."
+        return
+    rate = _number(raw, "vacuumLeakRate", errors)
+    if "vacuumLeakRate" in errors:
+        return
+    derived = None if rate is None else rate < 150
+    supplied = payload.get("leakRatePass")
+    if supplied is not None and (not isinstance(supplied, bool) or supplied is not derived):
+        errors["leakRatePass"] = "Leak rate result must match the recorded measurement."
+        return
+    payload["leakRatePass"] = derived
+
+
 def validate_record(record_type: str, payload: dict, status: str, *, creating: bool,
                     creator_id: str | None, actor_id: str, previous_status: str | None = None,
                     actor_roles: set[str] | None = None) -> dict[str, str]:
@@ -90,6 +111,9 @@ def validate_record(record_type: str, payload: dict, status: str, *, creating: b
     for key, upper in BOUNDS.items():
         if key in payload:
             _number(payload[key], key, errors, upper)
+
+    if record_type == "vacuumLogs":
+        _validate_vacuum_result(payload, errors)
 
     if record_type == "protectionSettings":
         for key in PROTECTION_NONNEGATIVE:

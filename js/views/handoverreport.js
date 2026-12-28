@@ -392,7 +392,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       const idx = _omChecklist.length - 1;
       const div = document.createElement('label');
       div.style.cssText = 'display:flex;align-items:center;gap:.5rem;font-size:.88rem';
-      div.innerHTML = `<input type="checkbox" data-csp-onchange="${sealDelegatedAction`ViewHandoverReport._toggleOmItem(${idx})`}"> ${val}`;
+      div.innerHTML = `<input type="checkbox" data-csp-onchange="${sealDelegatedAction`ViewHandoverReport._toggleOmItem(${idx})`}"> ${esc(val)}`;
       list.appendChild(div);
     }
   }

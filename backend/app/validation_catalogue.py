@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, timedelta
+from math import isfinite
 from pathlib import Path
 
 CATALOGUE_PATH = Path(__file__).resolve().parents[2] / "requirements" / "validation_catalogue.json"
@@ -36,8 +37,8 @@ def validate_by_rule(rule_id: str, value, *, required: bool = False) -> dict[str
     rule_for(rule_id)
     errors: list[str] = []
     warnings: list[str] = []
-    empty = value is None or value == ""
-    if empty and not required:
+    empty = value is None or (isinstance(value, str) and not value.strip())
+    if empty and not required and (value is None or value == "" or rule_id == "TEXT_LONG"):
         return {"errors": errors, "warnings": warnings, "rule_id": rule_id}
     if required and empty:
         return {"errors": ["A value is required."], "warnings": [], "rule_id": rule_id}
@@ -55,7 +56,7 @@ def validate_by_rule(rule_id: str, value, *, required: bool = False) -> dict[str
     elif rule_id == "DATE_ACTUAL":
         try:
             actual = date.fromisoformat(text)
-            if actual > date.today():
+            if actual > date.today() + timedelta(days=1):
                 errors.append("Actual dates cannot be in the future.")
             elif actual.year < 1950:
                 errors.append("Asset dates cannot be before 1950.")
@@ -63,6 +64,8 @@ def validate_by_rule(rule_id: str, value, *, required: bool = False) -> dict[str
             errors.append("Enter a real calendar date as YYYY-MM-DD.")
     elif rule_id in {"NUM_NONNEG", "NUMBER_NONNEGATIVE", "NUM_POSITIVE"}:
         try:
+            if isinstance(value, bool):
+                raise ValueError
             number = float(value)
             if number != number or number in {float("inf"), float("-inf")} or (rule_id == "NUM_POSITIVE" and number <= 0) or (rule_id != "NUM_POSITIVE" and number < 0):
                 errors.append("Enter a finite non-negative number.")
@@ -71,7 +74,7 @@ def validate_by_rule(rule_id: str, value, *, required: bool = False) -> dict[str
     elif rule_id == "HUMIDITY":
         try:
             number = float(value)
-            if number < 0 or number > 100:
+            if not isfinite(number) or number < 0 or number > 100:
                 errors.append("Enter humidity from 0 to 100 %.")
             elif number > 80:
                 warnings.append("Humidity is above the typical internal-inspection alert threshold.")
@@ -80,7 +83,7 @@ def validate_by_rule(rule_id: str, value, *, required: bool = False) -> dict[str
     elif rule_id == "PF":
         try:
             number = float(value)
-            if number < 0 or number > 1:
+            if not isfinite(number) or number < 0 or number > 1:
                 errors.append("Enter power factor from 0 to 1.")
         except (TypeError, ValueError):
             errors.append("Enter a finite number.")

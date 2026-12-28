@@ -5,7 +5,7 @@ export { CATALOGUE_VERSION, FIELD_REQUIREMENTS, RULE_CATALOGUE };
 const RULES = new Map(RULE_CATALOGUE.map((rule) => [rule.rule_id, rule]));
 
 function numeric(value) {
-  if (value === '' || value === null || value === undefined) return null;
+  if (value === null || value === undefined || (typeof value === 'string' && !value.trim()) || typeof value === 'boolean') return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 }
@@ -25,10 +25,11 @@ export function validateByRule(ruleId, value, { required = false } = {}) {
   if (!rule) return { errors: [`Unknown catalogue rule: ${ruleId}`], warnings: [] };
   const errors = [];
   const warnings = [];
-  if ((value === '' || value === null || value === undefined) && !required) {
+  const empty = value === null || value === undefined || (typeof value === 'string' && !value.trim());
+  if (empty && !required && (value == null || value === '' || ruleId === 'TEXT_LONG')) {
     return { errors, warnings, rule, catalogueVersion: CATALOGUE_VERSION };
   }
-  if (required && (value === '' || value === null || value === undefined)) {
+  if (required && empty) {
     errors.push('A value is required.');
     return { errors, warnings, rule, catalogueVersion: CATALOGUE_VERSION };
   }

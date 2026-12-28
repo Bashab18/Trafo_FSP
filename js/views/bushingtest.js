@@ -32,7 +32,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
   function bushingResult(tanDelta, deltaC1Pct) {
     const td  = parseFloat(tanDelta);
     const dc1 = Math.abs(parseFloat(deltaC1Pct));
-    const hasTd = !isNaN(td), hasDc = !isNaN(dc1);
+    const hasTd = Number.isFinite(td) && td >= 0, hasDc = Number.isFinite(dc1);
     if (!hasTd && !hasDc) return null;
     // FAIL: Tan δ > 0.7% or |ΔC1| > 10%
     if ((hasTd && td > 0.7) || (hasDc && dc1 > 10)) return 'FAIL';
@@ -42,12 +42,15 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
   }
 
   function overallResult(bushings) {
-    let worst = 0;
+    let worst = -1;
+    let incomplete = false;
     (bushings || []).forEach(b => {
       const idx = RESULT_ORDER.indexOf(b.result);
+      if (idx < 0) incomplete = true;
       if (idx > worst) worst = idx;
     });
-    return RESULT_ORDER[worst] || 'PASS';
+    if (worst < 0 || (incomplete && worst === 0)) return null;
+    return RESULT_ORDER[worst];
   }
 
   /* ── Badge helpers ──────────────────────────────────────────────────── */
@@ -307,8 +310,8 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
 
       <!-- Overall result banner -->
       <div class="info-banner${test.overallResult === 'FAIL' ? ' danger' : test.overallResult === 'CAUTION' ? ' warning' : ''} csp-style-3ffdc92604">
-        Overall Result: <strong>${test.overallResult || 'PASS'}</strong>
-        ${test.overallResult === 'FAIL' ? ' — Immediate action required' : test.overallResult === 'CAUTION' ? ' — Monitor closely, schedule re-test' : ' — Bushing condition acceptable'}
+        Overall Result: <strong>${test.overallResult || 'Pending'}</strong>
+        ${test.overallResult === 'FAIL' ? ' — Immediate action required' : test.overallResult === 'CAUTION' ? ' — Monitor closely, schedule re-test' : test.overallResult === 'PASS' ? ' — Bushing condition acceptable' : ''}
       </div>
 
       <!-- Spec grid -->
@@ -834,6 +837,8 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
   /* ── Public API ─────────────────────────────────────────────────────── */
 
   return {
+    bushingResult,
+    overallResult,
     render,
     openNewModal,
     onTransformerChange,

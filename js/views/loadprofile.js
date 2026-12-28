@@ -570,7 +570,7 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
     // A blocked pop-up returned null and the next line threw, so the button
     // appeared to do nothing at all. Tell the user what happened.
     if (!w) { toast('Pop-up blocked — please allow pop-ups for this site and try again', 'warning'); return; }
-    w.document.write(`<!DOCTYPE html><html><head><title>Load Profile — ${tx.tagNumber || tx.serialNumber || tx.id}</title>
+    w.document.write(`<!DOCTYPE html><html><head><title>Load Profile — ${esc(tx.tagNumber || tx.serialNumber || tx.id)}</title>
     <style>
       body { font-family: Arial, sans-serif; font-size: 12px; margin: 2rem; color: #111; }
       h1   { font-size: 1.4rem; }
@@ -582,8 +582,8 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
       .kpi span { font-size: 1.5rem; font-weight: 700; }
       @media print { button { display: none; } }
     </style></head><body>
-    <h1>Load Profile Report — ${tx.tagNumber || tx.serialNumber || tx.id}</h1>
-    <p>Rated: ${tx.mvaRating || '?'} MVA · ${tx.kvPrimary || '?'} kV &nbsp;|&nbsp; Readings: ${readings.length} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString()}</p>
+    <h1>Load Profile Report — ${esc(tx.tagNumber || tx.serialNumber || tx.id)}</h1>
+    <p>Rated: ${esc(tx.mvaRating || '?')} MVA · ${esc(tx.kvPrimary || '?')} kV &nbsp;|&nbsp; Readings: ${readings.length} &nbsp;|&nbsp; Generated: ${new Date().toLocaleString()}</p>
     <h2>Summary</h2>
     <div>
       <div class="kpi">Peak Load: <span>${ana.peak.toFixed(1)}%</span></div>
@@ -595,8 +595,8 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
     <table>
       <thead><tr><th>Recorded At</th><th>Period</th><th>MW</th><th>MVAR</th><th>MVA</th><th>PF</th><th>Load%</th><th>HV kV</th><th>HV A</th><th>Oil°C</th><th>Wdg°C</th></tr></thead>
       <tbody>${readings.map(r => `<tr>
-        <td>${r.recordedAt || ''}</td>
-        <td>${r.periodType || ''}</td>
+        <td>${esc(r.recordedAt || '')}</td>
+        <td>${esc(r.periodType || '')}</td>
         <td>${r.mw != null ? Number(r.mw).toFixed(2) : ''}</td>
         <td>${r.mvar != null ? Number(r.mvar).toFixed(2) : ''}</td>
         <td>${r.mva != null ? Number(r.mva).toFixed(2) : ''}</td>

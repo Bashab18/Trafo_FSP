@@ -25,6 +25,9 @@ try {
       check(calls.length === 0 && !fixture.querySelector('button').hasAttribute('onclick'), 'raw action');
       check(fixture.querySelector('button').style.width === '20px' && !!fixture.querySelector('svg path'), 'visuals');
       check(!fixture.querySelector('img').hasAttribute('src'), 'url');
+      fixture.innerHTML = '<svg><animateColor attributeName="href"/><discard/><path d="M0 0"/></svg><div data-csp-style="background:url(javascript:alert(1))">text</div>';
+      check(!fixture.querySelector('animateColor, discard') && !!fixture.querySelector('path'), 'svg mutation');
+      check(!fixture.querySelector('div').hasAttribute('data-csp-style'), 'unsafe deferred style');
       const hostile = "x');App.run('injected');App.run('y";
       fixture.innerHTML = '<button data-csp-onclick="' + sealDelegatedAction\`App.run('\${hostile}')\` + '">go</button>';
       fixture.querySelector('button').click();

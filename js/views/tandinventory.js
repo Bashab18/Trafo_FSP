@@ -285,7 +285,8 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
         </div>
         <div class="form-group">
           <label for="tp-status">Status</label>
-          <select id="tp-status">
+          <select id="tp-status" required>
+            <option value="">Select status</option>
             <option value="AVAILABLE">Available</option>
             <option value="IN_USE">In Use</option>
             <option value="CALIBRATING">Calibrating</option>
@@ -358,7 +359,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
       const catEl = document.getElementById('tp-cat');
       if (catEl) catEl.value = item.category || '';
       const statEl = document.getElementById('tp-status');
-      if (statEl) statEl.value = item.status || 'AVAILABLE';
+      if (statEl) statEl.value = item.status || '';
       const calCb = document.getElementById('tp-requiresCalibration');
       if (calCb) { calCb.checked = !!item.requiresCalibration; _toggleCalFields(!!item.requiresCalibration); }
       const form = document.getElementById('tp-form');
@@ -379,7 +380,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
       categoryGroup:         groupOfCategory(document.getElementById('tp-cat')?.value),   // R1 review
       makeModel:             document.getElementById('tp-makeModel')?.value.trim() || null,
       serialNumber:          document.getElementById('tp-serialNumber')?.value.trim() || null,
-      status:                document.getElementById('tp-status')?.value || 'AVAILABLE',
+      status:                document.getElementById('tp-status')?.value || '',
       location:              document.getElementById('tp-location')?.value.trim() || null,
       assignedTo:            document.getElementById('tp-assignedTo')?.value.trim() || null,
       requiresCalibration:   document.getElementById('tp-requiresCalibration')?.checked || false,
@@ -393,6 +394,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
     const { valid, errors } = Validate.check(data, {
       itemName: [Validate.required('Item Name')],
       category: [Validate.required('Category')],
+      status: [Validate.required('Status')],
     });
     if (!valid) { Validate.showErrors(errors, document.getElementById('tp-form')); return; }
     if (data.requiresCalibration && !data.calibrationExpiryDate) { toast('Calibration expiry date is required for instruments that require calibration.', 'error'); return; }

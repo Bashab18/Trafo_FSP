@@ -24,3 +24,11 @@ def test_portable_rules_match_spec_examples_and_boundaries():
     assert validate_catalogue_field("CODE", "TRF-2026-001")["errors"] == []
     result = validate_catalogue_input(CatalogueFieldInput(rule_id="PF", value=1.01))
     assert result.errors
+
+
+def test_invalid_numbers_and_blank_required_values():
+    for rule in ("HUMIDITY", "PF", "NUM_NONNEG", "NUM_POSITIVE"):
+        for value in ("NaN", "Infinity", "-Infinity", -1):
+            assert validate_by_rule(rule, value)["errors"], (rule, value)
+    assert validate_by_rule("TEXT_NAME", "   ", required=True)["errors"]
+    assert validate_by_rule("TEXT_NAME", "Project Alpha")["errors"] == []

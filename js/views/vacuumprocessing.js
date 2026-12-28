@@ -641,14 +641,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
             <input name="vacuumLeakRate" type="number" step="any" min="0" value="${v.vacuumLeakRate||''}" placeholder="Target: &lt; 150" id="vacuumprocessing-vacuumLeakRate-10">
           </div>
         </div>
-        <div class="form-group">
-          <label for="vacuumprocessing-leakRatePass-11">Leak Rate Result</label>
-          <select name="leakRatePass" id="vacuumprocessing-leakRatePass-11">
-            <option value="">— Not checked —</option>
-            <option value="true" ${v.leakRatePass===true?'selected':''}>PASS (&lt; 150 mmHg·L/min)</option>
-            <option value="false" ${v.leakRatePass===false?'selected':''}>FAIL (&ge; 150 mmHg·L/min)</option>
-          </select>
-        </div>
+        <p class="form-hint">Leak rate result is calculated from the recorded rate (PASS below 150 mmHg·L/min).</p>
       </div>
 
       <!-- OLTC EQUALIZATION Section -->
@@ -857,7 +850,6 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
     const fd = new FormData(f);
     const pf = k => { const s = fd.get(k); const n = parseFloat(s); return (s === '' || s == null || isNaN(n)) ? null : n; };
     const pi = k => { const s = fd.get(k); const n = parseInt(s, 10); return (s === '' || s == null || isNaN(n)) ? null : n; };
-    const leakRaw = fd.get('leakRatePass');
     return {
       transformerId:          fd.get('transformerId'),
       processType:            fd.get('processType'),
@@ -872,7 +864,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
       oneMillibarAchievedAt:  fd.get('oneMillibarAchievedAt') ? new Date(fd.get('oneMillibarAchievedAt')).toISOString() : null,
       vacuumLevelMbar:        pf('vacuumLevelMbar'),
       vacuumLeakRate:         pf('vacuumLeakRate'),
-      leakRatePass:           pf('vacuumLeakRate') != null ? pf('vacuumLeakRate') < 150 : (leakRaw === 'true' ? true : leakRaw === 'false' ? false : null),
+      leakRatePass:           pf('vacuumLeakRate') != null ? pf('vacuumLeakRate') < 150 : null,
       /* OLTC Equalization */
       oltcModel:              fd.get('oltcModel') || null,
       oltcOilVolumeL:         pf('oltcOilVolumeL'),
