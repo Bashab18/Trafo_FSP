@@ -7,9 +7,19 @@
     change: 'data-csp-onchange',
     submit: 'data-csp-onsubmit',
     input: 'data-csp-oninput',
+    mousemove: 'data-csp-onmousemove',
     mouseenter: 'data-csp-onmouseenter',
     mouseleave: 'data-csp-onmouseleave'
   };
+  const ALLOWED_ROOTS = new Set([
+    'App', 'BulkActions', 'CommandPalette', 'DarkMode', 'FilterChips', 'GlobalSearch',
+    'Modal', 'Notifications', 'Print', 'Router', 'document', 'event', 'history',
+    'showTab', 'this', 'window'
+  ]);
+
+  function allowedRoot(root) {
+    return ALLOWED_ROOTS.has(root) || root.startsWith('View');
+  }
 
   function splitTopLevel(source, separator) {
     const parts = [];
@@ -116,7 +126,7 @@
     else if (parts[0] === 'event') { receiver = event; parts.shift(); }
     else if (parts[0] === 'document') { receiver = document; parts.shift(); }
     else if (parts[0] === 'window') parts.shift();
-    else if (!Object.prototype.hasOwnProperty.call(window, parts[0])) return null;
+    else if (!allowedRoot(parts[0]) || !Object.prototype.hasOwnProperty.call(window, parts[0])) return null;
     else { receiver = window[parts.shift()]; }
     for (const part of parts.slice(0, -1)) {
       if (!receiver || !Object.prototype.hasOwnProperty.call(receiver, part)) return null;

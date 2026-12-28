@@ -134,7 +134,7 @@ const CommandPalette = (() => {
       <div class="cmdp-group">${g}</div>
       ${items.map(({ c, i }) => `
         <div class="cmdp-item ${i === cursor ? 'cmdp-active' : ''}" data-i="${i}"
-             onmousemove="CommandPalette._setCursor(${i})"
+             data-csp-onmousemove="CommandPalette._setCursor(${i})"
              data-csp-onclick="CommandPalette._runIdx(${i})">
           <span class="cmdp-label">${c.label}</span>
           ${c.hint ? `<kbd class="cmdp-hint">${c.hint}</kbd>` : ''}
