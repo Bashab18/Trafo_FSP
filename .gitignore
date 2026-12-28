@@ -62,3 +62,4 @@ docs/
 .codex-attachments/
 SECURITY_ROADMAP.md
 SECURITY_REPORT.md
+tmp_coverage_rows.txt

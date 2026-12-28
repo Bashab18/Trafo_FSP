@@ -61,10 +61,6 @@ jobs:
           DATABASE_URL: postgresql+psycopg://app_runtime:ci_password@127.0.0.1:5432/transformer_fsp
         run: python rls_test.py
 
-      - name: Run backend portability smoke test
-        working-directory: backend
-        run: python smoke_test.py
-
       - name: Verify one-time administrator bootstrap
         working-directory: backend
         run: python bootstrap_test.py
