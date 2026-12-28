@@ -25,3 +25,11 @@
 ## Release verification
 
 Check GitHub Actions for the pushed commit, Render for the matching live revision and readiness, and Cloudflare Pages for the matching successful deployment. Use an authorized test account to verify a draft save, sync pull and review action in production. Record the resulting evidence before closing the full field-by-field and production gates.
+
+## Normal-screen sync correction
+
+Production browser testing found that queued INSERT and DELETE operations were sent as updates. Project and transformer write permissions also differed between the UI and API. The queue now maps operations explicitly, retains delete versions, and retries definite server rejections with a fresh operation ID. Network retries retain their ID for idempotency.
+
+Project and transformer API permissions now match their existing UI permissions. All signed-in roles can inspect their own browser's sync queue. Account switching through the queue was removed. The header links directly to the queue and reports pending or failed sync.
+
+The browser integration test signs in through the normal screen against an isolated API, creates and updates a project, saves a document, checks server persistence and deletes the project. The role tests cover direct and sync writes and denied roles. Both run in CI.

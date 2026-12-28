@@ -3622,6 +3622,7 @@ html.dark #back-to-top:hover { color: var(--brand-400); }
 }
 
 /* Sync indicator: a failed action must not read as a successful one. */
+.sync-indicator { text-decoration: none; }
 .sync-indicator.has-failed { color: var(--red-600); }
 .sync-indicator.has-failed .sync-count { background: var(--red-600); color: #fff; }
 

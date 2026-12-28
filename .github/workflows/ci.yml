@@ -69,6 +69,10 @@ jobs:
         working-directory: backend
         run: python vacuum_override_test.py
 
+      - name: Verify direct and sync role permissions
+        working-directory: backend
+        run: python sync_permissions_test.py
+
       - name: Compile Python sources
         working-directory: backend
         run: python -m compileall -q app
@@ -107,6 +111,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright-core@1.55.0
           node field_xss_browser_test.mjs
+          node browser_sync_integration.mjs
 
       - name: Verify field XSS in Chromium
         env:

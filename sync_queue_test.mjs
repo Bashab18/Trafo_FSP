@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 
 const rows = [];
 const records = [];
+const pushes = [];
+let rejectNext = false;
+let nextId = 0;
 const DB = {
   insert: (_, row) => { const saved = { id: String(rows.length + 1), ...row }; rows.push(saved); return saved; },
   all: () => rows,
@@ -19,7 +22,15 @@ const context = {
   location: { hash: '' },
   document: { getElementById: () => null },
   toast: () => {},
-  TFSPApi: { enabled: () => true, push: async () => ({ results: [] }), pull: async () => ({
+  uid: () => 'retry-' + ++nextId,
+  esc: value => String(value ?? ''),
+  sealDelegatedAction: () => 'token',
+  renderMain: () => {},
+  TFSPApi: { enabled: () => true, url: () => 'http://test', push: async operations => {
+    pushes.push(...operations);
+    if (rejectNext) return { results: operations.map(p => ({ operation_id: p.operation_id, status: 'rejected', error: { code: 'FORBIDDEN' } })) };
+    return { results: [] };
+  }, pull: async () => ({
     items: [
       { cursor: 1, entity_type: 'incident', entity_id: 'remote-1', kind: 'create', version: 1,
         data: { payload: { title: 'Project Alpha' } } },
@@ -35,6 +46,28 @@ context.queue.enqueue('projects', 'create', { id: 'project-1', name: 'Project Al
 await context.queue.triggerSync();
 assert.equal(rows[0].status, 'FAILED');
 assert.equal(rows[0].errorMessage, 'NO_SERVER_ACK');
+context.queue.enqueue('projects', 'INSERT', { id: 'project-3', title: 'Project  Two' });
+context.queue.enqueue('transformers', 'UPDATE', { id: 'transformer-1', tagNumber: 'TAG-2', version: 3 });
+context.queue.enqueue('documents', 'DELETE', { id: 'document-1', version: 4 });
+context.queue.enqueue('documents', 'unexpected', { id: 'bad-1' });
+await context.queue.syncNow();
+assert.deepEqual(pushes.map(p => p.kind), ['create', 'create', 'update', 'delete']);
+assert.equal(pushes[1].data.name, 'Project  Two');
+assert.equal(pushes[2].data.tag, 'TAG-2');
+assert.equal(pushes[2].base_version, 3);
+assert.equal(pushes[3].base_version, 4);
+assert.equal(rows.at(-1).errorMessage, 'UNKNOWN_OPERATION');
+rejectNext = true;
+context.queue.enqueue('documents', 'INSERT', { id: 'retry-document' });
+await context.queue.syncNow();
+const rejected = rows.at(-1);
+assert.equal(rejected.serverRejected, true);
+const originalId = rejected.id;
+rejectNext = false;
+await context.queue.retryFailed();
+assert(rejected.operationId);
+const retried = pushes.findLast(p => p.entity_id === 'retry-document');
+assert.notEqual(retried.operation_id, originalId);
 await context.queue.pullFromServer();
 assert.equal(records.length, 2);
 assert.equal(records[0].record.title, 'Project Alpha');

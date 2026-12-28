@@ -11,6 +11,8 @@ GRANTABLE_ROLES = frozenset({
 })
 
 RELEASE_STATUSES = frozenset({"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"})
+PROJECT_WRITE_ROLES = ("ADMIN", "PROJECT_MANAGER", "SERVICE_MANAGER", "PLANT_HEAD")
+TRANSFORMER_WRITE_ROLES = ("ADMIN", "PROJECT_MANAGER", "SERVICE_MANAGER", "MANUFACTURER_ENGINEER")
 
 
 def has_role(primary: str, extra_roles: list[str] | None, allowed: set[str]) -> bool:

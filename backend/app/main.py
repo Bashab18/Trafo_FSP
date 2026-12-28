@@ -24,7 +24,8 @@ from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record
 from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
 from .record_validation import validate_record
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
-from .policy import GRANTABLE_ROLES, RELEASE_STATUSES, has_role, requires_release_gate
+from .policy import (GRANTABLE_ROLES, RELEASE_STATUSES, PROJECT_WRITE_ROLES,
+                     TRANSFORMER_WRITE_ROLES, has_role, requires_release_gate)
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
@@ -519,12 +520,12 @@ def projects(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100)
     rows = db.scalars(select(Project).where(Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/projects")
-def create_project(body: ProjectInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+def create_project(body: ProjectInput, ident=Depends(role(*PROJECT_WRITE_ROLES)), db: DBSession = Depends(get_db)):
     guard = guard_intelligence(validate_project(body.payload), ident, body.override_confirmations, body.override_reason)
     row = Project(tenant_id=ident["tenant"].id, name=body.name, status=body.status, payload=body.payload, created_by=ident["user"].id); persist_validation(row, guard); db.add(row); db.flush()
     db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.create", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.patch("/api/v1/projects/{project_id}")
-def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role(*PROJECT_WRITE_ROLES)), db: DBSession = Depends(get_db)):
     row = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)))
     if not row: fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Project was changed on the server", {"current": dump(row)})
@@ -537,7 +538,7 @@ def transformers(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=
     rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/transformers")
-def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+def create_transformer(body: TransformerInput, ident=Depends(role(*TRANSFORMER_WRITE_ROLES)), db: DBSession = Depends(get_db)):
     guard = guard_intelligence(validate_transformer(body.payload), ident, body.override_confirmations, body.override_reason)
     if body.project_id:
         project = db.scalar(select(Project).where(
@@ -553,7 +554,7 @@ def create_transformer(body: TransformerInput, ident=Depends(role("ADMIN", "PROJ
         db.rollback(); fail(409, "DUPLICATE_TAG", "Transformer tag already exists")
     db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.create", "transformer", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.patch("/api/v1/transformers/{transformer_id}")
-def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends(role("ADMIN", "PROJECT_MANAGER")), db: DBSession = Depends(get_db)):
+def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends(role(*TRANSFORMER_WRITE_ROLES)), db: DBSession = Depends(get_db)):
     row = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
     if not row: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
     if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Transformer was changed on the server", {"current": dump(row)})
@@ -640,6 +641,8 @@ def override_vacuum_result(record_id: str, body: VacuumOverrideInput, ident=Depe
 def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     out = []
     tenant_id = ident["tenant"].id
+    membership = ident["membership"]
+    write_roles = {"project": PROJECT_WRITE_ROLES, "transformer": TRANSFORMER_WRITE_ROLES}
     for op in batch.operations:
         previous = db.scalar(select(SyncOperation).where(
             SyncOperation.tenant_id == tenant_id,
@@ -671,10 +674,12 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         elif op.kind == "delete":
             # Deletes are tenant-scoped tombstones, never physical deletes.  The
             # tombstone is versioned and emitted so every device can converge.
-            if op.entity_type in {"project", "transformer"} and not ({ident["membership"].role, *(ident["membership"].extra_roles or [])} & {"ADMIN", "PROJECT_MANAGER"}):
+            if op.entity_type in write_roles and not has_role(membership.role, membership.extra_roles, set(write_roles[op.entity_type])):
                 result = reject("FORBIDDEN")
             elif not row:
                 result = reject("UNKNOWN_ENTITY")
+            elif op.base_version is not None and row.version != op.base_version:
+                result = {"operation_id": op.operation_id, "status": "conflict", "current": dump(row)}
             else:
                 row.deleted_at = utcnow()
                 row.version = (row.version or 0) + 1
@@ -687,10 +692,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                                  payload=tombstone, actor_id=ident["user"].id))
                 audit(db, ident, "sync.delete", op.entity_type, row.id,
                       {"version": row.version, "source": "client_sync"})
-        elif op.entity_type in {"project", "transformer"} and not ({ident["membership"].role, *(ident["membership"].extra_roles or [])} & {"ADMIN", "PROJECT_MANAGER"}):
+        elif op.entity_type in write_roles and not has_role(membership.role, membership.extra_roles, set(write_roles[op.entity_type])):
             result = reject("FORBIDDEN")
-        elif row and (row.tenant_id != tenant_id or row.deleted_at is not None or (isinstance(row, Record) and row.record_type != op.entity_type)):
-            result = reject("OUT_OF_SCOPE")
         elif op.kind == "create" and row:
             result = reject("ALREADY_EXISTS")
         elif op.kind == "update" and not row:
@@ -756,7 +759,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 old_override = (row.payload or {}).get("resultOverride") if isinstance(row, Record) else None
                 if row is None:
                     if model is Project:
-                        row = Project(id=op.entity_id, tenant_id=tenant_id, name=op.data.get("name") or op.data.get("title") or "Unnamed project", created_by=ident["user"].id)
+                        row = Project(id=op.entity_id, tenant_id=tenant_id, name=op.data.get("title") or op.data.get("name") or "Unnamed project", created_by=ident["user"].id)
                     elif model is Transformer:
                         row = Transformer(id=op.entity_id, tenant_id=tenant_id, tag=op.data.get("tag") or op.data.get("tagNumber") or op.entity_id, created_by=ident["user"].id)
                     else:
@@ -765,6 +768,10 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 for key in ("status", "name", "tag"):
                     if key in op.data and hasattr(row, key):
                         setattr(row, key, op.data[key])
+                if isinstance(row, Project) and op.data.get("title") is not None:
+                    row.name = op.data["title"]
+                if isinstance(row, Transformer) and op.data.get("tagNumber") is not None:
+                    row.tag = op.data["tagNumber"]
                 if hasattr(row, "project_id"):
                     row.project_id = project_id
                 if isinstance(row, Record):

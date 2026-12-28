@@ -853,7 +853,7 @@ const DB = {
     _journal({ op: 'DELETE', table, id, before: JSON.parse(JSON.stringify(victim)) });
     s[table] = s[table].filter(r => r.id !== id);
     saveStore(s);
-    _fireMutation('DELETE', table, id, null);
+    _fireMutation('DELETE', table, id, victim);
     return true;
   },
 

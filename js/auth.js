@@ -107,6 +107,7 @@ const Auth = (() => {
     manageSettings:   ['ADMIN'],
     manageTemplates:  ['ADMIN'],
     manageSync:       ['ADMIN'],
+    viewSync:         [...ALL_ROLES],
     viewAudit:        ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
 
     // ── Project & Work Execution ──────────────────────────────────────
@@ -178,6 +179,7 @@ const Auth = (() => {
     manageSettings:   'System Settings',
     manageTemplates:  'Form Templates',
     manageSync:       'Data Sync',
+    viewSync:         'View Sync Queue',
     viewAudit:        'View Audit Trail',
     manageProjects:   'Create / Edit Projects',
     manageTransformers:'Register / Edit Transformers',

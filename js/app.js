@@ -1004,7 +1004,7 @@ Router.register('loadingguide',                   ()          => ViewLoadingGuid
 Router.register('users',                          ()          => ViewUsers.render(),                        'manageUsers');
 Router.register('settings',                       ()          => ViewSettings.render(),                     'manageSettings');
 Router.register('templates',                      ()          => ViewTemplates.render(),                    'manageTemplates');
-Router.register('sync',                           ()          => ViewSync.render(),                         'manageSync');
+Router.register('sync',                           ()          => ViewSync.render(),                         'viewSync');
 Router.register('audit',                          ()          => ViewAudit.render(),                        'viewAudit');
 Router.register('adminpanel',                     ()          => ViewAdminPanel.render(),                   'manageSettings');
 Router.register('datatools',                      ()          => ViewDataTools.render(),                    'manageSync');
@@ -1449,6 +1449,9 @@ function _updateSyncBadge() {
     ? `${failed} change${failed > 1 ? 's' : ''} failed to sync — open Sync Queue`
     : (q > 0 ? `${q} change${q > 1 ? 's' : ''} waiting to sync` : 'All changes saved locally');
   ind.classList.toggle('has-failed', failed > 0);
+  const label = ind.querySelector('span');
+  if (label) label.textContent = failed ? 'Sync failed' : q ? 'Pending sync' : 'Saved';
+  ind.setAttribute('aria-label', 'Open Sync Queue. ' + ind.title);
   let sr = ind.querySelector('.sr-only');
   if (!sr) { sr = document.createElement('span'); sr.className = 'sr-only'; ind.appendChild(sr); }
   sr.textContent = ind.title;   // title alone is never announced

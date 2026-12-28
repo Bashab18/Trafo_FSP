@@ -13,6 +13,16 @@ const ViewSync = globalThis.ViewSync = (() => {
   function onSyncPage() { return /^#\/?sync\/?$/.test(location.hash); }
 
   const MAX_QUEUE = 500;
+  function operationKind(operation) {
+    return ({ INSERT: 'create', CREATE: 'create', UPDATE: 'update', DELETE: 'delete' })[String(operation).toUpperCase()] || null;
+  }
+
+  function operationData(action) {
+    const data = { ...(action.payload || {}) };
+    if (action.type === 'projects' && data.title != null && data.name == null) data.name = data.title;
+    if (action.type === 'transformers' && data.tagNumber != null && data.tag == null) data.tag = data.tagNumber;
+    return data;
+  }
   let _lastSyncMem = null;
 
   function getLastSync() {
@@ -99,22 +109,24 @@ const ViewSync = globalThis.ViewSync = (() => {
     if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
       pending.forEach(a => DB.update('actionQueue', a.id, { status: 'PROCESSING' }));
       try {
-        const sendable = pending.filter(a => RecordRegistry[a.type]);
-        const unsupported = pending.filter(a => !RecordRegistry[a.type]);
-        unsupported.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: 'SERVER_TYPE_UNSUPPORTED' }));
+        const sendable = pending.filter(a => RecordRegistry[a.type] && operationKind(a.operation));
+        const unsupported = pending.filter(a => !RecordRegistry[a.type] || !operationKind(a.operation));
+        unsupported.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: RecordRegistry[a.type] ? 'UNKNOWN_OPERATION' : 'SERVER_TYPE_UNSUPPORTED' }));
         if (!sendable.length) return { processed: 0, failed: unsupported.length };
         const result = await TFSPApi.push(sendable.map(a => ({
-          operation_id: a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
+          operation_id: a.operationId || a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
           entity_type: RecordRegistry[a.type], entity_id: a.payload?.id || a.payload?.entityId || a.id,
-          kind: a.operation === 'delete' ? 'delete' : a.operation === 'create' ? 'create' : 'update',
-          base_version: a.payload?.version ?? null, data: a.payload || {},
+          kind: operationKind(a.operation),
+          base_version: a.payload?.version ?? null, data: operationData(a),
         })));
         let processed = 0, failed = unsupported.length;
         const responses = new Map((result.results || []).map(r => [r.operation_id, r]));
         sendable.forEach(a => {
-          const r = responses.get(a.id);
+          const r = responses.get(a.operationId || a.id);
           if (r?.status === 'accepted') { DB.update('actionQueue', a.id, { status: 'DONE', errorMessage: null }); processed++; }
-          else { DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: r?.error?.code || r?.status || 'NO_SERVER_ACK' }); failed++; }
+          else { DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1,
+            errorMessage: r?.error?.code || r?.status || 'NO_SERVER_ACK',
+            serverRejected: r?.status === 'rejected' || r?.status === 'conflict' }); failed++; }
           onProgress?.({ action: a, processed, total: pending.length });
         });
         if (processed) {
@@ -136,7 +148,14 @@ const ViewSync = globalThis.ViewSync = (() => {
   /* ── Retry failed actions ────────────────────────────────────────── */
   function retryFailed() {
     const failed = DB.filter('actionQueue', a => a.status === 'FAILED' && a.errorMessage !== 'FILE_UPLOAD_REQUIRED');
-    failed.forEach(a => DB.update('actionQueue', a.id, { status: 'PENDING', errorMessage: null }));
+    failed.forEach(a => {
+      // A definite rejection is cached by the server. A new attempt needs a
+      // fresh id, while an ambiguous network failure must retain its id.
+      const legacyRejection = a.serverRejected === undefined &&
+        ['UNKNOWN_ENTITY', 'FORBIDDEN', 'OUT_OF_SCOPE', 'ALREADY_EXISTS', 'conflict'].includes(a.errorMessage);
+      DB.update('actionQueue', a.id, { status: 'PENDING', errorMessage: null, serverRejected: false,
+        ...((a.serverRejected || legacyRejection) ? { operationId: uid() } : {}) });
+    });
     return failed.length;
   }
 
@@ -208,14 +227,7 @@ const ViewSync = globalThis.ViewSync = (() => {
 
       <div class="card csp-style-363cdaa22c">
         <h3 class="csp-style-d462248a40">Server synchronization</h3>
-        <p class="text-muted">Connect this browser to the FastAPI backend before pushing queued changes to PostgreSQL.</p>
-        <form class="csp-style-9487a17636" id="sync-api-form">
-          <div class="form-group"><label for="sync-api-url">API URL</label><input id="sync-api-url" type="url" placeholder="http://127.0.0.1:8001"></div>
-          <div class="form-group"><label for="sync-api-email">API email</label><input id="sync-api-email" type="email" autocomplete="username" required></div>
-          <div class="form-group"><label for="sync-api-password">API password</label><input id="sync-api-password" type="password" autocomplete="current-password" required></div>
-          <button class="btn btn-primary" type="submit">Connect API</button>
-          <button class="btn btn-outline" type="button" id="sync-api-disconnect">Disconnect</button>
-        </form>
+        <p class="text-muted">Synchronization uses your current FSP sign-in. Sign out and sign in again if your session has expired.</p>
         <div id="sync-api-status" class="text-muted csp-style-b310ca1dcf" role="status"></div>
       </div>
 
@@ -245,28 +257,8 @@ const ViewSync = globalThis.ViewSync = (() => {
         <div id="sync-progress-text" class="text-muted csp-style-d665b6a0c6"></div>
       </div>
     `);
-    const urlInput = document.getElementById('sync-api-url');
-    if (urlInput) urlInput.value = TFSPApi.url();
     const status = document.getElementById('sync-api-status');
     if (status) status.textContent = TFSPApi.enabled() ? `Connected mode enabled: ${TFSPApi.url()}` : 'Offline mode: queued changes stay in this browser.';
-    document.getElementById('sync-api-form')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      const url = document.getElementById('sync-api-url').value.trim().replace(/\/$/, '');
-      const email = document.getElementById('sync-api-email').value.trim();
-      const password = document.getElementById('sync-api-password').value;
-      TFSPApi.setUrl(url);
-      try {
-        await TFSPApi.ready();
-        await TFSPApi.login(email, password);
-        TFSPApi.setEnabled(true);
-        toast('API connected. Sync Now will push to PostgreSQL.', 'success');
-        drawPage();
-      } catch (err) { TFSPApi.setEnabled(false); toast(`API connection failed: ${err.message}`, 'danger', 7000); }
-    });
-    document.getElementById('sync-api-disconnect')?.addEventListener('click', async () => {
-      try { if (TFSPApi.enabled()) await TFSPApi.logout(); } catch (_) {}
-      TFSPApi.setEnabled(false); toast('API disconnected; offline mode restored.', 'info'); drawPage();
-    });
   }
 
   async function triggerSync() {
@@ -302,10 +294,11 @@ const ViewSync = globalThis.ViewSync = (() => {
     if (onSyncPage()) drawPage();
   }
 
-  function retryFailedAction() {
+  async function retryFailedAction() {
     const n = retryFailed();
     toast(`${n} action(s) re-queued`, 'info');
     drawPage();
+    if (n) await triggerSync();
   }
 
   function clearDoneAction() {

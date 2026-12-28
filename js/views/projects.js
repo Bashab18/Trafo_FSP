@@ -750,7 +750,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
   }
 
   function openCreate() {
-    const managers = Users.all().filter(u => ['SERVICE_MANAGER', 'ADMIN'].includes(u.role));
+    const managers = Users.all().filter(u => ['SERVICE_MANAGER', 'PROJECT_MANAGER', 'PLANT_HEAD', 'ADMIN'].includes(u.role));
     const safetyOfficers = Users.all().filter(u => ['SAFETY_OFFICER', 'ADMIN'].includes(u.role));
     Modal.open('New Project', formHtml(null, managers, safetyOfficers), 'lg');
     document.getElementById('proj-form').addEventListener('submit', e => {
@@ -769,7 +769,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
   function openEdit(id) {
     const p = Projects.find(id);
     if (!p) return toast('Project not found', 'danger');
-    const managers = Users.all().filter(u => ['SERVICE_MANAGER', 'ADMIN'].includes(u.role));
+    const managers = Users.all().filter(u => ['SERVICE_MANAGER', 'PROJECT_MANAGER', 'PLANT_HEAD', 'ADMIN'].includes(u.role));
     const safetyOfficers = Users.all().filter(u => ['SAFETY_OFFICER', 'ADMIN'].includes(u.role));
     if (p.managerId && !managers.some(u => u.id === p.managerId)) {
       const assignedMgr = Users.find(p.managerId);
