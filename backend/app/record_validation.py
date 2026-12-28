@@ -4,6 +4,13 @@ from datetime import datetime, timezone
 from math import isfinite
 import re
 
+from .validation_catalogue import validate_by_rule
+
+
+def validate_catalogue_field(rule_id: str, value, *, required: bool = False) -> dict[str, list[str]]:
+    """Server-side entry point for the canonical field/rule catalogue."""
+    return validate_by_rule(rule_id, value, required=required)
+
 RELEASE_STATUSES = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
 APPROVED_STATES = {"APPROVED", "ISSUED", "RELEASED", "ENERGISED", "ENERGIZED"}
 APPROVAL_ROLES = {

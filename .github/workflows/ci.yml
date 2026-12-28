@@ -86,6 +86,12 @@ jobs:
       - name: Check frontend assets and source secrets
         run: node frontend_ci_test.mjs
 
+      - name: Verify Phase 1 validation catalogue contract
+        run: |
+          node scripts/check_validation_catalogue.mjs
+          node validation_catalogue_test.mjs
+          python -m pytest backend/test_validation_catalogue.py -q
+
       - name: Verify delegated action injection protection
         env:
           CHROME_BIN: /usr/bin/google-chrome
