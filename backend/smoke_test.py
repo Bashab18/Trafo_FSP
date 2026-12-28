@@ -274,9 +274,16 @@ with TestClient(app) as client:
     missing_link_sync = {"operation_id":f"missing-link-{run_id}", "device_id":"security-test", "entity_type":"test", "entity_id":f"missing-link-record-{run_id}", "kind":"create", "data":{"status":"RELEASED", "payload":{}}}
     missing_link_result = client.post("/api/v1/sync/push", json={"operations":[missing_link_sync]}, headers={"X-CSRF-Token":csrf})
     assert missing_link_result.json()["results"][0]["error"]["code"] == "TRANSFORMER_REQUIRED"
-    unsupported_delete = {"operation_id":f"unsupported-delete-{run_id}", "device_id":"security-test", "entity_type":"project", "entity_id":project.json()["id"], "kind":"delete", "data":{}}
-    delete_result = client.post("/api/v1/sync/push", json={"operations":[unsupported_delete]}, headers={"X-CSRF-Token":csrf})
-    assert delete_result.json()["results"][0]["error"]["code"] == "UNSUPPORTED_OPERATION"
+    delete_op = {"operation_id":f"delete-project-{run_id}", "device_id":"security-test", "entity_type":"project", "entity_id":second_project.json()["id"], "kind":"delete", "data":{}}
+    delete_result = client.post("/api/v1/sync/push", json={"operations":[delete_op]}, headers={"X-CSRF-Token":csrf})
+    delete_item = delete_result.json()["results"][0]
+    assert delete_item["status"] == "accepted", delete_result.text
+    assert delete_item["data"]["deleted_at"] is not None
+    pulled_deletes = client.get("/api/v1/sync/pull?cursor=0").json()["items"]
+    assert any(item["entity_id"] == second_project.json()["id"] and item["kind"] == "delete" for item in pulled_deletes)
+    replay_delete = client.post("/api/v1/sync/push", json={"operations":[delete_op]}, headers={"X-CSRF-Token":csrf})
+    assert replay_delete.json() == delete_result.json()
+    assert all(item["id"] != second_project.json()["id"] for item in client.get("/api/v1/projects").json()["items"])
     malformed_sync = {"operation_id":f"malformed-{run_id}", "device_id":"security-test", "entity_type":"transformer", "entity_id":f"malformed-trf-{run_id}", "kind":"create", "data":{"tag":["bad"], "payload":{}}}
     malformed_result = client.post("/api/v1/sync/push", json={"operations":[malformed_sync]}, headers={"X-CSRF-Token":csrf})
     assert malformed_result.json()["results"][0]["error"]["code"] == "INVALID_FIELD"
