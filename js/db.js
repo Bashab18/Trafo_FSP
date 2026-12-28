@@ -276,17 +276,6 @@ const _FIELD_MIGRATIONS = [
 ];
 
 let _migrationsDone = false;
-const _USER_MARKUP = /<[^>]*>/g;
-function _cleanUserValue(value) {
-  if (typeof value === 'string') return value.replace(_USER_MARKUP, '');
-  if (Array.isArray(value)) return value.map(_cleanUserValue);
-  if (value && typeof value === 'object') {
-    const out = {};
-    Object.entries(value).forEach(([key, item]) => { out[key] = _cleanUserValue(item); });
-    return out;
-  }
-  return value;
-}
 function getStore() {
   let s = loadStore();
   if (!s) {
@@ -323,12 +312,6 @@ function _migrateStore(s) {
   // steps supply the fields the views legitimately need but the schema never
   // had, and normalise enum values that predate the current vocabulary.
   if (_reconcileSchema(s)) migrated = true;
-
-  // Trust boundary: records are plain text; application templates own HTML.
-  Object.keys(s).forEach(table => {
-    if (!Array.isArray(s[table])) return;
-    s[table] = s[table].map(record => _cleanUserValue(record));
-  });
 
   return migrated;
 }
@@ -843,7 +826,7 @@ const DB = {
     StepSequence.assertAllowed(table, data);   // no-op unless Admin Panel → Step Sequence is ON
     const s = getStore();
     if (!s[table]) s[table] = [];
-    const rec = _cleanUserValue({ id: uid(), createdAt: now(), updatedAt: now(), ...data });
+    const rec = { id: uid(), createdAt: now(), updatedAt: now(), ...data };
     s[table].push(rec);
     _journal({ op: 'INSERT', table, id: rec.id });
     saveStore(s);
@@ -856,7 +839,7 @@ const DB = {
     const idx = (s[table] || []).findIndex(r => r.id === id);
     if (idx === -1) return null;
     _journal({ op: 'UPDATE', table, id, before: JSON.parse(JSON.stringify(s[table][idx])) });
-    s[table][idx] = _cleanUserValue({ ...s[table][idx], ...patch, updatedAt: now() });
+    s[table][idx] = { ...s[table][idx], ...patch, updatedAt: now() };
     saveStore(s);
     _fireMutation('UPDATE', table, id, patch);
     return s[table][idx];
@@ -1039,7 +1022,7 @@ const DB = {
     if (!record?.id || !Array.isArray(getStore()[table])) return false;
     const s = getStore();
     const idx = s[table].findIndex(row => row.id === record.id);
-    const next = _cleanUserValue({ ...(idx < 0 ? {} : s[table][idx]), ...record, version });
+    const next = { ...(idx < 0 ? {} : s[table][idx]), ...record, version };
     if (idx < 0) s[table].push(next); else s[table][idx] = next;
     saveStore(s);
     return true;

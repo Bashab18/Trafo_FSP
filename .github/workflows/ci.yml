@@ -100,6 +100,7 @@ jobs:
       - name: Check QA regressions
         run: |
           node sync_queue_test.mjs
+          node input_preservation_test.mjs
           node reports_xss_test.mjs
           node js/postcommissioninglog.test.mjs
           node js/efficiencycalc.test.mjs

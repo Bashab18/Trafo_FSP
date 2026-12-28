@@ -292,8 +292,18 @@ with TestClient(app) as client:
     assert duplicate_result.json()["results"][0]["error"]["code"] == "ID_CONFLICT"
     pushed_transformer = client.post("/api/v1/sync/push", json={"operations":[sync_transformer]}, headers={"X-CSRF-Token":csrf})
     assert pushed_transformer.status_code == 200 and pushed_transformer.json()["results"][0]["status"] == "accepted", pushed_transformer.text
-    op = {"operation_id":f"op-{run_id}", "device_id":f"device-{run_id}", "entity_type":"commissioning", "entity_id":f"record-{run_id}", "kind":"create", "data":{"status":"DRAFT", "payload":{"ok":True}}}
+    preserved = {"name": "  North  Grid Ltd  ", "title": "Station  A", "client": "Acme  Power",
+                 "substation": "East  Yard", "address": "12  Main Road\nBlock  B",
+                 "notes": "Pressure < 10 and > 2", "rows": [{"label": "Phase  A", "note": "Check  again"}]}
+    op = {"operation_id":f"op-{run_id}", "device_id":f"device-{run_id}", "entity_type":"commissioning", "entity_id":f"record-{run_id}", "kind":"create", "data":{"status":"DRAFT", "payload":preserved}}
     pushed = client.post("/api/v1/sync/push", json={"operations":[op]}, headers={"X-CSRF-Token":csrf})
+    assert pushed.json()["results"][0]["data"]["payload"] == preserved
+    db = SessionLocal()
+    from app.models import Record
+    assert db.get(Record, f"record-{run_id}").payload == preserved
+    db.close()
+    pulled = client.get("/api/v1/sync/pull?cursor=0").json()["items"]
+    assert next(item for item in pulled if item["entity_id"] == f"record-{run_id}")["data"]["payload"] == preserved
     assert pushed.status_code == 200 and pushed.json()["results"][0]["status"] == "accepted", pushed.text
     replay = client.post("/api/v1/sync/push", json={"operations":[op]}, headers={"X-CSRF-Token":csrf})
     assert replay.json() == pushed.json()
