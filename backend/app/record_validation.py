@@ -1,34 +1,118 @@
-"""Rules applied to records from both direct requests and offline sync."""
+"""Server rules shared by direct record creation and offline sync."""
 
+from datetime import datetime, timezone
 from math import isfinite
-
+import re
 
 RELEASE_STATUSES = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
+APPROVED_STATES = {"APPROVED", "ISSUED", "RELEASED", "ENERGISED", "ENERGIZED"}
+APPROVAL_ROLES = {
+    "documents": {"ADMIN", "SERVICE_MANAGER", "PLANT_HEAD"},
+    "protectionSettings": {"ADMIN", "PLANT_HEAD"},
+    "permit_to_work": {"ADMIN", "SAFETY_OFFICER"},
+    "hotWorkPermits": {"ADMIN", "SAFETY_OFFICER"},
+    "chargingClearances": {"ADMIN", "PLANT_HEAD"},
+}
+TRANSITIONS = {
+    "documents": {"DRAFT": {"UNDER_REVIEW"}, "UNDER_REVIEW": {"APPROVED", "DRAFT"},
+                  "APPROVED": {"SUPERSEDED", "OBSOLETE"}},
+    "protectionSettings": {"DRAFT": {"PENDING REVIEW"},
+                            "PENDING REVIEW": {"APPROVED", "DRAFT"},
+                            "APPROVED": {"SUPERSEDED"}},
+    "permit_to_work": {"DRAFT": {"ISSUED", "CLOSED"}, "ISSUED": {"ACTIVE", "CLOSED"},
+                       "ACTIVE": {"SUSPENDED", "CLOSED"}, "SUSPENDED": {"CLOSED"}},
+}
+BOUNDS = {
+    "humidity": 100, "relativeHumidity": 100, "powerFactor": 1, "pf": 1,
+    "slope1Pct": 100, "slope2Pct": 100, "oilLevelAlarmPct": 100,
+    "iDiffMinPct": 100, "refPickupPct": 100, "inrush2ndHarmPct": 100,
+    "inrush5thHarmPct": 100,
+    "hvTms": 100, "lvTms": 100,
+    "otiAlarmC": 200, "otiTripC": 200, "wtiAlarmC": 200, "wtiTripC": 200,
+}
+PROTECTION_NONNEGATIVE = {
+    "iNomA", "ibp1Pu", "ibp2Pu", "iDiffHsPu", "tripTimeMs", "refDelayMs",
+    "refRstabOhm", "hvOcPickupA", "hvTms", "hvInstPickupA", "hvInstDelayMs",
+    "lvOcPickupA", "lvTms", "lvInstPickupA", "lvInstDelayMs", "otiAlarmC",
+    "otiTripC", "wtiAlarmC", "wtiTripC", "prdTripKpa", "ov59DelayS",
+    "uv27DelayS", "of81oDelayS", "uf81uDelayS",
+}
+
+
+def _number(value, key, errors, upper=None):
+    if value is None or value == "":
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        errors[key] = "Enter a number."
+        return None
+    if not isfinite(number) or number < 0 or (upper is not None and number > upper):
+        errors[key] = f"Enter a value from 0 to {upper}." if upper is not None else "Enter a non-negative finite number."
+    return number
 
 
 def validate_record(record_type: str, payload: dict, status: str, *, creating: bool,
-                    creator_id: str | None, actor_id: str) -> dict[str, str]:
+                    creator_id: str | None, actor_id: str, previous_status: str | None = None,
+                    actor_roles: set[str] | None = None) -> dict[str, str]:
     errors: dict[str, str] = {}
-    if creating and status.upper() in RELEASE_STATUSES:
+    status = status.upper()
+    previous_status = previous_status.upper() if previous_status else None
+    if creating and status in RELEASE_STATUSES | APPROVED_STATES:
         errors["status"] = "Create a draft before release or approval."
-    elif status.upper() in RELEASE_STATUSES and creator_id == actor_id:
-        errors["status"] = "The creator cannot approve or release their own record."
+    elif previous_status and status != previous_status and record_type in TRANSITIONS:
+        if status not in TRANSITIONS[record_type].get(previous_status, set()):
+            errors["status"] = "This status transition is not permitted."
 
-    for key, upper in (("humidity", 100), ("relativeHumidity", 100),
-                       ("powerFactor", 1), ("pf", 1), ("slope1Pct", 100),
-                       ("slope2Pct", 100), ("oilLevelAlarmPct", 100)):
-        value = payload.get(key)
-        if value is None or value == "":
-            continue
-        try:
-            number = float(value)
-        except (TypeError, ValueError):
-            errors[key] = "Enter a number."
-            continue
-        if not isfinite(number) or not 0 <= number <= upper:
-            errors[key] = f"Enter a value from 0 to {upper}."
+    approving = status in APPROVED_STATES and status != previous_status
+    if approving:
+        if creator_id == actor_id:
+            errors["status"] = "The creator cannot approve or release their own record."
+        if actor_roles is not None and record_type in APPROVAL_ROLES and not (actor_roles & APPROVAL_ROLES[record_type]):
+            errors["status"] = "Your role cannot approve or issue this record."
+        if record_type in {"documents", "protectionSettings"}:
+            preparer = payload.get("preparedById") or creator_id
+            reviewer = payload.get("reviewedById")
+            if not reviewer or reviewer == preparer:
+                errors["reviewedById"] = "A separate reviewer is required."
+            if payload.get("approvedById") != actor_id:
+                errors["approvedById"] = "The approver must be the signed-in user."
+            if not payload.get("approvedDate") and record_type == "protectionSettings":
+                errors["approvedDate"] = "Approval date is required."
 
-    if record_type == "permit_to_work" and status.upper() in {"ISSUED", "ACTIVE"}:
-        if not payload.get("hazards"):
-            errors["hazards"] = "Identify hazards before issuing the permit."
+    for key, upper in BOUNDS.items():
+        if key in payload:
+            _number(payload[key], key, errors, upper)
+
+    if record_type == "protectionSettings":
+        for key in PROTECTION_NONNEGATIVE:
+            if key in payload:
+                _number(payload[key], key, errors)
+        for key in ("ctRatioHV", "ctRatioLV", "refCtRatio", "hvCtRatio", "lvCtRatio"):
+            value = payload.get(key)
+            if value and not re.fullmatch(r"\s*\d+(?:\.\d+)?\s*/\s*[1-9]\d*(?:\.\d+)?\s*", str(value)):
+                errors[key] = "Enter a positive CT ratio such as 600/1."
+        for alarm, trip in (("otiAlarmC", "otiTripC"), ("wtiAlarmC", "wtiTripC")):
+            a, b = payload.get(alarm), payload.get(trip)
+            if a is not None and b is not None and alarm not in errors and trip not in errors and float(a) >= float(b):
+                errors[trip] = "Trip temperature must exceed alarm temperature."
+        prepared = payload.get("datePrepared")
+        if prepared:
+            try:
+                if datetime.fromisoformat(str(prepared).replace("Z", "+00:00")).date() > datetime.now(timezone.utc).date():
+                    errors["datePrepared"] = "Preparation date cannot be in the future."
+            except ValueError:
+                errors["datePrepared"] = "Enter a valid preparation date."
+
+    if record_type == "permit_to_work" and status in {"ISSUED", "ACTIVE"}:
+        if not (payload.get("hazards") or payload.get("hazardType")):
+            errors["hazardType"] = "Identify hazards before issuing the permit."
+        valid_to = payload.get("validTo")
+        if valid_to:
+            try:
+                expiry = datetime.fromisoformat(str(valid_to).replace("Z", "+00:00"))
+                if expiry.replace(tzinfo=expiry.tzinfo or timezone.utc) <= datetime.now(timezone.utc):
+                    errors["validTo"] = "Permit validity has expired."
+            except ValueError:
+                errors["validTo"] = "Enter a valid expiry date."
     return errors

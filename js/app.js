@@ -1171,6 +1171,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     err.classList.add('hidden');
     Router.navigate('/dashboard', true);
     Router.dispatch();
+    if (result.syncError) toast(`Server records could not be loaded: ${result.syncError}`, 'danger', 7000);
   } else {
     err.textContent = result.error;
     err.classList.remove('hidden');
@@ -1656,11 +1657,17 @@ document.addEventListener('click', e => {
 (async function init() {
   await DB.ready();   // v4: on the IndexedDB backend the store loads async
   if (Auth.isAuthenticated()) {
+    let pullError = null;
+    if (Auth.currentUser()?.tenantId) {
+      try { await ViewSync.pullFromServer(); }
+      catch (error) { pullError = error.message || 'Server records could not be loaded.'; }
+    }
     App.showShell();
     if (!location.hash || location.hash === '#') {
       Router.navigate('/dashboard', true);
     }
     Router.dispatch();
+    if (pullError) toast(`Server records could not be loaded: ${pullError}`, 'danger', 7000);
   } else {
     App.showLogin();
   }

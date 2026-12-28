@@ -231,3 +231,5 @@ html.theme-enterprise .badge {
   font-weight: 600;
   letter-spacing: .02em;
 }
+/* Keep toast text readable when dark mode reverses the gray scale. */
+.toast { background: #17212f; color: #fff; }

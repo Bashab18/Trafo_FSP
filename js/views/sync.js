@@ -10,6 +10,20 @@ const ViewSync = (() => {
 
   let _syncing = false;
 
+  const SERVER_TYPES = {
+    projects: 'project', transformers: 'transformer', workOrders: 'workOrders',
+    commissioningRecords: 'commissioning', testRecords: 'test', dgaReadings: 'dga',
+    oilQualityTests: 'oil_quality', permitToWorks: 'permit_to_work',
+    lotoRecords: 'loto', incidents: 'incident', defects: 'defect',
+    postCommissioningRecords: 'post_commissioning',
+    protectionSettings: 'protectionSettings', chargingClearances: 'chargingClearances',
+    postChargingChecks: 'postChargingChecks', vacuumLogs: 'vacuumLogs',
+    preCommTests: 'preCommTests', commissioningChecklists: 'commissioningChecklists',
+    postCommLogs: 'postCommLogs', dielectricTests: 'dielectricTests',
+    hotWorkPermits: 'hotWorkPermits', riskAssessments: 'riskAssessments', documents: 'documents',
+  };
+  const LOCAL_TYPES = Object.fromEntries(Object.entries(SERVER_TYPES).map(([local, remote]) => [remote, local]));
+
   function onSyncPage() { return /^#\/?sync\/?$/.test(location.hash); }
 
   const MAX_QUEUE = 500;
@@ -24,12 +38,18 @@ const ViewSync = (() => {
   }
 
   function slimPayload(v, depth) {
-    if (typeof v === 'string') return v.startsWith('data:') || v.length > 2000 ? '[omitted]' : v;
+    if (typeof v === 'string') return v.startsWith('data:') ? '[omitted]' : v;
     if (!v || typeof v !== 'object' || (depth || 0) > 4) return v;
     if (Array.isArray(v)) return v.map(x => slimPayload(x, (depth || 0) + 1));
     const out = {};
     Object.keys(v).forEach(k => { if (k !== 'passwordHash') out[k] = slimPayload(v[k], (depth || 0) + 1); });
     return out;
+  }
+
+  function hasEmbeddedFile(v) {
+    if (typeof v === 'string') return v.startsWith('data:');
+    if (!v || typeof v !== 'object') return false;
+    return Object.values(v).some(hasEmbeddedFile);
   }
 
   function pruneQueue() {
@@ -43,15 +63,37 @@ const ViewSync = (() => {
 
   /* ── Enqueue a mutation ──────────────────────────────────────────── */
   function enqueue(entityType, operation, payload) {
+    const fullRecord = operation === 'DELETE' ? payload : DB.find(entityType, payload?.id);
+    const source = fullRecord || payload;
     return DB.insert('actionQueue', {
       type:            entityType,
       operation,
-      payload: slimPayload(payload),
-      status:          'PENDING',
+      payload: slimPayload(source),
+      status:          hasEmbeddedFile(source) ? 'FAILED' : 'PENDING',
       retryCount:      0,
       clientTimestamp: new Date().toISOString(),
-      errorMessage:    null,
+      errorMessage:    hasEmbeddedFile(source) ? 'FILE_UPLOAD_REQUIRED' : null,
     });
+  }
+
+  async function pullFromServer() {
+    if (typeof TFSPApi === 'undefined' || !TFSPApi.enabled()) return 0;
+    let cursor = 0, count = 0, hasMore;
+    do {
+      const page = await TFSPApi.pull(cursor);
+      for (const item of page.items || []) {
+        const table = LOCAL_TYPES[item.entity_type];
+        const row = item.data || {};
+        if (!table || item.kind === 'delete' || !row.payload || typeof row.payload !== 'object') continue;
+        if (DB.filter('actionQueue', a => a.type === table && a.payload?.id === item.entity_id && a.status !== 'DONE').length) continue;
+        const record = { ...row.payload, id: item.entity_id };
+        if (DB._applyServerRecord(table, record, item.version)) count++;
+      }
+      if (!page.items?.length || page.next_cursor <= cursor) break;
+      cursor = page.next_cursor;
+      hasMore = page.has_more;
+    } while (hasMore);
+    return count;
   }
 
   /* ── Sync pass: real server when enabled, deterministic local fallback otherwise ── */
@@ -62,30 +104,28 @@ const ViewSync = (() => {
     if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
       pending.forEach(a => DB.update('actionQueue', a.id, { status: 'PROCESSING' }));
       try {
-        const entityTypes = {
-          projects: 'project', project: 'project',
-          transformers: 'transformer', transformer: 'transformer',
-          commissioningRecords: 'commissioning', commissioning: 'commissioning',
-          testRecords: 'test', test: 'test', dgaReadings: 'dga',
-          oilQualityTests: 'oil_quality', permitToWorks: 'permit_to_work',
-          lotoRecords: 'loto', incidents: 'incident', defects: 'defect',
-          postCommissioningRecords: 'post_commissioning',
-        };
-        const result = await TFSPApi.push(pending.map(a => ({
+        const sendable = pending.filter(a => SERVER_TYPES[a.type]);
+        const unsupported = pending.filter(a => !SERVER_TYPES[a.type]);
+        unsupported.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: 'SERVER_TYPE_UNSUPPORTED' }));
+        if (!sendable.length) return { processed: 0, failed: unsupported.length };
+        const result = await TFSPApi.push(sendable.map(a => ({
           operation_id: a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
-          entity_type: entityTypes[a.type] || a.type, entity_id: a.payload?.id || a.payload?.entityId || a.id,
+          entity_type: SERVER_TYPES[a.type], entity_id: a.payload?.id || a.payload?.entityId || a.id,
           kind: a.operation === 'delete' ? 'delete' : a.operation === 'create' ? 'create' : 'update',
           base_version: a.payload?.version ?? null, data: a.payload || {},
         })));
-        let processed = 0, failed = 0;
+        let processed = 0, failed = unsupported.length;
         const responses = new Map((result.results || []).map(r => [r.operation_id, r]));
-        pending.forEach(a => {
+        sendable.forEach(a => {
           const r = responses.get(a.id);
           if (r?.status === 'accepted') { DB.update('actionQueue', a.id, { status: 'DONE', errorMessage: null }); processed++; }
           else { DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: r?.error?.code || r?.status || 'NO_SERVER_ACK' }); failed++; }
           onProgress?.({ action: a, processed, total: pending.length });
         });
-        if (processed) setLastSync(new Date().toISOString());
+        if (processed) {
+          setLastSync(new Date().toISOString());
+          try { await pullFromServer(); } catch (error) { console.warn('Server pull failed after accepted push', error); }
+        }
         pruneQueue();
         return { processed, failed };
       } catch (e) {
@@ -100,7 +140,7 @@ const ViewSync = (() => {
 
   /* ── Retry failed actions ────────────────────────────────────────── */
   function retryFailed() {
-    const failed = DB.filter('actionQueue', a => a.status === 'FAILED');
+    const failed = DB.filter('actionQueue', a => a.status === 'FAILED' && a.errorMessage !== 'FILE_UPLOAD_REQUIRED');
     failed.forEach(a => DB.update('actionQueue', a.id, { status: 'PENDING', errorMessage: null }));
     return failed.length;
   }
@@ -141,13 +181,13 @@ const ViewSync = (() => {
       ? `<tr><td colspan="5" class="text-center text-muted" style="padding:2rem">No queued actions</td></tr>`
       : queue.map(a => `
           <tr>
-            <td><span class="badge badge-outline">${a.type}</span></td>
-            <td>${a.operation}</td>
+            <td><span class="badge badge-outline">${esc(a.type)}</span></td>
+            <td>${esc(a.operation)}</td>
             <td><span class="badge ${STATUS_COLOR[a.status] || 'badge-outline'}">${a.status}</span></td>
             <td class="text-muted" style="font-size:.75rem">${a.retryCount > 0 ? `Retried ${a.retryCount}×` : '—'}</td>
             <td class="text-muted" style="font-size:.75rem">${new Date(a.clientTimestamp).toLocaleString('en-IN', {dateStyle:'short',timeStyle:'short'})}</td>
           </tr>
-          ${a.errorMessage ? `<tr><td colspan="5" style="padding:.25rem 1rem .5rem; font-size:.75rem; color:var(--color-danger)">${a.errorMessage}</td></tr>` : ''}
+          ${a.errorMessage ? `<tr><td colspan="5" style="padding:.25rem 1rem .5rem; font-size:.75rem; color:var(--color-danger)">${esc(a.errorMessage)}</td></tr>` : ''}
         `).join('');
   }
 
@@ -279,5 +319,5 @@ const ViewSync = (() => {
     drawPage();
   }
 
-  return { render, triggerSync, retryFailed: retryFailedAction, clearDone: clearDoneAction, enqueue };
+  return { render, triggerSync, retryFailed: retryFailedAction, clearDone: clearDoneAction, enqueue, pullFromServer };
 })();

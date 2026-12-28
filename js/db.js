@@ -1008,11 +1008,24 @@ const DB = {
   /** Replace browser demo state with the current live backend identity. */
   _useLiveUser(user) {
     const s = getStore();
-    Object.keys(s).forEach(table => { if (Array.isArray(s[table])) s[table] = []; });
+    const sameUser = s.users?.length === 1 && s.users[0].id === user.id &&
+      (!s.users[0].tenantId || s.users[0].tenantId === user.tenant?.id);
+    if (!sameUser) Object.keys(s).forEach(table => { if (Array.isArray(s[table])) s[table] = []; });
     s.users = [{ id: user.id, email: user.email, fullName: user.display_name || user.email,
-      role: user.role, extraRoles: user.extra_roles || [], isActive: true, createdAt: now(), updatedAt: now() }];
+      tenantId: user.tenant?.id, role: user.role, extraRoles: user.extra_roles || [], isActive: true, createdAt: now(), updatedAt: now() }];
     saveStore(s);
     return s.users[0];
+  },
+
+  /** Apply an acknowledged server row without creating an outgoing mutation. */
+  _applyServerRecord(table, record, version) {
+    if (!record?.id || !Array.isArray(getStore()[table])) return false;
+    const s = getStore();
+    const idx = s[table].findIndex(row => row.id === record.id);
+    const next = { ...(idx < 0 ? {} : s[table][idx]), ...record, version };
+    if (idx < 0) s[table].push(next); else s[table][idx] = next;
+    saveStore(s);
+    return true;
   },
 
   /** Return list of all table names in the store. */

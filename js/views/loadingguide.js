@@ -469,9 +469,11 @@ const ViewLoadingGuide = (() => {
     const bodyEl = document.getElementById('lg-results-body');
     if (!bodyEl) return;
 
-    if (isNaN(theta_a) || isNaN(K) || isNaN(R) || isNaN(deltaTheta_or) ||
-        isNaN(deltaTheta_hr) || isNaN(H) || isNaN(x) || isNaN(y)) {
-      bodyEl.innerHTML = '<span style="color:var(--color-text-muted)">Enter all required parameters to see results.</span>';
+    if (![theta_a, K, R, deltaTheta_or, deltaTheta_hr, H, x, y].every(Number.isFinite) ||
+        theta_a < -40 || theta_a > 70 || K < 0 || K > 2 || R < 0 ||
+        deltaTheta_or < 0 || deltaTheta_hr < 0 || H < 0 ||
+        (emergencyEnabled && (!Number.isFinite(K_emg) || K_emg < 0 || K_emg > 2))) {
+      bodyEl.textContent = 'Enter valid ambient temperature (-40 to 70°C), load factor (0 to 2), and non-negative model parameters.';
       return;
     }
 
@@ -483,6 +485,11 @@ const ViewLoadingGuide = (() => {
       hours_emg: isNaN(hours_emg) ? null : hours_emg,
     });
 
+    if (![res.theta_o, res.theta_h, res.V, res.LOL, res.totalLOL].every(Number.isFinite) ||
+        (emergencyEnabled && ![res.emgHotspot, res.emgV, res.emgLOL].every(Number.isFinite))) {
+      bodyEl.textContent = 'Calculation produced an invalid result. Check the inputs.';
+      return;
+    }
     const hs_color = hotspotColor(res.theta_h);
 
     let emgHtml = '';
@@ -567,7 +574,10 @@ const ViewLoadingGuide = (() => {
     const hours_emg    = get('lg-hours-emg');
     const maxHotspot   = get('lg-max-hs');
 
-    if (![theta_a, K, R, deltaTheta_or, deltaTheta_hr, H, x, y, hours].every(Number.isFinite) || R < 0 || hours <= 0) {
+    if (![theta_a, K, R, deltaTheta_or, deltaTheta_hr, H, x, y, hours].every(Number.isFinite) ||
+        theta_a < -40 || theta_a > 70 || K < 0 || K > 2 || R < 0 ||
+        deltaTheta_or < 0 || deltaTheta_hr < 0 || H < 0 || hours <= 0 ||
+        (emergencyEnabled && (!Number.isFinite(K_emg) || K_emg < 0 || K_emg > 2))) {
       toast('Enter valid values for all model parameters, load factor and duration', 'warning');
       return;
     }

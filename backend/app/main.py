@@ -77,13 +77,13 @@ class EmailVerification(BaseModel):
 class ManagedUserInput(BaseModel):
     email: str = Field(min_length=3, max_length=320)
     display_name: str = Field(min_length=1, max_length=200)
-    role: str = Field(default="VIEWER", pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
+    role: str = Field(default="VIEWER", pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD|SAFETY_OFFICER|CUSTOMER_REP|THIRD_PARTY_INSPECTOR)$")
 class ManagedUserRoleInput(BaseModel):
-    role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
-GRANTABLE_ROLES = {"VIEWER", "FIELD_ENGINEER", "QA_INSPECTOR", "MANUFACTURER_ENGINEER", "PROJECT_MANAGER", "SERVICE_MANAGER", "PLANT_HEAD"}
+    role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD|SAFETY_OFFICER|CUSTOMER_REP|THIRD_PARTY_INSPECTOR)$")
+GRANTABLE_ROLES = {"VIEWER", "FIELD_ENGINEER", "QA_INSPECTOR", "MANUFACTURER_ENGINEER", "PROJECT_MANAGER", "SERVICE_MANAGER", "PLANT_HEAD", "SAFETY_OFFICER", "CUSTOMER_REP", "THIRD_PARTY_INSPECTOR"}
 class ManagedUserExtraRolesInput(BaseModel):
-    role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD)$")
-    roles: list[str] = Field(max_length=7)
+    role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD|SAFETY_OFFICER|CUSTOMER_REP|THIRD_PARTY_INSPECTOR)$")
+    roles: list[str] = Field(max_length=10)
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
@@ -612,7 +612,8 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
         fail(422, "PROJECT_TRANSFORMER_MISMATCH", "Transformer belongs to a different project")
     ensure_release_gate(db, ident, record_type, body.transformer_id, body.status)
     errors = validate_record(record_type, body.payload, body.status, creating=True,
-                             creator_id=None, actor_id=ident["user"].id)
+                             creator_id=None, actor_id=ident["user"].id,
+                             actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
     if errors:
         fail(422, "INVALID_RECORD", "Record validation failed", errors)
     row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
@@ -684,7 +685,9 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         if result is None and op.entity_type in ALLOWED_TYPES:
             status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
             errors = validate_record(op.entity_type, payload, status, creating=row is None,
-                                     creator_id=getattr(row, "created_by", None), actor_id=ident["user"].id)
+                                     creator_id=getattr(row, "created_by", None), actor_id=ident["user"].id,
+                                     previous_status=getattr(row, "status", None),
+                                     actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
             if errors:
                 result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "INVALID_RECORD", "details": errors}}
 

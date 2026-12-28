@@ -633,7 +633,7 @@ const ViewInsulationAging = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
           <div class="form-group">
             <label for="ins-hs" class="form-label">Rated Hotspot Temp (°C)</label>
-            <input id="ins-hs" name="hotspotTempC" class="form-control" type="number" value="98"
+            <input id="ins-hs" name="hotspotTempC" class="form-control" type="number" min="-40" max="200" value="98"
                    oninput="ViewInsulationAging._updatePreview()">
           </div>
           <div class="form-group">
@@ -714,9 +714,18 @@ const ViewInsulationAging = (() => {
       return el ? el.value : '';
     };
     const num = (id, def) => { const v = parseFloat(g(id)); return Number.isNaN(v) ? def : v; };
+    const hotspot = Number(g('ins-hs'));
+    const load = Number(g('ins-load'));
+    if (!Number.isFinite(hotspot) || hotspot < -40 || hotspot > 200 || !Number.isFinite(load) || load < 0 || load > 1.5) {
+      ['ins-prev-faa', 'ins-prev-ea', 'ins-prev-rl', 'ins-prev-cond'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = 'Invalid input';
+      });
+      return;
+    }
     const result = _calcLife({
-      hotspotTempC:           parseFloat(g('ins-hs'))       || 98,
-      avgLoadFactor:          num('ins-load', 0.8),
+      hotspotTempC:           hotspot,
+      avgLoadFactor:          load,
       currentAgeYears:        parseFloat(g('ins-age'))       || 0,
       designLifeYears:        parseFloat(g('ins-design'))    || 40,
       degreeOfPolymerization: num('ins-dp', 800),
@@ -758,7 +767,7 @@ const ViewInsulationAging = (() => {
       : Math.max(0, ageInput);
 
     const calcParams = {
-      hotspotTempC:           parseFloat(fd.get('hotspotTempC'))           || 98,
+      hotspotTempC:           Number(fd.get('hotspotTempC')),
       avgLoadFactor:          num('avgLoadFactor', 0.8),
       currentAgeYears:        ageYears,
       designLifeYears:        parseFloat(fd.get('designLifeYears'))        || 40,
@@ -766,6 +775,12 @@ const ViewInsulationAging = (() => {
       moisturePercent:        num('moisturePercent', 0.5),
       furanContentPpb:        num('furanContentPpb', 50),
     };
+
+    if (!Number.isFinite(calcParams.hotspotTempC) || calcParams.hotspotTempC < -40 || calcParams.hotspotTempC > 200 ||
+        !Number.isFinite(calcParams.avgLoadFactor) || calcParams.avgLoadFactor < 0 || calcParams.avgLoadFactor > 1.5) {
+      toast('Hotspot must be -40 to 200°C and load factor 0 to 1.5', 'error');
+      return;
+    }
 
     const calc = _calcLife(calcParams);
 

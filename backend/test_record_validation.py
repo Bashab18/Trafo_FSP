@@ -19,4 +19,22 @@ def test_release_requires_draft_and_distinct_actor():
 
 
 def test_permit_hazards():
-    assert "hazards" in check({}, "ISSUED", "permit_to_work")
+    assert "hazardType" in check({}, "ISSUED", "permit_to_work")
+
+
+def test_approval_requires_role_reviewer_and_current_actor():
+    base = {"preparedById": "preparer", "reviewedById": "reviewer", "approvedById": "approver"}
+    args = {"creating": False, "creator_id": "preparer", "actor_id": "approver",
+            "previous_status": "UNDER_REVIEW"}
+    assert validate_record("documents", base, "APPROVED", actor_roles={"PLANT_HEAD"}, **args) == {}
+    assert "status" in validate_record("documents", base, "APPROVED", actor_roles={"VIEWER"}, **args)
+    assert "approvedById" in validate_record("documents", {**base, "approvedById": "other"},
+                                             "APPROVED", actor_roles={"PLANT_HEAD"}, **args)
+
+
+def test_protection_ratio_and_transition():
+    args = {"creating": False, "creator_id": "preparer", "actor_id": "approver",
+            "previous_status": "DRAFT", "actor_roles": {"PLANT_HEAD"}}
+    errors = validate_record("protectionSettings", {"hvCtRatio": "600/0", "otiTripC": 999},
+                             "APPROVED", **args)
+    assert {"status", "hvCtRatio", "reviewedById", "approvedById"} <= errors.keys()

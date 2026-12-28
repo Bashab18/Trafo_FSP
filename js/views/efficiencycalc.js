@@ -83,13 +83,18 @@ const ViewEfficiencyCalc = (() => {
 
   function recalcLive(edited) {
     if (edited) _refFilled = false;
-    const noLoad  = parseFloat(document.getElementById('ec-noload')?.value) || 0;
-    const loadL   = parseFloat(document.getElementById('ec-load')?.value)   || 0;
-    const mva     = parseFloat(document.getElementById('ec-mva')?.value)    || 1;
-    const pf      = parseFloat(document.getElementById('ec-pf')?.value)     || 0.85;
+    const noLoad  = Number(document.getElementById('ec-noload')?.value);
+    const loadL   = Number(document.getElementById('ec-load')?.value);
+    const mva     = Number(document.getElementById('ec-mva')?.value);
+    const pf      = Number(document.getElementById('ec-pf')?.value);
     const tbody   = document.getElementById('ec-result-body');
     const totalSpan = document.getElementById('ec-annual-loss');
-    if (!tbody || noLoad === 0 || loadL === 0) return;
+    if (!tbody) return;
+    if (![noLoad, loadL, mva, pf].every(Number.isFinite) || noLoad < 0 || loadL < 0 || mva <= 0 || pf <= 0 || pf > 1 || noLoad + loadL === 0) {
+      tbody.innerHTML = '<tr><td colspan="7">Enter positive MVA, power factor from 0 to 1, and non-negative losses.</td></tr>';
+      if (totalSpan) totalSpan.textContent = '';
+      return;
+    }
 
     const loads = [25, 50, 75, 100, 125];
     const rows = loads.map(lp => {
@@ -357,16 +362,17 @@ const ViewEfficiencyCalc = (() => {
 
   function saveCalcFromLive() {
     if (!Auth.canDo('accessTesting')) { toast('You do not have permission to save calculations', 'error'); return; }
-    const mva    = parseFloat(document.getElementById('ec-mva')?.value) || 0;
-    const noLoad = parseFloat(document.getElementById('ec-noload')?.value) || 0;
-    const loadL  = parseFloat(document.getElementById('ec-load')?.value)   || 0;
-    if (!(mva > 0) || !(noLoad > 0) || !(loadL > 0)) { toast('Fill in valid, positive transformer data first','error'); return; }
+    const mva    = Number(document.getElementById('ec-mva')?.value);
+    const noLoad = Number(document.getElementById('ec-noload')?.value);
+    const loadL  = Number(document.getElementById('ec-load')?.value);
+    const pf = Number(document.getElementById('ec-pf')?.value);
+    if (![mva, noLoad, loadL, pf].every(Number.isFinite) || mva <= 0 || noLoad < 0 || loadL < 0 || noLoad + loadL === 0 || pf <= 0 || pf > 1) { toast('Enter positive MVA, power factor from 0 to 1, and non-negative losses','error'); return; }
     const u = Auth.currentUser();
     const trfId = document.getElementById('ec-trf')?.value || null;
     const rec = {
       transformerId: trfId || null,
       mva, noLoadW: noLoad, loadLossW: loadL,
-      powerFactor: parseFloat(document.getElementById('ec-pf')?.value) || 0.85,
+      powerFactor: pf,
       impedancePct: parseFloat(document.getElementById('ec-imp')?.value) || null,
       source: _refFilled ? 'IEC_TABLE' : 'FIELD_MEASURED',
       calculatedById: u.id,
@@ -386,13 +392,13 @@ const ViewEfficiencyCalc = (() => {
       mva:       parseFloat(document.getElementById('eff-mva').value),
       noLoadW:   parseFloat(document.getElementById('eff-p0').value),
       loadLossW: parseFloat(document.getElementById('eff-pk').value),
-      powerFactor: parseFloat(document.getElementById('eff-pf').value) || 0.85,
+      powerFactor: Number(document.getElementById('eff-pf').value),
       impedancePct: parseFloat(document.getElementById('eff-imp').value) || null,
       source: document.getElementById('eff-src').value,
       notes:  document.getElementById('eff-notes').value,
       calculatedById: u.id,
     };
-    if (!(rec.mva > 0) || !(rec.noLoadW >= 0) || !(rec.loadLossW >= 0)) { toast('MVA must be > 0 and losses must be non-negative','error'); return; }
+    if (![rec.mva, rec.noLoadW, rec.loadLossW, rec.powerFactor].every(Number.isFinite) || rec.mva <= 0 || rec.noLoadW < 0 || rec.loadLossW < 0 || rec.noLoadW + rec.loadLossW === 0 || rec.powerFactor <= 0 || rec.powerFactor > 1) { toast('Enter positive MVA, power factor from 0 to 1, and non-negative losses','error'); return; }
     const ins = DB.insert('efficiencyCalcs', rec);
     DB.audit(u.id, 'EfficiencyCalc', ins.id, 'CREATE', null, rec);
     Modal.close();

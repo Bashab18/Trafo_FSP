@@ -95,6 +95,8 @@ jobs:
           node sync_queue_test.mjs
           node reports_xss_test.mjs
           node js/postcommissioninglog.test.mjs
+          node js/efficiencycalc.test.mjs
+          node js/insulationaging.test.mjs
           python -m pytest backend/test_record_validation.py -q
 
       - name: Scan tracked source for committed secrets
