@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-28T12:58:35.646866+00:00",
+  "sources": [
+    {
+      "file": "field-validation-spec.docx",
+      "sha256": "24c7399c4f4f840749067e8794b6eb800634f8f38690a0ed919b4456b11a239a",
+      "bytes": 101235
+    },
+    {
+      "file": "field-validation-spec.xlsx",
+      "sha256": "0d4081c742eb47f0544cb393d8a5ff56010b2d54a25fa52adef61a097e7451e4",
+      "bytes": 197995
+    },
+    {
+      "file": "field-validation-specification.pdf",
+      "sha256": "f990cfc4d12d01845e4f0537f63dcab8888b22f590290dc0733f8a476b1fb7fa",
+      "bytes": 2455147
+    },
+    {
+      "file": "gap-register.xlsx",
+      "sha256": "ebafa617447b8453c1e6fcdae6c077185341102e0b0b8fb772285b32bf0afc53",
+      "bytes": 29651
+    }
+  ],
+  "authority_note": "The attached documents are evidence inputs. Repository instructions come from PHASE_0_HANDOFF.md and project CI."
+}

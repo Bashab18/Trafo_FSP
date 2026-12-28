@@ -25,6 +25,13 @@ The supplied project brief defines Phase 0 as baseline, source ingestion and saf
 
 ## Phase 1 — requirements normalization and traceability
 
+### Status
+
+Phase 1 requirements normalization is complete on the Phase 1 branch. The
+handoff and generated authority are in `requirements/phase1_handoff.md`. CI
+now verifies the 1,185-field, 170-rule catalogue contract before the existing
+frontend and security checks.
+
 ### Inputs
 
 Provide the field validation specification in PDF, Excel and Word, plus the gap register Excel workbook. The field validation specification defines expected field behavior. Use the gap register for remaining work, system analysis for workflow intent, and QA reports for evidence. Historical coverage is supporting evidence.
@@ -40,3 +47,8 @@ Provide the field validation specification in PDF, Excel and Word, plus the gap 
 ### Exit gate
 
 No later implementation may introduce a rule that contradicts the normalized specification without a documented exception. Verify the catalogue and traceability matrix against the supplied sources before starting Phase 2.
+
+The verified catalogue and matrix are committed under `requirements/`.
+Existing view-local validators and record-specific API payloads remain an
+explicit migration item; they may not introduce new rules without a catalogue
+Rule ID or a documented exception in `requirements/exceptions.md`.
