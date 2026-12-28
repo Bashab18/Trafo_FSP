@@ -61,6 +61,14 @@ jobs:
           DATABASE_URL: postgresql+psycopg://app_runtime:ci_password@127.0.0.1:5432/transformer_fsp
         run: python rls_test.py
 
+      - name: Verify Phase 3 PostgreSQL sync and tenancy contracts
+        working-directory: backend
+        env:
+          PHASE3_TEST_DATABASE_URL: postgresql+psycopg://app_runtime:ci_password@127.0.0.1:5432/phase3_test_ci
+        run: |
+          python -c "import psycopg; db = psycopg.connect('postgresql://app_runtime:ci_password@127.0.0.1:5432/transformer_fsp', autocommit=True); db.execute('CREATE DATABASE phase3_test_ci'); db.close()"
+          python phase3_pg_test.py
+
       - name: Verify one-time administrator bootstrap
         working-directory: backend
         run: python bootstrap_test.py
@@ -111,6 +119,7 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright-core@1.55.0
           node field_xss_browser_test.mjs
+          node qa_report_xss_browser_test.mjs
           node browser_sync_integration.mjs
 
       - name: Verify field XSS in Chromium

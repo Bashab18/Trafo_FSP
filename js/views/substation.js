@@ -261,7 +261,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
           font-size="9" font-weight="600" fill="var(--color-text)">${bay.bayId}</text>
         <text x="${cx}" y="${SVG_H - 16}" text-anchor="middle"
           font-size="8" fill="var(--color-text-muted)"
-          >${(bay.bayName || '').slice(0, 10)}${(bay.bayName || '').length > 10 ? '…' : ''}</text>
+          >${esc((bay.bayName || '').slice(0, 10))}${(bay.bayName || '').length > 10 ? '…' : ''}</text>
         <text x="${cx}" y="${SVG_H - 5}" text-anchor="middle"
           font-size="8" fill="${color}">${bay.voltageLevel_kV ? bay.voltageLevel_kV + ' kV' : ''}</text>
       `;
@@ -366,7 +366,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
                 <summary class="csp-style-15ae1489f7">
                   <span class="csp-style-eed0f8fb89">${b.bayId}</span>
                   <span class="csp-style-98638e6a11">
-                    ${b.bayName || BAY_TYPE_LABELS[b.bayType] || b.bayType}
+                    ${esc(b.bayName || BAY_TYPE_LABELS[b.bayType] || b.bayType)}
                   </span>
                   ${_statusBadge(b.status)}
                   <span class="csp-style-0d5b477759">
@@ -676,7 +676,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
           <div class="form-group">
             <label for="substation-bayName-1">Bay Name *</label>
             <input type="text" name="bayName" required
-              value="${bay ? bay.bayName || '' : ''}" placeholder="e.g. TR-1 Bay" id="substation-bayName-1">
+              value="${esc(bay ? bay.bayName || '' : '')}" placeholder="e.g. TR-1 Bay" id="substation-bayName-1">
           </div>
           <div class="form-group">
             <label for="substation-bayType-2">Bay Type *</label>

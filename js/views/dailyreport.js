@@ -217,7 +217,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
                      <div class="csp-style-aca6e60473">
                        <span>${weatherLabel(r.weatherCondition)}${r.tempCelsius != null ? ' · ' + r.tempCelsius + '°C' : ''}${r.humidityPct != null ? ' · ' + r.humidityPct + '% RH' : ''}</span>
                        <span>👷 ${r.manpowerCount != null ? r.manpowerCount + ' workers' : '—'}</span>
-                       ${r.supervisorName ? `<span>Supervisor: ${r.supervisorName}</span>` : ''}
+                       ${r.supervisorName ? `<span>Supervisor: ${esc(r.supervisorName)}</span>` : ''}
                      </div>
                      <div class="csp-style-80231d5480">Progress</div>
                      <div class="csp-style-74d7118126">${progressBar(r.progressPct)}</div>
@@ -307,7 +307,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
               </div>
               <div>
                 <div class="csp-style-9b85ff3b82">Supervisor</div>
-                <div class="csp-style-02a2d333e2">${r.supervisorName || '—'}</div>
+                <div class="csp-style-02a2d333e2">${esc(r.supervisorName || '—')}</div>
               </div>
               <div>
                 <div class="csp-style-9b85ff3b82">Prepared By</div>
@@ -529,7 +529,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
           </div>
           <div class="form-group">
             <label for="dpr-e-supervisor" class="form-label">Supervisor Name</label>
-            <input id="dpr-e-supervisor" class="form-control" type="text" value="${r.supervisorName || ''}">
+            <input id="dpr-e-supervisor" class="form-control" type="text" value="${esc(r.supervisorName || '')}">
           </div>
         </div>
 
@@ -731,7 +731,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Supervisor</div>
-      <div class="kpi-value">${r.supervisorName || '—'}</div>
+      <div class="kpi-value">${esc(r.supervisorName || '—')}</div>
     </div>
     <div class="kpi-card csp-style-94a5b4629f">
       <div class="kpi-label">Overall Progress — ${r.progressPct || 0}%</div>

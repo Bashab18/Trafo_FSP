@@ -338,7 +338,7 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
                    return `<tr data-csp-style="${agingStyle(openDays)}">
                      <td class="font-mono text-sm font-medium csp-style-86abdab991">${c.claimCode}</td>
                      <td class="csp-style-a828909e66">
-                       <div class="font-medium csp-style-f8f979be6c">${String(c.defectDescription || '—').slice(0, 80)}${String(c.defectDescription || '').length > 80 ? '…' : ''}</div>
+                       <div class="font-medium csp-style-f8f979be6c">${esc(String(c.defectDescription || '—').slice(0, 80))}${String(c.defectDescription || '').length > 80 ? '…' : ''}</div>
                        ${c.raisedByCustomer ? `<span class="badge badge-purple csp-style-1b9285c77d">Customer Raised</span>` : ''}
                      </td>
                      <td class="text-sm">${String(c.defectCategory || '—').replace(/_/g, ' ')}</td>
@@ -573,7 +573,7 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
 
       <div class="csp-style-2239d6d55d">
         <div class="csp-style-1bc2501ba4">Defect Description</div>
-        <div class="csp-style-4b85dbc6ad">${c.defectDescription}</div>
+        <div class="csp-style-4b85dbc6ad">${esc(c.defectDescription || '')}</div>
       </div>
       ${c.repairDescription ? `
       <div class="csp-style-6322ad40a6">

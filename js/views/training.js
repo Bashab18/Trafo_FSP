@@ -321,7 +321,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
       <div class="form-group">
         <label for="crs-f-name" class="form-label">Course Name *</label>
         <input class="form-control" id="crs-f-name" required
-               value="${v.name || ''}" placeholder="e.g. IEC 60076 Transformer Standards">
+               value="${esc(v.name || '')}" placeholder="e.g. IEC 60076 Transformer Standards">
       </div>
       <div class="form-group">
         <label for="crs-f-category" class="form-label">Category *</label>

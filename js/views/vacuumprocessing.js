@@ -292,7 +292,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
     const meta = typeMeta(r.processType);
     const dur  = durationHrs(r.startTime, r.endTime);
     const field = (label, val, unit) => val != null && val !== ''
-      ? `<div class="csp-style-2a762785d8"><span class="csp-style-6bde7425db">${label}</span><span class="csp-style-9ad44ab960">${val}${unit?' '+unit:''}</span></div>`
+      ? `<div class="csp-style-2a762785d8"><span class="csp-style-6bde7425db">${label}</span><span class="csp-style-9ad44ab960">${esc(val)}${unit?' '+unit:''}</span></div>`
       : '';
     const sec = (title) => `<div class="form-section-title csp-style-8c40c9a553">${title}</div>`;
 
@@ -314,8 +314,11 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
           ${field('1 mbar Achieved At', fmtDT(r.oneMillibarAchievedAt))}
           ${field('Vacuum Level (mbar)', r.vacuumLevelMbar)}
           ${field('Vacuum Leak Rate (mmHg·L/min)', r.vacuumLeakRate)}
-          ${field('Permissible Limit', '&lt; 150 mmHg·L/min')}
+          ${field('Permissible Limit', '< 150 mmHg·L/min')}
           ${field('Leak Rate Result', r.leakRatePass != null ? (r.leakRatePass ? 'PASS' : 'FAIL') : null)}
+          ${r.resultOverride ? field('Reviewed Result', r.resultOverride.result ? 'PASS' : 'FAIL') : ''}
+          ${r.resultOverride ? field('Override Reason', r.resultOverride.reason) : ''}
+          ${r.resultOverride ? field('Reviewed At', fmtDT(r.resultOverride.timestamp)) : ''}
           ${r.holdDurationHrs != null ? `
             <div class="csp-style-2a762785d8">
               <span class="csp-style-6bde7425db">Hold Duration</span>
@@ -393,9 +396,58 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
       </div>
       <div class="form-actions">
         <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
+        ${canOverrideResult(r) ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openResultOverride('${r.id}')`}">Review Result</button>` : ''}
         ${canEditLogs() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Modal.close();ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
       </div>
     `, 'lg');
+  }
+
+  function canOverrideResult(r) {
+    return ['VACUUM_INITIAL', 'VACUUM_FINAL'].includes(r.processType)
+      && r.leakRatePass != null
+      && (Number.isInteger(r.serverVersion) && r.serverVersion > 0 || Number.isInteger(r.version) && r.version > 0)
+      && !r.resultOverride && Auth.can(['QA_INSPECTOR', 'PLANT_HEAD'])
+      && !DB.filter('actionQueue', a => a.type === 'vacuumLogs' && a.payload?.id === r.id && a.status !== 'DONE').length;
+  }
+
+  function openResultOverride(id) {
+    const r = VL.find(id);
+    if (!r || !canOverrideResult(r)) { toast('A synced vacuum record and authorized reviewer are required', 'error'); return; }
+    Modal.open('Review Vacuum Result', `
+      <p>Calculated result: <strong>${r.leakRatePass ? 'PASS' : 'FAIL'}</strong></p>
+      <div class="form-group"><label for="vp-override-result">Reviewed result</label>
+        <select id="vp-override-result" class="form-control"><option value="">Select result</option><option value="PASS">PASS</option><option value="FAIL">FAIL</option></select></div>
+      <div class="form-group"><label for="vp-override-reason">Reason (10–500 characters)</label>
+        <textarea id="vp-override-reason" class="form-control" rows="3" maxlength="500"></textarea></div>
+      <div class="form-actions"><button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.submitResultOverride('${id}')`}">Submit Review</button></div>
+    `);
+  }
+
+  async function submitResultOverride(id) {
+    const r = VL.find(id);
+    if (!r || !canOverrideResult(r)) { toast('Record changed. Reload before reviewing.', 'error'); return; }
+    const selection = document.getElementById('vp-override-result')?.value;
+    const reason = document.getElementById('vp-override-reason')?.value.trim() || '';
+    if (!['PASS', 'FAIL'].includes(selection) || reason.length < 10 || reason.length > 500) {
+      toast('Select a result and enter a reason of 10–500 characters', 'error'); return;
+    }
+    try {
+      const response = await TFSPApi.push([{ operation_id: crypto.randomUUID(), device_id: 'vacuum-review',
+        entity_type: 'vacuumLogs', entity_id: id, kind: 'update',
+        base_version: Number.isInteger(r.serverVersion) && r.serverVersion > 0 ? r.serverVersion : r.version,
+        data: { payload: { resultOverride: { result: selection === 'PASS', reason } } } }]);
+      const outcome = response.results?.[0];
+      if (outcome?.status !== 'accepted' || !outcome.data) {
+        toast(outcome?.error?.code || 'Review could not be saved. Reload and retry.', 'error'); return;
+      }
+      const row = outcome.data;
+      DB._applyServerRecord('vacuumLogs', { ...row.payload, id: row.id, status: row.status,
+        projectId: row.project_id, transformerId: row.transformer_id }, outcome.server_version);
+      Modal.close();
+      toast('Reviewed result recorded with audit trail', 'success');
+      openDetail(id);
+    } catch (error) { toast(error.message || 'Review could not be saved', 'error'); }
   }
 
   /* ── Gate Enforcement ─────────────────────────────────────────────── */
@@ -918,6 +970,8 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
     _proceedWithOverride,
     openEdit,
     openDetail,
+    openResultOverride,
+    submitResultOverride,
     confirmDelete,
     applyFilter,
     checkVacuumPrerequisites,

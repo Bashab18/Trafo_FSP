@@ -172,7 +172,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
           ${l.dgaBdv != null ? ` BDV: ${l.dgaBdv}kV` : ''}
           ${l.dgaPpm != null ? ` PPM: ${l.dgaPpm}` : ''}
           ${l.noiseStatus ? ` Noise: ${l.noiseStatus}` : ''}
-          ${(!l.oilTempC && !l.windingTempC && !l.loadMW && !l.dgaBdv) ? (l.notes||'—') : ''}
+          ${(!l.oilTempC && !l.windingTempC && !l.loadMW && !l.dgaBdv) ? esc(l.notes||'—') : ''}
         </td>
         <td><span class="badge ${STATUS_MAP[l.status]||'badge-default'}">${l.status||'PENDING'}</span></td>
         <td>
@@ -248,7 +248,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     </div>
     <div class="form-row">
       <div class="form-group"><label for="pcl-dt">Date & Time *</label><input type="datetime-local" id="pcl-dt" value="${rec?.logDateTime?.slice(0,16)||nowDT}" required /></div>
-      <div class="form-group"><label for="pcl-by">Recorded By</label><input type="text" id="pcl-by" value="${rec?.recordedBy||''}" placeholder="Name of person" /></div>
+      <div class="form-group"><label for="pcl-by">Recorded By</label><input type="text" id="pcl-by" value="${esc(rec?.recordedBy||'')}" placeholder="Name of person" /></div>
     </div>
     <div class="form-row">
       <div class="form-group"><label for="pcl-status">Status</label><select id="pcl-status">${statusOpts}</select></div>
@@ -405,7 +405,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     <div class="form-row">
       <div class="form-group">
         <label for="pcl-notes">Notes / Observations</label>
-        <textarea id="pcl-notes" rows="3" placeholder="Any observations, deviations, actions taken…">${rec?.notes||''}</textarea>
+        <textarea id="pcl-notes" rows="3" placeholder="Any observations, deviations, actions taken…">${esc(rec?.notes||'')}</textarea>
       </div>
     </div>`;
   }

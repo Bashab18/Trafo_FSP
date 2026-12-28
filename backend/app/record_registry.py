@@ -13,3 +13,22 @@ RELEASE_REQUIRES_TRANSFORMER = frozenset({
     "chargingClearances", "postChargingChecks", "vacuumLogs", "preCommTests",
     "commissioningChecklists", "postCommLogs", "dielectricTests",
 })
+
+# Browser table names are transport aliases. Business payloads use the
+# canonical record type and never contain envelope identifiers or versions.
+LOCAL_RECORD_TYPES = {
+    "commissioningRecords": "commissioning", "testRecords": "test",
+    "dgaReadings": "dga", "oilQualityTests": "oil_quality",
+    "permitToWorks": "permit_to_work", "lotoRecords": "loto",
+    "incidents": "incident", "defects": "defect",
+    "postCommissioningRecords": "post_commissioning",
+    "workOrders": "workOrders", "protectionSettings": "protectionSettings",
+    "chargingClearances": "chargingClearances", "postChargingChecks": "postChargingChecks",
+    "vacuumLogs": "vacuumLogs", "preCommTests": "preCommTests",
+    "commissioningChecklists": "commissioningChecklists",
+    "postCommLogs": "postCommLogs", "dielectricTests": "dielectricTests",
+    "hotWorkPermits": "hotWorkPermits", "riskAssessments": "riskAssessments",
+    "documents": "documents",
+}
+
+assert frozenset(LOCAL_RECORD_TYPES.values()) == RECORD_TYPES
