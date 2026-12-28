@@ -91,24 +91,24 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
     const btns = [];
 
     if (p.status === 'DRAFT' && Auth.can(['ADMIN','SAFETY_OFFICER'])) {
-      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHotWork.issueHWP('${p.id}')">Issue</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHotWork.issueHWP('${p.id}')`}">Issue</button>`);
     }
     if (p.status === 'ISSUED') {
-      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="ViewHotWork.activateHWP('${p.id}')">Activate</button>`);
+      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.activateHWP('${p.id}')`}">Activate</button>`);
     }
     if (p.status === 'ACTIVE') {
-      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHotWork.suspendHWP('${p.id}')">Suspend</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHotWork.suspendHWP('${p.id}')`}">Suspend</button>`);
     }
     if (p.status === 'SUSPENDED') {
-      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="ViewHotWork.activateHWP('${p.id}')">Resume</button>`);
+      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.activateHWP('${p.id}')`}">Resume</button>`);
     }
     if (p.status === 'ACTIVE' || p.status === 'SUSPENDED' || p.status === 'ISSUED') {
-      btns.push(`<button class="btn btn-sm btn-outline csp-style-6fe47583b2" data-csp-onclick="ViewHotWork.closeHWP('${p.id}')">Close</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline csp-style-6fe47583b2" data-csp-onclick="${sealDelegatedAction`ViewHotWork.closeHWP('${p.id}')`}">Close</button>`);
     }
     if (p.status !== 'CLOSED' && p.status !== 'CANCELLED') {
-      btns.push(`<button class="btn btn-sm btn-outline csp-style-9dd1207e58" data-csp-onclick="ViewHotWork.cancelHWP('${p.id}')">Cancel</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline csp-style-9dd1207e58" data-csp-onclick="${sealDelegatedAction`ViewHotWork.cancelHWP('${p.id}')`}">Cancel</button>`);
     }
-    btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHotWork.printHWP('${p.id}')">Print</button>`);
+    btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHotWork.printHWP('${p.id}')`}">Print</button>`);
     return btns.join(' ');
   }
 
@@ -164,7 +164,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
           <div class="page-title">Hot Work Permits — ${project.projectCode}</div>
           <div class="page-sub">${project.title} · ${project.clientName}</div>
         </div>
-        <button class="btn btn-primary" data-csp-onclick="ViewHotWork.openAddModal('${projectId}')">+ New Hot Work Permit</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.openAddModal('${projectId}')`}">+ New Hot Work Permit</button>
       </div>
 
       ${activeCard}
@@ -203,7 +203,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
         ? pHWPs.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0]
         : null;
       return `
-        <tr class="csp-style-63d058f849" data-csp-onclick="ViewHotWork.render('${p.id}')">
+        <tr class="csp-style-63d058f849" data-csp-onclick="${sealDelegatedAction`ViewHotWork.render('${p.id}')`}">
           <td>
             <div class="font-mono csp-style-728711384f">${p.projectCode}</div>
             <div class="csp-style-0b87e9e0af">${p.title}</div>
@@ -338,8 +338,8 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
         <textarea id="hwp-notes" class="form-control" rows="2" placeholder="Additional notes..."></textarea>
       </div>
       <div class="csp-style-a515b617fa">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewHotWork.createHWP('${projectId}')">Create Hot Work Permit</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.createHWP('${projectId}')`}">Create Hot Work Permit</button>
       </div>
     `, 'lg');
   }
@@ -487,8 +487,8 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
           placeholder="Any observations or actions taken..."></textarea>
       </div>
       <div class="csp-style-a515b617fa">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewHotWork._doClose('${id}')">Close Permit</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork._doClose('${id}')`}">Close Permit</button>
       </div>
     `, 'sm');
   }
@@ -537,8 +537,8 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
         This will mark the permit as cancelled. This cannot be undone.
       </p>
       <div class="csp-style-a515b617fa">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Keep Permit</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewHotWork._doCancel('${id}')">Cancel Permit</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Keep Permit</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewHotWork._doCancel('${id}')`}">Cancel Permit</button>
       </div>
     `, 'sm');
   }

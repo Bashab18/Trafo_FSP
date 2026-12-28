@@ -93,7 +93,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
               : '<span class="csp-style-28567b4c91">No RA</span>'
             }</td>
             <td>
-              <button class="btn btn-sm btn-primary" data-csp-onclick="ViewRiskAssessment.render('${wo.id}')">View</button>
+              <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.render('${wo.id}')`}">View</button>
             </td>
           </tr>`;
         }).join('');
@@ -142,7 +142,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
             <td>${ra.hazards ? ra.hazards.length : 0}</td>
             <td>${statusBadge(ra.status)}</td>
             <td>
-              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRiskAssessment.renderDetail('${ra.id}')">View</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.renderDetail('${ra.id}')`}">View</button>
             </td>
           </tr>`).join('');
 
@@ -153,15 +153,15 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
           <div class="page-sub">JSA / RA records for this work order</div>
         </div>
         <div class="csp-style-80cb878caf">
-          ${canCreate ? `<button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ New Risk Assessment</button>` : ''}
-          <button class="btn btn-outline" data-csp-onclick="ViewRiskAssessment.render()">← All WOs</button>
+          ${canCreate ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.openCreateModal('${woId}')`}">+ New Risk Assessment</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.render()`}">← All WOs</button>
         </div>
       </div>
 
       ${ras.length === 0
         ? `<div class="empty-state">
              <p>No risk assessments for this work order.</p>
-             ${canCreate ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ Create Risk Assessment</button>` : ''}
+             ${canCreate ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.openCreateModal('${woId}')`}">+ Create Risk Assessment</button>` : ''}
            </div>`
         : (() => {
             const _worstLevel = ras.reduce((worst, ra) => {
@@ -222,7 +222,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
             <td class="csp-style-a726b01e4d">${h.responsible || '—'}</td>
             <td>
               ${ra.status === 'DRAFT'
-                ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRiskAssessment.removeHazard('${raId}','${h.id}')">✕</button>`
+                ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.removeHazard('${raId}','${h.id}')`}">✕</button>`
                 : ''}
             </td>
           </tr>`;
@@ -232,14 +232,14 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
       <div class="alert alert-warning csp-style-e28308fbe9">
         <span><strong>Awaiting approval.</strong> Review hazards and controls before approving.</span>
         <div class="csp-style-80cb878caf">
-          <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.approveRA('${raId}')">Approve RA</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.approveRA('${raId}')`}">Approve RA</button>
         </div>
       </div>` : '';
 
     const activateBar = ra.status === 'APPROVED' && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']) ? `
       <div class="alert alert-info csp-style-e28308fbe9">
         <span>This RA is approved. Activate it to begin work.</span>
-        <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.activateRA('${raId}')">Activate RA</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.activateRA('${raId}')`}">Activate RA</button>
       </div>` : '';
 
     const _raAccentCls = ra.overallRiskLevel === 'CRITICAL' || ra.overallRiskLevel === 'HIGH' ? 'card-accent-red'
@@ -254,8 +254,8 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
         </div>
         <div class="csp-style-f6f98eee07">
           ${statusBadge(ra.status)}
-          <button class="btn btn-outline" data-csp-onclick="ViewRiskAssessment.renderForWorkOrder('${ra.workOrderId}')">← Back</button>
-          ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRiskAssessment.deleteRA('${raId}')">Delete</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.renderForWorkOrder('${ra.workOrderId}')`}">← Back</button>
+          ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.deleteRA('${raId}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -294,7 +294,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
       <div class="csp-style-e8ed705398">
         <div class="csp-style-1cc0caf164">Hazard Register</div>
         ${ra.status === 'DRAFT'
-          ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewRiskAssessment.openAddHazardModal('${raId}')">+ Add Hazard</button>`
+          ? `<button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.openAddHazardModal('${raId}')`}">+ Add Hazard</button>`
           : ''}
       </div>
 
@@ -347,8 +347,8 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
         <input id="ra-date" class="form-control" type="date" value="${todayDate()}" required>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.createRA('${woId}')">Create RA</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.createRA('${woId}')`}">Create RA</button>
       </div>
     `, 'md');
   }
@@ -415,13 +415,13 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
         <div class="csp-style-a0e5339fa7">
           <div class="form-group csp-style-1169661891">
             <label for="hz-likelihood" class="form-label">Likelihood (1–5) *</label>
-            <select id="hz-likelihood" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-likelihood" class="form-control" data-csp-oninput="${sealDelegatedAction`ViewRiskAssessment._updatePreview()`}">
               ${likelihoodOptions}
             </select>
           </div>
           <div class="form-group csp-style-1169661891">
             <label for="hz-severity" class="form-label">Severity (1–5) *</label>
-            <select id="hz-severity" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-severity" class="form-control" data-csp-oninput="${sealDelegatedAction`ViewRiskAssessment._updatePreview()`}">
               ${likelihoodOptions}
             </select>
           </div>
@@ -441,13 +441,13 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
         <div class="csp-style-a0e5339fa7">
           <div class="form-group csp-style-1169661891">
             <label for="hz-res-likelihood" class="form-label">Residual Likelihood (1–5) *</label>
-            <select id="hz-res-likelihood" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-res-likelihood" class="form-control" data-csp-oninput="${sealDelegatedAction`ViewRiskAssessment._updatePreview()`}">
               ${likelihoodOptions}
             </select>
           </div>
           <div class="form-group csp-style-1169661891">
             <label for="hz-res-severity" class="form-label">Residual Severity (1–5) *</label>
-            <select id="hz-res-severity" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-res-severity" class="form-control" data-csp-oninput="${sealDelegatedAction`ViewRiskAssessment._updatePreview()`}">
               ${likelihoodOptions}
             </select>
           </div>
@@ -463,8 +463,8 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
       </div>
 
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.addHazard('${raId}')">Add Hazard</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.addHazard('${raId}')`}">Add Hazard</button>
       </div>
     `, 'lg');
   }

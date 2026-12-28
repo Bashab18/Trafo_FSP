@@ -410,7 +410,7 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
                   const latestTest = tests[0] || null;
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewPerformanceReport.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td class="csp-style-91a87015f4">
@@ -428,9 +428,9 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
                     <td>
                       <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline"
-                          data-csp-onclick="ViewPerformanceReport.render('${t.id}')">View</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.render('${t.id}')`}">View</button>
                         <button class="btn btn-sm btn-primary"
-                          data-csp-onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.openAddModal('${t.id}')`}">+ Add Test</button>
                       </div>
                     </td>
                   </tr>`;
@@ -468,9 +468,9 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV · IEC 60076</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" data-csp-onclick="ViewPerformanceReport.render()">← All Transformers</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewPerformanceReport.printCertificate('${t.id}')">Print Certificate</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.render()`}">← All Transformers</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.printCertificate('${t.id}')`}">Print Certificate</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.openAddModal('${t.id}')`}">+ Add Test</button>
         </div>
       </div>
 
@@ -501,7 +501,7 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
               <div class="empty-state">
                 <p>No performance tests recorded for this transformer yet.</p>
                 <button class="btn btn-primary csp-style-2239d6d55d"
-                  data-csp-onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Record First Test</button>
+                  data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.openAddModal('${t.id}')`}">+ Record First Test</button>
               </div>
              </div>`
           : `<div class="csp-style-0ddf068bfb">
@@ -542,7 +542,7 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
                       <td class="csp-style-1fe8667280">${_userName(r.testedById)}</td>
                       ${isAdmin
                         ? `<td><button class="btn btn-sm btn-danger"
-                             data-csp-onclick="ViewPerformanceReport.deleteTest('${r.id}','${t.id}')">Del</button></td>`
+                             data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.deleteTest('${r.id}','${t.id}')`}">Del</button></td>`
                         : ''}
                     </tr>`;
                   }).join('')}
@@ -567,7 +567,7 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-tf">Transformer *</label>
             <select name="transformerId" id="prf-tf" required
-              data-csp-onchange="ViewPerformanceReport._onTfChange(this.value)">
+              data-csp-onchange="${sealDelegatedAction`ViewPerformanceReport._onTfChange(this.value)`}">
               <option value="">— Select —</option>
               ${transformers.map(t =>
                 `<option value="${t.id}" ${t.id === transformerId ? 'selected' : ''}>
@@ -639,7 +639,7 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-imp-m">Impedance Measured (%)</label>
             <input type="number" name="impedance_pct_measured" step="any" id="prf-imp-m"
-              placeholder="e.g. 6.25" data-csp-oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 6.25" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onLossInput()`}">
           </div>
           <div class="form-group">
             <label for="prf-imp-s">Impedance Specified (%)</label>
@@ -651,17 +651,17 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-nll">No-Load Loss (kW)</label>
             <input type="number" name="noLoadLoss_kW" step="any" id="prf-nll"
-              placeholder="e.g. 25.4" data-csp-oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 25.4" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onLossInput()`}">
           </div>
           <div class="form-group">
             <label for="prf-ll">Load Loss (kW)</label>
             <input type="number" name="loadLoss_kW" step="any" id="prf-ll"
-              placeholder="e.g. 180" data-csp-oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 180" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onLossInput()`}">
           </div>
           <div class="form-group">
             <label for="prf-tl">Total Loss (kW) <span class="csp-style-1e83a9d81d" id="prf-total-hint"></span></label>
             <input type="number" name="totalLoss_kW" step="any" id="prf-tl"
-              placeholder="Auto-calc or enter" data-csp-oninput="ViewPerformanceReport._onTotalInput()">
+              placeholder="Auto-calc or enter" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onTotalInput()`}">
           </div>
         </div>
         <div class="form-group">
@@ -714,7 +714,7 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test Record</button>
         </div>
       </form>

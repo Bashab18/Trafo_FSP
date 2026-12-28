@@ -99,7 +99,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
           <div class="page-sub">Vacuum cycles, oil filling under vacuum, filtration &amp; quality checks (Procedure Rev 3 — Part F)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewVacuumProcessing.openAdd()">+ New Log Entry</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openAdd()`}">+ New Log Entry</button>
         </div>
       </div>
 
@@ -116,12 +116,12 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
       <!-- Filter bar -->
       <div class="filter-bar csp-style-363cdaa22c">
         <input class="csp-style-47b618fc66" type="search" id="vp-search" placeholder="Search transformer…"
-          data-csp-oninput="ViewVacuumProcessing.applyFilter()">
-        <select id="vp-type" data-csp-onchange="ViewVacuumProcessing.applyFilter()">
+          data-csp-oninput="${sealDelegatedAction`ViewVacuumProcessing.applyFilter()`}">
+        <select id="vp-type" data-csp-onchange="${sealDelegatedAction`ViewVacuumProcessing.applyFilter()`}">
           <option value="">All Process Types</option>
           ${PROCESS_TYPES.map(t => `<option value="${t.value}">${t.icon} ${t.label}</option>`).join('')}
         </select>
-        <select id="vp-status" data-csp-onchange="ViewVacuumProcessing.applyFilter()">
+        <select id="vp-status" data-csp-onchange="${sealDelegatedAction`ViewVacuumProcessing.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="COMPLETED">Completed</option>
           <option value="IN_PROGRESS">In Progress</option>
@@ -186,9 +186,9 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
         <td>${statusBadge(r.status)}</td>
         <td>
           <div class="csp-style-966656f704">
-            <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewVacuumProcessing.openDetail('${r.id}')">View</button>
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewVacuumProcessing.confirmDelete('${r.id}')">✕</button>` : ''}
+            <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openDetail('${r.id}')`}">View</button>
+            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
+            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.confirmDelete('${r.id}')`}">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -213,8 +213,8 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
           <div class="page-sub">${t ? `${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV` : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/vacuumprocessing')">← All</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewVacuumProcessing.openAddGated('${tid}')">+ New Log</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/vacuumprocessing')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openAddGated('${tid}')`}">+ New Log</button>
         </div>
       </div>
 
@@ -256,8 +256,8 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
                     <td class="csp-style-02a2d333e2">${kv}</td>
                     <td>${statusBadge(r.status)}</td>
                     <td>
-                      <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewVacuumProcessing.openDetail('${r.id}')">View</button>
-                      ${canEditLogs() ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
+                      <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openDetail('${r.id}')`}">View</button>
+                      ${canEditLogs() ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
                     </td>
                   </tr>`;
                 }).join('')}
@@ -392,8 +392,8 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
         ${r.notes ? `${sec('Notes')}<p class="csp-style-68ee52f1e6">${r.notes}</p>` : ''}
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Close</button>
-        ${canEditLogs() ? `<button class="btn btn-primary" data-csp-onclick="Modal.close();ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
+        ${canEditLogs() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Modal.close();ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
       </div>
     `, 'lg');
   }
@@ -445,7 +445,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
           <ul class="csp-style-0f65415b1d">${failList}</ul>
           ${passedList ? `<div class="csp-style-8bae60e398">Completed steps:<ul class="csp-style-79496b4ca4">${passedList}</ul></div>` : ''}
         </div>
-        <div class="form-actions"><button class="btn btn-secondary" data-csp-onclick="Modal.close()">Close</button></div>
+        <div class="form-actions"><button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button></div>
       `, 'md');
       return;
     }
@@ -465,8 +465,8 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
         </div>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" data-csp-onclick="ViewVacuumProcessing._proceedWithOverride('${presetTid}')">Override &amp; Proceed</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing._proceedWithOverride('${presetTid}')`}">Override &amp; Proceed</button>
       </div>
     `, 'md');
   }
@@ -846,7 +846,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Log Entry</button>
       </div>
     </form>`;

@@ -120,7 +120,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
           <div class="page-sub">IEC 60270 / IEC 60076-3</div>
         </div>
         <div class="page-actions">
-          ${canRecord ? `<button class="btn btn-primary" data-csp-onclick="ViewPDTest.openAddModal()">+ New PD Test</button>` : ''}
+          ${canRecord ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPDTest.openAddModal()`}">+ New PD Test</button>` : ''}
         </div>
       </div>
 
@@ -146,13 +146,13 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
 
       <!-- Filter bar -->
       <div class="filter-bar csp-style-3ffdc92604">
-        <select id="pdt-filter-tf" data-csp-onchange="ViewPDTest.applyFilters()">
+        <select id="pdt-filter-tf" data-csp-onchange="${sealDelegatedAction`ViewPDTest.applyFilters()`}">
           <option value="">All Transformers</option>
           ${transformers.map(t =>
             `<option value="${t.id}" ${filterTid === t.id ? 'selected' : ''}>${t.tagNumber}</option>`
           ).join('')}
         </select>
-        <select id="pdt-filter-result" data-csp-onchange="ViewPDTest.applyFilters()">
+        <select id="pdt-filter-result" data-csp-onchange="${sealDelegatedAction`ViewPDTest.applyFilters()`}">
           <option value="">All Results</option>
           <option value="PASS" ${filterResult === 'PASS' ? 'selected' : ''}>PASS</option>
           <option value="FAIL" ${filterResult === 'FAIL' ? 'selected' : ''}>FAIL</option>
@@ -171,7 +171,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
                    <line x1="9" y1="15" x2="15" y2="15"/>
                  </svg>
                  <p>No partial discharge tests recorded yet.</p>
-                 ${canRecord ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewPDTest.openAddModal()">+ New PD Test</button>` : ''}
+                 ${canRecord ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewPDTest.openAddModal()`}">+ New PD Test</button>` : ''}
                </div>
              </div>`
           : `<div class="csp-style-0ddf068bfb">
@@ -193,7 +193,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
                  <tbody>
                    ${tests.map(t => {
                      const tf = DB.find('transformers', t.transformerId);
-                     return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/pdtest/${t.id}')">
+                     return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/pdtest/${t.id}')`}">
                        <td class="csp-style-7b404b4179">${fmtDate(t.testDate)}</td>
                        <td class="font-medium">${tf ? tf.tagNumber : '—'}</td>
                        <td class="csp-style-9bcd21d223">${_workOrderCode(t.workOrderId)}</td>
@@ -207,10 +207,10 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
                        </td>
                        <td>${_resultBadge(t.result)}</td>
                        <td class="csp-style-9bcd21d223">${_userName(t.conductedById)}</td>
-                       <td data-csp-onclick="event.stopPropagation()">
+                       <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
                          <div class="csp-style-e81a0b93b6">
-                           <button class="btn btn-sm btn-secondary" data-csp-onclick="Router.navigate('/pdtest/${t.id}')">View</button>
-                           ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewPDTest.confirmDelete('${t.id}')">Delete</button>` : ''}
+                           <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/pdtest/${t.id}')`}">View</button>
+                           ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPDTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -250,8 +250,8 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
           <div class="page-sub">${tf ? tf.tagNumber : '—'} · ${fmtDate(t.testDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/pdtest')">← Back to List</button>
-          ${canDelete ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewPDTest.confirmDelete('${t.id}')">Delete</button>` : ''}
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/pdtest')`}">← Back to List</button>
+          ${canDelete ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPDTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -301,7 +301,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
               data-csp-style="border-radius:0;border-bottom:2px solid ${i === 0 ? 'var(--brand-600)' : 'transparent'};
                 font-weight:${i === 0 ? '600' : '400'};color:${i === 0 ? 'var(--brand-600)' : 'var(--gray-500)'};
                 padding:.75rem 1.25rem;font-size:.9rem"
-              data-csp-onclick="ViewPDTest._switchTab('${id}','${tab}')">
+              data-csp-onclick="${sealDelegatedAction`ViewPDTest._switchTab('${id}','${tab}')`}">
               ${labels[tab]}
             </button>`;
           }).join('')}
@@ -486,13 +486,13 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
     const um15Sqrt3    = firstKvP ? (1.5 * firstKvP / Math.sqrt(3)).toFixed(2) : '';
 
     Modal.open('New Partial Discharge Test', `
-      <form id="pdt-add-form" data-csp-onsubmit="ViewPDTest.createTest(event)">
+      <form id="pdt-add-form" data-csp-onsubmit="${sealDelegatedAction`ViewPDTest.createTest(event)`}">
         <div class="csp-style-f1117a4a4f">
 
           <div class="form-group csp-style-068a8ddc17">
             <label for="pdt-tf-sel">Transformer *</label>
             <select name="transformerId" id="pdt-tf-sel" required
-              data-csp-onchange="ViewPDTest._onTfChange(this.value)">
+              data-csp-onchange="${sealDelegatedAction`ViewPDTest._onTfChange(this.value)`}">
               ${transformers.map(t =>
                 `<option value="${t.id}">${t.tagNumber}${t.serialNumber ? ' — ' + t.serialNumber : ''}</option>`
               ).join('')}
@@ -547,7 +547,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
           <div class="form-group">
             <label for="pdtest-pdAtUm_pC-6">PD Level at Um/√3 (pC) — limit ≤ ${PD_LIMIT_UM} pC</label>
             <input name="pdAtUm_pC" type="number" min="0" step="0.1" placeholder="e.g. 50"
-              data-csp-oninput="ViewPDTest._evalResult()" id="pdtest-pdAtUm_pC-6">
+              data-csp-oninput="${sealDelegatedAction`ViewPDTest._evalResult()`}" id="pdtest-pdAtUm_pC-6">
           </div>
 
           <div class="form-group">
@@ -559,7 +559,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
           <div class="form-group">
             <label for="pdtest-pdAt15Um_pC-7">PD Level at 1.5×Um/√3 (pC) — limit ≤ ${PD_LIMIT_15UM} pC</label>
             <input name="pdAt15Um_pC" type="number" min="0" step="0.1" placeholder="e.g. 200"
-              data-csp-oninput="ViewPDTest._evalResult()" id="pdtest-pdAt15Um_pC-7">
+              data-csp-oninput="${sealDelegatedAction`ViewPDTest._evalResult()`}" id="pdtest-pdAt15Um_pC-7">
           </div>
 
           <div class="form-group">
@@ -599,7 +599,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
 
         </div>
         <div class="csp-style-40dd4327a2">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save PD Test</button>
         </div>
       </form>
@@ -697,8 +697,8 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
     Modal.open('Confirm Delete', `
       <p>Delete PD Test <strong>${t.testCode}</strong> (${fmtDate(t.testDate)})? This cannot be undone.</p>
       <div class="csp-style-40dd4327a2">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewPDTest._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPDTest._doDelete('${id}')`}">Delete</button>
       </div>
     `);
   }

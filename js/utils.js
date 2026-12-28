@@ -16,7 +16,7 @@ function esc(v) {
 /* ══════════════════════════════════════════════════════════════════════════
    PAGINATOR — reusable pagination helper
    ══════════════════════════════════════════════════════════════════════════ */
-const Paginator = (() => {
+const Paginator = globalThis.Paginator = (() => {
   const PAGE_KEY = 'tfsp_page_';
 
   function getPage(viewKey) {
@@ -68,7 +68,7 @@ const Paginator = (() => {
     }
     const { page, totalPages, totalItems, start, end } = state;
     const btn = (p, label, disabled = false, active = false) =>
-      `<button class="pg-btn${active ? ' pg-active' : ''}" data-csp-onclick="${onChangeFn}('${viewKey}',${p})" ${disabled ? 'disabled' : ''}>${label}</button>`;
+      `<button class="pg-btn${active ? ' pg-active' : ''}" data-csp-onclick="${sealDelegatedAction`${onChangeFn}('${viewKey}',${p})`}" ${disabled ? 'disabled' : ''}>${label}</button>`;
 
     // Build page number range (±2 from current)
     const pages = [];
@@ -186,7 +186,7 @@ const Validate = (() => {
 /* ══════════════════════════════════════════════════════════════════════════
    SORT TABLE — sortable column state manager
    ══════════════════════════════════════════════════════════════════════════ */
-const SortTable = (() => {
+const SortTable = globalThis.SortTable = (() => {
   const state = {};  // { [viewKey]: { col, dir } }
 
   function getSort(viewKey) {
@@ -224,7 +224,7 @@ const SortTable = (() => {
     const active = cur === col;
     const arrow  = active ? (dir === 'asc' ? ' ↑' : ' ↓') : '';
     return `<th class="sort-th${active ? ' sort-active' : ''}"
-      data-csp-onclick="${onSortFn}('${viewKey}','${col}')"
+      data-csp-onclick="${sealDelegatedAction`${onSortFn}('${viewKey}','${col}')`}"
       title="Sort by ${label}">${label}${arrow}</th>`;
   }
 
@@ -510,13 +510,13 @@ const BulkActions = globalThis.BulkActions = (() => {
     const allOn = ids.length > 0 && ids.every(id => s.has(id));
     return `<th class="csp-style-82b9d861a5"><input type="checkbox" class="bulk-cb"
         ${allOn ? 'checked' : ''}
-        data-csp-onclick="BulkActions.selectAll('${viewKey}', ${JSON.stringify(ids).replace(/"/g,'&quot;')})"></th>`;
+        data-csp-onclick="${sealDelegatedAction`BulkActions.selectAll('${viewKey}', ${ids})`}"></th>`;
   }
   /** Render a per-row checkbox cell. */
   function tdCheckbox(viewKey, id) {
     const on = isOn(viewKey, id);
     return `<td><input type="checkbox" class="bulk-cb" ${on ? 'checked' : ''}
-      data-csp-onclick="event.stopPropagation();BulkActions.toggle('${viewKey}','${id}')"></td>`;
+      data-csp-onclick="${sealDelegatedAction`event.stopPropagation();BulkActions.toggle('${viewKey}','${id}')`}"></td>`;
   }
   /** Floating action toolbar: pass action buttons as HTML. */
   function renderToolbar(viewKey, actionsHtml) {
@@ -524,7 +524,7 @@ const BulkActions = globalThis.BulkActions = (() => {
     return `<div id="bulk-bar-${viewKey}" class="bulk-bar ${n ? 'open' : ''}">
       <span class="bulk-count">${n} selected</span>
       <div class="bulk-actions">${actionsHtml}</div>
-      <button class="btn btn-ghost btn-sm" data-csp-onclick="BulkActions.clearAndRender('${viewKey}')">Clear</button>
+      <button class="btn btn-ghost btn-sm" data-csp-onclick="${sealDelegatedAction`BulkActions.clearAndRender('${viewKey}')`}">Clear</button>
     </div>`;
   }
   function updateToolbar(viewKey) {
@@ -580,10 +580,10 @@ const FilterChips = globalThis.FilterChips = (() => {
     const chips = values.map(v => {
       const on = active.includes(v);
       return `<button class="chip ${on ? 'chip-on' : ''}"
-        data-csp-onclick="FilterChips.toggle('${viewKey}','${facet}','${v}')">${labelFn(v)}</button>`;
+        data-csp-onclick="${sealDelegatedAction`FilterChips.toggle('${viewKey}','${facet}','${v}')`}">${labelFn(v)}</button>`;
     }).join('');
     const clear = active.length
-      ? `<button class="chip chip-clear" data-csp-onclick="FilterChips.clearFacet('${viewKey}','${facet}')">×</button>`
+      ? `<button class="chip chip-clear" data-csp-onclick="${sealDelegatedAction`FilterChips.clearFacet('${viewKey}','${facet}')`}">×</button>`
       : '';
     return `<div class="chip-row"><span class="chip-label">${label}:</span>${chips}${clear}</div>`;
   }
@@ -618,7 +618,7 @@ const Print = globalThis.Print = (() => {
   /** Render a Print button HTML you can drop into any page-header. */
   function btn(title = 'Print', label = 'Print') {
     const esc = (title || '').replace(/'/g, "\\'");
-    return `<button class="btn btn-secondary btn-sm" data-csp-onclick="Print.current('${esc}')">
+    return `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Print.current('${esc}')`}">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
       ${label}
     </button>`;

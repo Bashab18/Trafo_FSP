@@ -133,7 +133,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
     return `<div class="tab-bar csp-style-3ffdc92604">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              data-csp-onclick="ViewTraining.switchTab('${t.key}')">${t.label}</div>`
+              data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('${t.key}')`}">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -150,7 +150,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
       return `<div class="empty-state">
         <p>No training courses defined yet.</p>
         <button class="btn btn-primary csp-style-8c40c9a553"
-          data-csp-onclick="ViewTraining.switchTab('courses')">Go to Course Register</button>
+          data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('courses')`}">Go to Course Register</button>
       </div>`;
     }
 
@@ -197,7 +197,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
           : (canEditRecords ? 'Click to add record' : 'Not recorded');
         return `<td data-csp-style="text-align:center;${canEditRecords ? 'cursor:pointer;' : ''}padding:.35rem"
                     title="${tip}"
-                    ${canEditRecords ? `data-csp-onclick="ViewTraining.openAddRecordModal('${u.id}','${c.id}')"` : ''}>
+                    ${canEditRecords ? `data-csp-onclick="${sealDelegatedAction`ViewTraining.openAddRecordModal('${u.id}','${c.id}')`}"` : ''}>
           ${statusBadge(status)}
         </td>`;
       }).join('');
@@ -253,7 +253,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
             </td>
             <td>
               ${canManageCourses
-                ? `<button class="btn btn-outline btn-sm" data-csp-onclick="ViewTraining.openEditCourseModal('${c.id}')">${iconEdit()}</button>`
+                ? `<button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTraining.openEditCourseModal('${c.id}')`}">${iconEdit()}</button>`
                 : ''}
             </td>
           </tr>`;
@@ -261,7 +261,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
 
     return `
       <div class="csp-style-731d0d4818">
-        ${canManageCourses ? `<button class="btn btn-primary" data-csp-onclick="ViewTraining.openAddCourseModal()">${iconPlus()} Add Course</button>` : ''}
+        ${canManageCourses ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTraining.openAddCourseModal()`}">${iconPlus()} Add Course</button>` : ''}
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -340,7 +340,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
                   placeholder="Course objectives and scope">${v.description || ''}</textarea>
       </div>
       <div class="csp-style-762966ae72">
-        <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">${c ? 'Save Changes' : 'Add Course'}</button>
       </div>
     </form>`;
@@ -462,9 +462,9 @@ const ViewTraining = globalThis.ViewTraining = (() => {
                     placeholder="Any additional notes">${existing ? (existing.notes || '') : ''}</textarea>
         </div>
         <div class="csp-style-762966ae72">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           ${existing && Auth.can(['ADMIN'])
-            ? `<button type="button" class="btn btn-danger" data-csp-onclick="ViewTraining.deleteRecord('${existing.id}')">Delete</button>`
+            ? `<button type="button" class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTraining.deleteRecord('${existing.id}')`}">Delete</button>`
             : ''}
           <button type="submit" class="btn btn-primary">Save Record</button>
         </div>
@@ -544,7 +544,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
           <textarea class="form-control" id="redit-f-notes" rows="2">${rec.notes || ''}</textarea>
         </div>
         <div class="csp-style-762966ae72">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

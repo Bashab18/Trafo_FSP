@@ -108,7 +108,7 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
           <div class="page-sub">Pre-energization gate — all checks must pass before clearance is issued</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewChargingClearance.openAdd()">+ New Clearance</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.openAdd()`}">+ New Clearance</button>
         </div>
       </div>
 
@@ -131,8 +131,8 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
       <!-- Filter bar -->
       <div class="filter-bar">
         <input class="csp-style-5af557a50a" type="search" id="cc-search" placeholder="Search transformer or clearance number…"
-          data-csp-oninput="ViewChargingClearance.applyFilter()">
-        <select id="cc-filter-status" aria-label="Filter by status" data-csp-onchange="ViewChargingClearance.applyFilter()">
+          data-csp-oninput="${sealDelegatedAction`ViewChargingClearance.applyFilter()`}">
+        <select id="cc-filter-status" aria-label="Filter by status" data-csp-onchange="${sealDelegatedAction`ViewChargingClearance.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="DRAFT">Draft</option>
           <option value="PENDING">Pending</option>
@@ -175,7 +175,7 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
           <div class="page-sub">${list.length} record${list.length!==1?'s':''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewChargingClearance.openAdd('${tid}')">+ New Clearance</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.openAdd('${tid}')`}">+ New Clearance</button>
         </div>
       </div>
       <div class="card csp-style-b9e7e46305">
@@ -192,7 +192,7 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
                     <td><span class="badge ${passed===CHECKLIST_ITEMS.length?'badge-green':'badge-yellow'}">${passed}/${CHECKLIST_ITEMS.length}</span></td>
                     <td>${c.issuedAt ? Fmt.datetime(c.issuedAt) : '—'}</td>
                     <td>${_who(c.issuedBy)}</td>
-                    <td><button class="btn btn-xs btn-secondary" data-csp-onclick="ViewChargingClearance.renderDetail('${c.id}')">View</button></td>
+                    <td><button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.renderDetail('${c.id}')`}">View</button></td>
                   </tr>`;
                 }).join('')}
             </tbody>
@@ -219,16 +219,16 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
         </div>
         <div class="page-actions">
           ${!_isFinal(c) ? `
-            <button class="btn btn-secondary" data-csp-onclick="ViewChargingClearance.openEdit('${id}')">Edit</button>` : ''}
+            <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.openEdit('${id}')`}">Edit</button>` : ''}
           ${!_isFinal(c) && _canIssue() ? `
             <button class="btn btn-primary ${allPassed?'':'btn-disabled'}"
-              data-csp-onclick="ViewChargingClearance.issueNow('${id}')"
+              data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.issueNow('${id}')`}"
               ${allPassed?'':'disabled title="All checklist items must pass first"'}>
               Issue Clearance
             </button>` : ''}
           ${c.status === 'ISSUED' && _canIssue() ? `
-            <button class="btn btn-danger" data-csp-onclick="ViewChargingClearance.revokeModal('${id}')">Revoke</button>` : ''}
-          ${_canDeleteRole() && !_isFinal(c) ? `<button class="btn btn-secondary" data-csp-onclick="ViewChargingClearance.confirmDelete('${id}')">Delete</button>` : ''}
+            <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.revokeModal('${id}')`}">Revoke</button>` : ''}
+          ${_canDeleteRole() && !_isFinal(c) ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.confirmDelete('${id}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -287,14 +287,14 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
     const woTid = transformerId || (Transformers.all()[0] || {}).id;
 
     Modal.open('New Charging Clearance', `
-      <form class="csp-style-f1117a4a4f" id="cc-form" data-csp-onsubmit="ViewChargingClearance.save(event)">
+      <form class="csp-style-f1117a4a4f" id="cc-form" data-csp-onsubmit="${sealDelegatedAction`ViewChargingClearance.save(event)`}">
         <div class="form-group">
           <label for="cc-clearanceNumber">Clearance Number</label>
           <input type="text" id="cc-clearanceNumber" value="${num}" placeholder="Auto-generated">
         </div>
         <div class="form-group">
           <label for="cc-transformerId">Transformer *</label>
-          <select id="cc-transformerId" required data-csp-onchange="ViewChargingClearance._loadWOs(this.value)">${tOpts}</select>
+          <select id="cc-transformerId" required data-csp-onchange="${sealDelegatedAction`ViewChargingClearance._loadWOs(this.value)`}">${tOpts}</select>
         </div>
         <div class="form-group">
           <label for="cc-workOrderId">Work Order</label>
@@ -326,7 +326,7 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
         </div>
 
         <div class="csp-style-51c655c573">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>`);
@@ -394,8 +394,8 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
         <textarea id="revoke-reason" rows="3" required placeholder="e.g. Protection relay settings changed…"></textarea>
       </div>
       <div class="csp-style-b28325de19">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    data-csp-onclick="ViewChargingClearance._doRevoke('${id}')">Revoke</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewChargingClearance._doRevoke('${id}')`}">Revoke</button>
       </div>`);
   }
 
@@ -443,9 +443,9 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
           <td>${_who(c.issuedBy)}</td>
           <td><span class="badge ${passed===CHECKLIST_ITEMS.length?'badge-green':'badge-yellow'}">${passed}/${CHECKLIST_ITEMS.length}</span></td>
           <td class="csp-style-86abdab991">
-            <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewChargingClearance.renderDetail('${c.id}')">View</button>
-            ${c.status !== 'ISSUED' && c.status !== 'REVOKED' ? `<button class="btn btn-xs btn-secondary" data-csp-onclick="ViewChargingClearance.openEdit('${c.id}')">Edit</button>` : ''}
-            ${_canDeleteRole() && !_isFinal(c) ? `<button class="btn btn-xs btn-danger" data-csp-onclick="ViewChargingClearance.confirmDelete('${c.id}')">Del</button>` : ''}
+            <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.renderDetail('${c.id}')`}">View</button>
+            ${c.status !== 'ISSUED' && c.status !== 'REVOKED' ? `<button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.openEdit('${c.id}')`}">Edit</button>` : ''}
+            ${_canDeleteRole() && !_isFinal(c) ? `<button class="btn btn-xs btn-danger" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.confirmDelete('${c.id}')`}">Del</button>` : ''}
           </td>
         </tr>`;
       }).join('');
@@ -462,8 +462,8 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
     Modal.open('Confirm Delete', `
       <p>Delete charging clearance <strong>${c.clearanceNumber || id}</strong>?</p>
       <div class="csp-style-b28325de19">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    data-csp-onclick="ViewChargingClearance._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewChargingClearance._doDelete('${id}')`}">Delete</button>
       </div>`);
   }
 

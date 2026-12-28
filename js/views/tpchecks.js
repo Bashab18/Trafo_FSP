@@ -133,7 +133,7 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
       const avail = latest ? _availablePct(latest) : 0;
       const barColor = pct === 100 ? '#10b981' : pct > 50 ? '#f59e0b' : '#6366f1';
       return `
-        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/tpchecks/${tx.id}')">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tpchecks/${tx.id}')`}">
           <div class="csp-style-4c81210574">
             <div>
               <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
@@ -177,8 +177,8 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
         <td>${_availablePct(c)}%</td>
         <td>${c.checkedBy || '—'}</td>
         <td>
-          <button class="btn btn-sm btn-primary" data-csp-onclick="ViewTPChecks.openForm('${tx.id}','${c.id}')">Edit</button>
-          <button class="btn btn-sm btn-danger" data-csp-onclick="ViewTPChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.openForm('${tx.id}','${c.id}')`}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>
         </td>
       </tr>`).join('');
 
@@ -189,8 +189,8 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
           <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''}</p>
         </div>
         <div class="csp-style-80cb878caf">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/tpchecks')">← All</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewTPChecks.openForm('${tx.id}')">+ New Check</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tpchecks')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.openForm('${tx.id}')`}">+ New Check</button>
         </div>
       </div>
       <div class="card csp-style-0ddf068bfb">
@@ -215,7 +215,7 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
           <input class="csp-style-b75e8e1115" type="text" id="tpc-remark-${keyPrefix}-${item.id}" value="${esc(remark)}"
             placeholder="Remarks" />
           <select class="csp-style-b6ed1b4170" id="tpc-sel-${keyPrefix}-${item.id}"
-            data-csp-onchange="ViewTPChecks._onItemChange('${keyPrefix}-${item.id}',this.value)"
+            data-csp-onchange="${sealDelegatedAction`ViewTPChecks._onItemChange('${keyPrefix}-${item.id}',this.value)`}"
            >
             ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s===cur?'selected':''}>${s}</option>`).join('')}
           </select>
@@ -351,8 +351,8 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
       ${_tpAvailabilitySection(existing)}
 
       <div class="csp-style-f1a7f8467d">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewTPChecks._save(${existingId?`'${existingId}'`:'null'})">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTPChecks._save(${existingId || null})`}">
           ${existingId ? 'Update' : 'Save'} Readiness Check
         </button>
       </div>`;

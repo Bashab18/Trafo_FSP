@@ -245,8 +245,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           <div class="page-sub">Hierarchy-based complaint routing, escalation, and resolution tracking</div>
         </div>
         <div class="page-actions">
-          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.renderAnalytics()">📊 Analytics</button>` : ''}
-          <button class="btn btn-primary" data-csp-onclick="ViewComplaints.openSubmit()">+ Submit Complaint</button>
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.renderAnalytics()`}">📊 Analytics</button>` : ''}
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openSubmit()`}">+ Submit Complaint</button>
         </div>
       </div>
 
@@ -276,7 +276,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           ['assigned', `Assigned to Me <span class="csp-style-740ab90caa">${countAssigned}</span>`, canManage],
           ['resolved', `Resolved / Closed <span class="csp-style-740ab90caa">${countResolved}</span>`, true],
         ].filter(([,, show]) => show).map(([id, lbl]) => `
-          <button class="csp-style-ddf28bf24b" id="ctab-${id}" data-csp-onclick="ViewComplaints.switchTab('${id}')"
+          <button class="csp-style-ddf28bf24b" id="ctab-${id}" data-csp-onclick="${sealDelegatedAction`ViewComplaints.switchTab('${id}')`}"
            >
             ${lbl}
           </button>`).join('')}
@@ -285,16 +285,16 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
       <!-- Filters -->
       <div class="filter-bar csp-style-363cdaa22c">
         <input class="csp-style-c98d624f6f" type="search" id="cmp-search" placeholder="Search ref, title, description…"
-               data-csp-oninput="ViewComplaints.applyFilter()">
-        <select id="cmp-cat" data-csp-onchange="ViewComplaints.applyFilter()">
+               data-csp-oninput="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
+        <select id="cmp-cat" data-csp-onchange="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
           <option value="">All Categories</option>
           ${Object.entries(CATEGORIES).map(([k,v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
         </select>
-        <select id="cmp-sev" data-csp-onchange="ViewComplaints.applyFilter()">
+        <select id="cmp-sev" data-csp-onchange="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
           <option value="">All Severities</option>
           ${Object.keys(SEVERITIES).map(k => `<option value="${k}">${SEVERITIES[k].label}</option>`).join('')}
         </select>
-        <select id="cmp-status" data-csp-onchange="ViewComplaints.applyFilter()">
+        <select id="cmp-status" data-csp-onchange="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
           <option value="">All Statuses</option>
           ${Object.keys(STATUSES).map(k => `<option value="${k}">${STATUSES[k].label}</option>`).join('')}
         </select>
@@ -416,7 +416,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
 
       return `<tr data-csp-style="${od ? 'background:#fff5f5' : ''}">
         <td>
-          <a class="csp-style-b65b76b91f" data-csp-onclick="Router.navigate('/complaints/${c.id}')"
+          <a class="csp-style-b65b76b91f" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints/${c.id}')`}"
             >
             ${esc(c.refCode)}
           </a>
@@ -444,21 +444,21 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
         </td>
         <td>
           <div class="table-action-cell csp-style-b25c3dc65e">
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/complaints/${c.id}')">View</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints/${c.id}')`}">View</button>
             ${canAct && c.status === 'SUBMITTED'
-              ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewComplaints.acknowledge('${c.id}')">Acknowledge</button>`
+              ? `<button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.acknowledge('${c.id}')`}">Acknowledge</button>`
               : ''}
             ${canAct && c.status === 'ACKNOWLEDGED'
-              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openReview('${c.id}')">Review</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReview('${c.id}')`}">Review</button>`
               : ''}
             ${canAct && ['UNDER_REVIEW','ESCALATED'].includes(c.status)
-              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openInResolution('${c.id}')">In Resolution</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openInResolution('${c.id}')`}">In Resolution</button>`
               : ''}
             ${canAct && active && !['SUBMITTED'].includes(c.status) && c.currentLevel < 3
-              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openEscalate('${c.id}')">Escalate</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openEscalate('${c.id}')`}">Escalate</button>`
               : ''}
             ${canResolve && ['UNDER_REVIEW','ESCALATED','IN_RESOLUTION'].includes(c.status)
-              ? `<button class="btn btn-success btn-sm" data-csp-onclick="ViewComplaints.openResolve('${c.id}')">Resolve</button>`
+              ? `<button class="btn btn-success btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openResolve('${c.id}')`}">Resolve</button>`
               : ''}
           </div>
         </td>
@@ -509,23 +509,23 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
         </div>
         <div class="page-actions csp-style-326ad066e8">
           ${active && c.status === 'SUBMITTED' && canAct
-            ? `<button class="btn btn-primary" data-csp-onclick="ViewComplaints.acknowledge('${c.id}')">✓ Acknowledge</button>` : ''}
+            ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.acknowledge('${c.id}')`}">✓ Acknowledge</button>` : ''}
           ${active && c.status === 'ACKNOWLEDGED' && canAct
-            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openReview('${c.id}')">🔍 Under Review</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReview('${c.id}')`}">🔍 Under Review</button>` : ''}
           ${active && ['UNDER_REVIEW','ESCALATED'].includes(c.status) && canAct
-            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openInResolution('${c.id}')">🛠 In Resolution</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openInResolution('${c.id}')`}">🛠 In Resolution</button>` : ''}
           ${active && !['SUBMITTED'].includes(c.status) && canAct && c.currentLevel < 3
-            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openEscalate('${c.id}')">⬆ Escalate</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openEscalate('${c.id}')`}">⬆ Escalate</button>` : ''}
           ${active && canResolve && ['UNDER_REVIEW','ESCALATED','IN_RESOLUTION'].includes(c.status)
-            ? `<button class="btn btn-success" data-csp-onclick="ViewComplaints.openResolve('${c.id}')">✅ Resolve</button>` : ''}
+            ? `<button class="btn btn-success" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openResolve('${c.id}')`}">✅ Resolve</button>` : ''}
           ${active && canManage
-            ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewComplaints.openReject('${c.id}')">✖ Reject</button>` : ''}
+            ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReject('${c.id}')`}">✖ Reject</button>` : ''}
           ${c.status === 'RESOLVED' && canManage
-            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openClose('${c.id}')">🔒 Close</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openClose('${c.id}')`}">🔒 Close</button>` : ''}
           ${canReopen(c, user)
-            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openReopen('${c.id}')">🔄 Reopen</button>` : ''}
+            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReopen('${c.id}')`}">🔄 Reopen</button>` : ''}
           ${c.submittedBy === user?.id && c.status === 'SUBMITTED'
-            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openEdit('${c.id}')">✏ Edit</button>` : ''}
+            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openEdit('${c.id}')`}">✏ Edit</button>` : ''}
         </div>
       </div>
 
@@ -575,11 +575,11 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
             ${proj || trf || wo ? `
             <div class="csp-style-d095428916">
               ${proj ? `<div><span class="csp-style-4d4e1cfdca">Project: </span>
-                <a class="csp-style-14cd0877da" data-csp-onclick="Router.navigate('/projects/${c.projectId}')">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
+                <a class="csp-style-14cd0877da" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${c.projectId}')`}">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
               ${trf  ? `<div><span class="csp-style-4d4e1cfdca">Transformer: </span>
                 <span class="csp-style-ad41c27975">${esc(trf.tagNumber || trf.serialNumber)}</span></div>` : ''}
               ${wo   ? `<div><span class="csp-style-4d4e1cfdca">Work Order: </span>
-                <a class="csp-style-14cd0877da" data-csp-onclick="Router.navigate('/workorders/${c.workOrderId}')">${esc(wo.workOrderCode || wo.id)}</a></div>` : ''}
+                <a class="csp-style-14cd0877da" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${c.workOrderId}')`}">${esc(wo.workOrderCode || wo.id)}</a></div>` : ''}
             </div>` : ''}
 
             ${c.resolution ? `
@@ -608,7 +608,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
                 <textarea id="cmt-text" rows="2" class="form-control csp-style-e898a3a0a9"
                   placeholder="Add a comment or update…"></textarea>
                 <button class="btn btn-secondary btn-sm"
-                  data-csp-onclick="ViewComplaints.addComment('${c.id}')">Post Comment</button>
+                  data-csp-onclick="${sealDelegatedAction`ViewComplaints.addComment('${c.id}')`}">Post Comment</button>
               </div>` : ''}
             </div>
           </div>
@@ -648,7 +648,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
                 </select>
               </div>
               <button class="btn btn-secondary btn-sm csp-style-0466783d98"
-                data-csp-onclick="ViewComplaints.reassign('${c.id}')">Reassign</button>
+                data-csp-onclick="${sealDelegatedAction`ViewComplaints.reassign('${c.id}')`}">Reassign</button>
             </div>
           </div>` : ''}
         </div>
@@ -860,8 +860,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           placeholder="Describe the initial review findings or next steps…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doReview('${id}')">Mark Under Review</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doReview('${id}')`}">Mark Under Review</button>
       </div>
     `);
   }
@@ -891,9 +891,9 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           placeholder="Describe the corrective actions being taken…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button class="btn btn-primary csp-style-7d74d96c5a"
-          data-csp-onclick="ViewComplaints._doInResolution('${id}')">Mark In Resolution</button>
+          data-csp-onclick="${sealDelegatedAction`ViewComplaints._doInResolution('${id}')`}">Mark In Resolution</button>
       </div>
     `);
   }
@@ -932,8 +932,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           placeholder="Describe why this complaint requires escalation — e.g., no response within SLA, safety risk, repeated occurrence…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" data-csp-onclick="ViewComplaints._doEscalate('${id}',${next.level},'${next.role}')">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doEscalate('${id}',${next.level},'${next.role}')`}">
           Escalate to Level ${next.level}
         </button>
       </div>
@@ -977,8 +977,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           placeholder="What steps will prevent recurrence?"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-success" data-csp-onclick="ViewComplaints._doResolve('${id}')">Mark as Resolved</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-success" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doResolve('${id}')`}">Mark as Resolved</button>
       </div>
     `);
   }
@@ -1016,8 +1016,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           placeholder="Explain why this complaint is being rejected…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewComplaints._doReject('${id}')">Reject Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doReject('${id}')`}">Reject Complaint</button>
       </div>
     `);
   }
@@ -1050,8 +1050,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           placeholder="Any final notes or confirmation for the record…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doClose('${id}')">Close Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doClose('${id}')`}">Close Complaint</button>
       </div>
     `);
   }
@@ -1081,8 +1081,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           placeholder="Explain why this complaint needs to be reopened — e.g., issue recurred, resolution was inadequate…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doReopen('${id}')">Reopen Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doReopen('${id}')`}">Reopen Complaint</button>
       </div>
     `);
   }
@@ -1147,7 +1147,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           <label for="cmp-title" class="form-label">Title <span class="req">*</span></label>
           <input id="cmp-title" class="form-control" type="text"
             placeholder="Brief summary of the complaint" maxlength="120"
-            data-csp-oninput="document.getElementById('cmp-title-count').textContent=this.value.length">
+            data-csp-oninput="${sealDelegatedAction`document.getElementById('cmp-title-count').textContent=this.value.length`}">
           <div class="csp-style-96cc3c8f42">
             <span id="cmp-title-count">0</span>/120
           </div>
@@ -1156,14 +1156,14 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
         <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="cmp-cat-f" class="form-label">Category <span class="req">*</span></label>
-            <select id="cmp-cat-f" class="form-control form-select" data-csp-onchange="ViewComplaints._updateRouting()">
+            <select id="cmp-cat-f" class="form-control form-select" data-csp-onchange="${sealDelegatedAction`ViewComplaints._updateRouting()`}">
               <option value="">— Select —</option>
               ${Object.entries(CATEGORIES).map(([k,v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
             <label for="cmp-sev-f" class="form-label">Severity <span class="req">*</span></label>
-            <select id="cmp-sev-f" class="form-control form-select" data-csp-onchange="ViewComplaints._updateRouting()">
+            <select id="cmp-sev-f" class="form-control form-select" data-csp-onchange="${sealDelegatedAction`ViewComplaints._updateRouting()`}">
               <option value="">— Select —</option>
               ${Object.entries(SEVERITIES).map(([k,v]) =>
                 `<option value="${k}">${v.label} — SLA ${v.slaTxt}</option>`).join('')}
@@ -1215,8 +1215,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doSubmit()">Submit Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doSubmit()`}">Submit Complaint</button>
       </div>
     `, 'lg');
   }
@@ -1321,8 +1321,8 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doEdit('${id}')">Save Changes</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doEdit('${id}')`}">Save Changes</button>
       </div>
     `, 'lg');
   }
@@ -1390,7 +1390,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
           <div class="page-sub">Aggregated view of complaint trends, routing performance, and SLA compliance</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/complaints')">← Back to List</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints')`}">← Back to List</button>
         </div>
       </div>
 
@@ -1502,7 +1502,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
               ${allC.filter(c => isOverdue(c)).map(c => `
               <tr class="csp-style-3686ab6677">
                 <td class="csp-style-5ad18e7f00">
-                  <a class="csp-style-b064ba45a0" data-csp-onclick="Router.navigate('/complaints/${c.id}')"
+                  <a class="csp-style-b064ba45a0" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints/${c.id}')`}"
                     >${esc(c.refCode)}</a>
                 </td>
                 <td class="csp-style-8d65a1cffd">${escHtml(c.title)}</td>

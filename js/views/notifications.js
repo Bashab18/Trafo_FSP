@@ -167,7 +167,7 @@ const Notifications = globalThis.Notifications = (() => {
       : notifs.map(n => {
           const meta = TYPES[n.type] || TYPES.INFO;
           const cat  = CAT_MAP[n.type] || 'SYSTEM';
-          return `<div class="notif-item ${isNew(n) ? 'notif-unread' : ''}" data-csp-onclick="${n.link ? `Router.navigate('${n.link}')` : ''}">
+          return `<div class="notif-item ${isNew(n) ? 'notif-unread' : ''}" ${n.link ? `data-csp-onclick="${sealDelegatedAction`Router.navigate('${n.link}')`}"` : ''}>
             <div class="notif-icon" data-csp-style="color:${meta.color}">${meta.icon}</div>
             <div class="notif-body">
               <div class="csp-style-33b62270c1">
@@ -178,7 +178,7 @@ const Notifications = globalThis.Notifications = (() => {
               <div class="notif-message">${n.message}</div>
               <div class="notif-time">${fmtDateTime(n.createdAt)}</div>
             </div>
-            <button class="notif-close" data-csp-onclick="event.stopPropagation(); Notifications.deleteNotif('${n.id}'); ViewNotifications.refresh('${filterCat}')">&times;</button>
+            <button class="notif-close" data-csp-onclick="${sealDelegatedAction`event.stopPropagation(); Notifications.deleteNotif('${n.id}'); ViewNotifications.refresh('${filterCat}')`}">&times;</button>
           </div>`;
         }).join('');
 
@@ -195,9 +195,9 @@ const Notifications = globalThis.Notifications = (() => {
           <p class="page-sub">${totalUnread > 0 ? `${totalUnread} unread` : 'All caught up'}</p>
         </div>
         <div class="csp-style-dd5596e165">
-          <button class="btn btn-outline" data-csp-onclick="Notifications.markAllRead(); ViewNotifications.refresh('${filterCat}')">✓ Mark All Read</button>
-          <button class="btn btn-outline" data-csp-onclick="Notifications.clearAll(); ViewNotifications.refresh('${filterCat}')">🗑 Clear All</button>
-          ${Auth.can(['ADMIN']) ? `<button class="btn btn-primary" data-csp-onclick="Notifications.add('INFO','Test notification ' + new Date().toLocaleTimeString(),'','',''); ViewNotifications.refresh('${filterCat}')">+ Test</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Notifications.markAllRead(); ViewNotifications.refresh('${filterCat}')`}">✓ Mark All Read</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Notifications.clearAll(); ViewNotifications.refresh('${filterCat}')`}">🗑 Clear All</button>
+          ${Auth.can(['ADMIN']) ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Notifications.add('INFO','Test notification ' + new Date().toLocaleTimeString(),'','',''); ViewNotifications.refresh('${filterCat}')`}">+ Test</button>` : ''}
         </div>
       </div>
 
@@ -205,7 +205,7 @@ const Notifications = globalThis.Notifications = (() => {
       <div class="csp-style-86f659f4d6">
         ${['ALL',...CATEGORIES.filter(c=>c!=='ALL')].map(c => `
           <button class="btn btn-sm ${filterCat===c?'btn-primary':'btn-outline'}"
-            data-csp-onclick="ViewNotifications.refresh('${c}')">
+            data-csp-onclick="${sealDelegatedAction`ViewNotifications.refresh('${c}')`}">
             ${c} ${c==='ALL' ? `(${all().length})` : catCounts[c] ? `(${catCounts[c]})` : ''}
           </button>`).join('')}
       </div>

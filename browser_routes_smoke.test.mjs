@@ -84,6 +84,19 @@ try {
     await page.locator('#app-shell').waitFor({ state: 'visible' });
   }
   await session('ADMIN');
+  await check('delegated dashboard navigation', async () => {
+    await page.locator('.quick-action-btn').filter({ hasText: 'DGA Reading' }).click();
+    await page.waitForFunction(() => location.hash === '#/dga');
+    await page.evaluate(() => Router.navigate('/dashboard'));
+    await page.locator('.quick-action-btn').filter({ hasText: 'DGA Reading' }).waitFor();
+  });
+  await check('delegated navigation sections', async () => {
+    const toggle = page.locator('.nav-section-toggle').first();
+    const before = await toggle.getAttribute('aria-expanded');
+    await toggle.click();
+    assert.notEqual(await toggle.getAttribute('aria-expanded'), before);
+    await toggle.click();
+  });
   for (const route of pages) {
     await check(route, async () => {
       errors.length = 0;

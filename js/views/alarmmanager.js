@@ -251,7 +251,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
              border-bottom: ${active ? '2px solid var(--color-primary)' : '2px solid transparent'};
              color: ${active ? 'var(--color-primary)' : 'var(--color-text-muted)'};
              margin-bottom: -2px;"
-      data-csp-onclick="ViewAlarmManager.switchTab('${tab}','${transformerId}')"
+      data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.switchTab('${tab}','${transformerId}')`}"
     >${labelHtml}</button>`;
   }
 
@@ -332,7 +332,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
               return `<tr>
                 <td>
                   <div class="csp-style-8ae9cd037f"
-                       data-csp-onclick="ViewAlarmManager.render('${t.id}')">
+                       data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.render('${t.id}')`}">
                     ${t.tagNumber}
                   </div>
                   <div
@@ -361,7 +361,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
                 </td>
                 <td>
                   <button class="btn btn-sm btn-outline"
-                          data-csp-onclick="ViewAlarmManager.render('${t.id}')">View</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.render('${t.id}')`}">View</button>
                 </td>
               </tr>`;
             }).join('')}
@@ -393,16 +393,16 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
           </p>
         </div>
         <div class="csp-style-cd2bb5f98c">
-          <button class="btn btn-outline" data-csp-onclick="ViewAlarmManager.render()">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.render()`}">
             &#8592; Fleet View
           </button>
           <button class="btn btn-outline"
-                  data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                  data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}')`}">
             + Add Config
           </button>
           ${active.length > 0 ? `
             <button class="btn btn-danger"
-                    data-csp-onclick="ViewAlarmManager._promptAckAll('${transformerId}')">
+                    data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._promptAckAll('${transformerId}')`}">
               Acknowledge All (${active.length})
             </button>` : ''}
         </div>
@@ -498,11 +498,11 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
                    placeholder="Acknowledgement note (optional)"
                   />
             <button class="btn btn-sm btn-primary"
-                    data-csp-onclick="ViewAlarmManager.acknowledge('${e.id}')">
+                    data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.acknowledge('${e.id}')`}">
               &#10003; Acknowledge
             </button>
             <button class="btn btn-sm btn-outline"
-                    data-csp-onclick="ViewAlarmManager.resolve('${e.id}')">
+                    data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.resolve('${e.id}')`}">
               &#10003;&#10003; Resolve
             </button>
           </div>
@@ -531,7 +531,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
       <div class="csp-style-fa1c3d5852">
         <button class="btn btn-sm btn-outline"
                 ${_historyPage <= 1 ? 'disabled' : ''}
-                data-csp-onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage - 1})">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._histPage('${transformerId}', ${_historyPage - 1})`}">
           &larr; Prev
         </button>
         <span class="csp-style-0912494fd9">
@@ -539,7 +539,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
         </span>
         <button class="btn btn-sm btn-outline"
                 ${_historyPage >= totalPages ? 'disabled' : ''}
-                data-csp-onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage + 1})">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._histPage('${transformerId}', ${_historyPage + 1})`}">
           Next &rarr;
         </button>
       </div>` : '';
@@ -591,7 +591,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
                 </td>
                 <td>
                   ${e.status === 'ACKNOWLEDGED' ? `<button class="btn btn-sm btn-outline"
-                          data-csp-onclick="ViewAlarmManager.resolve('${e.id}')">&#10003;&#10003; Resolve</button>` : ''}
+                          data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.resolve('${e.id}')`}">&#10003;&#10003; Resolve</button>` : ''}
                 </td>
               </tr>`;
             }).join('')}
@@ -619,7 +619,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
     return `
       <div class="csp-style-1069787e41">
         <button class="btn btn-sm btn-primary"
-                data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}')`}">
           + Add Config
         </button>
       </div>
@@ -628,7 +628,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
         ? `<div class="empty-state">
              <p>No alarm configurations for this transformer.</p>
              <button class="btn btn-primary csp-style-03e223056b"
-                     data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                     data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}')`}">
                + Add First Config
              </button>
            </div>`
@@ -669,7 +669,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
                        <label class="csp-style-8f3cc4dee8">
                          <input class="csp-style-63d058f849" type="checkbox"
                                 ${c.isEnabled ? 'checked' : ''}
-                                data-csp-onchange="ViewAlarmManager.toggleConfig('${c.id}')"
+                                data-csp-onchange="${sealDelegatedAction`ViewAlarmManager.toggleConfig('${c.id}')`}"
                                />
                          <span class="csp-style-f6909f80c2">${c.isEnabled ? 'Active' : 'Paused'}</span>
                        </label>
@@ -677,12 +677,12 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
                      <td>
                        <div class="csp-style-035123bf3e">
                          <button class="btn btn-sm btn-outline"
-                                 data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}','${c.id}')">
+                                 data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}','${c.id}')`}">
                            Edit
                          </button>
                          ${canAdmin ? `
                            <button class="btn btn-sm btn-danger"
-                                   data-csp-onclick="ViewAlarmManager.deleteConfig('${c.id}')">
+                                   data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.deleteConfig('${c.id}')`}">
                              Delete
                            </button>` : ''}
                        </div>
@@ -727,11 +727,11 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
     Modal.open(
       `${isEdit ? 'Edit' : 'Add'} Alarm Config — ${t.tagNumber}`,
       `
-        <form id="alarm-config-form" data-csp-onsubmit="ViewAlarmManager._saveConfig(event,'${transformerId}',${configId ? `'${configId}'` : 'null'})">
+        <form id="alarm-config-form" data-csp-onsubmit="${sealDelegatedAction`ViewAlarmManager._saveConfig(event,'${transformerId}',${configId || null})`}">
           <div class="form-group">
             <label for="ac-type" class="form-label">Alarm Type *</label>
             <select id="ac-type" name="alarmType" class="form-control" required
-                    data-csp-onchange="ViewAlarmManager._fillConfigDefaults()">
+                    data-csp-onchange="${sealDelegatedAction`ViewAlarmManager._fillConfigDefaults()`}">
               ${typeOptions}
             </select>
           </div>
@@ -768,7 +768,7 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
           </div>
 
           <div class="csp-style-a515b617fa">
-            <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+            <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
             <button type="submit" class="btn btn-primary">
               ${isEdit ? 'Save Changes' : 'Add Config'}
             </button>
@@ -923,9 +923,9 @@ const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
                   placeholder="Reason for bulk acknowledgement…"></textarea>
       </div>
       <div class="csp-style-a515b617fa">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button class="btn btn-danger"
-                data-csp-onclick="ViewAlarmManager._doAckAll('${transformerId}')">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._doAckAll('${transformerId}')`}">
           Acknowledge All
         </button>
       </div>

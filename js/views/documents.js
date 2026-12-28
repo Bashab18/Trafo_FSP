@@ -144,8 +144,8 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
         <td>${fileRef}</td>
         <td>
           ${canWrite() ? `<div class="csp-style-15e7356df2">
-            <button class="btn btn-outline btn-sm" data-csp-onclick="ViewDocuments.openEditModal('${d.id}')">${iconEdit()} Edit</button>
-            <button class="btn btn-danger btn-sm" data-csp-onclick="ViewDocuments.deleteDocument('${d.id}')">${iconTrash()}</button>
+            <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDocuments.openEditModal('${d.id}')`}">${iconEdit()} Edit</button>
+            <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDocuments.deleteDocument('${d.id}')`}">${iconTrash()}</button>
           </div>` : ''}
         </td>
       </tr>`;
@@ -184,7 +184,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     return `<div class="tab-bar csp-style-3ffdc92604">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              data-csp-onclick="ViewDocuments.switchTab('${t.key}')">${t.label}</div>`
+              data-csp-onclick="${sealDelegatedAction`ViewDocuments.switchTab('${t.key}')`}">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -197,7 +197,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       <div class="csp-style-248fd4434b">
         <input id="doc-search" class="form-control csp-style-4a724ce7ef"
                placeholder="Search title, number, tags…"
-               data-csp-oninput="ViewDocuments.filterDocuments(this.value)">
+               data-csp-oninput="${sealDelegatedAction`ViewDocuments.filterDocuments(this.value)`}">
       </div>
       <div class="table-wrap">
         <table class="data-table" id="doc-table">
@@ -229,7 +229,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     if (groups.every(g => g.docs.length === 0)) {
       return `<div class="empty-state"><p>No documents in the register yet.</p>
         ${canWrite() ? `<button class="btn btn-primary csp-style-8c40c9a553"
-          data-csp-onclick="ViewDocuments.openAddModal()">+ Add First Document</button>` : ''}
+          data-csp-onclick="${sealDelegatedAction`ViewDocuments.openAddModal()`}">+ Add First Document</button>` : ''}
       </div>`;
     }
 
@@ -239,7 +239,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       return `
         <div class="card csp-style-301f6f1b58">
           <div class="csp-style-8d816098d9"
-               data-csp-onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
+               data-csp-onclick="${sealDelegatedAction`(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))`}">
             <span class="csp-style-eed0f8fb89">${g.label}</span>
             <span class="badge badge-info">${g.docs.length} doc${g.docs.length !== 1 ? 's' : ''}</span>
           </div>
@@ -265,7 +265,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       return `
         <div class="card csp-style-301f6f1b58">
           <div class="csp-style-8d816098d9"
-               data-csp-onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
+               data-csp-onclick="${sealDelegatedAction`(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))`}">
             <span class="csp-style-eed0f8fb89">${m.icon} ${m.label}</span>
             <span class="badge badge-info">${tdocs.length} doc${tdocs.length !== 1 ? 's' : ''}</span>
           </div>
@@ -288,8 +288,8 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
           <div class="page-sub">Drawings, datasheets, certificates and all project documentation</div>
         </div>
         <div class="csp-style-80cb878caf">
-          <button class="btn btn-outline" data-csp-onclick="ViewDocuments.exportRegister()">Export / Print</button>
-          ${canWrite() ? `<button class="btn btn-primary" data-csp-onclick="ViewDocuments.openAddModal()">${iconPlus()} Add Document</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDocuments.exportRegister()`}">Export / Print</button>
+          ${canWrite() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDocuments.openAddModal()`}">${iconPlus()} Add Document</button>` : ''}
         </div>
       </div>
 
@@ -446,7 +446,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
                   placeholder="Brief description of document content and purpose">${v.description || ''}</textarea>
       </div>
       <div class="csp-style-762966ae72">
-        <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">${d ? 'Save Changes' : 'Register Document'}</button>
       </div>
     </form>`;
@@ -603,7 +603,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       </style></head><body>
       <h1>Document Register</h1>
       <p>Exported ${new Date().toLocaleString()} · ${docs.length} document${docs.length !== 1 ? 's' : ''}</p>
-      <button class="csp-style-074254d15d" data-csp-onclick="window.print()">Print</button>
+      <button class="csp-style-074254d15d" data-csp-onclick="${sealDelegatedAction`window.print()`}">Print</button>
       <table>
         <thead><tr>
           <th>Doc #</th><th>Type</th><th>Title</th><th>Rev</th>

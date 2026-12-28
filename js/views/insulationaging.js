@@ -364,7 +364,7 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
           <div class="page-sub">IEC 60076-7 Arrhenius thermal aging model — remaining insulation life estimation</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewInsulationAging.openAddModal()">+ New Assessment</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal()`}">+ New Assessment</button>
         </div>
       </div>
 
@@ -390,7 +390,7 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
                   const latest = latestAssessment(t.id);
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewInsulationAging.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="csp-style-2a49d3428e">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td class="csp-style-9bcd21d223">${latest ? fmtD(latest.assessedDate) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
@@ -405,8 +405,8 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
                     </td>
                     <td>
                       <div class="csp-style-e81a0b93b6">
-                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewInsulationAging.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewInsulationAging.openAddModal('${t.id}')">+ Assess</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal('${t.id}')`}">+ Assess</button>
                       </div>
                     </td>
                   </tr>`;
@@ -461,8 +461,8 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${assessments.length} assessment(s)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" data-csp-onclick="ViewInsulationAging.render()">All Transformers</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewInsulationAging.openAddModal('${t.id}')">+ New Assessment</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.render()`}">All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal('${t.id}')`}">+ New Assessment</button>
         </div>
       </div>
 
@@ -517,7 +517,7 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
         <div class="empty-state csp-style-3ffdc92604">
           <p>No insulation assessments recorded for this transformer yet.</p>
           <button class="btn btn-primary csp-style-8c40c9a553"
-            data-csp-onclick="ViewInsulationAging.openAddModal('${t.id}')">+ New Assessment</button>
+            data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal('${t.id}')`}">+ New Assessment</button>
         </div>
       `}
 
@@ -549,7 +549,7 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
                 <td>${conditionBadge(a.condition)}</td>
                 ${isAdmin ? `<td>
                   <button class="btn btn-sm btn-danger"
-                    data-csp-onclick="ViewInsulationAging.deleteAssessment('${a.id}','${t.id}')">Delete</button>
+                    data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.deleteAssessment('${a.id}','${t.id}')`}">Delete</button>
                 </td>` : ''}
               </tr>`).join('')}
           </tbody>
@@ -584,7 +584,7 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
         <div class="form-group">
           <label for="ins-transformer" class="form-label">Transformer *</label>
           <select id="ins-transformer" name="transformerId" class="form-control" required
-                  data-csp-onchange="ViewInsulationAging._updatePreview()">
+                  data-csp-onchange="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
             <option value="">Select transformer</option>
             ${transformers.map(t => `<option value="${t.id}" ${presetTransformerId===t.id?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
@@ -594,17 +594,17 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
           <div class="form-group">
             <label for="ins-comm" class="form-label">Commissioning Date</label>
             <input id="ins-comm" name="commissioningDate" class="form-control" type="date" value="${defComm}"
-                   data-csp-oninput="ViewInsulationAging._updateAge();ViewInsulationAging._updatePreview()">
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updateAge();ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="ins-age" class="form-label">Current Age (years)</label>
             <input id="ins-age" name="currentAgeYears" class="form-control" type="number" step="0.1" min="0"
-                   value="${defAge}" data-csp-oninput="ViewInsulationAging._updatePreview()" placeholder="Auto-calc">
+                   value="${defAge}" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}" placeholder="Auto-calc">
           </div>
           <div class="form-group">
             <label for="ins-design" class="form-label">Design Life (years)</label>
             <input id="ins-design" name="designLifeYears" class="form-control" type="number" min="1" value="40"
-                   data-csp-oninput="ViewInsulationAging._updatePreview()">
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
         </div>
 
@@ -612,18 +612,18 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
           <div class="form-group">
             <label for="ins-dp" class="form-label">Degree of Polymerization (DP)</label>
             <input id="ins-dp" name="degreeOfPolymerization" class="form-control" type="number" min="0" max="1200"
-                   value="800" data-csp-oninput="ViewInsulationAging._updatePreview()">
+                   value="800" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
             <div class="csp-style-f1bfe81811">Fresh≈1000 · EOL≤200</div>
           </div>
           <div class="form-group">
             <label for="ins-furan" class="form-label">Furan Content (ppb)</label>
             <input id="ins-furan" name="furanContentPpb" class="form-control" type="number" min="0" value="50"
-                   data-csp-oninput="ViewInsulationAging._updatePreview()">
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="ins-moisture" class="form-label">Moisture (%)</label>
             <input id="ins-moisture" name="moisturePercent" class="form-control" type="number" step="0.01"
-                   min="0" max="10" value="0.5" data-csp-oninput="ViewInsulationAging._updatePreview()">
+                   min="0" max="10" value="0.5" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
         </div>
 
@@ -631,12 +631,12 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
           <div class="form-group">
             <label for="ins-hs" class="form-label">Rated Hotspot Temp (°C)</label>
             <input id="ins-hs" name="hotspotTempC" class="form-control" type="number" min="-40" max="200" value="98"
-                   data-csp-oninput="ViewInsulationAging._updatePreview()">
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="ins-load" class="form-label">Avg Load Factor (0–1)</label>
             <input id="ins-load" name="avgLoadFactor" class="form-control" type="number" step="0.01"
-                   min="0" max="1.5" value="0.8" data-csp-oninput="ViewInsulationAging._updatePreview()">
+                   min="0" max="1.5" value="0.8" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="insulationaging-coolingType-1" class="form-label">Cooling Type</label>
@@ -679,7 +679,7 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
         </div>
 
         <div class="csp-style-46a6a80a1f">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
         </div>
       </form>

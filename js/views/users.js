@@ -88,7 +88,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
           <div class="page-sub">Manage accounts, roles, and view the permission matrix</div>
         </div>
         <div class="page-actions">
-          ${canAdmin ? (Auth.getSession()?.live ? `<a class="btn btn-primary" href="https://transformer-fsp-api.onrender.com/portal">Manage live accounts</a>` : `<button class="btn btn-primary" data-csp-onclick="ViewUsers.openCreate()">${iconPlus()} Add User</button>`) : ''}
+          ${canAdmin ? (Auth.getSession()?.live ? `<a class="btn btn-primary" href="https://transformer-fsp-api.onrender.com/portal">Manage live accounts</a>` : `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewUsers.openCreate()`}">${iconPlus()} Add User</button>`) : ''}
         </div>
       </div>
 
@@ -99,7 +99,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
           ['permissions', 'Roles & Permissions',  '🔐 Roles & Permissions'],
           ['myaccess',    'My Access',             '👤 My Access'],
         ].map(([id, , lbl]) => `
-          <button data-csp-onclick="ViewUsers.switchTab('${id}')"
+          <button data-csp-onclick="${sealDelegatedAction`ViewUsers.switchTab('${id}')`}"
             id="tab-${id}"
             data-csp-style="padding:.6rem 1.2rem;border:none;background:none;cursor:pointer;font-size:.875rem;font-weight:600;
                    border-bottom:2px solid ${_activeTab===id ? 'var(--indigo-600)' : 'transparent'};
@@ -160,12 +160,12 @@ const ViewUsers = globalThis.ViewUsers = (() => {
   function usersTabHtml() {
     return `
       <div class="filter-bar">
-        <input type="search" id="user-search" placeholder="Search name / email / code…" data-csp-oninput="ViewUsers.applyFilter()">
-        <select id="user-role-filter" data-csp-onchange="ViewUsers.applyFilter()">
+        <input type="search" id="user-search" placeholder="Search name / email / code…" data-csp-oninput="${sealDelegatedAction`ViewUsers.applyFilter()`}">
+        <select id="user-role-filter" data-csp-onchange="${sealDelegatedAction`ViewUsers.applyFilter()`}">
           <option value="">All Roles</option>
           ${ROLES.map(r => `<option value="${r}">${ROLE_META[r]?.label || r}</option>`).join('')}
         </select>
-        <select id="user-status-filter" data-csp-onchange="ViewUsers.applyFilter()">
+        <select id="user-status-filter" data-csp-onchange="${sealDelegatedAction`ViewUsers.applyFilter()`}">
           <option value="">All Status</option>
           <option value="active">Active</option>
           <option value="inactive">Inactive</option>
@@ -292,16 +292,16 @@ const ViewUsers = globalThis.ViewUsers = (() => {
         <td>
           <div class="table-action-cell">
             <button class="btn btn-secondary btn-sm" title="View permissions"
-              data-csp-onclick="ViewUsers.showUserPerms('${u.id}')">
+              data-csp-onclick="${sealDelegatedAction`ViewUsers.showUserPerms('${u.id}')`}">
               🔐
             </button>
             ${canAdmin && u.id !== me.id ? `
-              <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewUsers.openEdit('${u.id}')">${iconEdit()}</button>
+              <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewUsers.openEdit('${u.id}')`}">${iconEdit()}</button>
               <button class="btn btn-${u.isActive?'danger':'success'} btn-sm"
-                data-csp-onclick="ViewUsers.toggleActive('${u.id}')">
+                data-csp-onclick="${sealDelegatedAction`ViewUsers.toggleActive('${u.id}')`}">
                 ${u.isActive ? 'Deactivate' : 'Activate'}
               </button>
-              <button class="btn btn-danger btn-sm" data-csp-onclick="ViewUsers.confirmDelete('${u.id}')">${iconTrash()}</button>
+              <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewUsers.confirmDelete('${u.id}')`}">${iconTrash()}</button>
             ` : ''}
           </div>
         </td>
@@ -550,8 +550,8 @@ const ViewUsers = globalThis.ViewUsers = (() => {
 
       <div class="csp-style-969a51edc6">
         ${Auth.canDo('manageUsers') && u.id !== Auth.currentUser()?.id
-          ? `<button class="btn btn-secondary" data-csp-onclick="Modal.close();ViewUsers.openEdit('${u.id}')">Edit Role</button>` : ''}
-        <button class="btn btn-primary" data-csp-onclick="Modal.close()">Close</button>
+          ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close();ViewUsers.openEdit('${u.id}')`}">Edit Role</button>` : ''}
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>
     `, 'lg');
   }
@@ -738,7 +738,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
                  ${u ? '' : 'required'} minlength="${MIN_PASSWORD_LENGTH}" placeholder="••••••••" autocomplete="new-password">
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">${u ? 'Save Changes' : 'Create User'}</button>
         </div>
       </form>`;

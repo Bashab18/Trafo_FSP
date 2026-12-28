@@ -108,7 +108,7 @@ const ViewTemplates = globalThis.ViewTemplates = (() => {
           <span class="csp-style-991ec8e8e2">Apply to work order →</span>
           ${wos.length === 0
             ? `<span class="csp-style-f376dc4bed">No open work orders</span>`
-            : wos.map(w => `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewTemplates.confirmApply('${key}','${w.id}')">${w.workOrderCode}</button>`).join('')}
+            : wos.map(w => `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewTemplates.confirmApply('${key}','${w.id}')`}">${w.workOrderCode}</button>`).join('')}
         </div>
       </div>`).join('');
 
@@ -154,8 +154,8 @@ const ViewTemplates = globalThis.ViewTemplates = (() => {
         }).join('')}
       </div>
       <div class="csp-style-6e9fc9df7b">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewTemplates.doApply('${templateKey}','${woId}')">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTemplates.doApply('${templateKey}','${woId}')`}">
           ✅ Apply ${newCount} Step(s)
         </button>
       </div>`, 'sm');
@@ -209,7 +209,7 @@ const ViewTemplates = globalThis.ViewTemplates = (() => {
         <td class="csp-style-eed0f8fb89">${tpl.label}</td>
         <td class="csp-style-22bc204c07">${tpl.description}</td>
         <td class="csp-style-dac4fe6c9b"><span class="badge badge-outline">${tpl.steps.length}</span></td>
-        <td><button class="btn btn-sm btn-primary" data-csp-onclick="ViewTemplates.confirmApply('${key}','${woId}')">Apply →</button></td>
+        <td><button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTemplates.confirmApply('${key}','${woId}')`}">Apply →</button></td>
       </tr>`).join('');
     Modal.open('Apply Step Template', `
       <p class="csp-style-c5538993a4">

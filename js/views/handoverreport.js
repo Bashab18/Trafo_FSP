@@ -114,7 +114,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       return `<tr>
         <td>
           <div class="csp-style-0b749b951e"
-               data-csp-onclick="ViewHandoverReport.render('${p.id}')">${p.projectCode}</div>
+               data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render('${p.id}')`}">${p.projectCode}</div>
           <div class="csp-style-1f055d24db">${p.title || ''}</div>
         </td>
         <td class="csp-style-9bcd21d223">${p.clientName || '—'}</td>
@@ -126,8 +126,8 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
         <td class="csp-style-9bcd21d223">${latest ? _fmtDate(latest.generatedDate) : '—'}</td>
         <td>
           <div class="csp-style-966656f704">
-            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport.render('${p.id}')">Open →</button>
-            ${canEditReports() ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewHandoverReport.openCreateModal('${p.id}')">+ Report</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render('${p.id}')`}">Open →</button>
+            ${canEditReports() ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openCreateModal('${p.id}')`}">+ Report</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -190,10 +190,10 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
             ${r.remarks ? `<div class="csp-style-27597eea1d">${r.remarks}</div>` : ''}
           </div>
           <div class="csp-style-34b47c77dd">
-            <button class="btn btn-sm btn-primary" data-csp-onclick="ViewHandoverReport.generatePreview('${r.id}','${projectId}')">Generate Preview</button>
-            ${canEdit && next ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')">${nextLabel}</button>` : ''}
-            ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport.openEditModal('${r.id}','${projectId}')">Edit</button>` : ''}
-            ${canEdit && r.status === 'DRAFT' ? `<button class="btn btn-sm btn-outline csp-style-212b3f8360" data-csp-onclick="ViewHandoverReport.deleteReport('${r.id}','${projectId}')">Delete</button>` : ''}
+            <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.generatePreview('${r.id}','${projectId}')`}">Generate Preview</button>
+            ${canEdit && next ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')`}">${nextLabel}</button>` : ''}
+            ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openEditModal('${r.id}','${projectId}')`}">Edit</button>` : ''}
+            ${canEdit && r.status === 'DRAFT' ? `<button class="btn btn-sm btn-outline csp-style-212b3f8360" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.deleteReport('${r.id}','${projectId}')`}">Delete</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -211,8 +211,8 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
           <div class="page-sub">${project.title || ''} · ${project.clientName || ''}</div>
         </div>
         <div class="csp-style-48591d9c7d">
-          <button class="btn btn-outline" data-csp-onclick="ViewHandoverReport.render()">← All Projects</button>
-          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ New Report</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render()`}">← All Projects</button>
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openCreateModal('${projectId}')`}">+ New Report</button>` : ''}
         </div>
       </div>
 
@@ -238,7 +238,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       ${!reports.length
         ? `<div class="empty-state">
              <p>No handover reports yet for this project.</p>
-             ${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ Create First Report</button>` : ''}
+             ${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openCreateModal('${projectId}')`}">+ Create First Report</button>` : ''}
            </div>`
         : `<div class="csp-style-1a492fbefe">${reportCards}</div>`}
     `);
@@ -288,8 +288,8 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
         </div>
       </div>
       <div class="csp-style-10b611db3c">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewHandoverReport.createReport('${projectId}')">Create Report</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.createReport('${projectId}')`}">Create Report</button>
       </div>
     `, 'lg');
   }
@@ -355,18 +355,18 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
           <div class="csp-style-1c142b2a9c" id="hdr-om-list">
             ${(r.omManualChecklist || []).map((item, idx) => `
               <label class="csp-style-c7cdec2faf">
-                <input type="checkbox" ${item.checked ? 'checked' : ''} data-csp-onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${item.item}
+                <input type="checkbox" ${item.checked ? 'checked' : ''} data-csp-onchange="${sealDelegatedAction`ViewHandoverReport._toggleOmItem(${idx})`}"> ${item.item}
               </label>`).join('')}
           </div>
           <div class="csp-style-80cb878caf">
             <input type="text" id="hdr-om-new" class="form-input csp-style-97445a8d93" placeholder="Add checklist item...">
-            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport._addOmItem('${reportId}','${projectId}')">Add</button>
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport._addOmItem('${reportId}','${projectId}')`}">Add</button>
           </div>
         </div>
       </div>
       <div class="csp-style-10b611db3c">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewHandoverReport.updateReport('${reportId}','${projectId}')">Save Changes</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.updateReport('${reportId}','${projectId}')`}">Save Changes</button>
       </div>
     `, 'lg');
     // stash checklist in module state for editing
@@ -392,7 +392,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       const idx = _omChecklist.length - 1;
       const div = document.createElement('label');
       div.style.cssText = 'display:flex;align-items:center;gap:.5rem;font-size:.88rem';
-      div.innerHTML = `<input type="checkbox" data-csp-onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${val}`;
+      div.innerHTML = `<input type="checkbox" data-csp-onchange="${sealDelegatedAction`ViewHandoverReport._toggleOmItem(${idx})`}"> ${val}`;
       list.appendChild(div);
     }
   }
@@ -804,11 +804,11 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
     </div>
 
     <div class="no-print csp-style-8b0a91f8ba">
-      <button class="csp-style-e4d93bebb4" data-csp-onclick="window.print()"
+      <button class="csp-style-e4d93bebb4" data-csp-onclick="${sealDelegatedAction`window.print()`}"
        >
         Print / Save as PDF
       </button>
-      <button class="csp-style-a17f3f78aa" data-csp-onclick="window.close()"
+      <button class="csp-style-a17f3f78aa" data-csp-onclick="${sealDelegatedAction`window.close()`}"
        >
         Close
       </button>

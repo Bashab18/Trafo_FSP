@@ -154,7 +154,7 @@ const ViewWeatherLog = globalThis.ViewWeatherLog = (() => {
                   const latest = logs[0] || null;
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewWeatherLog.render('${p.id}')">${p.projectCode}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.render('${p.id}')`}">${p.projectCode}</td>
                     <td class="text-sm">${p.substationName || p.title || '—'}</td>
                     <td>
                       ${latest
@@ -172,8 +172,8 @@ const ViewWeatherLog = globalThis.ViewWeatherLog = (() => {
                     </td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewWeatherLog.render('${p.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm"   data-csp-onclick="ViewWeatherLog.openAddModal('${p.id}')">${iconPlus()} Log</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.render('${p.id}')`}">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm"   data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.openAddModal('${p.id}')`}">${iconPlus()} Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -209,7 +209,7 @@ const ViewWeatherLog = globalThis.ViewWeatherLog = (() => {
           <div class="page-sub">${p.substationName || p.title || ''} · Site weather observations &amp; commissioning readiness</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewWeatherLog.openAddModal('${p.id}')">${iconPlus()} Log Reading</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.openAddModal('${p.id}')`}">${iconPlus()} Log Reading</button>
         </div>
       </div>
 
@@ -276,7 +276,7 @@ const ViewWeatherLog = globalThis.ViewWeatherLog = (() => {
       <div class="card">
         <div class="card-header"><h3>Log Entries (${logs.length})</h3></div>
         ${logs.length === 0
-          ? `<div class="card-body"><div class="empty-state"><p>No weather readings yet for this site</p><button class="btn btn-primary mt-3" data-csp-onclick="ViewWeatherLog.openAddModal('${p.id}')">${iconPlus()} Log First Reading</button></div></div>`
+          ? `<div class="card-body"><div class="empty-state"><p>No weather readings yet for this site</p><button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.openAddModal('${p.id}')`}">${iconPlus()} Log First Reading</button></div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
                  <th>Code</th><th>Date / Time</th><th>Conditions</th>
@@ -301,7 +301,7 @@ const ViewWeatherLog = globalThis.ViewWeatherLog = (() => {
                      <td>${suitBadge(l.suitableForWork)}</td>
                      <td>${suitBadge(l.suitableForEnergization)}</td>
                      <td class="text-sm">${recorder ? recorder.fullName : '—'}</td>
-                     ${isAdmin ? `<td><button class="btn btn-danger btn-sm" data-csp-onclick="ViewWeatherLog.deleteLog('${l.id}','${p.id}')">${iconTrash()}</button></td>` : ''}
+                     ${isAdmin ? `<td><button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.deleteLog('${l.id}','${p.id}')`}">${iconTrash()}</button></td>` : ''}
                    </tr>`;
                  }).join('')}
                </tbody>
@@ -515,7 +515,7 @@ const ViewWeatherLog = globalThis.ViewWeatherLog = (() => {
           <textarea name="notes" placeholder="Observations, remarks, site-specific conditions…" id="weatherlog-notes-9"></textarea>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Reading</button>
         </div>
       </form>

@@ -155,7 +155,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
                   const worst      = _worstSeverity(recs.map(r => r.severity));
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewThermal.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewThermal.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td class="csp-style-91a87015f4">
@@ -172,8 +172,8 @@ const ViewThermal = globalThis.ViewThermal = (() => {
                     <td>${worst ? _severityBadge(worst) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
                       <div class="csp-style-5600189ee1">
-                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewThermal.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewThermal.openAddModal('${t.id}')">+ Inspect</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewThermal.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewThermal.openAddModal('${t.id}')`}">+ Inspect</button>
                       </div>
                     </td>
                   </tr>`;
@@ -208,8 +208,8 @@ const ViewThermal = globalThis.ViewThermal = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary} kV primary</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" data-csp-onclick="ViewThermal.render()">← All Transformers</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewThermal.openAddModal('${t.id}')">+ New Inspection</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewThermal.render()`}">← All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewThermal.openAddModal('${t.id}')`}">+ New Inspection</button>
         </div>
       </div>
 
@@ -258,7 +258,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
         ${recs.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No thermal inspections recorded yet for this transformer.</p>
-               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewThermal.openAddModal('${t.id}')">+ Record First Inspection</button>
+               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="${sealDelegatedAction`ViewThermal.openAddModal('${t.id}')`}">+ Record First Inspection</button>
              </div></div>`
           : `<div class="csp-style-0ddf068bfb">
                <table class="data-table">
@@ -295,8 +295,8 @@ const ViewThermal = globalThis.ViewThermal = (() => {
                        <td class="csp-style-a5495b60b2" title="${r.imageReference || ''}">${r.imageReference || '—'}</td>
                        <td>
                          <div class="csp-style-7555b7c290">
-                           <button class="btn btn-sm btn-outline" data-csp-onclick="ViewThermal.openUpdateModal('${r.id}')">Update</button>
-                           ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewThermal.deleteRecord('${r.id}')">Delete</button>` : ''}
+                           <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewThermal.openUpdateModal('${r.id}')`}">Update</button>
+                           ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewThermal.deleteRecord('${r.id}')`}">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -390,12 +390,12 @@ const ViewThermal = globalThis.ViewThermal = (() => {
           <div class="form-group">
             <label for="thr-hotspot" class="form-label">Hotspot Temp (°C) *</label>
             <input id="thr-hotspot" class="form-control" type="number" step="0.1" required placeholder="e.g. 85.5"
-                   data-csp-oninput="ViewThermal._updateDeltaLive()">
+                   data-csp-oninput="${sealDelegatedAction`ViewThermal._updateDeltaLive()`}">
           </div>
           <div class="form-group">
             <label for="thr-ambient" class="form-label">Ambient Temp (°C) *</label>
             <input id="thr-ambient" class="form-control" type="number" step="0.1" required placeholder="e.g. 32.0"
-                   data-csp-oninput="ViewThermal._updateDeltaLive()">
+                   data-csp-oninput="${sealDelegatedAction`ViewThermal._updateDeltaLive()`}">
           </div>
           <div class="form-group">
             <label class="form-label">ΔT (°C)</label>
@@ -429,7 +429,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
 
         <div class="form-group">
           <label class="form-label csp-style-79731a164c">
-            <input type="checkbox" id="thr-action-required" data-csp-onchange="ViewThermal._toggleActionTaken()">
+            <input type="checkbox" id="thr-action-required" data-csp-onchange="${sealDelegatedAction`ViewThermal._toggleActionTaken()`}">
             <span>Action Required</span>
           </label>
         </div>
@@ -450,7 +450,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
         </div>
 
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Inspection</button>
         </div>
       </form>
@@ -570,7 +570,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
         </div>
 
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

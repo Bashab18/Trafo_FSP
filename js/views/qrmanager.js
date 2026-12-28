@@ -210,11 +210,11 @@ const ViewQRManager = globalThis.ViewQRManager = (() => {
         <!-- Actions -->
         <div class="csp-style-98fa6f542e">
           <button class="btn btn-sm btn-primary"
-                  data-csp-onclick="ViewQRManager.printLabel('${t.id}')">Print Label</button>
+                  data-csp-onclick="${sealDelegatedAction`ViewQRManager.printLabel('${t.id}')`}">Print Label</button>
           <button class="btn btn-sm btn-outline"
-                  data-csp-onclick="ViewQRManager.copyPayload('${t.id}')">Copy Payload</button>
+                  data-csp-onclick="${sealDelegatedAction`ViewQRManager.copyPayload('${t.id}')`}">Copy Payload</button>
           <button class="btn btn-sm btn-outline"
-                  data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">View Details</button>
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${t.projectId}/transformers/${t.id}')`}">View Details</button>
         </div>
       </div>`;
   }
@@ -301,7 +301,7 @@ const ViewQRManager = globalThis.ViewQRManager = (() => {
           </p>
         </div>
         <div class="csp-style-01d87f70c7">
-          <button class="btn btn-outline" data-csp-onclick="ViewQRManager.exportAllLabels()">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewQRManager.exportAllLabels()`}">
             &#x1F5B6; Print All Labels
           </button>
         </div>
@@ -315,13 +315,13 @@ const ViewQRManager = globalThis.ViewQRManager = (() => {
           class="form-control csp-style-d90bed4a18"
           placeholder="Search tag, serial, substation, project…"
 
-          data-csp-oninput="ViewQRManager._applySearch()"
+          data-csp-oninput="${sealDelegatedAction`ViewQRManager._applySearch()`}"
         />
 
         <!-- Project filter -->
         ${projects.length > 1 ? `
           <select class="form-control csp-style-c4edf41a8f"
-                  data-csp-onchange="ViewQRManager.filterByProject(this.value)">
+                  data-csp-onchange="${sealDelegatedAction`ViewQRManager.filterByProject(this.value)`}">
             <option value="">All Projects</option>
             ${projects.map(p => `<option value="${p.projectCode.toLowerCase()}">${p.projectCode}</option>`).join('')}
           </select>
@@ -330,13 +330,13 @@ const ViewQRManager = globalThis.ViewQRManager = (() => {
         <!-- Status filter pills -->
         <div class="csp-style-035123bf3e">
           <button class="btn btn-sm btn-outline csp-style-2864b70525" data-qr-status-filter=""
-                  data-csp-onclick="ViewQRManager.filterByStatus('')"
+                  data-csp-onclick="${sealDelegatedAction`ViewQRManager.filterByStatus('')`}"
                  >
             All
           </button>
           ${statuses.map(s => `
             <button class="btn btn-sm btn-outline" data-qr-status-filter="${s}"
-                    data-csp-onclick="ViewQRManager.filterByStatus('${s}')">
+                    data-csp-onclick="${sealDelegatedAction`ViewQRManager.filterByStatus('${s}')`}">
               ${s.replace(/_/g, ' ')}
             </button>`).join('')}
         </div>

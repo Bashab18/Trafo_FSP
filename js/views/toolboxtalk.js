@@ -149,9 +149,9 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
         </td>
         <td>
           <div class="csp-style-cdd6c2c1ef">
-            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk.renderDetail('${t.id}')">View</button>
-            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk.printTBT('${t.id}')">🖨</button>
-            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewToolboxTalk.deleteTBT('${t.id}')">Delete</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk.renderDetail('${t.id}')`}">View</button>
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk.printTBT('${t.id}')`}">🖨</button>
+            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk.deleteTBT('${t.id}')`}">Delete</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -215,7 +215,7 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
       const thisWeek = tbts.filter(t => t.talkDate >= ws);
       const totalAtt = tbts.reduce((acc, t) =>
         acc + (Array.isArray(t.attendees) ? t.attendees.length : 0), 0);
-      return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="ViewToolboxTalk.render('${p.id}')">
+      return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk.render('${p.id}')`}">
         <td><span class="font-mono csp-style-1fe8667280">${escHtml(p.projectCode || '—')}</span></td>
         <td class="csp-style-02a2d333e2">${escHtml(p.title)}</td>
         <td class="csp-style-9bcd21d223">${escHtml(p.clientName || '—')}</td>
@@ -276,7 +276,7 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
           <div class="page-sub">${escHtml(project.clientName || '')}${project.substationName ? ' · ' + escHtml(project.substationName) : ''}</div>
         </div>
         <div>
-          <button class="btn btn-primary" data-csp-onclick="ViewToolboxTalk.openAddModal('${projectId}')">+ New Toolbox Talk</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk.openAddModal('${projectId}')`}">+ New Toolbox Talk</button>
         </div>
       </div>
 
@@ -354,8 +354,8 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
           <div class="page-sub">${fmtDate(tbt.talkDate)} · ${escHtml(tbt.location || '—')} · Conducted by ${escHtml(userName(tbt.conductedById))}</div>
         </div>
         <div class="csp-style-dd5596e165">
-          <button class="btn btn-outline" data-csp-onclick="ViewToolboxTalk.printTBT('${tbtId}')">🖨 Print Certificate</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewToolboxTalk.render('${tbt.projectId}')">← Back</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk.printTBT('${tbtId}')`}">🖨 Print Certificate</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk.render('${tbt.projectId}')`}">← Back</button>
         </div>
       </div>
 
@@ -446,7 +446,7 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
       wos.map(w => `<option value="${w.id}">${escHtml(w.workOrderCode)}</option>`).join('');
 
     const chipHtml = TOPIC_SUGGESTIONS.map(s =>
-      `<span class="csp-style-7902430b36" data-csp-onclick="ViewToolboxTalk._pickTopic(this)">${escHtml(s)}</span>`
+      `<span class="csp-style-7902430b36" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk._pickTopic(this)`}">${escHtml(s)}</span>`
     ).join('');
 
     Modal.open(`New Toolbox Talk — ${escHtml(project.projectCode || project.title)}`, `
@@ -509,12 +509,12 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
           <div class="csp-style-0b44c8adb4">
             <input id="tbt-att-name" class="form-control csp-style-7623f05545" placeholder="Full name"/>
             <input id="tbt-att-org" class="form-control csp-style-7623f05545" placeholder="Organisation"/>
-            <button type="button" class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk._addAttendee()">+ Add</button>
+            <button type="button" class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk._addAttendee()`}">+ Add</button>
           </div>
         </div>
 
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Record Toolbox Talk</button>
         </div>
       </form>
@@ -556,7 +556,7 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
           <span class="csp-style-02a2d333e2">${escHtml(a.name)}</span>
           ${a.organisation ? `<span class="csp-style-640c4f3f40">${escHtml(a.organisation)}</span>` : ''}
         </div>
-        <button type="button" class="btn btn-sm csp-style-9f23e6b60d" data-csp-onclick="ViewToolboxTalk._removeAttendee(${i})">✕</button>
+        <button type="button" class="btn btn-sm csp-style-9f23e6b60d" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk._removeAttendee(${i})`}">✕</button>
       </div>`).join('');
   }
 
@@ -640,8 +640,8 @@ const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
       </div>
       <p>Delete toolbox talk <strong>${escHtml(tbt.tbtCode)} — ${escHtml(tbt.topic)}</strong>?</p>
       <div class="csp-style-042a0f64b6">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewToolboxTalk._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewToolboxTalk._confirmDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }

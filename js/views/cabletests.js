@@ -114,7 +114,7 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
                   const lastT   = tests[0] || null;
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewCableTests.render('${tr.id}')">${tr.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewCableTests.render('${tr.id}')`}">${tr.tagNumber}</td>
                     <td class="text-sm">${tr.serialNumber}</td>
                     <td>${tr.kvPrimary != null ? tr.kvPrimary + ' kV' : '—'}</td>
                     <td>${tr.mvaRating} MVA</td>
@@ -131,8 +131,8 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
                     <td class="text-sm">${lastT ? fmtDate(lastT.testDate) : '<span class="csp-style-e5242a0e2c">None</span>'}</td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewCableTests.render('${tr.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm" data-csp-onclick="ViewCableTests.openAddModal('${tr.id}')">${iconPlus()} Add Test</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewCableTests.render('${tr.id}')`}">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewCableTests.openAddModal('${tr.id}')`}">${iconPlus()} Add Test</button>
                       </div>
                     </td>
                   </tr>`;
@@ -170,7 +170,7 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
           <div class="page-sub">${tr.serialNumber} · ${tr.mvaRating} MVA · ${tr.kvPrimary ? tr.kvPrimary + ' kV' : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewCableTests.openAddModal('${tr.id}')">${iconPlus()} Add Test</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCableTests.openAddModal('${tr.id}')`}">${iconPlus()} Add Test</button>
         </div>
       </div>
 
@@ -204,7 +204,7 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
         </div>
         ${total === 0
           ? `<div class="card-body"><div class="empty-state"><p>No cable tests recorded yet for this transformer</p>
-               <button class="btn btn-primary mt-3" data-csp-onclick="ViewCableTests.openAddModal('${tr.id}')">${iconPlus()} Add First Test</button>
+               <button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewCableTests.openAddModal('${tr.id}')`}">${iconPlus()} Add First Test</button>
              </div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
@@ -270,8 +270,8 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
       <td class="text-sm">${t.standardRef || '—'}</td>
       <td>
         <div class="table-action-cell">
-          <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewCableTests.printCertificate('${t.id}')">Print</button>
-          ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewCableTests.deleteTest('${t.id}','${t.transformerId}')">${iconTrash()}</button>` : ''}
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewCableTests.printCertificate('${t.id}')`}">Print</button>
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewCableTests.deleteTest('${t.id}','${t.transformerId}')`}">${iconTrash()}</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -310,12 +310,12 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
     const todayVal   = new Date().toISOString().slice(0, 10);
 
     Modal.open('Add Cable Test', `
-      <form id="cbt-add-form" data-csp-onsubmit="ViewCableTests.createTest(event,'${transformerId}')">
+      <form id="cbt-add-form" data-csp-onsubmit="${sealDelegatedAction`ViewCableTests.createTest(event,'${transformerId}')`}">
 
         <div class="form-row">
           <div class="form-group">
             <label for="cbt-type-sel">Test Type *</label>
-            <select name="testType" id="cbt-type-sel" required data-csp-onchange="ViewCableTests._toggleFields(this.value)">
+            <select name="testType" id="cbt-type-sel" required data-csp-onchange="${sealDelegatedAction`ViewCableTests._toggleFields(this.value)`}">
               ${TEST_TYPES.map(tp => `<option value="${tp}">${TYPE_LABELS[tp]}</option>`).join('')}
             </select>
           </div>
@@ -471,7 +471,7 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test</button>
         </div>
       </form>

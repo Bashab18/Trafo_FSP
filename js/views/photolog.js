@@ -175,9 +175,9 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
              const cats     = [...new Set(photos.map(p => p.category))].slice(0, 4);
              return `
                <div class="card csp-style-acf6422a29"
-                    data-csp-onmouseenter="this.style.boxShadow='0 4px 16px rgba(0,0,0,.1)'"
-                    data-csp-onmouseleave="this.style.boxShadow=''"
-                    data-csp-onclick="ViewPhotoLog.render('${proj.id}')">
+                    data-csp-onmouseenter="${sealDelegatedAction`this.style.boxShadow='0 4px 16px rgba(0,0,0,.1)'`}"
+                    data-csp-onmouseleave="${sealDelegatedAction`this.style.boxShadow=''`}"
+                    data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.render('${proj.id}')`}">
                  <div class="csp-style-4e47a227b8">
                    <div class="csp-style-4344f01b68">
                      <div class="csp-style-436bc161f1">${proj.projectCode}</div>
@@ -231,7 +231,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
 
     const tabBar = `
       <div class="csp-style-da0106e25b">
-        <button data-csp-onclick="ViewPhotoLog.switchTab('gallery')"
+        <button data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.switchTab('gallery')`}"
           data-csp-style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
                  font-weight:${_currentTab === 'gallery' ? '700' : '400'};
                  color:${_currentTab === 'gallery' ? 'var(--color-primary)' : 'var(--color-text-muted)'};
@@ -239,7 +239,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
                  margin-bottom:-2px">
           📷 Gallery
         </button>
-        <button data-csp-onclick="ViewPhotoLog.switchTab('list')"
+        <button data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.switchTab('list')`}"
           data-csp-style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
                  font-weight:${_currentTab === 'list' ? '700' : '400'};
                  color:${_currentTab === 'list' ? 'var(--color-primary)' : 'var(--color-text-muted)'};
@@ -249,7 +249,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
         </button>
         <div class="csp-style-97445a8d93"></div>
         <select class="form-control csp-style-5c43036a53"
-                data-csp-onchange="ViewPhotoLog.filterByCategory(this.value)">
+                data-csp-onchange="${sealDelegatedAction`ViewPhotoLog.filterByCategory(this.value)`}">
           <option value="">All Categories</option>
           ${catFilterOptions}
         </select>
@@ -264,9 +264,9 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
           <div class="page-sub">${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''} · ${keyPhotos} key · ${esc(proj.clientName || proj.title)}</div>
         </div>
         <div class="csp-style-e3065d76ff">
-          <button class="btn btn-outline" data-csp-onclick="ViewPhotoLog.render()">← All Projects</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewPhotoLog.exportPhotoRegister('${projectId}')">🖨 Export Register</button>
-          ${canLog() ? `<button class="btn btn-primary"  data-csp-onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log Photo</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.render()`}">← All Projects</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.exportPhotoRegister('${projectId}')`}">🖨 Export Register</button>
+          ${canLog() ? `<button class="btn btn-primary"  data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openAddModal('${projectId}')`}">+ Log Photo</button>` : ''}
         </div>
       </div>
 
@@ -285,7 +285,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
         ${!_currentCategory && canLog() ? `<button class="btn btn-primary csp-style-8c40c9a553"
-            data-csp-onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
+            data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openAddModal('${projectId}')`}">+ Log First Photo</button>` : ''}
       </div>`;
     }
 
@@ -303,11 +303,11 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
               <div class="csp-style-e9520ddd6e">${photoCategoryBadge(photo.category)}${photo.isKeyPhoto ? ' <span class="csp-style-a726b01e4d">⭐</span>' : ''}</div>
               <div class="csp-style-5079165275">
                 ${canModify(photo) ? `<button class="btn btn-sm btn-outline csp-style-97445a8d93"
-                        data-csp-onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>
+                        data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openEditModal('${photo.id}')`}">Edit</button>
                 <button class="btn btn-sm btn-outline csp-style-ba4541f3d8"
-                        data-csp-onclick="ViewPhotoLog.toggleKeyPhoto('${photo.id}')" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>` : ''}
+                        data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.toggleKeyPhoto('${photo.id}')`}" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>` : ''}
                 <button class="btn btn-sm btn-danger csp-style-6aaddbb908"
-                        data-csp-onclick="ViewPhotoLog.deletePhoto('${photo.id}')" title="Delete">✕</button>
+                        data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.deletePhoto('${photo.id}')`}" title="Delete">✕</button>
               </div>
             </div>
           </div>`;
@@ -322,7 +322,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
         ${!_currentCategory && canLog() ? `<button class="btn btn-primary csp-style-8c40c9a553"
-            data-csp-onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
+            data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openAddModal('${projectId}')`}">+ Log First Photo</button>` : ''}
       </div>`;
     }
 
@@ -345,8 +345,8 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
         <td class="csp-style-91a87015f4">${photo.isKeyPhoto ? '⭐' : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
         <td>
           <div class="csp-style-08ace1914f">
-            ${canModify(photo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>` : ''}
-            <button class="btn btn-sm btn-danger"  data-csp-onclick="ViewPhotoLog.deletePhoto('${photo.id}')">Delete</button>
+            ${canModify(photo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openEditModal('${photo.id}')`}">Edit</button>` : ''}
+            <button class="btn btn-sm btn-danger"  data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.deletePhoto('${photo.id}')`}">Delete</button>
           </div>
         </td>
       </tr>`;
@@ -459,7 +459,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
           <div class="form-group">
             <label for="phl-wo-id" class="form-label">Work Order <span class="csp-style-7442299eeb">(optional)</span></label>
             <select id="phl-wo-id" class="form-control"
-                    data-csp-onchange="ViewPhotoLog._onWOChange()">
+                    data-csp-onchange="${sealDelegatedAction`ViewPhotoLog._onWOChange()`}">
               <option value="">— Not linked to a WO —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
             </select>
@@ -480,7 +480,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
         </div>
 
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Log Photo</button>
         </div>
       </form>
@@ -624,7 +624,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
           <div class="form-group">
             <label for="phl-edit-wo-id" class="form-label">Work Order</label>
             <select id="phl-edit-wo-id" class="form-control"
-                    data-csp-onchange="ViewPhotoLog._onEditWOChange('${id}')">
+                    data-csp-onchange="${sealDelegatedAction`ViewPhotoLog._onEditWOChange('${id}')`}">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}" ${photo.workOrderId === wo.id ? 'selected' : ''}>${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
             </select>
@@ -642,7 +642,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
           </label>
         </div>
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

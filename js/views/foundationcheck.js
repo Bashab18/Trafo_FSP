@@ -51,7 +51,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
           <div class="page-sub">Foundation flatness, rail alignment, and erection prerequisites</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewFoundationCheck.openAdd()">+ New Check</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.openAdd()`}">+ New Check</button>
         </div>
       </div>
 
@@ -71,12 +71,12 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
       <!-- Filter bar -->
       <div class="filter-bar">
         <input class="csp-style-5af557a50a" type="search" id="fc-search" placeholder="Search transformer or location…"
-          data-csp-oninput="ViewFoundationCheck.applyFilter()">
-        <select id="fc-type" data-csp-onchange="ViewFoundationCheck.applyFilter()">
+          data-csp-oninput="${sealDelegatedAction`ViewFoundationCheck.applyFilter()`}">
+        <select id="fc-type" data-csp-onchange="${sealDelegatedAction`ViewFoundationCheck.applyFilter()`}">
           <option value="">All Check Types</option>
           ${CHECK_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
         </select>
-        <select id="fc-status" data-csp-onchange="ViewFoundationCheck.applyFilter()">
+        <select id="fc-status" data-csp-onchange="${sealDelegatedAction`ViewFoundationCheck.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="PASS">Pass</option>
           <option value="FAIL">Fail</option>
@@ -120,7 +120,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
           <div class="page-sub">${checks.length} record${checks.length !== 1 ? 's' : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewFoundationCheck.openAdd('${tid}')">+ New Check</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.openAdd('${tid}')`}">+ New Check</button>
         </div>
       </div>
       <div class="card csp-style-b9e7e46305">
@@ -141,7 +141,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
                   <td>${c.railAlignMm ?? '—'}</td>
                   <td>${c.railLevelMm ?? '—'}</td>
                   <td>${statusBadge(c.overallStatus)}</td>
-                  <td><button class="btn btn-xs btn-secondary" data-csp-onclick="ViewFoundationCheck.renderDetail('${c.id}')">View</button></td>
+                  <td><button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.renderDetail('${c.id}')`}">View</button></td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -165,8 +165,8 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
           <div class="page-sub">${t?.tagNumber || '—'} · ${fmtDate(c.checkDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="ViewFoundationCheck.openEdit('${id}')">Edit</button>
-          <button class="btn btn-danger"    data-csp-onclick="ViewFoundationCheck.confirmDelete('${id}')">Delete</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.openEdit('${id}')`}">Edit</button>
+          <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.confirmDelete('${id}')`}">Delete</button>
         </div>
       </div>
 
@@ -232,11 +232,11 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
     const tOpts = Transformers.all().map(t => `<option value="${t.id}" ${t.id===tid?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('');
 
     Modal.open('New Foundation Check', `
-      <form class="csp-style-02c5db5b66" id="fc-form" data-csp-onsubmit="ViewFoundationCheck.save(event)">
+      <form class="csp-style-02c5db5b66" id="fc-form" data-csp-onsubmit="${sealDelegatedAction`ViewFoundationCheck.save(event)`}">
 
         <div class="form-group csp-style-5a3d0da718">
           <label for="fc-transformerId">Transformer *</label>
-          <select id="fc-transformerId" required data-csp-onchange="ViewFoundationCheck._loadWOs(this.value)">${tOpts}</select>
+          <select id="fc-transformerId" required data-csp-onchange="${sealDelegatedAction`ViewFoundationCheck._loadWOs(this.value)`}">${tOpts}</select>
         </div>
         <div class="form-group">
           <label for="fc-workOrderId">Work Order</label>
@@ -361,7 +361,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
         </div>
 
         <div class="csp-style-51c655c573">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Check</button>
         </div>
       </form>`);
@@ -482,9 +482,9 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
         <td>${statusBadge(c.overallStatus)}</td>
         <td>${c.checkedBy || '—'}</td>
         <td class="csp-style-86abdab991">
-          <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewFoundationCheck.renderDetail('${c.id}')">View</button>
-          <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewFoundationCheck.openEdit('${c.id}')">Edit</button>
-          <button class="btn btn-xs btn-danger"    data-csp-onclick="ViewFoundationCheck.confirmDelete('${c.id}')">Del</button>
+          <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.renderDetail('${c.id}')`}">View</button>
+          <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.openEdit('${c.id}')`}">Edit</button>
+          <button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.confirmDelete('${c.id}')`}">Del</button>
         </td>
       </tr>`;
     }).join('');
@@ -497,8 +497,8 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
       <p>Delete foundation check <strong>${typeMeta(c.checkType).label}</strong> on <strong>${fmtDate(c.checkDate)}</strong>?</p>
       <p class="text-muted csp-style-097602c1e9">This action cannot be undone.</p>
       <div class="csp-style-b28325de19">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    data-csp-onclick="ViewFoundationCheck._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck._doDelete('${id}')`}">Delete</button>
       </div>`);
   }
 

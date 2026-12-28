@@ -165,7 +165,7 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
                   const bdvSt    = latest ? _bdvStatus(latest.finalBDV_kV, thresh) : null;
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewOilTreatment.render('${tr.id}')">${tr.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.render('${tr.id}')`}">${tr.tagNumber}</td>
                     <td class="text-sm">${tr.serialNumber}</td>
                     <td>${kvClass || '—'}</td>
                     <td>${tr.mvaRating} MVA</td>
@@ -193,8 +193,8 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
                     </td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewOilTreatment.render('${tr.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm" data-csp-onclick="ViewOilTreatment.openAddModal('${tr.id}')">${iconPlus()} Log</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.render('${tr.id}')`}">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.openAddModal('${tr.id}')`}">${iconPlus()} Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -233,8 +233,8 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
           <div class="page-sub">${tr.serialNumber} · ${tr.mvaRating} MVA · BDV threshold ≥${thresh} kV for this voltage class</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewOilTreatment.openAddModal('${tr.id}')">${iconPlus()} Log Session</button>
-          ${done.length > 0 ? `<button class="btn btn-secondary" data-csp-onclick="ViewOilTreatment.printReport('${tr.id}')">Print Report</button>` : ''}
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.openAddModal('${tr.id}')`}">${iconPlus()} Log Session</button>
+          ${done.length > 0 ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.printReport('${tr.id}')`}">Print Report</button>` : ''}
         </div>
       </div>
 
@@ -277,7 +277,7 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
         <div class="card-header"><h3>Treatment Sessions (${logs.length})</h3></div>
         ${logs.length === 0
           ? `<div class="card-body"><div class="empty-state"><p>No oil treatment sessions recorded yet</p>
-               <button class="btn btn-primary mt-3" data-csp-onclick="ViewOilTreatment.openAddModal('${tr.id}')">${iconPlus()} Log First Session</button>
+               <button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.openAddModal('${tr.id}')`}">${iconPlus()} Log First Session</button>
              </div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
@@ -323,8 +323,8 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
       <td>${STATUS_BADGE[l.status] || l.status}</td>
       <td>
         <div class="table-action-cell">
-          ${nextSt ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewOilTreatment.updateStatus('${l.id}','${l.transformerId}')">${nextSt === 'IN_PROGRESS' ? 'Start' : 'Complete'}</button>` : ''}
-          ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewOilTreatment.deleteLog('${l.id}','${l.transformerId}')">${iconTrash()}</button>` : ''}
+          ${nextSt ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.updateStatus('${l.id}','${l.transformerId}')`}">${nextSt === 'IN_PROGRESS' ? 'Start' : 'Complete'}</button>` : ''}
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.deleteLog('${l.id}','${l.transformerId}')`}">${iconTrash()}</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -497,7 +497,7 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
                          .toISOString().slice(0, 16);
 
     Modal.open('Log Oil Treatment Session', `
-      <form id="otl-add-form" data-csp-onsubmit="ViewOilTreatment.createLog(event,'${transformerId}')">
+      <form id="otl-add-form" data-csp-onsubmit="${sealDelegatedAction`ViewOilTreatment.createLog(event,'${transformerId}')`}">
 
         <div class="form-row">
           <div class="form-group">
@@ -612,7 +612,7 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Log</button>
         </div>
       </form>

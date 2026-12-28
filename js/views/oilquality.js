@@ -217,7 +217,7 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
           <div class="page-sub">IEC 60296 / IEC 60422 / IS 335</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewOilQuality.openNewReport()">+ New Oil Quality Report</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewOilQuality.openNewReport()`}">+ New Oil Quality Report</button>
         </div>
       </div>
 
@@ -249,27 +249,27 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
       <div class="filter-bar csp-style-7f2e200ecc">
         <div class="form-group csp-style-e873c51be7">
           <label class="csp-style-f63147b2ed" for="oq-tf-filter">Transformer</label>
-          <select id="oq-tf-filter" data-csp-onchange="ViewOilQuality.applyFilters()">
+          <select id="oq-tf-filter" data-csp-onchange="${sealDelegatedAction`ViewOilQuality.applyFilters()`}">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${filterTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group csp-style-ee8e482c82">
           <label class="csp-style-f63147b2ed" for="oq-result-filter">Overall Result</label>
-          <select id="oq-result-filter" data-csp-onchange="ViewOilQuality.applyFilters()">
+          <select id="oq-result-filter" data-csp-onchange="${sealDelegatedAction`ViewOilQuality.applyFilters()`}">
             <option value="">All Results</option>
             ${OVERALL_RESULTS.map(r => `<option value="${r}" ${filterResult===r?'selected':''}>${r}</option>`).join('')}
           </select>
         </div>
         <div class="form-group csp-style-1169661891">
           <label class="csp-style-f63147b2ed" for="oq-from-filter">Date From</label>
-          <input type="date" id="oq-from-filter" value="${filterFrom}" data-csp-onchange="ViewOilQuality.applyFilters()">
+          <input type="date" id="oq-from-filter" value="${filterFrom}" data-csp-onchange="${sealDelegatedAction`ViewOilQuality.applyFilters()`}">
         </div>
         <div class="form-group csp-style-1169661891">
           <label class="csp-style-f63147b2ed" for="oq-to-filter">Date To</label>
-          <input type="date" id="oq-to-filter" value="${filterTo}" data-csp-onchange="ViewOilQuality.applyFilters()">
+          <input type="date" id="oq-to-filter" value="${filterTo}" data-csp-onchange="${sealDelegatedAction`ViewOilQuality.applyFilters()`}">
         </div>
-        <button class="btn btn-sm csp-style-227f2db21f" data-csp-onclick="ViewOilQuality.clearFilters()">Clear</button>
+        <button class="btn btn-sm csp-style-227f2db21f" data-csp-onclick="${sealDelegatedAction`ViewOilQuality.clearFilters()`}">Clear</button>
       </div>
 
       <!-- Table -->
@@ -310,7 +310,7 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
                     <td>${r.furanUgL  != null ? r.furanUgL  : '—'}</td>
                     <td>${resultBadge(r.overallResult)}</td>
                     <td>
-                      <button class="btn btn-sm btn-primary" data-csp-onclick="Router.navigate('/oilquality/${r.id}')">View</button>
+                      <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/oilquality/${r.id}')`}">View</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -365,7 +365,7 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
           <div class="page-sub">${tfName} · ${fmtDate(rec.sampleDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="window.print()">Print Report</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`window.print()`}">Print Report</button>
         </div>
       </div>
 
@@ -393,11 +393,11 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
 
       <!-- Tabs -->
       <div class="tabs" id="oq-tabs">
-        <button class="tab-btn active" data-csp-onclick="ViewOilQuality.switchTab('physical',this)">Physical Properties</button>
-        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('electrical',this)">Electrical Properties</button>
-        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('chemical',this)">Chemical Properties</button>
-        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('assessment',this)">IEC 60422 Assessment</button>
-        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('trending',this)">Trending (${allForTf.length})</button>
+        <button class="tab-btn active" data-csp-onclick="${sealDelegatedAction`ViewOilQuality.switchTab('physical',this)`}">Physical Properties</button>
+        <button class="tab-btn" data-csp-onclick="${sealDelegatedAction`ViewOilQuality.switchTab('electrical',this)`}">Electrical Properties</button>
+        <button class="tab-btn" data-csp-onclick="${sealDelegatedAction`ViewOilQuality.switchTab('chemical',this)`}">Chemical Properties</button>
+        <button class="tab-btn" data-csp-onclick="${sealDelegatedAction`ViewOilQuality.switchTab('assessment',this)`}">IEC 60422 Assessment</button>
+        <button class="tab-btn" data-csp-onclick="${sealDelegatedAction`ViewOilQuality.switchTab('trending',this)`}">Trending (${allForTf.length})</button>
       </div>
 
       <!-- Tab 1: Physical Properties -->
@@ -586,7 +586,7 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
                     </tr>
                     ${allForTf.map(h => `<tr>
                       <td>${fmtDate(h.sampleDate)}</td>
-                      <td><a href="#" data-csp-onclick="Router.navigate('/oilquality/${h.id}');return false">${h.reportNo || '—'}</a></td>
+                      <td><a href="#" data-csp-onclick="${sealDelegatedAction`Router.navigate('/oilquality/${h.id}');return false`}">${h.reportNo || '—'}</a></td>
                       <td>${h.bdvAvgKv  ?? '—'}</td>
                       <td>${h.waterPpm  ?? '—'}</td>
                       <td>${h.tanMgkohG ?? '—'}</td>
@@ -638,14 +638,14 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
     const newNo        = nextReportNo();
 
     Modal.open('New Oil Quality Report', `
-      <form id="oq-form" data-csp-onsubmit="ViewOilQuality.submitReport(event)">
+      <form id="oq-form" data-csp-onsubmit="${sealDelegatedAction`ViewOilQuality.submitReport(event)`}">
 
         <!-- Identification -->
         <div class="section-heading">Identification</div>
         <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="oq-tf-select">Transformer *</label>
-            <select name="transformerId" id="oq-tf-select" required data-csp-onchange="ViewOilQuality.loadWOs(this.value)">
+            <select name="transformerId" id="oq-tf-select" required data-csp-onchange="${sealDelegatedAction`ViewOilQuality.loadWOs(this.value)`}">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${t.id===presetTfId?'selected':''}>${t.tagNumber}${t.serialNumber?' — '+t.serialNumber:''}</option>`).join('')}
             </select>
@@ -722,12 +722,12 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
         <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="oilquality-bdvAvgKv-13">BDV Average (kV) <span class="chip csp-style-652db75ef3">≥ 70 new / ≥ 50 in-svc</span></label>
-            <input name="bdvAvgKv" type="number" step="any" min="0" placeholder="e.g. 65" data-csp-oninput="ViewOilQuality.liveStatus(this,'bdv')" id="oilquality-bdvAvgKv-13">
+            <input name="bdvAvgKv" type="number" step="any" min="0" placeholder="e.g. 65" data-csp-oninput="${sealDelegatedAction`ViewOilQuality.liveStatus(this,'bdv')`}" id="oilquality-bdvAvgKv-13">
             <div class="csp-style-f79b4620e8" id="oq-live-bdv"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-waterPpm-14">Water Content, Karl Fischer (mg/kg) <span class="chip csp-style-652db75ef3">≤ 15 ppm</span></label>
-            <input name="waterPpm" type="number" step="any" min="0" placeholder="e.g. 12" data-csp-oninput="ViewOilQuality.liveStatus(this,'water')" id="oilquality-waterPpm-14">
+            <input name="waterPpm" type="number" step="any" min="0" placeholder="e.g. 12" data-csp-oninput="${sealDelegatedAction`ViewOilQuality.liveStatus(this,'water')`}" id="oilquality-waterPpm-14">
             <div class="csp-style-f79b4620e8" id="oq-live-water"></div>
           </div>
           <div class="form-group">
@@ -741,12 +741,12 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
         <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="oilquality-tanMgkohG-16">TAN / Acidity (mgKOH/g) <span class="chip csp-style-652db75ef3">≤ 0.01 new / ≤ 0.3 alarm</span></label>
-            <input name="tanMgkohG" type="number" step="any" min="0" placeholder="e.g. 0.05" data-csp-oninput="ViewOilQuality.liveStatus(this,'tan')" id="oilquality-tanMgkohG-16">
+            <input name="tanMgkohG" type="number" step="any" min="0" placeholder="e.g. 0.05" data-csp-oninput="${sealDelegatedAction`ViewOilQuality.liveStatus(this,'tan')`}" id="oilquality-tanMgkohG-16">
             <div class="csp-style-f79b4620e8" id="oq-live-tan"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-iftMnM-17">IFT — Interfacial Tension (mN/m) <span class="chip csp-style-652db75ef3">≥ 22 alarm</span></label>
-            <input name="iftMnM" type="number" step="any" min="0" placeholder="e.g. 35" data-csp-oninput="ViewOilQuality.liveStatus(this,'ift')" id="oilquality-iftMnM-17">
+            <input name="iftMnM" type="number" step="any" min="0" placeholder="e.g. 35" data-csp-oninput="${sealDelegatedAction`ViewOilQuality.liveStatus(this,'ift')`}" id="oilquality-iftMnM-17">
             <div class="csp-style-f79b4620e8" id="oq-live-ift"></div>
           </div>
           <div class="form-group">
@@ -759,7 +759,7 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
           </div>
           <div class="form-group">
             <label for="oilquality-furanUgL-20">2-Furfural / Furan (μg/L) <span class="chip csp-style-652db75ef3">≤ 250 monitor / ≤ 1000 action</span></label>
-            <input name="furanUgL" type="number" step="any" min="0" placeholder="e.g. 100" data-csp-oninput="ViewOilQuality.liveStatus(this,'furan')" id="oilquality-furanUgL-20">
+            <input name="furanUgL" type="number" step="any" min="0" placeholder="e.g. 100" data-csp-oninput="${sealDelegatedAction`ViewOilQuality.liveStatus(this,'furan')`}" id="oilquality-furanUgL-20">
             <div class="csp-style-f79b4620e8" id="oq-live-furan"></div>
           </div>
           <div class="form-group">
@@ -785,7 +785,7 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
         </div>
 
         <div class="form-actions csp-style-b700c0fc47">
-          <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
       </form>

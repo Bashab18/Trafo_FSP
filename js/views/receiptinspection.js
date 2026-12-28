@@ -76,7 +76,7 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
           <div class="page-sub">Dry air, dew point, impact recorder, core insulation & accessory checks (Procedure Rev 3)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewReceiptInspection.openAdd()">+ New Inspection</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openAdd()`}">+ New Inspection</button>
         </div>
       </div>
 
@@ -92,12 +92,12 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
       <!-- Filter bar -->
       <div class="filter-bar csp-style-363cdaa22c">
         <input class="csp-style-47b618fc66" type="search" id="ri-search" placeholder="Search transformer / inspector…"
-          data-csp-oninput="ViewReceiptInspection.applyFilter()">
-        <select id="ri-type" data-csp-onchange="ViewReceiptInspection.applyFilter()">
+          data-csp-oninput="${sealDelegatedAction`ViewReceiptInspection.applyFilter()`}">
+        <select id="ri-type" data-csp-onchange="${sealDelegatedAction`ViewReceiptInspection.applyFilter()`}">
           <option value="">All Types</option>
           ${INSPECTION_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
         </select>
-        <select id="ri-status" data-csp-onchange="ViewReceiptInspection.applyFilter()">
+        <select id="ri-status" data-csp-onchange="${sealDelegatedAction`ViewReceiptInspection.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="OK">OK</option>
           <option value="ATTENTION">Attention</option>
@@ -149,8 +149,8 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
         <td class="csp-style-1fe8667280">${u ? u.fullName : '—'}</td>
         <td>
           <div class="csp-style-966656f704">
-            <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
+            <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openDetail('${r.id}')`}">View</button>
+            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -174,8 +174,8 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
           <div class="page-sub">${t ? t.serialNumber : ''} · ${t ? (t.mvaRating + ' MVA') : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/receiptinspection')">← All</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewReceiptInspection.openAdd('${tid}')">+ New Record</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/receiptinspection')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openAdd('${tid}')`}">+ New Record</button>
         </div>
       </div>
 
@@ -218,8 +218,8 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
                   <td>${r.oilBdvKv != null ? r.oilBdvKv + ' kV' : '—'}</td>
                   <td>${statusBadge(r.overallStatus)}</td>
                   <td>
-                    <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
-                    ${canEditRI() ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
+                    <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openDetail('${r.id}')`}">View</button>
+                    ${canEditRI() ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
                   </td>
                 </tr>`).join('')}
           </tbody>
@@ -318,8 +318,8 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
         ${r.notes ? `<p class="csp-style-68ee52f1e6">${r.notes}</p>` : ''}
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Close</button>
-        ${canEditRI() ? `<button class="btn btn-primary" data-csp-onclick="Modal.close();ViewReceiptInspection.openEdit('${r.id}')">Edit</button>` : ''}
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
+        ${canEditRI() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Modal.close();ViewReceiptInspection.openEdit('${r.id}')`}">Edit</button>` : ''}
       </div>
     `, 'lg');
   }
@@ -695,7 +695,7 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Inspection Record</button>
       </div>
     </form>`;

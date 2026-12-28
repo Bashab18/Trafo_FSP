@@ -130,7 +130,7 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
           <span class="csp-style-1185d148e5">In: ${fmtTime(v.checkInAt)}</span>
           <span class="csp-style-26fafece40">Host: ${userName(v.hostUserId)}</span>
         </div>
-        <button class="btn btn-sm btn-outline csp-style-cf54e5e539" data-csp-onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>
+        <button class="btn btn-sm btn-outline csp-style-cf54e5e539" data-csp-onclick="${sealDelegatedAction`ViewVisitors.checkOut('${v.id}')`}">Check Out</button>
       </div>`).join('');
     return `<div class="csp-style-50b1f5f514">
       <div class="csp-style-f1e78d8f52">
@@ -164,8 +164,8 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
         </td>
         <td>
           <div class="csp-style-cdd6c2c1ef">
-            ${!v.checkOutAt ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>` : ''}
-            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewVisitors.deleteVisitor('${v.id}')">Delete</button>` : ''}
+            ${!v.checkOutAt ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewVisitors.checkOut('${v.id}')`}">Check Out</button>` : ''}
+            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewVisitors.deleteVisitor('${v.id}')`}">Delete</button>` : ''}
           </div>
         </td>
       </tr>`).join('');
@@ -194,7 +194,7 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
     const rows = projects.map(p => {
       const projVis = allVis.filter(v => v.projectId === p.id);
       const onSite  = projVis.filter(v => !v.checkOutAt).length;
-      return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="ViewVisitors.render('${p.id}')">
+      return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`ViewVisitors.render('${p.id}')`}">
         <td><span class="font-mono csp-style-1fe8667280">${escHtml(p.projectCode || '—')}</span></td>
         <td class="csp-style-02a2d333e2">${escHtml(p.title)}</td>
         <td class="csp-style-9bcd21d223">${escHtml(p.clientName || '—')}</td>
@@ -256,9 +256,9 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
           <div class="page-sub">${escHtml(project.clientName || '')}${project.substationName ? ' · ' + escHtml(project.substationName) : ''}</div>
         </div>
         <div class="csp-style-e3065d76ff">
-          <button class="btn btn-outline" data-csp-onclick="ViewVisitors.printVisitorLog('${projectId}')">🖨 Print Log</button>
-          <button class="btn btn-outline btn-danger-soft" data-csp-onclick="ViewVisitors.checkOutAll('${projectId}')">Check Out All</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewVisitors.openAddModal('${projectId}')">+ Register Visitor</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewVisitors.printVisitorLog('${projectId}')`}">🖨 Print Log</button>
+          <button class="btn btn-outline btn-danger-soft" data-csp-onclick="${sealDelegatedAction`ViewVisitors.checkOutAll('${projectId}')`}">Check Out All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVisitors.openAddModal('${projectId}')`}">+ Register Visitor</button>
         </div>
       </div>
 
@@ -349,7 +349,7 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
         <div class="csp-style-7fb1fced6a">
           <div class="form-group csp-style-e9520ddd6e">
             <label class="csp-style-7d617c4975">
-              <input type="checkbox" id="vis-induction" data-csp-onchange="ViewVisitors._toggleInduction()">
+              <input type="checkbox" id="vis-induction" data-csp-onchange="${sealDelegatedAction`ViewVisitors._toggleInduction()`}">
               Induction Completed
             </label>
           </div>
@@ -365,7 +365,7 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
         <div class="csp-style-7fb1fced6a">
           <div class="form-group csp-style-e9520ddd6e">
             <label class="csp-style-7d617c4975">
-              <input type="checkbox" id="vis-ppe" data-csp-onchange="ViewVisitors._togglePPE()">
+              <input type="checkbox" id="vis-ppe" data-csp-onchange="${sealDelegatedAction`ViewVisitors._togglePPE()`}">
               PPE Issued
             </label>
           </div>
@@ -404,7 +404,7 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
           <textarea id="vis-notes" class="form-control" rows="2" placeholder="Any additional notes…"></textarea>
         </div>
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Check In Visitor</button>
         </div>
       </form>
@@ -538,8 +538,8 @@ const ViewVisitors = globalThis.ViewVisitors = (() => {
       </div>
       <p>Delete visitor record <strong>${escHtml(v.visitCode || v.badgeNo || '—')} — ${escHtml(v.visitorName)}</strong>?</p>
       <div class="csp-style-042a0f64b6">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewVisitors._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewVisitors._confirmDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }

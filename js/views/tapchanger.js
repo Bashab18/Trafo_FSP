@@ -139,7 +139,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
 
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewTapChanger.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewTapChanger.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td class="csp-style-9bcd21d223">
                       ${settings
@@ -156,8 +156,8 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
                     <td>${maintenanceBadge}</td>
                     <td>
                       <div class="csp-style-5600189ee1">
-                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewTapChanger.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewTapChanger.openAddModal('${t.id}')">+ Log</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.openAddModal('${t.id}')`}">+ Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -210,9 +210,9 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary} kV primary</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" data-csp-onclick="ViewTapChanger.render()">← All Transformers</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewTapChanger.openSettingsModal('${t.id}')">⚙ ${settings ? 'Edit Settings' : 'Configure OLTC'}</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewTapChanger.openAddModal('${t.id}')">+ Log Entry</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.render()`}">← All Transformers</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.openSettingsModal('${t.id}')`}">⚙ ${settings ? 'Edit Settings' : 'Configure OLTC'}</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.openAddModal('${t.id}')`}">+ Log Entry</button>
         </div>
       </div>
 
@@ -230,7 +230,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
       <div class="card mb-4">
         <div class="card-header">
           <h3>OLTC Settings</h3>
-          <button class="btn btn-sm btn-outline" data-csp-onclick="ViewTapChanger.openSettingsModal('${t.id}')">${settings ? 'Edit' : 'Configure'}</button>
+          <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.openSettingsModal('${t.id}')`}">${settings ? 'Edit' : 'Configure'}</button>
         </div>
         <div class="card-body">
           ${settings
@@ -244,7 +244,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
                 <div><div class="csp-style-5d1d9d66ee">Last Maintenance</div><div class="csp-style-c4288c8602">${_fmtDate(settings.lastMaintenanceAt)}</div></div>
                 <div><div class="csp-style-5d1d9d66ee">Wear Alert Threshold</div><div class="csp-style-c4288c8602">${settings.alertThresholdPct != null ? settings.alertThresholdPct + '%' : '80%'}</div></div>
               </div>`
-            : `<div class="empty-state"><p>No OLTC settings configured yet.</p><button class="btn btn-primary mt-3" data-csp-onclick="ViewTapChanger.openSettingsModal('${t.id}')">Configure OLTC</button></div>`}
+            : `<div class="empty-state"><p>No OLTC settings configured yet.</p><button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.openSettingsModal('${t.id}')`}">Configure OLTC</button></div>`}
         </div>
       </div>
 
@@ -300,7 +300,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
         ${entries.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No OLTC log entries yet.</p>
-               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewTapChanger.openAddModal('${t.id}')">+ Log First Entry</button>
+               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.openAddModal('${t.id}')`}">+ Log First Entry</button>
              </div></div>`
           : `<div class="csp-style-0ddf068bfb">
                <table class="data-table">
@@ -334,7 +334,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
                        <td class="csp-style-54c2afb7ba">${e.motorCurrentA != null ? e.motorCurrentA : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                        <td class="csp-style-17c4bd7fcf">${e.finding ? esc(e.finding) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                        <td class="csp-style-9bcd21d223">${perf ? perf.fullName : '—'}</td>
-                       ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="ViewTapChanger.deleteEntry('${e.id}')">Delete</button></td>` : ''}
+                       ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTapChanger.deleteEntry('${e.id}')`}">Delete</button></td>` : ''}
                      </tr>`;
                    }).join('')}
                  </tbody>
@@ -525,7 +525,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
           </div>
         </div>
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Settings</button>
         </div>
       </form>
@@ -592,7 +592,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
         <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="oe-type" class="form-label">Entry Type *</label>
-            <select id="oe-type" class="form-control" required data-csp-onchange="ViewTapChanger._onEntryTypeChange()">
+            <select id="oe-type" class="form-control" required data-csp-onchange="${sealDelegatedAction`ViewTapChanger._onEntryTypeChange()`}">
               ${ENTRY_TYPES.map(et => `<option value="${et}">${ENTRY_ICONS[et]} ${et.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
@@ -677,7 +677,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
         </div>
 
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Entry</button>
         </div>
       </form>

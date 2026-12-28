@@ -179,7 +179,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         </div>
         <div class="page-actions">
           ${canCreate ? `
-            <button class="btn btn-primary" data-csp-onclick="ViewWorkOrders.openCreate()">
+            <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openCreate()`}">
               ${iconPlus()} New Work Order
             </button>` : ''}
         </div>
@@ -230,13 +230,13 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
       <div class="filter-bar">
         <input class="csp-style-5bd1668a24" type="search" id="wo-search"
           placeholder="Search WO code or transformer tag…"
-          data-csp-oninput="ViewWorkOrders.applyFilter(true)"
+          data-csp-oninput="${sealDelegatedAction`ViewWorkOrders.applyFilter(true)`}"
          >
-        <select id="wo-status" data-csp-onchange="ViewWorkOrders.applyFilter(true)">
+        <select id="wo-status" data-csp-onchange="${sealDelegatedAction`ViewWorkOrders.applyFilter(true)`}">
           <option value="">All Statuses</option>
           ${WO_STATUSES.map(s => `<option value="${s}">${s.replace(/_/g,' ')}</option>`).join('')}
         </select>
-        <select id="wo-type" data-csp-onchange="ViewWorkOrders.applyFilter(true)">
+        <select id="wo-type" data-csp-onchange="${sealDelegatedAction`ViewWorkOrders.applyFilter(true)`}">
           <option value="">All Types</option>
           ${WO_TYPES.map(t => `<option value="${t}">${typeLabel(t)}</option>`).join('')}
         </select>
@@ -246,8 +246,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
       <!-- ── Bulk action bar (hidden until rows selected) ──────────── -->
       <div id="wo-bulk-bar" class="bulk-bar csp-style-6b99de8b69">
         <span class="bulk-count" id="wo-bulk-count">0</span> selected
-        <button class="btn btn-danger btn-sm" data-csp-onclick="ViewWorkOrders.bulkDelete()">Delete Selected</button>
-        <button class="btn btn-ghost btn-sm" data-csp-onclick="ViewWorkOrders.clearSelection()">Clear</button>
+        <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.bulkDelete()`}">Delete Selected</button>
+        <button class="btn btn-ghost btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.clearSelection()`}">Clear</button>
       </div>
 
       <!-- ── Table ─────────────────────────────────────────────────── -->
@@ -256,7 +256,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
           <table>
             <thead>
               <tr>
-                <th class="csp-style-3872989743"><input type="checkbox" class="row-check" id="wo-check-all" data-csp-onchange="ViewWorkOrders.toggleAll(this.checked)" title="Select all"></th>
+                <th class="csp-style-3872989743"><input type="checkbox" class="row-check" id="wo-check-all" data-csp-onchange="${sealDelegatedAction`ViewWorkOrders.toggleAll(this.checked)`}" title="Select all"></th>
                 ${SortTable.th('workorders','workOrderCode','WO Code')}
                 ${SortTable.th('workorders','type','Type')}
                 ${SortTable.th('workorders','status','Status')}
@@ -367,8 +367,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     Modal.open('Delete Work Orders', `
       <p>Delete <strong>${_selected.size}</strong> selected work order${_selected.size > 1 ? 's' : ''}? ${warn} This cannot be undone.</p>
       <div class="form-actions">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewWorkOrders._doBulkDelete()">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders._doBulkDelete()`}">Delete</button>
       </div>
     `, 'sm');
   }
@@ -417,11 +417,11 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
       const isOverdue  = wo.dueDate && new Date(wo.dueDate) < new Date() && !['CLOSED','APPROVED'].includes(wo.status);
 
       return `
-        <tr data-csp-style="cursor:pointer${isOverdue ? ';background:var(--red-50)' : ''}" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
-          <td data-csp-onclick="event.stopPropagation()">
+        <tr data-csp-style="cursor:pointer${isOverdue ? ';background:var(--red-50)' : ''}" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${wo.id}')`}">
+          <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
             <input type="checkbox" class="row-check wo-row-check" data-id="${wo.id}"
               ${isSelected ? 'checked' : ''}
-              data-csp-onchange="ViewWorkOrders.toggleRow('${wo.id}', this.checked)">
+              data-csp-onchange="${sealDelegatedAction`ViewWorkOrders.toggleRow('${wo.id}', this.checked)`}">
           </td>
           <td>
             <span class="font-medium csp-style-66fca6d96a">${wo.workOrderCode}</span>
@@ -444,14 +444,14 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
                 <span class="csp-style-a1e74735fe">${done}/${steps.length}</span>
               </div>` : `<span class="text-xs text-gray-400">No steps</span>`}
           </td>
-          <td data-csp-onclick="event.stopPropagation()">
+          <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
             <div class="table-action-cell">
-              <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
+              <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${wo.id}')`}">
                 ${iconEye()} View
               </button>
               ${canDelete ? `
                 <button class="btn btn-ghost btn-icon btn-sm" title="Delete"
-                  data-csp-onclick="ViewWorkOrders.confirmDelete('${wo.id}')">
+                  data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.confirmDelete('${wo.id}')`}">
                   ${iconTrash()}
                 </button>` : ''}
             </div>
@@ -504,11 +504,11 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
           ${nextStatuses.length ? nextStatuses.map(ns => {
             const meta = TRANSITION_META[ns] || { label: ns, icon: '→', cls: 'btn-secondary' };
             return `<button class="btn ${meta.cls} btn-sm"
-              data-csp-onclick="ViewWorkOrders.transition('${id}','${ns}')">
+              data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.transition('${id}','${ns}')`}">
               ${meta.icon} ${meta.label}
             </button>`;
           }).join('') : ''}
-          <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/workorders')">
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders')`}">
             ← Back
           </button>
         </div>
@@ -551,7 +551,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         <div class="card">
           <div class="card-header">
             <h3>Work Order Details</h3>
-            ${canCreate ? `<button class="btn btn-ghost btn-sm" data-csp-onclick="ViewWorkOrders.openEdit('${id}')">${iconEdit()} Edit</button>` : ''}
+            ${canCreate ? `<button class="btn btn-ghost btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openEdit('${id}')`}">${iconEdit()} Edit</button>` : ''}
           </div>
           <div class="card-body">
             <div class="info-grid csp-style-155a4936a1">
@@ -630,52 +630,52 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
             <div class="card-body csp-style-01e04aaf68">
               <div class="csp-style-b4cba92e26">
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/ptw/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/ptw/${id}')`}">
                   <span class="csp-style-f15bdb61bd">🛡</span>
                   <span class="csp-style-652db75ef3">PTW</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/signatures/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/signatures/${id}')`}">
                   <span class="csp-style-f15bdb61bd">✍</span>
                   <span class="csp-style-652db75ef3">Signatures</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/dga/${wo.transformerId}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/dga/${wo.transformerId}')`}">
                   <span class="csp-style-f15bdb61bd">🔬</span>
                   <span class="csp-style-652db75ef3">DGA</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/defects/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/defects/${id}')`}">
                   <span class="csp-style-f15bdb61bd">⚠</span>
                   <span class="csp-style-652db75ef3">Defects</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/punchlist/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/punchlist/${id}')`}">
                   <span class="csp-style-f15bdb61bd">✅</span>
                   <span class="csp-style-652db75ef3">Punch List</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/riskassessment/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/riskassessment/${id}')`}">
                   <span class="csp-style-f15bdb61bd">⚡</span>
                   <span class="csp-style-652db75ef3">Risk Assess.</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/workcertificate/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/workcertificate/${id}')`}">
                   <span class="csp-style-f15bdb61bd">📋</span>
                   <span class="csp-style-652db75ef3">Work Cert.</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/deviations/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/deviations/${id}')`}">
                   <span class="csp-style-f15bdb61bd">📊</span>
                   <span class="csp-style-652db75ef3">Deviations</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/relaytest/${id}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/relaytest/${id}')`}">
                   <span class="csp-style-f15bdb61bd">⚙</span>
                   <span class="csp-style-652db75ef3">Relay Test</span>
                 </button>
                 <button class="btn btn-secondary btn-sm csp-style-db6bdfa12d"
-                  data-csp-onclick="Router.navigate('/loto/${wo.projectId || ''}')">
+                  data-csp-onclick="${sealDelegatedAction`Router.navigate('/loto/${wo.projectId || ''}')`}">
                   <span class="csp-style-f15bdb61bd">🔒</span>
                   <span class="csp-style-652db75ef3">LOTO</span>
                 </button>
@@ -702,7 +702,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
               data-csp-style="border-radius:0;border-bottom:2px solid ${i === 0 ? 'var(--brand-600)' : 'transparent'};
                 font-weight:${i === 0 ? '600' : '400'};color:${i === 0 ? 'var(--brand-600)' : 'var(--gray-500)'};
                 padding:.75rem 1.25rem"
-              data-csp-onclick="ViewWorkOrders._switchTab('${id}','${tab}')">
+              data-csp-onclick="${sealDelegatedAction`ViewWorkOrders._switchTab('${id}','${tab}')`}">
               ${labels[tab]}
             </button>`;
           }).join('')}
@@ -759,7 +759,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
           ${canCreate ? `
             <p class="csp-style-95e7dd209e">Add steps to track work progress</p>
             <button class="btn btn-primary csp-style-2239d6d55d"
-              data-csp-onclick="ViewCommissioning.openAddStep('${wo.id}')">
+              data-csp-onclick="${sealDelegatedAction`ViewCommissioning.openAddStep('${wo.id}')`}">
               ${iconPlus()} Add First Step
             </button>` : ''}
         </div>`;
@@ -769,7 +769,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
       <div class="csp-style-01e04aaf68">
         ${canCreate ? `
           <div class="csp-style-731d0d4818">
-            <button class="btn btn-primary btn-sm" data-csp-onclick="ViewCommissioning.openAddStep('${wo.id}')">
+            <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewCommissioning.openAddStep('${wo.id}')`}">
               ${iconPlus()} Add Step
             </button>
           </div>` : ''}
@@ -811,12 +811,12 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
           </div>
           <div class="table-action-cell csp-style-f08cdb86d1">
             <button class="btn btn-secondary btn-sm"
-              data-csp-onclick="Router.navigate('/workorders/${wo.id}/steps/${s.id}')">
+              data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${wo.id}/steps/${s.id}')`}">
               ${iconEye()} Detail
             </button>
             ${canUpdate ? `
               <button class="btn btn-ghost btn-icon btn-sm" title="Update status"
-                data-csp-onclick="ViewCommissioning.openStatusUpdate('${s.id}','${wo.id}')">
+                data-csp-onclick="${sealDelegatedAction`ViewCommissioning.openStatusUpdate('${s.id}','${wo.id}')`}">
                 ${iconEdit()}
               </button>` : ''}
           </div>
@@ -870,7 +870,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
           <p class="csp-style-d6ec6368e7">No Permit to Work records</p>
           <p class="csp-style-95e7dd209e">PTW records ensure safe work authorization</p>
           <button class="btn btn-primary csp-style-2239d6d55d"
-            data-csp-onclick="Router.navigate('/ptw/${woId}')">
+            data-csp-onclick="${sealDelegatedAction`Router.navigate('/ptw/${woId}')`}">
             Open PTW Module
           </button>
         </div>`;
@@ -889,7 +889,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
                 <td class="text-sm">${fmtDate(r.validTo)}</td>
                 <td>
                   <div class="table-action-cell">
-                    <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/ptw/${woId}')">
+                    <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/ptw/${woId}')`}">
                       ${iconEye()} View
                     </button>
                   </div>
@@ -909,7 +909,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
           <p class="csp-style-d6ec6368e7">No signatures collected</p>
           <p class="csp-style-95e7dd209e">Signatures confirm sign-off at each milestone</p>
           <button class="btn btn-primary csp-style-2239d6d55d"
-            data-csp-onclick="Router.navigate('/signatures/${woId}')">
+            data-csp-onclick="${sealDelegatedAction`Router.navigate('/signatures/${woId}')`}">
             Open Signatures Module
           </button>
         </div>`;
@@ -1042,7 +1042,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     <div class="form-row">
       <div class="form-group">
         <label for="wo-form-project">Project *</label>
-        <select name="projectId" id="wo-form-project" required data-csp-onchange="ViewWorkOrders._onProjectChange(this.value)"
+        <select name="projectId" id="wo-form-project" required data-csp-onchange="${sealDelegatedAction`ViewWorkOrders._onProjectChange(this.value)`}"
           ${wo ? 'disabled' : ''}>
           <option value="">Select project…</option>
           ${projects.map(p => `<option value="${p.id}" ${initProject === p.id ? 'selected' : ''}>${p.projectCode} — ${p.title}</option>`).join('')}
@@ -1133,7 +1133,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     </div>
 
     <div class="form-actions">
-      <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+      <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
       <button type="submit" class="btn btn-primary">${wo ? 'Save Changes' : 'Create Work Order'}</button>
     </div>
   </form>`;

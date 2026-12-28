@@ -165,7 +165,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
           <div class="page-sub">IEC 60137 / IEC 60076-3</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewBushingTest.openNewModal()">+ New Assessment</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.openNewModal()`}">+ New Assessment</button>
         </div>
       </div>
 
@@ -196,21 +196,21 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
       <!-- Filters -->
       <div class="card csp-style-8fa0936ccf">
         <div class="csp-style-0947090a6a">
-          <select class="csp-style-61889ba5c3" id="bt-filter-tf" data-csp-onchange="ViewBushingTest.applyFilters()">
+          <select class="csp-style-61889ba5c3" id="bt-filter-tf" data-csp-onchange="${sealDelegatedAction`ViewBushingTest.applyFilters()`}">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${fTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
-          <select class="csp-style-28d585f2ac" id="bt-filter-result" data-csp-onchange="ViewBushingTest.applyFilters()">
+          <select class="csp-style-28d585f2ac" id="bt-filter-result" data-csp-onchange="${sealDelegatedAction`ViewBushingTest.applyFilters()`}">
             <option value="">All Results</option>
             <option value="PASS"    ${fResult==='PASS'   ?'selected':''}>PASS</option>
             <option value="CAUTION" ${fResult==='CAUTION'?'selected':''}>CAUTION</option>
             <option value="FAIL"    ${fResult==='FAIL'   ?'selected':''}>FAIL</option>
           </select>
-          <select class="csp-style-28d585f2ac" id="bt-filter-type" data-csp-onchange="ViewBushingTest.applyFilters()">
+          <select class="csp-style-28d585f2ac" id="bt-filter-type" data-csp-onchange="${sealDelegatedAction`ViewBushingTest.applyFilters()`}">
             <option value="">All Bushing Types</option>
             ${BUSHING_TYPES.map(bt => `<option value="${bt}" ${fType===bt?'selected':''}>${bt}</option>`).join('')}
           </select>
-          ${(fTf || fResult || fType) ? `<button class="btn btn-sm csp-style-a726b01e4d" data-csp-onclick="ViewBushingTest.clearFilters()">Clear</button>` : ''}
+          ${(fTf || fResult || fType) ? `<button class="btn btn-sm csp-style-a726b01e4d" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.clearFilters()`}">Clear</button>` : ''}
         </div>
       </div>
 
@@ -251,7 +251,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
                        <td class="csp-style-0c3b65cfba">${worst.measuredTanDeltaC1 != null ? worst.measuredTanDeltaC1.toFixed(3) + '%' : '—'}</td>
                        <td>${resultBadge(t.overallResult)}</td>
                        <td>
-                         <button class="btn btn-sm" data-csp-onclick="Router.navigate('/bushingtest/${t.id}')">View</button>
+                         <button class="btn btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/bushingtest/${t.id}')`}">View</button>
                        </td>
                      </tr>`;
                    }).join('')}
@@ -301,7 +301,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
           <div class="page-sub">${tf ? tf.tagNumber + ' — ' : ''}${_fmtDate(test.assessmentDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn" data-csp-onclick="Router.navigate('/bushingtest')">← Back</button>
+          <button class="btn" data-csp-onclick="${sealDelegatedAction`Router.navigate('/bushingtest')`}">← Back</button>
         </div>
       </div>
 
@@ -343,10 +343,10 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
 
       <!-- Tabs -->
       <div class="tabs" id="bt-tabs">
-        <button class="tab-btn active" data-csp-onclick="ViewBushingTest.switchTab('measurements')">Bushing Measurements</button>
-        <button class="tab-btn" data-csp-onclick="ViewBushingTest.switchTab('trend')">Trend Analysis</button>
-        <button class="tab-btn" data-csp-onclick="ViewBushingTest.switchTab('reference')">IEC 60137 Reference</button>
-        <button class="tab-btn" data-csp-onclick="ViewBushingTest.switchTab('actions')">Actions</button>
+        <button class="tab-btn active" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.switchTab('measurements')`}">Bushing Measurements</button>
+        <button class="tab-btn" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.switchTab('trend')`}">Trend Analysis</button>
+        <button class="tab-btn" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.switchTab('reference')`}">IEC 60137 Reference</button>
+        <button class="tab-btn" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.switchTab('actions')`}">Actions</button>
       </div>
 
       <!-- Tab: Measurements -->
@@ -514,8 +514,8 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
           })()}
           <div class="csp-style-954380ec97">
             ${test.overallResult === 'FAIL' || test.overallResult === 'CAUTION'
-              ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewBushingTest.raiseDefect('${id}')">Raise Defect</button>` : ''}
-            <button class="btn btn-sm" data-csp-onclick="Router.navigate('/workorders')">View Work Orders</button>
+              ? `<button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.raiseDefect('${id}')`}">Raise Defect</button>` : ''}
+            <button class="btn btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders')`}">View Work Orders</button>
           </div>
         </div>
       </div>
@@ -528,7 +528,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
     const tabIds = ['measurements', 'trend', 'reference', 'actions'];
     tabIds.forEach(t => {
       const panel = document.getElementById('bt-tab-' + t);
-      const btn   = document.querySelector(`[data-csp-onclick="ViewBushingTest.switchTab('${t}')"]`);
+      const btn   = document.querySelector(`[data-csp-onclick="${sealDelegatedAction`ViewBushingTest.switchTab('${t}')`}"]`);
       if (panel) panel.classList.toggle('active', t === name);
       if (btn)   btn.classList.toggle('active',   t === name);
     });
@@ -556,12 +556,12 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
     const transformers = DB.all('transformers');
 
     Modal.open('New Bushing Assessment', `
-      <form id="bt-form" data-csp-onsubmit="ViewBushingTest.submitNew(event)">
+      <form id="bt-form" data-csp-onsubmit="${sealDelegatedAction`ViewBushingTest.submitNew(event)`}">
 
         <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="bt-transformer">Transformer *</label>
-            <select id="bt-transformer" required data-csp-onchange="ViewBushingTest.onTransformerChange()">
+            <select id="bt-transformer" required data-csp-onchange="${sealDelegatedAction`ViewBushingTest.onTransformerChange()`}">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}">${t.tagNumber}${t.serialNumber ? ' / ' + t.serialNumber : ''}</option>`).join('')}
             </select>
@@ -610,8 +610,8 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
             <div class="csp-style-a04f76761f">
               <input class="csp-style-74a5542ff7" type="number" id="bt-bushing-count" min="1" max="24" placeholder="No. of bushings"
                      title="Bushing count varies per unit — can be 12 or more">
-              <button type="button" class="btn btn-sm" data-csp-onclick="ViewBushingTest.generateRows()">Generate Rows</button>
-              <button type="button" class="btn btn-sm" data-csp-onclick="ViewBushingTest.addBushingRow()">+ Add Bushing</button>
+              <button type="button" class="btn btn-sm" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.generateRows()`}">Generate Rows</button>
+              <button type="button" class="btn btn-sm" data-csp-onclick="${sealDelegatedAction`ViewBushingTest.addBushingRow()`}">+ Add Bushing</button>
             </div>
           </div>
           <div class="csp-style-578a5f7549">
@@ -627,7 +627,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
         </div>
 
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
         </div>
       </form>
@@ -661,12 +661,12 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
     div.innerHTML = `
       <div class="csp-style-ae8face00b">
         <div class="csp-style-9013bd66ce">Bushing ${idx + 1}</div>
-        <button type="button" class="btn btn-sm btn-danger" data-csp-onclick="this.closest('.bt-bushing-row').remove();ViewBushingTest.recalcLive()">Remove</button>
+        <button type="button" class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`this.closest('.bt-bushing-row').remove();ViewBushingTest.recalcLive()`}">Remove</button>
       </div>
       <div class="csp-style-3e3d0462c1">
         <div class="form-group">
           <label class="csp-style-f63147b2ed">Tag</label>
-          <input type="text" class="bt-b-tag" value="${defaultTag || ''}" placeholder="e.g. HV-A" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Tag">
+          <input type="text" class="bt-b-tag" value="${defaultTag || ''}" placeholder="e.g. HV-A" data-csp-oninput="${sealDelegatedAction`ViewBushingTest.recalcLive()`}" aria-label="Tag">
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">Type</label>
@@ -676,15 +676,15 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">kV Class</label>
-          <input type="number" class="bt-b-kv" step="1" placeholder="e.g. 220" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="kV Class">
+          <input type="number" class="bt-b-kv" step="1" placeholder="e.g. 220" data-csp-oninput="${sealDelegatedAction`ViewBushingTest.recalcLive()`}" aria-label="kV Class">
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">Factory C1 (pF)</label>
-          <input type="number" class="bt-b-fc1" step="any" placeholder="e.g. 250" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Factory C1 (pF)">
+          <input type="number" class="bt-b-fc1" step="any" placeholder="e.g. 250" data-csp-oninput="${sealDelegatedAction`ViewBushingTest.recalcLive()`}" aria-label="Factory C1 (pF)">
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">Measured C1 (pF)</label>
-          <input type="number" class="bt-b-mc1" step="any" placeholder="e.g. 252" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Measured C1 (pF)">
+          <input type="number" class="bt-b-mc1" step="any" placeholder="e.g. 252" data-csp-oninput="${sealDelegatedAction`ViewBushingTest.recalcLive()`}" aria-label="Measured C1 (pF)">
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">ΔC1 (%)</label>
@@ -692,11 +692,11 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">Factory Tan δ C1 (%)</label>
-          <input type="number" class="bt-b-ftd1" step="any" placeholder="e.g. 0.25" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Factory Tan δ C1 (%)">
+          <input type="number" class="bt-b-ftd1" step="any" placeholder="e.g. 0.25" data-csp-oninput="${sealDelegatedAction`ViewBushingTest.recalcLive()`}" aria-label="Factory Tan δ C1 (%)">
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">Measured Tan δ C1 (%)</label>
-          <input type="number" class="bt-b-mtd1" step="any" placeholder="e.g. 0.31" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Measured Tan δ C1 (%)">
+          <input type="number" class="bt-b-mtd1" step="any" placeholder="e.g. 0.31" data-csp-oninput="${sealDelegatedAction`ViewBushingTest.recalcLive()`}" aria-label="Measured Tan δ C1 (%)">
         </div>
         <div class="form-group">
           <label class="csp-style-f63147b2ed">Factory C2 (pF)</label>

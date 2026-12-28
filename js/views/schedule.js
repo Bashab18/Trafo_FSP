@@ -86,7 +86,7 @@ const ViewSchedule = globalThis.ViewSchedule = (() => {
             <td class="csp-style-dac4fe6c9b">${wos.length}</td>
             <td class="csp-style-7962ce13f7">${minD === maxD ? minD : `${minD} – ${maxD}`}</td>
             <td>
-              <button class="btn btn-primary btn-sm" data-csp-onclick="ViewSchedule.render('${p.id}')">View Schedule</button>
+              <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewSchedule.render('${p.id}')`}">View Schedule</button>
             </td>
           </tr>`;
         }).join('');
@@ -157,7 +157,7 @@ const ViewSchedule = globalThis.ViewSchedule = (() => {
           <div class="page-sub">${project.substationName || project.clientName || ''} · ${wos.length} work order${wos.length !== 1 ? 's' : ''}</div>
         </div>
         <div class="csp-style-0b44c8adb4">
-          <button class="btn btn-primary btn-sm" data-csp-onclick="Router.navigate('/workorders')">+ New Work Order</button>
+          <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders')`}">+ New Work Order</button>
         </div>
       </div>
 
@@ -168,7 +168,7 @@ const ViewSchedule = globalThis.ViewSchedule = (() => {
            <div class="csp-style-16884469a8">${legendHtml}</div>`
         : `<div class="empty-state csp-style-16884469a8">
              <p>At least 2 work orders with scheduled dates are needed to display the Gantt chart.</p>
-             <button class="btn btn-primary csp-style-03e223056b" data-csp-onclick="Router.navigate('/workorders')">+ New Work Order</button>
+             <button class="btn btn-primary csp-style-03e223056b" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders')`}">+ New Work Order</button>
            </div>`
       }
 

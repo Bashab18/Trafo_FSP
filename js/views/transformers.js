@@ -130,10 +130,10 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         <div class="page-actions">
           ${canManage ? `<button type="button" id="add-transformer-btn" class="btn btn-primary">${iconPlus()} Add Transformer</button>` : ''}
           <div class="view-toggle csp-style-1a50961800">
-            <button id="btn-card-view" class="btn btn-secondary btn-sm btn-icon active csp-style-22ca54a87e" title="Card view" data-csp-onclick="ViewTransformers._setView('cards')">
+            <button id="btn-card-view" class="btn btn-secondary btn-sm btn-icon active csp-style-22ca54a87e" title="Card view" data-csp-onclick="${sealDelegatedAction`ViewTransformers._setView('cards')`}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             </button>
-            <button id="btn-table-view" class="btn btn-ghost btn-sm btn-icon csp-style-22ca54a87e" title="Table view" data-csp-onclick="ViewTransformers._setView('table')">
+            <button id="btn-table-view" class="btn btn-ghost btn-sm btn-icon csp-style-22ca54a87e" title="Table view" data-csp-onclick="${sealDelegatedAction`ViewTransformers._setView('table')`}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
           </div>
@@ -149,16 +149,16 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
               const cnt = counts[s];
               const pct = all.length ? Math.max(cnt / all.length * 100, cnt > 0 ? 6 : 0) : (100 / STATUS_ORDER.length);
               return `
-                <div title="${STAGE_LABELS[s]}: ${cnt}" data-csp-onclick="document.getElementById('tf-status').value='${s}';ViewTransformers.applyFilter()"
+                <div title="${STAGE_LABELS[s]}: ${cnt}" data-csp-onclick="${sealDelegatedAction`document.getElementById('tf-status').value='${s}';ViewTransformers.applyFilter()`}"
                   data-csp-style="flex:${pct} 0 0;background:${c.hex};display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s;min-width:${cnt>0?'36px':'12px'};opacity:${cnt>0?1:.35};"
-                  data-csp-onmouseenter="this.style.opacity='.8'" data-csp-onmouseleave="this.style.opacity='${cnt>0?1:.35}'">
+                  data-csp-onmouseenter="${sealDelegatedAction`this.style.opacity='.8'`}" data-csp-onmouseleave="${sealDelegatedAction`this.style.opacity='${cnt>0?1:.35}'`}">
                   ${cnt > 0 ? `<span class="csp-style-858b1d0bb9">${cnt}</span>
                   <span class="csp-style-16960f4d9b">${STAGE_LABELS[s]}</span>` : ''}
                 </div>`;
             }).join('')}
           </div>
           <div class="csp-style-2e0733175f">
-            <button class="btn btn-ghost btn-sm csp-style-9037feece6" data-csp-onclick="document.getElementById('tf-status').value='';ViewTransformers.applyFilter()">
+            <button class="btn btn-ghost btn-sm csp-style-9037feece6" data-csp-onclick="${sealDelegatedAction`document.getElementById('tf-status').value='';ViewTransformers.applyFilter()`}">
               Clear filter
             </button>
           </div>
@@ -167,12 +167,12 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
 
       <!-- Filter Bar -->
       <div class="filter-bar">
-        <input class="csp-style-439e27bfa7" type="search" id="tf-search" placeholder="Search serial / tag number…" data-csp-oninput="ViewTransformers.applyFilter()">
-        <select class="csp-style-01c44e3b6d" id="tf-status" data-csp-onchange="ViewTransformers.applyFilter()">
+        <input class="csp-style-439e27bfa7" type="search" id="tf-search" placeholder="Search serial / tag number…" data-csp-oninput="${sealDelegatedAction`ViewTransformers.applyFilter()`}">
+        <select class="csp-style-01c44e3b6d" id="tf-status" data-csp-onchange="${sealDelegatedAction`ViewTransformers.applyFilter()`}">
           <option value="">All Statuses</option>
           ${STATUS_ORDER.map(s => `<option value="${s}">${STAGE_LABELS[s]}</option>`).join('')}
         </select>
-        <select class="csp-style-b450225efd" id="tf-project" data-csp-onchange="ViewTransformers.applyFilter()">
+        <select class="csp-style-b450225efd" id="tf-project" data-csp-onchange="${sealDelegatedAction`ViewTransformers.applyFilter()`}">
           <option value="">All Projects</option>
           ${projOpts}
         </select>
@@ -253,7 +253,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         <div class="empty-state csp-style-97294b207c">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
           <p>No transformers match your filters</p>
-          <button class="btn btn-secondary btn-sm" data-csp-onclick="document.getElementById('tf-search').value='';document.getElementById('tf-status').value='';document.getElementById('tf-project').value='';ViewTransformers.applyFilter()">Clear filters</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`document.getElementById('tf-search').value='';document.getElementById('tf-status').value='';document.getElementById('tf-project').value='';ViewTransformers.applyFilter()`}">Clear filters</button>
         </div>`;
       return;
     }
@@ -270,7 +270,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         : t.status === 'IN_TRANSIT' ? 'card-accent-yellow'
         : '';
       return `
-        <div class="card tf-card card-interactive ${_accentCls}" data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')"
+        <div class="card tf-card card-interactive ${_accentCls}" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${t.projectId}/transformers/${t.id}')`}"
           data-csp-style="cursor:pointer;border-top:3px solid ${c.hex};">
 
           <div class="card-body csp-style-cf37034751">
@@ -352,7 +352,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
       const proj  = Projects.find(t.projectId);
       const prog  = commProgress(t.id);
       const c     = stageColor(t.status);
-      return `<tr class="csp-style-63d058f849" data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">
+      return `<tr class="csp-style-63d058f849" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${t.projectId}/transformers/${t.id}')`}">
         <td>
           <div class="csp-style-5e9fb295a1">${esc(t.tagNumber)}</div>
           <div class="csp-style-d7bb8eedda">${esc(t.serialNumber)}</div>
@@ -374,9 +374,9 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
               <span class="csp-style-d27339db0c">${prog.pct}%</span>
             </div>` : '<span class="csp-style-d7bb8eedda">—</span>'}
         </td>
-        <td data-csp-onclick="event.stopPropagation()">
+        <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
           <div class="table-action-cell">
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">${iconEye()} View</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${t.projectId}/transformers/${t.id}')`}">${iconEye()} View</button>
           </div>
         </td>
       </tr>`;
@@ -425,9 +425,9 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         </div>
         <div class="page-actions">
           ${badge(t.status)}
-          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="ViewTransformers.openEdit('${t.id}')">${iconEdit()} Edit</button>` : ''}
-          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="ViewTransformers.openStatusUpdate('${t.id}')">${iconCheck()} Advance Stage</button>` : ''}
-          ${canCreateWO ? `<button class="btn btn-primary" data-csp-onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Work Order</button>` : ''}
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTransformers.openEdit('${t.id}')`}">${iconEdit()} Edit</button>` : ''}
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTransformers.openStatusUpdate('${t.id}')`}">${iconCheck()} Advance Stage</button>` : ''}
+          ${canCreateWO ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openCreate('${t.id}','${t.projectId}')`}">${iconPlus()} Work Order</button>` : ''}
         </div>
       </div>
 
@@ -488,12 +488,12 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
               'DGA History',
               'Test Records',
             ];
-            return `<button id="tab-btn-${tab}" data-csp-onclick="ViewTransformers._switchTab('${id}','${tab}')"
+            return `<button id="tab-btn-${tab}" data-csp-onclick="${sealDelegatedAction`ViewTransformers._switchTab('${id}','${tab}')`}"
               data-csp-style="padding:12px 16px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;white-space:nowrap;
                 border-bottom:2px solid ${i===0 ? c.hex : 'transparent'};
                 color:${i===0 ? c.hex : 'var(--color-gray-500)'};transition:all .15s;"
-              data-csp-onmouseenter="if(this.style.borderBottomColor===''||this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-800)'}"
-              data-csp-onmouseleave="if(this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-500)'}"
+              data-csp-onmouseenter="${sealDelegatedAction`if(this.style.borderBottomColor===''||this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-800)'}`}"
+              data-csp-onmouseleave="${sealDelegatedAction`if(this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-500)'}`}"
             >${labels[i]}</button>`;
           }).join('')}
         </div>
@@ -508,44 +508,44 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         <div class="card-body csp-style-01e04aaf68">
           <div class="csp-style-9e64780f1e">Field Service Stages</div>
           <div class="csp-style-25c6d36127">
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/transportationlog/${t.id}')">Transport Log</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/receiptinspection/${t.id}')">Receipt Insp.</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/oillog/${t.id}')">Oil Log</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/foundation-checks/${t.id}')">Foundation</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/tank-checks/${t.id}')">Tank Checks</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/cabletests/${t.id}')">Cable Tests</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/noisevib/${t.id}')">Noise / Vib</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/erectionlog/${t.id}')">Installation Log</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/erectiondevicechecks/${t.id}')">Device IR Chk</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/tpchecks/${t.id}')">T&amp;P Checks</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/oiltreatment/${t.id}')">Oil Treatment</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/vacuumprocessing/${t.id}')">Vacuum Proc.</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/precommtests/${t.id}')">Pre-Comm Tests</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/commissioningchecklist/${t.id}')">Comm Checklist</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/charging-clearances/${t.id}')">Charging Gate</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/post-charging/${t.id}')">Post-Charging</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/postcommissioninglog/${t.id}')">Post-Comm Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/transportationlog/${t.id}')`}">Transport Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/receiptinspection/${t.id}')`}">Receipt Insp.</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/oillog/${t.id}')`}">Oil Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/foundation-checks/${t.id}')`}">Foundation</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tank-checks/${t.id}')`}">Tank Checks</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/cabletests/${t.id}')`}">Cable Tests</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/noisevib/${t.id}')`}">Noise / Vib</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectionlog/${t.id}')`}">Installation Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectiondevicechecks/${t.id}')`}">Device IR Chk</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tpchecks/${t.id}')`}">T&amp;P Checks</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/oiltreatment/${t.id}')`}">Oil Treatment</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/vacuumprocessing/${t.id}')`}">Vacuum Proc.</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/precommtests/${t.id}')`}">Pre-Comm Tests</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/commissioningchecklist/${t.id}')`}">Comm Checklist</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/charging-clearances/${t.id}')`}">Charging Gate</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/post-charging/${t.id}')`}">Post-Charging</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/postcommissioninglog/${t.id}')`}">Post-Comm Log</button>
           </div>
           <div class="csp-style-9e64780f1e">Diagnostics &amp; Analysis</div>
           <div class="csp-style-29f7fc9479">
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/dga/${t.id}')">${iconChart()} DGA</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/healthindex/${t.id}')">${iconHealth()} Health Index</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/insulationaging/${t.id}')">Insulation Life</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/tapchanger/${t.id}')">Tap Changer</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/thermal/${t.id}')">Thermal Img</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/energymeter/${t.id}')">Energy Meter</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/loadprofile/${t.id}')">Load Profile</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/alarmmanager/${t.id}')">Alarms</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/spareparts/${t.id}')">Spare Parts</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/warranty/${t.id}')">Warranty</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/performancereport/${t.id}')">Performance</button>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/failureanalysis/${t.id}')">Failure RCA</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dga/${t.id}')`}">${iconChart()} DGA</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/healthindex/${t.id}')`}">${iconHealth()} Health Index</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/insulationaging/${t.id}')`}">Insulation Life</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tapchanger/${t.id}')`}">Tap Changer</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/thermal/${t.id}')`}">Thermal Img</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/energymeter/${t.id}')`}">Energy Meter</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/loadprofile/${t.id}')`}">Load Profile</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/alarmmanager/${t.id}')`}">Alarms</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/spareparts/${t.id}')`}">Spare Parts</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/warranty/${t.id}')`}">Warranty</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/performancereport/${t.id}')`}">Performance</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/failureanalysis/${t.id}')`}">Failure RCA</button>
           </div>
         </div>
       </div>
       ${canManage ? `
         <div class="csp-style-7984e33716">
-          <button class="btn btn-danger btn-sm" data-csp-onclick="ViewTransformers.confirmDelete('${t.id}')">
+          <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTransformers.confirmDelete('${t.id}')`}">
             ${iconTrash()} Delete Transformer
           </button>
         </div>` : ''}
@@ -593,7 +593,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         <div class="empty-state">
           ${iconWorkOrder()}
           <p>No work orders for this transformer</p>
-          ${canCreateWO ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Create Work Order</button>` : ''}
+          ${canCreateWO ? `<button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openCreate('${t.id}','${t.projectId}')`}">${iconPlus()} Create Work Order</button>` : ''}
         </div>
       </div>`;
     }
@@ -625,7 +625,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
               </td>
               <td>
                 <div class="table-action-cell">
-                  <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">${iconEye()} View</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${wo.id}')`}">${iconEye()} View</button>
                 </div>
               </td>
             </tr>`;
@@ -646,7 +646,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         <div class="empty-state">
           ${iconChart()}
           <p>No DGA readings recorded for this transformer</p>
-          <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/dga/${transformerId}')">Go to DGA Analysis</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dga/${transformerId}')`}">Go to DGA Analysis</button>
         </div>
       </div>`;
     }
@@ -675,7 +675,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
     </div>
     <div class="csp-style-c90d203c73">
       Showing last ${allDGA.length} reading${allDGA.length !== 1 ? 's' : ''}.
-      <button class="btn btn-ghost btn-sm csp-style-9037feece6" data-csp-onclick="Router.navigate('/dga/${transformerId}')">View full history →</button>
+      <button class="btn btn-ghost btn-sm csp-style-9037feece6" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dga/${transformerId}')`}">View full history →</button>
     </div>`;
   }
 
@@ -841,8 +841,8 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
         <textarea class="csp-style-d78c770048" id="status-notes" rows="2" placeholder="Reason for status change…"></textarea>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewTransformers.saveStatus('${id}')">Update Stage</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTransformers.saveStatus('${id}')`}">Update Stage</button>
       </div>
     `);
   }
@@ -1173,7 +1173,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">${t ? 'Save Changes' : 'Add Transformer'}</button>
       </div>
     </form>`;

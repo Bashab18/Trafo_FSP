@@ -74,7 +74,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
                   &nbsp;${count} contact${count !== 1 ? 's' : ''}
                 </div>
               </div>
-              <button class="btn btn-primary btn-sm" data-csp-onclick="ViewContacts.render('${p.id}')">View Contacts</button>
+              <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.render('${p.id}')`}">View Contacts</button>
             </div>`;
           }).join('')}
         </div>`;
@@ -111,7 +111,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
 
     const grid = ordered.length === 0
       ? `<div class="empty-state"><p>No contacts yet for this project</p>
-           ${canWrite() ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewContacts.openAddModal('${projectId}')">+ Add First Contact</button>` : ''}
+           ${canWrite() ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewContacts.openAddModal('${projectId}')`}">+ Add First Contact</button>` : ''}
          </div>`
       : `<div class="csp-style-bb85568578">
           ${ordered.map(c => contactCardHtml(c)).join('')}
@@ -124,8 +124,8 @@ const ViewContacts = globalThis.ViewContacts = (() => {
           <div class="page-sub">Site Contact Directory · ${all.length} contact${all.length !== 1 ? 's' : ''}</div>
         </div>
         <div class="csp-style-0b44c8adb4">
-          <button class="btn btn-outline btn-sm" data-csp-onclick="ViewContacts.exportContacts('${projectId}')">Export / Email</button>
-          ${canWrite() ? `<button class="btn btn-primary" data-csp-onclick="ViewContacts.openAddModal('${projectId}')">+ Add Contact</button>` : ''}
+          <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.exportContacts('${projectId}')`}">Export / Email</button>
+          ${canWrite() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewContacts.openAddModal('${projectId}')`}">+ Add Contact</button>` : ''}
         </div>
       </div>
       ${grid}
@@ -164,8 +164,8 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       ${emailHtml}
       ${c.notes ? `<div class="csp-style-d393dd7480">${c.notes}</div>` : ''}
       ${canWrite() ? `<div class="csp-style-74271ebe60">
-        <button class="btn btn-outline btn-sm" data-csp-onclick="ViewContacts.openEditModal('${c.id}')">Edit</button>
-        ${canDelete() ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewContacts.deleteContact('${c.id}')">Delete</button>` : ''}
+        <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.openEditModal('${c.id}')`}">Edit</button>
+        ${canDelete() ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.deleteContact('${c.id}')`}">Delete</button>` : ''}
       </div>` : ''}
     </div>`;
   }
@@ -289,7 +289,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
         <textarea id="c-notes" class="form-control" rows="2" placeholder="Additional notes, access requirements, expertise areas…">${v.notes || ''}</textarea>
       </div>
       <div class="csp-style-a515b617fa">
-        <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">${c ? 'Save Changes' : 'Add Contact'}</button>
       </div>
     </form>`;
@@ -358,8 +358,8 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       <p>Are you sure you want to delete <strong>${esc(contactName(c))}</strong>?</p>
       <p class="csp-style-5ca265cc6e">This action cannot be undone.</p>
       <div class="csp-style-785c8aced2">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewContacts._confirmDelete('${contactId}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewContacts._confirmDelete('${contactId}')`}">Delete</button>
       </div>
     `, 'sm');
   }
@@ -431,12 +431,12 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       <div class="csp-style-4903128cb0">
         ${mailto.length < 2048
           ? `<a href="${mailto}" class="btn btn-primary">📧 Open in Email Client (BCC all)</a>`
-          : `<button class="btn btn-primary" data-csp-onclick="ViewContacts._copyEmails()">📋 Copy All Emails</button>`
+          : `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewContacts._copyEmails()`}">📋 Copy All Emails</button>`
         }
-        <button class="btn btn-outline" data-csp-onclick="ViewContacts._printContacts()">🖨 Print Contact List</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewContacts._printContacts()`}">🖨 Print Contact List</button>
       </div>
       <div class="csp-style-1bc8a3f224">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Close</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>
     `, 'sm');
   }

@@ -329,7 +329,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
                   const snap = latestSnapshot(t.id);
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewHealthIndex.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewHealthIndex.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td class="csp-style-4592c743a5">
@@ -341,8 +341,8 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
                     <td class="csp-style-9bcd21d223">${snap ? fmtD(snap.snapshotDate) : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
                     <td>
                       <div class="csp-style-5600189ee1">
-                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewHealthIndex.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ Assess</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHealthIndex.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHealthIndex.openAssessModal('${t.id}')`}">+ Assess</button>
                       </div>
                     </td>
                   </tr>`;
@@ -388,7 +388,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHealthIndex.openAssessModal('${t.id}')`}">+ New Assessment</button>
         </div>
       </div>
 
@@ -453,7 +453,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
       ` : `
       <div class="empty-state">
         <p>No health assessments recorded for this transformer yet.</p>
-        <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
+        <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewHealthIndex.openAssessModal('${t.id}')`}">+ New Assessment</button>
       </div>
       `}
 
@@ -486,7 +486,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
                   <td class="csp-style-fc1e12d6f8">
                     ${s.recommendation ? esc(s.recommendation) : `<span class="csp-style-e5242a0e2c">—</span>`}
                   </td>
-                  ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="ViewHealthIndex.deleteSnapshot('${s.id}','${t.id}')">Delete</button></td>` : ''}
+                  ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewHealthIndex.deleteSnapshot('${s.id}','${t.id}')`}">Delete</button></td>` : ''}
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -541,7 +541,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
           <div class="form-group">
             <label for="hi-ir" class="form-label">Insulation Resistance (GΩ) *</label>
             <input id="hi-ir" class="form-control" type="number" step="0.01" min="0" placeholder="e.g. 8.5" required
-              data-csp-oninput="ViewHealthIndex._updatePreview('${transformerId}')">
+              data-csp-oninput="${sealDelegatedAction`ViewHealthIndex._updatePreview('${transformerId}')`}">
           </div>
           <div class="form-group">
             <label for="hi-date" class="form-label">Assessment Date *</label>
@@ -551,7 +551,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
 
         <div class="form-group">
           <label for="hi-visual" class="form-label">Visual Inspection Result *</label>
-          <select id="hi-visual" class="form-control" required data-csp-oninput="ViewHealthIndex._updatePreview('${transformerId}')">
+          <select id="hi-visual" class="form-control" required data-csp-oninput="${sealDelegatedAction`ViewHealthIndex._updatePreview('${transformerId}')`}">
             <option value="NO_DEFECTS">No defects found (10 pts)</option>
             <option value="MINOR_ISSUES">Minor issues (7 pts)</option>
             <option value="MODERATE_ISSUES">Moderate issues (4 pts)</option>
@@ -561,7 +561,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
 
         <div class="form-group">
           <label for="hi-load" class="form-label">Load History *</label>
-          <select id="hi-load" class="form-control" required data-csp-oninput="ViewHealthIndex._updatePreview('${transformerId}')">
+          <select id="hi-load" class="form-control" required data-csp-oninput="${sealDelegatedAction`ViewHealthIndex._updatePreview('${transformerId}')`}">
             <option value="WITHIN_RATING">Operating within rating (10 pts)</option>
             <option value="OCCASIONALLY_OVERLOADED">Occasionally overloaded (6 pts)</option>
             <option value="FREQUENTLY_OVERLOADED">Frequently overloaded (2 pts)</option>
@@ -582,7 +582,7 @@ const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
         </div>
 
         <div class="csp-style-762966ae72">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
         </div>
       </form>

@@ -77,18 +77,18 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
         </div>
         <div class="csp-style-80cb878caf">
           ${_activeTab === 'catalog' && canManage
-            ? `<button class="btn btn-primary" data-csp-onclick="ViewMaterials.openAddItemModal()">+ Add Item</button>`
+            ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openAddItemModal()`}">+ Add Item</button>`
             : ''}
         </div>
       </div>
 
       <div class="csp-style-2e663a95e3">
-        <button data-csp-onclick="ViewMaterials.switchTab('catalog')"
+        <button data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('catalog')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='catalog' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Catalog
         </button>
-        <button data-csp-onclick="ViewMaterials.switchTab('issues')"
+        <button data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('issues')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='issues' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Issues &amp; Returns
@@ -137,7 +137,7 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
   function renderCatalogContent(items, lowStockCount, totalCategories, canManage) {
     const rows = items.length === 0
       ? `<tr><td colspan="9"><div class="empty-state"><p>No items in catalog.</p>
-           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewMaterials.openAddItemModal()">+ Add First Item</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openAddItemModal()`}">+ Add First Item</button>` : ''}
          </div></td></tr>`
       : items.map(item => {
           const low = isLowStock(item);
@@ -157,8 +157,8 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
             <td class="csp-style-bc53535b67">${item.unitCost != null ? Number(item.unitCost).toFixed(2) : '—'}</td>
             <td>
               <div class="csp-style-966656f704">
-                ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewMaterials.openIssueModal('${item.id}')">Issue</button>` : ''}
-                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewMaterials.deleteItem('${item.id}')">✕</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openIssueModal('${item.id}')`}">Issue</button>` : ''}
+                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewMaterials.deleteItem('${item.id}')`}">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
@@ -224,7 +224,7 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
             <td class="csp-style-9147505746">${iss.purposeNote || '—'}</td>
             <td>
               ${balance > 0 && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'])
-                ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewMaterials.openReturnModal('${iss.id}')">Return</button>`
+                ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openReturnModal('${iss.id}')`}">Return</button>`
                 : balance === 0 ? '<span class="badge badge-success csp-style-652db75ef3">Returned</span>' : ''}
             </td>
           </tr>`;
@@ -237,7 +237,7 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
     return `
       <div class="csp-style-e3f2a0c5a3">
         <label class="csp-style-2eb02442a6">Filter by Work Order:</label>
-        <select class="form-control csp-style-55585d51f2" data-csp-onchange="ViewMaterials._filterByWO(this.value)" aria-label="Filter by Work Order:">
+        <select class="form-control csp-style-55585d51f2" data-csp-onchange="${sealDelegatedAction`ViewMaterials._filterByWO(this.value)`}" aria-label="Filter by Work Order:">
           <option value="">All Work Orders</option>
           ${woOptions}
         </select>
@@ -305,8 +305,8 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
         <textarea id="mi-desc" class="form-control" rows="2" placeholder="Optional notes or specifications…"></textarea>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewMaterials.createItem()">Add Item</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.createItem()`}">Add Item</button>
       </div>
     `, 'lg');
   }
@@ -383,8 +383,8 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
         <textarea id="iss-notes" class="form-control" rows="2" placeholder="Optional notes…"></textarea>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewMaterials.issueItem('${catalogId}')">Issue</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.issueItem('${catalogId}')`}">Issue</button>
       </div>
     `, 'md');
   }
@@ -461,8 +461,8 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
         <textarea id="ret-notes" class="form-control" rows="2" placeholder="Condition of returned items, reason for partial return, etc."></textarea>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewMaterials.returnItem('${issueId}')">Confirm Return</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.returnItem('${issueId}')`}">Confirm Return</button>
       </div>
     `, 'md');
   }

@@ -113,7 +113,7 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
             <td class="csp-style-54c2afb7ba">${avg}%</td>
             <td class="csp-style-54c2afb7ba">${txRx.length}</td>
             <td>
-              <button class="btn btn-sm btn-primary" data-csp-onclick="ViewLoadProfile.render('${tx.id}')">View Profile</button>
+              <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.render('${tx.id}')`}">View Profile</button>
             </td>
           </tr>`;
         }).join('');
@@ -166,9 +166,9 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
           <div class="page-sub">${tx.kvPrimary ? tx.kvPrimary + ' kV · ' : ''}${tx.mvaRating ? tx.mvaRating + ' MVA rated · ' : ''}${readings.length} readings</div>
         </div>
         <div class="csp-style-48591d9c7d">
-          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add Reading</button>` : ''}
-          <button class="btn btn-outline" data-csp-onclick="ViewLoadProfile._exportReport('${tx.id}')">Export Report</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewLoadProfile.render()">← All Transformers</button>
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.openAddModal('${tx.id}')`}">+ Add Reading</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile._exportReport('${tx.id}')`}">Export Report</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.render()`}">← All Transformers</button>
         </div>
       </div>
 
@@ -209,9 +209,9 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
       <div class="card csp-style-827fa529e6">
         <div class="csp-style-474d4f2b44">
           <strong>Filter Readings</strong>
-          <label class="csp-style-9bcd21d223">From: <input type="date" class="form-control csp-style-0d4b6ef870" value="${_dateFrom}" data-csp-onchange="ViewLoadProfile._setDateFrom(this.value)"></label>
-          <label class="csp-style-9bcd21d223">To: <input type="date" class="form-control csp-style-0d4b6ef870" value="${_dateTo}" data-csp-onchange="ViewLoadProfile._setDateTo(this.value)"></label>
-          ${(_dateFrom || _dateTo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewLoadProfile._clearDates()">Clear</button>` : ''}
+          <label class="csp-style-9bcd21d223">From: <input type="date" class="form-control csp-style-0d4b6ef870" value="${_dateFrom}" data-csp-onchange="${sealDelegatedAction`ViewLoadProfile._setDateFrom(this.value)`}"></label>
+          <label class="csp-style-9bcd21d223">To: <input type="date" class="form-control csp-style-0d4b6ef870" value="${_dateTo}" data-csp-onchange="${sealDelegatedAction`ViewLoadProfile._setDateTo(this.value)`}"></label>
+          ${(_dateFrom || _dateTo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile._clearDates()`}">Clear</button>` : ''}
         </div>
       </div>
 
@@ -322,7 +322,7 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
   function _renderReadingsTable(readings, tx, canEdit, canDelete) {
     const rows = readings.length === 0
       ? `<tr><td colspan="12"><div class="empty-state"><p>No readings recorded${_dateFrom || _dateTo ? ' for the selected date range' : ''}.</p>
-           ${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add First Reading</button>` : ''}
+           ${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.openAddModal('${tx.id}')`}">+ Add First Reading</button>` : ''}
          </div></td></tr>`
       : readings.map(r => {
           const pct   = Number(r.loadPercent) || 0;
@@ -340,7 +340,7 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
             <td class="csp-style-752c50f381">${r.oilTempC != null ? Number(r.oilTempC).toFixed(1) + '°C' : '—'}</td>
             <td class="csp-style-752c50f381">${r.windingTempC != null ? Number(r.windingTempC).toFixed(1) + '°C' : '—'}</td>
             <td>
-              ${canDelete ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" data-csp-onclick="ViewLoadProfile.deleteReading('${r.id}')">✕</button>` : ''}
+              ${canDelete ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.deleteReading('${r.id}')`}">✕</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -397,11 +397,11 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
 
         <div class="form-group">
           <label for="lr-mw" class="form-label">MW *</label>
-          <input id="lr-mw" class="form-control" type="number" step="0.001" placeholder="0.000" data-csp-oninput="ViewLoadProfile._calcLive()">
+          <input id="lr-mw" class="form-control" type="number" step="0.001" placeholder="0.000" data-csp-oninput="${sealDelegatedAction`ViewLoadProfile._calcLive()`}">
         </div>
         <div class="form-group">
           <label for="lr-mvar" class="form-label">MVAR *</label>
-          <input id="lr-mvar" class="form-control" type="number" step="0.001" placeholder="0.000" data-csp-oninput="ViewLoadProfile._calcLive()">
+          <input id="lr-mvar" class="form-control" type="number" step="0.001" placeholder="0.000" data-csp-oninput="${sealDelegatedAction`ViewLoadProfile._calcLive()`}">
         </div>
         <div class="form-group">
           <label for="lr-mva" class="form-label">MVA <small class="csp-style-acd97a46d0">(auto)</small></label>
@@ -454,8 +454,8 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
         </div>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewLoadProfile.createReading('${txId}')">Save Reading</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.createReading('${txId}')`}">Save Reading</button>
       </div>
     `, 'lg');
   }

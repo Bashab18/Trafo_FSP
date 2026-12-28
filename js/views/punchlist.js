@@ -166,7 +166,7 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
                   return `<tr>
                     <td>
                       <div class="csp-style-1e5fd36772"
-                           data-csp-onclick="ViewPunchList.render('${wo.id}')">${wo.workOrderCode}</div>
+                           data-csp-onclick="${sealDelegatedAction`ViewPunchList.render('${wo.id}')`}">${wo.workOrderCode}</div>
                     </td>
                     <td><span class="badge badge-info">${wo.type.replace(/_/g, ' ')}</span></td>
                     <td>${statusBadge(wo.status)}</td>
@@ -181,7 +181,7 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
                       ${total > 0 ? progressBar(pct) : `<span class="csp-style-321119be3d">No items</span>`}
                     </td>
                     <td>
-                      <button class="btn btn-sm btn-outline" data-csp-onclick="ViewPunchList.render('${wo.id}')">Open →</button>
+                      <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.render('${wo.id}')`}">Open →</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -214,9 +214,9 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
           <div class="page-sub">Pre-handover snag tracker</div>
         </div>
         <div class="csp-style-dd5596e165">
-          <button class="btn btn-outline" data-csp-onclick="ViewPunchList.render()">← All Work Orders</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewPunchList.printPunchList('${woId}')">🖨 Print</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewPunchList.openAddModal('${woId}')">+ Add Item</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.render()`}">← All Work Orders</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.printPunchList('${woId}')`}">🖨 Print</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPunchList.openAddModal('${woId}')`}">+ Add Item</button>
         </div>
       </div>
 
@@ -245,12 +245,12 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
       <div class="card csp-style-cebd8a4e49">
         <span class="csp-style-ae5a76a088">Filter:</span>
         <select id="pl-filter-status" class="form-control csp-style-1057a9eaa2"
-                data-csp-onchange="ViewPunchList.filterPunchList('${woId}')">
+                data-csp-onchange="${sealDelegatedAction`ViewPunchList.filterPunchList('${woId}')`}">
           <option value="">All Statuses</option>
           ${STATUSES.map(s => `<option value="${s}">${s.replace('_', ' ')}</option>`).join('')}
         </select>
         <select id="pl-filter-cat" class="form-control csp-style-1057a9eaa2"
-                data-csp-onchange="ViewPunchList.filterPunchList('${woId}')">
+                data-csp-onchange="${sealDelegatedAction`ViewPunchList.filterPunchList('${woId}')`}">
           <option value="">All Categories</option>
           ${CATEGORIES.map(c => `<option value="${c}">${categoryLabel(c)}</option>`).join('')}
         </select>
@@ -259,7 +259,7 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
       ${items.length === 0
         ? `<div class="empty-state">
              <p>No punch items yet for this work order.</p>
-             <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewPunchList.openAddModal('${woId}')">+ Add First Item</button>
+             <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewPunchList.openAddModal('${woId}')`}">+ Add First Item</button>
            </div>`
         : `<div class="card csp-style-811b697b85">
              <table class="data-table">
@@ -303,8 +303,8 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
         <td class="csp-style-1fe8667280">${p.resolvedAt ? fmtDate(p.resolvedAt) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
         <td>
           <div class="csp-style-a72071ae38">
-            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewPunchList.openUpdateModal('${p.id}')">Update</button>
-            ${isAdmin && p.status === 'OPEN' ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewPunchList.deleteItem('${p.id}')">Delete</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.openUpdateModal('${p.id}')`}">Update</button>
+            ${isAdmin && p.status === 'OPEN' ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPunchList.deleteItem('${p.id}')`}">Delete</button>` : ''}
           </div>
         </td>
       </tr>
@@ -373,7 +373,7 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
         </div>
 
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Item</button>
         </div>
       </form>
@@ -442,7 +442,7 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
         <div class="form-group">
           <label for="pl-upd-status" class="form-label">Status *</label>
           <select id="pl-upd-status" class="form-control"
-                  data-csp-onchange="ViewPunchList._toggleResolutionNote()">
+                  data-csp-onchange="${sealDelegatedAction`ViewPunchList._toggleResolutionNote()`}">
             ${STATUSES.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
           </select>
         </div>
@@ -475,8 +475,8 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
       </div>
 
       <div class="csp-style-93cad0d4e3">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewPunchList.updateItem('${itemId}')">Save Changes</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPunchList.updateItem('${itemId}')`}">Save Changes</button>
       </div>
     `);
   }

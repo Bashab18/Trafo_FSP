@@ -154,7 +154,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
           <div class="page-sub">IEC 60076-7 / IEEE C57.91 — Hotspot, Aging Factor &amp; Loss of Life</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewLoadingGuide.openCalcModal()">+ New Thermal Calculation</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLoadingGuide.openCalcModal()`}">+ New Thermal Calculation</button>
         </div>
       </div>
 
@@ -205,8 +205,8 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
                        <td><span class="badge ${rs ? assess.cls : 'badge-gray'} csp-style-0da13144de">${rs ? (rs.theta_h < 98 ? 'Normal' : rs.theta_h < 120 ? 'Moderate' : 'High') : '—'}</span></td>
                        <td>
                          <div class="csp-style-e81a0b93b6">
-                           <button class="btn btn-sm" data-csp-onclick="ViewLoadingGuide.viewDetail('${c.id}')">Detail</button>
-                           ${Auth.canDo('manageProjects') ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewLoadingGuide.deleteCalc('${c.id}')">Del</button>` : ''}
+                           <button class="btn btn-sm" data-csp-onclick="${sealDelegatedAction`ViewLoadingGuide.viewDetail('${c.id}')`}">Detail</button>
+                           ${Auth.canDo('manageProjects') ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewLoadingGuide.deleteCalc('${c.id}')`}">Del</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -271,14 +271,14 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
     const p = prefillData || {};
 
     Modal.open('New Thermal Calculation — IEC 60076-7', `
-      <form id="lg-form" data-csp-onsubmit="ViewLoadingGuide.submitCalc(event)">
+      <form id="lg-form" data-csp-onsubmit="${sealDelegatedAction`ViewLoadingGuide.submitCalc(event)`}">
 
         <div class="section-heading">Transformer Data</div>
 
         <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="lg-transformer">Transformer *</label>
-            <select id="lg-transformer" required data-csp-onchange="ViewLoadingGuide.onTransformerChange()">
+            <select id="lg-transformer" required data-csp-onchange="${sealDelegatedAction`ViewLoadingGuide.onTransformerChange()`}">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${p.transformerId===t.id?'selected':''}>${t.tagNumber}${t.mvaRating?' — '+t.mvaRating+' MVA':''}</option>`).join('')}
             </select>
@@ -296,7 +296,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
           </div>
           <div class="form-group">
             <label for="lg-cooling">Cooling Type</label>
-            <select id="lg-cooling" data-csp-onchange="ViewLoadingGuide.onCoolingChange()">
+            <select id="lg-cooling" data-csp-onchange="${sealDelegatedAction`ViewLoadingGuide.onCoolingChange()`}">
               ${COOLING_TYPES.map(c => `<option value="${c}" ${(p.coolingType||'ONAN')===c?'selected':''}>${c}</option>`).join('')}
             </select>
           </div>
@@ -309,28 +309,28 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
         <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="lg-dtor">Rated Top Oil Rise Δθ_or (°C)</label>
-            <input id="lg-dtor" type="number" step="any" value="${p.deltaTheta_or || COOLING_DEFAULTS.ONAN.deltaTheta_or}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+            <input id="lg-dtor" type="number" step="any" value="${p.deltaTheta_or || COOLING_DEFAULTS.ONAN.deltaTheta_or}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
           </div>
           <div class="form-group">
             <label for="lg-dthr">Rated HS Gradient Δθ_hr (°C)</label>
-            <input id="lg-dthr" type="number" step="any" value="${p.deltaTheta_hr || COOLING_DEFAULTS.ONAN.deltaTheta_hr}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+            <input id="lg-dthr" type="number" step="any" value="${p.deltaTheta_hr || COOLING_DEFAULTS.ONAN.deltaTheta_hr}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
           </div>
           <div class="form-group">
             <label for="lg-H">Hot Spot Factor H</label>
-            <input id="lg-H" type="number" step="any" value="${p.H || COOLING_DEFAULTS.ONAN.H}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+            <input id="lg-H" type="number" step="any" value="${p.H || COOLING_DEFAULTS.ONAN.H}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
           </div>
         </div>
 
         <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="lg-R">Loss Ratio R (load loss / no-load loss)</label>
-            <input id="lg-R" type="number" step="any" value="${p.R || COOLING_DEFAULTS.ONAN.R}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+            <input id="lg-R" type="number" step="any" value="${p.R || COOLING_DEFAULTS.ONAN.R}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
           </div>
           <div class="form-group">
             <label class="csp-style-bf74c10e48" for="lg-x">Exponents (auto by cooling)</label>
             <div class="csp-style-80cb878caf">
-              <input class="csp-style-ec6626e1ed" id="lg-x" type="number" step="any" value="${p.x || COOLING_DEFAULTS.ONAN.x}" placeholder="x" data-csp-oninput="ViewLoadingGuide.liveCalc()">
-              <input class="csp-style-ec6626e1ed" id="lg-y" type="number" step="any" value="${p.y || COOLING_DEFAULTS.ONAN.y}" placeholder="y" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+              <input class="csp-style-ec6626e1ed" id="lg-x" type="number" step="any" value="${p.x || COOLING_DEFAULTS.ONAN.x}" placeholder="x" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
+              <input class="csp-style-ec6626e1ed" id="lg-y" type="number" step="any" value="${p.y || COOLING_DEFAULTS.ONAN.y}" placeholder="y" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
               <span class="csp-style-ff156bbf67">x (top oil), y (winding)</span>
             </div>
           </div>
@@ -341,15 +341,15 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
         <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="lg-theta-a">Ambient Temp θ_a (°C) *</label>
-            <input id="lg-theta-a" type="number" step="any" required placeholder="e.g. 35" value="${p.theta_a || ''}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+            <input id="lg-theta-a" type="number" step="any" required placeholder="e.g. 35" value="${p.theta_a || ''}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
           </div>
           <div class="form-group">
             <label for="lg-K">Load Factor K (pu) *</label>
-            <input id="lg-K" type="number" step="any" min="0" max="2" required placeholder="e.g. 0.85" value="${p.K || ''}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+            <input id="lg-K" type="number" step="any" min="0" max="2" required placeholder="e.g. 0.85" value="${p.K || ''}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
           </div>
           <div class="form-group">
             <label for="lg-hours">Operating Duration (hours) *</label>
-            <input id="lg-hours" type="number" step="any" min="0" required placeholder="e.g. 8" value="${p.hours || ''}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+            <input id="lg-hours" type="number" step="any" min="0" required placeholder="e.g. 8" value="${p.hours || ''}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
           </div>
         </div>
 
@@ -357,7 +357,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
 
         <div class="form-group">
           <label class="csp-style-efd39d9f2c">
-            <input type="checkbox" id="lg-emg-enable" ${p.emergencyEnabled?'checked':''} data-csp-onchange="ViewLoadingGuide.toggleEmergency()">
+            <input type="checkbox" id="lg-emg-enable" ${p.emergencyEnabled?'checked':''} data-csp-onchange="${sealDelegatedAction`ViewLoadingGuide.toggleEmergency()`}">
             <span>Enable Emergency Load Scenario</span>
           </label>
         </div>
@@ -366,15 +366,15 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
           <div class="csp-style-02c5db5b66">
             <div class="form-group">
               <label for="lg-K-emg">Emergency K_emg (pu)</label>
-              <input id="lg-K-emg" type="number" step="any" min="0" max="2" placeholder="e.g. 1.3" value="${p.K_emg || ''}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+              <input id="lg-K-emg" type="number" step="any" min="0" max="2" placeholder="e.g. 1.3" value="${p.K_emg || ''}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
             </div>
             <div class="form-group">
               <label for="lg-hours-emg">Emergency Duration (hours)</label>
-              <input id="lg-hours-emg" type="number" step="any" placeholder="e.g. 4" value="${p.hours_emg || ''}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+              <input id="lg-hours-emg" type="number" step="any" placeholder="e.g. 4" value="${p.hours_emg || ''}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
             </div>
             <div class="form-group">
               <label for="lg-max-hs">Max Permissible Hotspot (°C)</label>
-              <input id="lg-max-hs" type="number" step="any" placeholder="98 / 120 / 140" value="${p.maxHotspot || 120}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+              <input id="lg-max-hs" type="number" step="any" placeholder="98 / 120 / 140" value="${p.maxHotspot || 120}" data-csp-oninput="${sealDelegatedAction`ViewLoadingGuide.liveCalc()`}">
             </div>
           </div>
         </div>
@@ -391,7 +391,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
         </div>
 
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Calculation</button>
         </div>
       </form>

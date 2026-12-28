@@ -65,7 +65,7 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
             }
           </div>
           ${canSign ? `
-            <button class="btn btn-sm btn-primary" data-csp-onclick="ViewSignatures.openSignModal('${sig.id}', ${i})">
+            <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSignatures.openSignModal('${sig.id}', ${i})`}">
               Sign Now
             </button>` : ''}
         </div>`;
@@ -79,7 +79,7 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
           <h2 class="page-title">Signing Chain</h2>
           <p class="page-sub">${wo.workOrderCode} · ${allDone ? '✅ All signatures collected' : `Step ${sig.currentStep + 1} of ${sig.signingChain.length} pending`}</p>
         </div>
-        ${allDone ? `<button class="btn btn-outline" data-csp-onclick="ViewSignatures.printReport('${woId}')">🖨 Print Report</button>` : ''}
+        ${allDone ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSignatures.printReport('${woId}')`}">🖨 Print Report</button>` : ''}
       </div>
 
       <div class="card">
@@ -94,7 +94,7 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
             <div class="csp-style-12e78fe27f">
               This commissioning report is fully signed and compliant.
             </div>
-            <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewSignatures.printReport('${woId}')">
+            <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="${sealDelegatedAction`ViewSignatures.printReport('${woId}')`}">
               🖨 Print / Save as PDF
             </button>
           </div>
@@ -115,7 +115,7 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
             <td class="font-mono">${w.workOrderCode}</td>
             <td>${w.type.replace(/_/g,' ')}</td>
             <td><span class="badge ${status==='COMPLETED'?'badge-success':status==='PENDING'?'badge-warning':'badge-outline'}">${status}</span></td>
-            <td><button class="btn btn-sm btn-outline" data-csp-onclick="Router.navigate('/signatures/${w.id}')">Open →</button></td>
+            <td><button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`Router.navigate('/signatures/${w.id}')`}">Open →</button></td>
           </tr>`;
         }).join('');
 
@@ -153,8 +153,8 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
         </div>
       </div>
       <div class="csp-style-93cad0d4e3">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewSignatures.confirmSign('${sigId}', ${stepIndex})">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSignatures.confirmSign('${sigId}', ${stepIndex})`}">
           ✍ Confirm Signature
         </button>
       </div>

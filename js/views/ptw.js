@@ -22,11 +22,11 @@ const ViewPTW = globalThis.ViewPTW = (() => {
           <div class="page-sub">Safety authorization for high-risk field activities</div>
         </div>
         <div class="page-actions">
-          ${canIssue ? `<button class="btn btn-primary" data-csp-onclick="ViewPTW.openCreate(null)">${iconPlus()} Issue PTW</button>` : ''}
+          ${canIssue ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPTW.openCreate(null)`}">${iconPlus()} Issue PTW</button>` : ''}
         </div>
       </div>
       <div class="filter-bar">
-        <select id="ptw-status" data-csp-onchange="ViewPTW.applyFilter()">
+        <select id="ptw-status" data-csp-onchange="${sealDelegatedAction`ViewPTW.applyFilter()`}">
           <option value="">All Statuses</option>
           ${PTW_STATUSES.map(s => `<option>${s}</option>`).join('')}
         </select>
@@ -64,13 +64,13 @@ const ViewPTW = globalThis.ViewPTW = (() => {
           <div class="page-sub">Safety permits for this work order</div>
         </div>
         <div class="page-actions">
-          ${canIssue ? `<button class="btn btn-primary" data-csp-onclick="ViewPTW.openCreate('${workOrderId}')">${iconPlus()} Issue PTW</button>` : ''}
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/workorders/${workOrderId}')">← Back to WO</button>
+          ${canIssue ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPTW.openCreate('${workOrderId}')`}">${iconPlus()} Issue PTW</button>` : ''}
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${workOrderId}')`}">← Back to WO</button>
         </div>
       </div>
       ${ptws.length === 0
         ? `<div class="empty-state"><p>No permits issued for this work order</p>
-           ${canIssue ? `<button class="btn btn-primary mt-3" data-csp-onclick="ViewPTW.openCreate('${workOrderId}')">${iconPlus()} Issue First PTW</button>`:''}</div>`
+           ${canIssue ? `<button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewPTW.openCreate('${workOrderId}')`}">${iconPlus()} Issue First PTW</button>`:''}</div>`
         : `<div class="table-wrap"><table>
             <thead><tr>
               <th>Permit No.</th><th>Hazards</th><th>Issued To</th>
@@ -106,13 +106,13 @@ const ViewPTW = globalThis.ViewPTW = (() => {
         <td>${badge(p.status)}${isExpired&&p.status==='ACTIVE'?' <span class="badge badge-red">Expired</span>':''}</td>
         <td>
           <div class="table-action-cell">
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewPTW.openViewDetails('${p.id}')">${iconEye()} View</button>
-            ${Auth.canDo('issuePTW') && p.status === 'DRAFT' ? `<button class="btn btn-outline btn-sm" data-csp-onclick="ViewPTW.openEdit('${p.id}')">${iconEdit()} Edit</button>` : ''}
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.openViewDetails('${p.id}')`}">${iconEye()} View</button>
+            ${Auth.canDo('issuePTW') && p.status === 'DRAFT' ? `<button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.openEdit('${p.id}')`}">${iconEdit()} Edit</button>` : ''}
             ${Auth.canDo('issuePTW') && p.status !== 'CLOSED' ? `
-              ${p.status === 'DRAFT' ? `<button class="btn btn-success btn-sm" data-csp-onclick="ViewPTW.updateStatus('${p.id}','ISSUED','${p.workOrderId}')">Issue</button>` : ''}
-              ${p.status === 'ISSUED' ? `<button class="btn btn-success btn-sm" data-csp-onclick="ViewPTW.updateStatus('${p.id}','ACTIVE','${p.workOrderId}')">Activate</button>` : ''}
-              ${p.status === 'ACTIVE' ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewPTW.updateStatus('${p.id}','SUSPENDED','${p.workOrderId}')">Suspend</button>` : ''}
-              ${p.status !== 'CLOSED' ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewPTW.updateStatus('${p.id}','CLOSED','${p.workOrderId}')">Close</button>` : ''}
+              ${p.status === 'DRAFT' ? `<button class="btn btn-success btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','ISSUED','${p.workOrderId}')`}">Issue</button>` : ''}
+              ${p.status === 'ISSUED' ? `<button class="btn btn-success btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','ACTIVE','${p.workOrderId}')`}">Activate</button>` : ''}
+              ${p.status === 'ACTIVE' ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','SUSPENDED','${p.workOrderId}')`}">Suspend</button>` : ''}
+              ${p.status !== 'CLOSED' ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','CLOSED','${p.workOrderId}')`}">Close</button>` : ''}
             ` : ''}
           </div>
         </td>
@@ -218,7 +218,7 @@ const ViewPTW = globalThis.ViewPTW = (() => {
           </div>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">${iconShield()} Issue Permit</button>
         </div>
       </form>
@@ -343,7 +343,7 @@ const ViewPTW = globalThis.ViewPTW = (() => {
         </div>` : ''}
 
       <div class="csp-style-9739fc5457">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Close</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>
     `, 'lg');
   }
@@ -449,7 +449,7 @@ const ViewPTW = globalThis.ViewPTW = (() => {
           </div>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

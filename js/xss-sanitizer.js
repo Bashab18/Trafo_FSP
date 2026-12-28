@@ -3,7 +3,9 @@
   'use strict';
   const innerHTML = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
   const write = Document.prototype.write;
-  const blockedTags = 'script,iframe,object,embed,applet,base,meta,link'.split(',');
+  const adjacent = Element.prototype.insertAdjacentHTML;
+  const blockedTags = 'script,iframe,object,embed,applet,base,meta,link,foreignObject,animate,animateMotion,animateTransform,set,math,template'.split(',');
+  const unsafeStyle = /[\\\\@<>]|\/\*|(?:url|expression|image-set|var)\s*\(/i;
 
   function sanitizeMarkup(value) {
     const template = document.createElement('template');
@@ -13,16 +15,21 @@
       [...node.attributes].forEach(attribute => {
         const name = attribute.name.toLowerCase();
         const val = attribute.value.trim().toLowerCase();
-        if (name.startsWith('on') || name === 'srcdoc' || name === 'formaction' || name === 'xlink:href') {
+        if (name.startsWith('on') || (name.startsWith('data-csp-on') && !window.isSealedDelegatedAction?.(attribute.value)) ||
+            name === 'srcdoc' || name === 'formaction' || name === 'xlink:href') {
           node.removeAttribute(attribute.name);
-        } else if ((name === 'href' || name === 'src' || name === 'action') && /^(javascript|vbscript):/.test(val)) {
+        } else if (['href', 'src', 'action', 'poster', 'background', 'srcset'].includes(name) &&
+                   (name === 'srcset' || (() => {
+                     try { return !['http:', 'https:', 'mailto:', 'tel:'].includes(new URL(attribute.value, document.baseURI).protocol); }
+                     catch (_) { return true; }
+                   })())) {
           node.removeAttribute(attribute.name);
-        } else if (name === 'style' && /expression\s*\(|url\s*\(\s*["']?\s*javascript:|@import/i.test(attribute.value)) {
+        } else if (name === 'style' && unsafeStyle.test(attribute.value)) {
           node.removeAttribute(attribute.name);
         }
       });
       const dynamicStyle = node.getAttribute('data-csp-style');
-      if (dynamicStyle && !/expression\s*\(|url\s*\(\s*["']?\s*javascript:|@import/i.test(dynamicStyle)) {
+      if (dynamicStyle && !unsafeStyle.test(dynamicStyle)) {
         node.style.cssText = dynamicStyle;
       }
     });
@@ -34,9 +41,20 @@
     configurable: innerHTML.configurable,
     enumerable: innerHTML.enumerable,
     get: innerHTML.get,
-    set(value) { innerHTML.set.call(this, sanitizeMarkup(value)); }
+    set(value) {
+      innerHTML.set.call(this, sanitizeMarkup(value));
+      window.bindDelegatedActions?.(this instanceof HTMLTemplateElement ? this.content : this);
+    }
   });
+  Element.prototype.insertAdjacentHTML = function (position, value) {
+    const result = adjacent.call(this, position, sanitizeMarkup(value));
+    const outside = /^(beforebegin|afterend)$/i.test(position);
+    window.bindDelegatedActions?.(outside ? this.parentElement : this);
+    return result;
+  };
   Document.prototype.write = function (...chunks) {
-    return write.apply(this, chunks.map(sanitizeMarkup));
+    const result = write.call(this, sanitizeMarkup(chunks.join('')));
+    window.bindDelegatedActions?.(this);
+    return result;
   };
 })();

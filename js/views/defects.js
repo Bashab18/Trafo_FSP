@@ -93,7 +93,7 @@ const ViewDefects = globalThis.ViewDefects = (() => {
                   const critical = defects.filter(d => d.severity === 'CRITICAL').length;
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewDefects.render('${wo.id}')">${wo.workOrderCode}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewDefects.render('${wo.id}')`}">${wo.workOrderCode}</td>
                     <td class="text-sm">${t ? t.tagNumber : '—'}</td>
                     <td><span class="badge badge-purple">${wo.type.replace(/_/g, ' ')}</span></td>
                     <td>${badge(wo.status)}</td>
@@ -114,8 +114,8 @@ const ViewDefects = globalThis.ViewDefects = (() => {
                     </td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDefects.render('${wo.id}')">${iconEye()} View</button>
-                        ${canCreate ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewDefects.openAddModal('${wo.id}')">${iconPlus()} Add</button>` : ''}
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDefects.render('${wo.id}')`}">${iconEye()} View</button>
+                        ${canCreate ? `<button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDefects.openAddModal('${wo.id}')`}">${iconPlus()} Add</button>` : ''}
                       </div>
                     </td>
                   </tr>`;
@@ -158,9 +158,9 @@ const ViewDefects = globalThis.ViewDefects = (() => {
           <div class="page-sub">${t ? t.tagNumber : '—'} · Non-Conformance Tracker</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDefects.exportCsv('${woId}')">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDefects.exportCsv('${woId}')`}">Export CSV</button>
           ${Print.btn(`Defects — ${wo.workOrderCode}`)}
-          ${canCreate ? `<button class="btn btn-primary" data-csp-onclick="ViewDefects.openAddModal('${woId}')">${iconPlus()} New Defect</button>` : ''}
+          ${canCreate ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDefects.openAddModal('${woId}')`}">${iconPlus()} New Defect</button>` : ''}
         </div>
       </div>
 
@@ -170,7 +170,7 @@ const ViewDefects = globalThis.ViewDefects = (() => {
 
       <!-- Bulk actions toolbar -->
       ${isAdmin ? BulkActions.renderToolbar(viewKey, `
-        <button class="btn btn-danger btn-sm" data-csp-onclick="ViewDefects.bulkDelete('${woId}','${viewKey}')">Delete selected</button>
+        <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDefects.bulkDelete('${woId}','${viewKey}')`}">Delete selected</button>
       `) : ''}
 
       <!-- Summary KPI bar -->
@@ -200,7 +200,7 @@ const ViewDefects = globalThis.ViewDefects = (() => {
       ${defects.length === 0
         ? `<div class="empty-state empty-state-lg">
              <p>No defects logged for this work order</p>
-             ${canCreate ? `<button class="btn btn-primary mt-3" data-csp-onclick="ViewDefects.openAddModal('${woId}')">${iconPlus()} Log First Defect</button>` : ''}
+             ${canCreate ? `<button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewDefects.openAddModal('${woId}')`}">${iconPlus()} Log First Defect</button>` : ''}
            </div>`
         : `<div class="table-wrap">
              <table>
@@ -231,8 +231,8 @@ const ViewDefects = globalThis.ViewDefects = (() => {
                      <td class="text-sm">${d.resolvedAt ? fmtDate(d.resolvedAt) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td>
                        <div class="table-action-cell">
-                         ${canCreate ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDefects.openUpdateModal('${d.id}')">${iconEdit()} Update</button>` : ''}
-                         ${isAdmin && d.status === 'OPEN' ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewDefects.deleteDefect('${d.id}','${woId}')">${iconTrash()}</button>` : ''}
+                         ${canCreate ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDefects.openUpdateModal('${d.id}')`}">${iconEdit()} Update</button>` : ''}
+                         ${isAdmin && d.status === 'OPEN' ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDefects.deleteDefect('${d.id}','${woId}')`}">${iconTrash()}</button>` : ''}
                        </div>
                      </td>
                    </tr>`;
@@ -331,7 +331,7 @@ const ViewDefects = globalThis.ViewDefects = (() => {
           </div>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Log Defect</button>
         </div>
       </form>
@@ -413,8 +413,8 @@ const ViewDefects = globalThis.ViewDefects = (() => {
         <textarea id="defect-upd-resolution" placeholder="Describe how the defect was resolved…">${d.resolutionNote || ''}</textarea>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewDefects.updateDefect('${defectId}')">Save Changes</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDefects.updateDefect('${defectId}')`}">Save Changes</button>
       </div>
     `);
   }

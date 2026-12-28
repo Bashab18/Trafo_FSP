@@ -77,8 +77,8 @@ const ViewSettings = globalThis.ViewSettings = (() => {
               <span>${u?.lastLoginAt ? fmtDateTime(u.lastLoginAt) : '—'}</span>
             </div>
             <div class="csp-style-8c40c9a553">
-              <button class="btn btn-outline btn-sm" data-csp-onclick="ViewSettings.openEditProfile()">Edit Profile</button>
-              <button class="btn btn-outline btn-sm csp-style-10664d47b1" data-csp-onclick="ViewSettings.openChangePassword()">Change Password</button>
+              <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewSettings.openEditProfile()`}">Edit Profile</button>
+              <button class="btn btn-outline btn-sm csp-style-10664d47b1" data-csp-onclick="${sealDelegatedAction`ViewSettings.openChangePassword()`}">Change Password</button>
             </div>
           </div>
         </div>
@@ -91,7 +91,7 @@ const ViewSettings = globalThis.ViewSettings = (() => {
               <span class="text-muted">Theme</span>
               <div class="csp-style-615b9ada2b">
                 <span class="csp-style-78a8c9e4d4">${typeof DarkMode !== 'undefined' && DarkMode.isDark() ? '🌙 Dark' : '☀️ Light'}</span>
-                <button class="btn btn-sm btn-outline" data-csp-onclick="DarkMode.toggle(); ViewSettings.render()">Toggle</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`DarkMode.toggle(); ViewSettings.render()`}">Toggle</button>
               </div>
             </div>
             <div class="settings-row">
@@ -158,19 +158,19 @@ const ViewSettings = globalThis.ViewSettings = (() => {
         <div class="card">
           <h3 class="card-title">📤 Export & Import</h3>
           <div class="csp-style-bfcb629130">
-            <button class="btn btn-outline" data-csp-onclick="ViewSettings.exportData()">⬇ Export All Data (JSON)</button>
+            <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSettings.exportData()`}">⬇ Export All Data (JSON)</button>
             <label class="btn btn-outline csp-style-a633c1594d">
               ⬆ Import Data (JSON)
-              <input class="csp-style-6b99de8b69" type="file" accept=".json" data-csp-onchange="ViewSettings.importData(event)">
+              <input class="csp-style-6b99de8b69" type="file" accept=".json" data-csp-onchange="${sealDelegatedAction`ViewSettings.importData(event)`}">
             </label>
             <div class="csp-style-5ea7f5996a">
               <div class="csp-style-f45fed891a">Quick CSV Exports</div>
               <div class="csp-style-40e9468d96">
-                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportProjectsCSV()">Projects</button>
-                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportWorkOrdersCSV()">Work Orders</button>
-                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportTransformersCSV()">Transformers</button>
-                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewSettings.exportUsersCSV()">Users</button>
-                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewSettings.exportDefectsCSV()">Defects</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewReports.exportProjectsCSV()`}">Projects</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewReports.exportWorkOrdersCSV()`}">Work Orders</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewReports.exportTransformersCSV()`}">Transformers</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSettings.exportUsersCSV()`}">Users</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSettings.exportDefectsCSV()`}">Defects</button>
               </div>
             </div>
             <p class="text-muted csp-style-509684237b">Import merges records — existing IDs are skipped.</p>
@@ -217,11 +217,11 @@ const ViewSettings = globalThis.ViewSettings = (() => {
           <h3 class="card-title csp-style-a0b923ece0">⚠ Danger Zone</h3>
           <div class="csp-style-bfcb629130">
             <button class="btn btn-outline csp-style-691018bb1d"
-              data-csp-onclick="ViewSettings.confirmReset()">🔄 Reset to Seed Data</button>
+              data-csp-onclick="${sealDelegatedAction`ViewSettings.confirmReset()`}">🔄 Reset to Seed Data</button>
             <button class="btn btn-outline csp-style-691018bb1d"
-              data-csp-onclick="ViewSettings.confirmWipe()">💥 Wipe All Data</button>
+              data-csp-onclick="${sealDelegatedAction`ViewSettings.confirmWipe()`}">💥 Wipe All Data</button>
             <button class="btn btn-outline csp-style-a9693317b5"
-              data-csp-onclick="ViewSettings.clearServiceWorkerCache()">🗑 Clear SW Cache</button>
+              data-csp-onclick="${sealDelegatedAction`ViewSettings.clearServiceWorkerCache()`}">🗑 Clear SW Cache</button>
           </div>
         </div>
 
@@ -253,8 +253,8 @@ const ViewSettings = globalThis.ViewSettings = (() => {
         <input id="profile-email" class="form-control" type="email" value="${u?.email || ''}" placeholder="your@email.com">
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewSettings.saveProfile()">Save</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSettings.saveProfile()`}">Save</button>
       </div>
     `, 'sm');
   }
@@ -299,8 +299,8 @@ const ViewSettings = globalThis.ViewSettings = (() => {
         <input id="pw-confirm" class="form-control" type="password" placeholder="Repeat new password">
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewSettings.savePassword()">Change Password</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSettings.savePassword()`}">Change Password</button>
       </div>
     `, 'sm');
   }
@@ -334,8 +334,8 @@ const ViewSettings = globalThis.ViewSettings = (() => {
     Modal.open('Clear Service Worker Cache', `
       <p>This will clear the offline cache and reload the page. All app files will be re-fetched from the server.</p>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" data-csp-onclick="ViewSettings.doClrSwCache()">Clear Cache &amp; Reload</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewSettings.doClrSwCache()`}">Clear Cache &amp; Reload</button>
       </div>
     `, 'sm');
   }
@@ -409,8 +409,8 @@ const ViewSettings = globalThis.ViewSettings = (() => {
     Modal.open('Reset to Seed Data', `
       <p>This will <strong>delete all current data</strong> and restore the built-in demo dataset.</p>
       <div class="csp-style-93cad0d4e3">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewSettings.doReset()">Reset</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewSettings.doReset()`}">Reset</button>
       </div>
     `, 'sm');
   }
@@ -427,8 +427,8 @@ const ViewSettings = globalThis.ViewSettings = (() => {
     Modal.open('Wipe All Data', `
       <p class="csp-style-2cb6eb9ba8"><strong>WARNING:</strong> This will permanently delete ALL data including users, projects, audit trail, and work orders. The built-in demo data and demo users will be restored on the next load.</p>
       <div class="csp-style-93cad0d4e3">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewSettings.doWipe()">Wipe Everything</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewSettings.doWipe()`}">Wipe Everything</button>
       </div>
     `, 'sm');
   }

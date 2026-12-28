@@ -201,30 +201,31 @@
 <!-- v4: only the core boots eagerly. View modules are lazy-loaded per route
      by js/lazyload.js (with background preload after first paint). -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="js/xss-sanitizer.js?v=1"></script>
+<script src="js/xss-sanitizer.js?v=2"></script>
+<script src="js/csp-event-delegation.js?v=2"></script>
 <!-- ?v=40 — version-busts browser/SW caches deterministically on upgrade -->
 <script src="js/db.js?v=41"></script>
 <script src="js/auth.js?v=42"></script>
-<script src="js/router.js?v=40"></script>
-<script src="js/utils.js?v=40"></script>
+<script src="js/router.js?v=41"></script>
+<script src="js/utils.js?v=41"></script>
 <script src="js/standards.js?v=40"></script>
 <script src="js/intelligence.js?v=2"></script>
 <script src="js/country-profiles.js?v=2"></script>
-<script src="js/commandpalette.js?v=40"></script>
-<script src="js/lazyload.js?v=44"></script>
+<script src="js/commandpalette.js?v=41"></script>
+<script src="js/lazyload.js?v=45"></script>
 <!-- Infrastructure "views" needed by the shell itself — stay eager -->
 <script src="js/api.js?v=6"></script>
 <script src="js/record-registry.js?v=1"></script>
-<script src="js/views/sync.js?v=42"></script>
-<script src="js/views/notifications.js?v=40"></script>
-<script src="js/views/search.js?v=40"></script>
-<script src="js/app.js?v=41"></script>
+<script src="js/views/sync.js?v=43"></script>
+<script src="js/views/notifications.js?v=41"></script>
+<script src="js/views/search.js?v=41"></script>
+<script src="js/app.js?v=42"></script>
 <script src="js/service-worker-bootstrap.js?v=1"></script>
 <script src="js/dark-mode.js?v=1"></script>
 <script src="js/template-switcher.js?v=1"></script>
 <script src="js/shell-bootstrap.js?v=1"></script>
 <script src="js/shell-events.js?v=1"></script>
-<script src="js/csp-event-delegation.js?v=1"></script>
+
 
 </body>
 </html>

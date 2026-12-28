@@ -100,10 +100,10 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
             </td>
             <td>${fmtDateTime(r.loadingDatetime)}</td>
             <td>
-              <button class="btn btn-xs btn-outline" data-csp-onclick="ViewDispatchData.openView('${r.id}')">👁 View</button>
+              <button class="btn btn-xs btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openView('${r.id}')`}">👁 View</button>
               ${_canWrite() ? `
-              <button class="btn btn-xs btn-outline csp-style-33b583b65a" data-csp-onclick="ViewDispatchData.openEdit('${r.id}')">✏️ Edit</button>
-              <button class="btn btn-xs btn-danger csp-style-33b583b65a" data-csp-onclick="ViewDispatchData.confirmDelete('${r.id}')">🗑</button>` : ''}
+              <button class="btn btn-xs btn-outline csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openEdit('${r.id}')`}">✏️ Edit</button>
+              <button class="btn btn-xs btn-danger csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.confirmDelete('${r.id}')`}">🗑</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -116,13 +116,13 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
           <h2 class="page-title">Factory Dispatch Data</h2>
           <p class="page-sub">Pre-dispatch factory condition record — shock recorder, CFT IR, dry-air pressure</p>
         </div>
-        ${_canWrite() ? `<button class="btn btn-primary" data-csp-onclick="ViewDispatchData.openAdd()">+ Add Record</button>` : ''}
+        ${_canWrite() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openAdd()`}">+ Add Record</button>` : ''}
       </div>
 
       <!-- Transformer selector -->
       <div class="card csp-style-e2514b8160">
         <label class="csp-style-10bea40749">Transformer</label>
-        <select class="csp-style-de4134619c" data-csp-onchange="Router.navigate('/dispatchdata/' + this.value)" aria-label="Transformer">
+        <select class="csp-style-de4134619c" data-csp-onchange="${sealDelegatedAction`Router.navigate('/dispatchdata/' + this.value)`}" aria-label="Transformer">
           <option value="" ${!selTid ? 'selected' : ''}>— All Transformers —</option>
           ${txOptions}
         </select>
@@ -274,14 +274,14 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
         </div>
       </div>
       <div class="csp-style-9739fc5457">
-        <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Close</button>
+        <button class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>`;
   }
 
   function _buildForm(r, transformers) {
     const isEdit = !!r;
     return `
-      <form id="fdd-form" data-csp-onsubmit="event.preventDefault(); ViewDispatchData.save()">
+      <form id="fdd-form" data-csp-onsubmit="${sealDelegatedAction`event.preventDefault(); ViewDispatchData.save()`}">
         <div class="csp-style-a0e5339fa7">
           <!-- Transformer & Dispatch Info -->
           <div class="form-group csp-style-068a8ddc17">
@@ -321,7 +321,7 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
           <div class="csp-style-a0e5339fa7">
             <div class="form-group">
               <label for="fdd-transport-type" class="form-label">Type of Transportation</label>
-              <select id="fdd-transport-type" class="form-control" data-csp-onchange="ViewDispatchData.toggleMultimodal()">
+              <select id="fdd-transport-type" class="form-control" data-csp-onchange="${sealDelegatedAction`ViewDispatchData.toggleMultimodal()`}">
                 <option value="SINGLE_MODE" ${(r?.transportType||'SINGLE_MODE')==='SINGLE_MODE'?'selected':''}>Single Mode (Road Direct)</option>
                 <option value="MULTI_MODAL" ${r?.transportType==='MULTI_MODAL'?'selected':''}>Multi Modal</option>
               </select>
@@ -443,7 +443,7 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
         <div class="card csp-style-e0e4d994e7">
           <div class="csp-style-ae8face00b">
             <div class="csp-style-9ad44ab960">🛣️ En-route Pressure Readings (Transporter Inputs)</div>
-            <button type="button" class="btn btn-secondary btn-sm" data-csp-onclick="ViewDispatchData.addEnrouteRow()">+ Add Reading</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.addEnrouteRow()`}">+ Add Reading</button>
           </div>
           <p class="csp-style-c5a00a3dc3">
             During transit the transporter records distance travelled per day, cumulative distance and the pressure
@@ -462,7 +462,7 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
 
         <input type="hidden" id="fdd-edit-id" value="${r?.id||''}">
         <div class="csp-style-762966ae72">
-          <button type="button" class="btn btn-ghost" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Save Record'}</button>
         </div>
       </form>`;
@@ -477,7 +477,7 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
         <input class="form-control er-cum"   type="number" step="any" min="0" placeholder="km cumulative" title="Cumulative distance (km)"          value="${er.distanceCumKm ?? ''}">
         <input class="form-control er-press" type="number" step="any"          placeholder="kPa"          title="Pressure value (kPa)"              value="${er.pressureKpa ?? ''}">
         <input class="form-control er-photo" type="text"                       placeholder="Photo ref."   title="Photographic record reference"     value="${er.photoRef || ''}">
-        <button type="button" class="btn btn-ghost btn-sm" title="Remove" data-csp-onclick="this.closest('.fdd-er-row').remove()">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" title="Remove" data-csp-onclick="${sealDelegatedAction`this.closest('.fdd-er-row').remove()`}">✕</button>
       </div>`;
   }
 

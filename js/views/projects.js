@@ -132,7 +132,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
         </div>
         <div class="page-actions">
           ${canManage ? `
-            <button class="btn btn-primary" data-csp-onclick="ViewProjects.openCreate()">
+            <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewProjects.openCreate()`}">
               ${iconPlus()} New Project
             </button>
           ` : ''}
@@ -151,17 +151,17 @@ const ViewProjects = globalThis.ViewProjects = (() => {
       <div class="csp-style-cbb6c9c861">
         <div class="filter-bar csp-style-dd21d53e8b">
           <input class="csp-style-97445a8d93" type="search" id="proj-search" placeholder="Search code, title, client…"
-            data-csp-oninput="ViewProjects.applyFilter()">
-          <select id="proj-status" data-csp-onchange="ViewProjects.applyFilter()">
+            data-csp-oninput="${sealDelegatedAction`ViewProjects.applyFilter()`}">
+          <select id="proj-status" data-csp-onchange="${sealDelegatedAction`ViewProjects.applyFilter()`}">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option>${s}</option>`).join('')}
           </select>
         </div>
         <div class="csp-style-7fef302758">
           <button id="btn-view-grid" class="btn btn-sm ${_viewMode === 'grid' ? 'btn-primary' : 'btn-secondary'}"
-            data-csp-onclick="ViewProjects.setView('grid')" title="Grid view">${iconGrid()}</button>
+            data-csp-onclick="${sealDelegatedAction`ViewProjects.setView('grid')`}" title="Grid view">${iconGrid()}</button>
           <button id="btn-view-table" class="btn btn-sm ${_viewMode === 'table' ? 'btn-primary' : 'btn-secondary'}"
-            data-csp-onclick="ViewProjects.setView('table')" title="Table view">${iconList()}</button>
+            data-csp-onclick="${sealDelegatedAction`ViewProjects.setView('table')`}" title="Table view">${iconList()}</button>
         </div>
       </div>
 
@@ -230,7 +230,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
       : '';
     return `
       <div class="card card-interactive ${_cardAccent} csp-style-0229899b22"
-        data-csp-onclick="Router.navigate('/projects/${p.id}')">
+        data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${p.id}')`}">
 
         <!-- Accent bar -->
         <div data-csp-style="height:3px;background:${accent};margin:-0px"></div>
@@ -333,11 +333,11 @@ const ViewProjects = globalThis.ViewProjects = (() => {
               <tr>
                 <td>
                   <span class="csp-style-1badaecf24"
-                data-csp-onclick="Router.navigate('/projects/${p.id}')">${esc(p.projectCode)}</span>
+                data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${p.id}')`}">${esc(p.projectCode)}</span>
                 </td>
                 <td>
                   <span class="csp-style-7ad836319f"
-                    data-csp-onclick="Router.navigate('/projects/${p.id}')">${esc(p.title)}</span>
+                    data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${p.id}')`}">${esc(p.title)}</span>
                   <div class="csp-style-bc4e39aebc">${esc(p.substationName || '')}${p.stateCode ? ' · ' + esc(p.stateCode) : ''}</div>
                 </td>
                 <td class="csp-style-097602c1e9">${esc(p.clientName)}</td>
@@ -354,14 +354,14 @@ const ViewProjects = globalThis.ViewProjects = (() => {
                 <td class="csp-style-097602c1e9">${mgr ? esc(mgr.fullName) : '—'}</td>
                 <td>
                   <div class="table-action-cell">
-                    <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/projects/${p.id}')">
+                    <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${p.id}')`}">
                       ${iconEye()} View
                     </button>
                     ${canManage ? `
                       <button class="btn btn-secondary btn-sm btn-icon" title="Edit"
-                        data-csp-onclick="ViewProjects.openEdit('${p.id}')">${iconEdit()}</button>
+                        data-csp-onclick="${sealDelegatedAction`ViewProjects.openEdit('${p.id}')`}">${iconEdit()}</button>
                       <button class="btn btn-danger btn-sm btn-icon" title="Delete"
-                        data-csp-onclick="ViewProjects.confirmDelete('${p.id}')">${iconTrash()}</button>
+                        data-csp-onclick="${sealDelegatedAction`ViewProjects.confirmDelete('${p.id}')`}">${iconTrash()}</button>
                     ` : ''}
                   </div>
                 </td>
@@ -415,7 +415,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
         </div>
         <div class="page-actions">
           ${canEdit ? `
-            <button class="btn btn-secondary" data-csp-onclick="ViewProjects.openEdit('${p.id}')">
+            <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewProjects.openEdit('${p.id}')`}">
               ${iconEdit()} Edit Project
             </button>
           ` : ''}
@@ -491,7 +491,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
       ? `<span class="tab-count">${count}</span>`
       : '';
     return `
-      <button id="tbtn-${id}" data-csp-onclick="ViewProjects._switchTab('${id}')"
+      <button id="tbtn-${id}" data-csp-onclick="${sealDelegatedAction`ViewProjects._switchTab('${id}')`}"
         data-csp-style="padding:.625rem 1rem;font-size:.875rem;font-weight:600;border:none;background:transparent;cursor:pointer;
           border-bottom:2px solid ${active ? 'var(--brand-500)' : 'transparent'};
           color:${active ? 'var(--brand-600)' : 'var(--gray-500)'};
@@ -544,7 +544,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
             <div class="csp-style-8a42a20d82"><strong class="csp-style-00597d53b3">${woCount}</strong> WO${woCount !== 1 ? 's' : ''}</div>
           </div>
           <button class="btn btn-secondary btn-sm csp-style-b83d360380"
-            data-csp-onclick="Router.navigate('/projects/${p.id}/transformers/${t.id}')">
+            data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${p.id}/transformers/${t.id}')`}">
             View Details ${iconArrow()}
           </button>
         </div>
@@ -571,7 +571,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
               const done  = steps.filter(s => s.status === 'PASSED').length;
               const pct   = steps.length ? Math.round((done / steps.length) * 100) : 0;
               return `
-              <tr class="csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
+              <tr class="csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${wo.id}')`}">
                 <td><span class="csp-style-f9f9a335f0">${wo.workOrderCode || wo.id.slice(0,8)}</span></td>
                 <td><span class="csp-style-d04bb165c0">${wo.type || '—'}</span></td>
                 <td class="csp-style-097602c1e9">${t ? t.serialNumber : '—'}</td>
@@ -982,7 +982,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">
             ${p ? `${iconEdit()} Save Changes` : `${iconPlus()} Create Project`}
           </button>

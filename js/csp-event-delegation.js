@@ -14,12 +14,73 @@
   const ALLOWED_ROOTS = new Set([
     'App', 'BulkActions', 'CommandPalette', 'DarkMode', 'FilterChips', 'GlobalSearch',
     'Modal', 'Notifications', 'Print', 'Router', 'document', 'event', 'history',
-    'showTab', 'this', 'window'
+    'showTab', 'this', 'window', 'Paginator', 'SortTable'
   ]);
 
   function allowedRoot(root) {
     return ALLOWED_ROOTS.has(root) || root.startsWith('View');
   }
+  const forbidden = new Set(['__proto__', 'prototype', 'constructor', 'eval', 'Function', 'call', 'apply', 'bind']);
+  const pending = new Map();
+  const bindings = new WeakMap();
+  const MAX_PENDING = 16384;
+  const TOKEN_LIFETIME = 30000;
+  let expiryTimer;
+  function prune() {
+    const now = Date.now();
+    for (const [token, entry] of pending) {
+      if (entry.expires > now) break;
+      pending.delete(token);
+    }
+  }
+  function scheduleExpiry() {
+    if (expiryTimer || !pending.size) return;
+    const first = pending.values().next().value;
+    expiryTimer = setTimeout(() => {
+      expiryTimer = undefined;
+      prune();
+      scheduleExpiry();
+    }, Math.max(1, first.expires - Date.now()));
+  }
+  let activeArgs = [];
+  // Interpolations remain values. They never become interpreter source.
+  window.sealDelegatedAction = function (strings, ...args) {
+    if (!Array.isArray(strings) || !Object.isFrozen(strings.raw)) throw new TypeError('Use a tagged template');
+    const source = strings.reduce((s, part, i) => s + (i ? '__CSP_ARG_' + (i - 1) + '__' : '') + part, '');
+    prune();
+    while (pending.size >= MAX_PENDING) pending.delete(pending.keys().next().value);
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    const token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    pending.set(token, { source, args, expires: Date.now() + TOKEN_LIFETIME });
+    scheduleExpiry();
+    return token;
+  };
+  window.isSealedDelegatedAction = token => {
+    prune();
+    return pending.has(token);
+  };
+  // Called immediately after a sanitized insertion. Tokens are consumed once
+  // and never stored on bound elements, including when those elements are cloned.
+  window.bindDelegatedActions = function (root) {
+    if (!root?.querySelectorAll) return;
+    prune();
+    const selector = Object.values(ATTR).map(attr => `[${attr}]`).join(',');
+    const nodes = [...root.querySelectorAll(selector)];
+    if (root.matches?.(selector)) nodes.unshift(root);
+    for (const node of nodes) {
+      for (const [type, attr] of Object.entries(ATTR)) {
+        if (!node.hasAttribute(attr)) continue;
+        const token = node.getAttribute(attr);
+        const entry = pending.get(token);
+        node.removeAttribute(attr);
+        if (!entry) continue;
+        pending.delete(token);
+        let actions = bindings.get(node);
+        if (!actions) { actions = new Map(); bindings.set(node, actions); }
+        actions.set(type, { source: entry.source, args: entry.args });
+      }
+    }
+  };
 
   function splitTopLevel(source, separator) {
     const parts = [];
@@ -76,8 +137,12 @@
 
   function valueOf(source, element, event) {
     const value = source.trim();
+    const argument = value.match(/^__CSP_ARG_(\d+)__$/);
+    if (argument) return activeArgs[Number(argument[1])];
     if (!value) return undefined;
-    if ((value[0] === "'" || value[0] === '"' || value[0] === '`') && value[value.length - 1] === value[0]) return unquote(value);
+    if ((value[0] === "'" || value[0] === '"' || value[0] === '`') && value[value.length - 1] === value[0]) {
+      return String(unquote(value)).replace(/__CSP_ARG_(\d+)__/g, (_, i) => String(activeArgs[Number(i)] ?? ''));
+    }
     if (/^-?\d+(\.\d+)?$/.test(value)) return Number(value);
     if (value === 'true') return true;
     if (value === 'false') return false;
@@ -91,6 +156,9 @@
     if (value === 'event.target') return event.target;
     if (value === 'event.currentTarget') return event.currentTarget;
     if (value === 'event.key') return event.key;
+    // The legacy checkbox handlers use a conditional to choose a display value.
+    const displayChoice = value.match(/^this\.checked\s*\?\s*('(?:[^']*)'|"(?:[^"]*)")\s*:\s*('(?:[^']*)'|"(?:[^"]*)")$/);
+    if (displayChoice) return valueOf(element.checked ? displayChoice[1] : displayChoice[2], element, event);
     if (value.startsWith('!')) return !valueOf(value.slice(1), element, event);
     for (const operator of ['!==', '===', '!=', '==']) {
       const index = value.indexOf(operator);
@@ -116,16 +184,25 @@
       for (const key of member[2].split('.')) base = base?.[key];
       return base;
     }
-    return window[value];
+    return undefined;
   }
 
   function resolveMember(source, element, event) {
+    const dynamic = source.trim().match(/^__CSP_ARG_(\d+)__$/);
+    if (dynamic) source = String(activeArgs[Number(dynamic[1])] ?? '');
     const parts = source.trim().split('.');
+    if (parts.some(part => !/^[A-Za-z_$][\w$]*$/.test(part) || forbidden.has(part))) return null;
+    if (parts.length === 1 && allowedRoot(parts[0]) && Object.prototype.hasOwnProperty.call(window, parts[0])) {
+      return { receiver: window, name: parts[0], value: window[parts[0]] };
+    }
     let receiver = window;
     if (parts[0] === 'this') { receiver = element; parts.shift(); }
     else if (parts[0] === 'event') { receiver = event; parts.shift(); }
     else if (parts[0] === 'document') { receiver = document; parts.shift(); }
-    else if (parts[0] === 'window') parts.shift();
+    else if (parts[0] === 'window') {
+      parts.shift();
+      if (!parts.length || !allowedRoot(parts[0]) || !Object.prototype.hasOwnProperty.call(window, parts[0])) return null;
+    }
     else if (!allowedRoot(parts[0]) || !Object.prototype.hasOwnProperty.call(window, parts[0])) return null;
     else { receiver = window[parts.shift()]; }
     for (const part of parts.slice(0, -1)) {
@@ -163,13 +240,26 @@
       if (call) element.closest(unquote(call[1]))?.remove();
       return undefined;
     }
+    const removeById = code.match(/^document\.getElementById\((['"][\s\S]*['"])\)\.remove\(\)$/);
+    if (removeById) {
+      document.getElementById(valueOf(removeById[1], element, event))?.remove();
+      return undefined;
+    }
     const assign = code.match(/^(.+?)\s*=\s*(.+)$/);
     if (assign && !/[=!<>]=/.test(assign[1])) {
       const target = assign[1].trim();
       const targetMatch = target.match(/^document\.getElementById\((['"].*['"])\)\.(.+)$/);
       if (targetMatch) {
-        const node = document.getElementById(unquote(targetMatch[1]));
-        if (node) node[targetMatch[2]] = valueOf(assign[2], element, event);
+        const node = document.getElementById(valueOf(targetMatch[1], element, event));
+        if (node) {
+          const path = targetMatch[2].split('.');
+          if (path.length === 1 && /^(textContent|innerHTML|value|checked|hidden)$/.test(path[0])) {
+            node[path[0]] = valueOf(assign[2], element, event);
+          }
+          else if (path.length === 2 && path[0] === 'style' && /^(display|background|color|visibility)$/.test(path[1])) {
+            node.style[path[1]] = valueOf(assign[2], element, event);
+          }
+        }
         return undefined;
       }
       const thisMatch = target.match(/^this\.(value|checked|dataset\.[\w-]+|style\.[\w-]+)$/);
@@ -184,12 +274,21 @@
   }
 
   function dispatch(event) {
-    const attr = ATTR[event.type];
-    if (!attr) return;
-    const element = event.target.closest?.(`[${attr}]`);
-    if (!element) return;
-    const result = splitTopLevel(element.getAttribute(attr) || '', ';').reduce((last, statement) => execute(statement, element, event) ?? last, undefined);
-    if (result === false) event.preventDefault();
+    if (!ATTR[event.type]) return;
+    let element = event.target?.nodeType === 1 ? event.target : event.target?.parentElement;
+    let registration;
+    while (element) {
+      registration = bindings.get(element)?.get(event.type);
+      if (registration) break;
+      element = element.parentElement;
+    }
+    if (!registration) return;
+    const previous = activeArgs;
+    activeArgs = registration.args;
+    try {
+      const result = splitTopLevel(registration.source, ';').reduce((last, statement) => execute(statement, element, event) ?? last, undefined);
+      if (result === false) event.preventDefault();
+    } finally { activeArgs = previous; }
   }
 
   Object.keys(ATTR).forEach(type => document.addEventListener(type, dispatch, type === 'mouseenter' || type === 'mouseleave'));

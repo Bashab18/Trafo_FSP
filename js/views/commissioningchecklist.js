@@ -195,7 +195,7 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
       const pct = latest ? _completionPct(latest) : 0;
       const barColor = pct === 100 ? '#10b981' : pct > 50 ? '#f59e0b' : '#6366f1';
       return `
-        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/commissioningchecklist/${tx.id}')">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/commissioningchecklist/${tx.id}')`}">
           <div class="csp-style-4c81210574">
             <div>
               <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
@@ -240,8 +240,8 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
         <td>${esc(c.completedBy) || '—'}</td>
         <td>${esc(c.reviewedBy) || '—'}</td>
         <td>
-          <button class="btn btn-sm btn-primary" data-csp-onclick="ViewCommissioningChecklist.openChecklist('${tx.id}','${c.id}')">Open</button>
-          <button class="btn btn-sm btn-danger" data-csp-onclick="ViewCommissioningChecklist.confirmDelete('${c.id}')">Del</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist.openChecklist('${tx.id}','${c.id}')`}">Open</button>
+          <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist.confirmDelete('${c.id}')`}">Del</button>
         </td>
       </tr>`).join('');
 
@@ -252,8 +252,8 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div class="csp-style-48591d9c7d">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/commissioningchecklist')">← All</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewCommissioningChecklist.openChecklist('${tx.id}')">+ New Checklist</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/commissioningchecklist')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist.openChecklist('${tx.id}')`}">+ New Checklist</button>
         </div>
       </div>
 
@@ -310,7 +310,7 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
                   <div class="csp-style-450a6549be">${esc(item.label)}</div>
                   <input class="csp-style-12ac6b432c" type="text" id="cc-remark-${item.id}" value="${esc(curRemark)}" placeholder="Remarks (optional)" />
                 </div>
-                <select id="cc-status-${item.id}" class="cc-status-sel csp-style-9482a35f02" data-csp-onchange="ViewCommissioningChecklist._onStatusChange('${item.id}',this.value)"
+                <select id="cc-status-${item.id}" class="cc-status-sel csp-style-9482a35f02" data-csp-onchange="${sealDelegatedAction`ViewCommissioningChecklist._onStatusChange('${item.id}',this.value)`}"
                  >
                   ${STATUS_OPTIONS.map(o => `<option value="${o.value}" ${o.value===curStatus?'selected':''}>${o.label}</option>`).join('')}
                 </select>
@@ -386,9 +386,9 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
       <div class="csp-style-fc511f0ce0">${sectionsHtml}</div>
 
       <div class="csp-style-f1a7f8467d">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        ${locked ? '' : `<button class="btn btn-warning" data-csp-onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},false)">Save Draft</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},true)">Save & Finalise</button>`}
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        ${locked ? '' : `<button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist._saveChecklist(${existingId || null},false)`}">Save Draft</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist._saveChecklist(${existingId || null},true)`}">Save & Finalise</button>`}
       </div>`,
       'lg'
     );

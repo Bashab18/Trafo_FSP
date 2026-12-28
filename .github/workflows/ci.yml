@@ -86,6 +86,11 @@ jobs:
       - name: Check frontend assets and source secrets
         run: node frontend_ci_test.mjs
 
+      - name: Verify delegated action injection protection
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node delegation_security_test.mjs
+
       - name: Check QA regressions
         run: |
           node sync_queue_test.mjs

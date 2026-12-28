@@ -109,7 +109,7 @@ const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
       const barColor = atDest ? '#10b981' : pct > 0 ? '#f59e0b' : '#94a3b8';
 
       return `
-        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/transportationlog/${tx.id}')">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/transportationlog/${tx.id}')`}">
           <div class="csp-style-4c81210574">
             <div>
               <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
@@ -177,7 +177,7 @@ const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
           </div>
           <div class="csp-style-345c705fde">
             <span class="badge ${STATUS_MAP[status]||'badge-default'}">${status.replace('_',' ')}</span>
-            ${canEdit ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')">
+            ${canEdit ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')`}">
               ${log ? 'Edit' : '+ Log'}
             </button>` : ''}
           </div>
@@ -201,7 +201,7 @@ const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
         <td>${l.ambientTempC != null ? l.ambientTempC + '°C' : '—'}</td>
         <td>${l.performedBy || '—'}</td>
         <td>
-          ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${l.phase}','${l.id}')">Edit</button>` : ''}
+          ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTransportationLog.openPhaseForm('${tx.id}','${l.phase}','${l.id}')`}">Edit</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -212,9 +212,9 @@ const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${(tx.totalWeightKg ?? tx.weightKg) ? ((tx.totalWeightKg ?? tx.weightKg)/1000).toFixed(1)+' t' : 'weight not set'}</p>
         </div>
         <div class="csp-style-48591d9c7d">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/transportationlog')">← All</button>
-          ${canEdit && !transportType ? `<button class="btn btn-primary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')">Configure Transport</button>` : ''}
-          ${canEdit && transportType ? `<button class="btn btn-secondary" data-csp-onclick="ViewTransportationLog.openTransitReading('${tx.id}')">+ Transit Reading</button>` : ''}
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/transportationlog')`}">← All</button>
+          ${canEdit && !transportType ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')`}">Configure Transport</button>` : ''}
+          ${canEdit && transportType ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTransportationLog.openTransitReading('${tx.id}')`}">+ Transit Reading</button>` : ''}
         </div>
       </div>
 
@@ -665,8 +665,8 @@ const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
         </div>
       </div>
       <div class="csp-style-f1a7f8467d">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewTransportationLog._save('${existing?.id||''}','${phase}')">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTransportationLog._save('${existing?.id||''}','${phase}')`}">
           ${existing?.id ? 'Update' : 'Save'} Entry
         </button>
       </div>`;

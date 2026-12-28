@@ -282,7 +282,7 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
           <div class="page-sub">RCA reports for transformer failures and near-misses</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewFailureAnalysis.openAddModal()">+ New RCA Report</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.openAddModal()`}">+ New RCA Report</button>
         </div>
       </div>
 
@@ -320,14 +320,14 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
                   const last = lastDate(t.id);
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewFailureAnalysis.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="csp-style-2a49d3428e">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td><span class="csp-style-e3ec02ace9">${cnt}</span></td>
                     <td class="csp-style-9bcd21d223">${last ? fmtD(last) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>${sev ? severityBadge(sev) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
-                      <button class="btn btn-sm btn-outline" data-csp-onclick="ViewFailureAnalysis.render('${t.id}')">View</button>
+                      <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.render('${t.id}')`}">View</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -388,8 +388,8 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${reports.length} report(s)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" data-csp-onclick="ViewFailureAnalysis.render()">All Transformers</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewFailureAnalysis.openAddModal('${t.id}')">+ New RCA Report</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.render()`}">All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.openAddModal('${t.id}')`}">+ New RCA Report</button>
         </div>
       </div>
 
@@ -397,15 +397,15 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
 
       <!-- Filters -->
       <div class="filter-bar csp-style-3097823c90">
-        <select data-csp-onchange="ViewFailureAnalysis._setFilter('sev',this.value,'${t.id}')">
+        <select data-csp-onchange="${sealDelegatedAction`ViewFailureAnalysis._setFilter('sev',this.value,'${t.id}')`}">
           <option value="">All Severities</option>
           ${SEVERITIES.map(s => `<option value="${s}" ${fSev===s?'selected':''}>${s}</option>`).join('')}
         </select>
-        <select data-csp-onchange="ViewFailureAnalysis._setFilter('st',this.value,'${t.id}')">
+        <select data-csp-onchange="${sealDelegatedAction`ViewFailureAnalysis._setFilter('st',this.value,'${t.id}')`}">
           <option value="">All Statuses</option>
           ${STATUSES.map(s => `<option value="${s}" ${fSt===s?'selected':''}>${s.replace(/_/g,' ')}</option>`).join('')}
         </select>
-        <select data-csp-onchange="ViewFailureAnalysis._setFilter('mode',this.value,'${t.id}')">
+        <select data-csp-onchange="${sealDelegatedAction`ViewFailureAnalysis._setFilter('mode',this.value,'${t.id}')`}">
           <option value="">All Modes</option>
           ${FAILURE_MODES.map(m => `<option value="${m}" ${fMode===m?'selected':''}>${modeLabel_(m)}</option>`).join('')}
         </select>
@@ -438,17 +438,17 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
                     <td>
                       <div class="csp-style-7555b7c290">
                         <button class="btn btn-sm btn-outline"
-                          data-csp-onclick="ViewFailureAnalysis.viewReport('${r.id}')">View</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.viewReport('${r.id}')`}">View</button>
                         ${r.status !== 'CLOSED' || isAdmin ? `
                         <button class="btn btn-sm btn-secondary"
-                          data-csp-onclick="ViewFailureAnalysis.openEditModal('${r.id}','${t.id}')">Edit</button>` : ''}
+                          data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.openEditModal('${r.id}','${t.id}')`}">Edit</button>` : ''}
                         ${r.status !== 'CLOSED' ? `
                         <button class="btn btn-sm btn-secondary"
-                          data-csp-onclick="ViewFailureAnalysis.updateStatus('${r.id}','${t.id}')">Advance</button>` : ''}
+                          data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.updateStatus('${r.id}','${t.id}')`}">Advance</button>` : ''}
                         <button class="btn btn-sm btn-outline"
-                          data-csp-onclick="ViewFailureAnalysis.printReport('${r.id}')">Print</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.printReport('${r.id}')`}">Print</button>
                         ${isAdmin ? `<button class="btn btn-sm btn-danger"
-                          data-csp-onclick="ViewFailureAnalysis.deleteReport('${r.id}','${t.id}')">Del</button>` : ''}
+                          data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.deleteReport('${r.id}','${t.id}')`}">Del</button>` : ''}
                       </div>
                     </td>
                   </tr>`;
@@ -523,8 +523,8 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
       </div>` : ''}
 
       <div class="csp-style-10b611db3c">
-        <button class="btn btn-outline" data-csp-onclick="ViewFailureAnalysis.printReport('${r.id}')">Print A4</button>
-        <button class="btn btn-primary" data-csp-onclick="Modal.close()">Close</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewFailureAnalysis.printReport('${r.id}')`}">Print A4</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>
     `, 'lg');
   }
@@ -625,7 +625,7 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
           <textarea name="lessonsLearned" class="form-control" rows="2" id="failureanalysis-lessonsLearned-14"></textarea>
         </div>
         <div class="csp-style-6aeab0d870">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
       </form>
@@ -710,7 +710,7 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
           <textarea name="lessonsLearned" class="form-control" rows="2" id="fra-edit-lessonsLearned">${esc(r.lessonsLearned || '')}</textarea>
         </div>
         <div class="csp-style-6aeab0d870">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

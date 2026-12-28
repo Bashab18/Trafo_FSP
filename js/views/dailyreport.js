@@ -145,7 +145,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
                   return `<tr>
                     <td>
                       <div class="csp-style-1e5fd36772"
-                           data-csp-onclick="ViewDailyReport.render('${p.id}')">${p.projectCode}</div>
+                           data-csp-onclick="${sealDelegatedAction`ViewDailyReport.render('${p.id}')`}">${p.projectCode}</div>
                       <div class="csp-style-9bddc2db7a">${p.title}</div>
                     </td>
                     <td class="csp-style-9bcd21d223">${p.clientName || '—'}</td>
@@ -160,8 +160,8 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
                     <td class="csp-style-9bcd21d223">${latest}</td>
                     <td>
                       <div class="csp-style-ea2b78113f">
-                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.render('${p.id}')">Open →</button>
-                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewDailyReport.openAddModal('${p.id}')">+ Report</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.render('${p.id}')`}">Open →</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.openAddModal('${p.id}')`}">+ Report</button>
                       </div>
                     </td>
                   </tr>`;
@@ -193,15 +193,15 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
           <div class="page-sub">${project.title} · ${project.clientName || ''} · ${project.substationName || ''}</div>
         </div>
         <div class="csp-style-dd5596e165">
-          <button class="btn btn-outline" data-csp-onclick="ViewDailyReport.render()">← All Projects</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewDailyReport.openAddModal('${projectId}')">+ New Report</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.render()`}">← All Projects</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.openAddModal('${projectId}')`}">+ New Report</button>
         </div>
       </div>
 
       ${reports.length === 0
         ? `<div class="empty-state">
              <p>No daily reports yet for this project.</p>
-             <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewDailyReport.openAddModal('${projectId}')">+ Create First Report</button>
+             <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.openAddModal('${projectId}')`}">+ Create First Report</button>
            </div>`
         : `<div class="csp-style-875c5d4f57">
              ${reports.map(r => {
@@ -224,11 +224,11 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
                      <div class="csp-style-9bddc2db7a">${r.progressPct || 0}% complete</div>
                    </div>
                    <div class="csp-style-1f22dcfea4">
-                     <button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.renderDetail('${r.id}')">View</button>
-                     <button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.printReport('${r.id}')">Print</button>
-                     ${isDraft ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
-                     ${isDraft ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
-                     ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewDailyReport.approveReport('${r.id}')">Approve</button>` : ''}
+                     <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.renderDetail('${r.id}')`}">View</button>
+                     <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.printReport('${r.id}')`}">Print</button>
+                     ${isDraft ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.openEditModal('${r.id}')`}">Edit</button>` : ''}
+                     ${isDraft ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.submitReport('${r.id}')`}">Submit</button>` : ''}
+                     ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.approveReport('${r.id}')`}">Approve</button>` : ''}
                    </div>
                  </div>
                </div>`;
@@ -268,11 +268,11 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
           <div class="page-sub">${project ? project.projectCode + ' · ' + project.title : r.projectId}</div>
         </div>
         <div class="csp-style-e3065d76ff">
-          <button class="btn btn-outline" data-csp-onclick="ViewDailyReport.render('${r.projectId}')">← Back</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewDailyReport.printReport('${r.id}')">🖨 Print</button>
-          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-outline" data-csp-onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
-          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-primary" data-csp-onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
-          ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-primary" data-csp-onclick="ViewDailyReport.approveReport('${r.id}')">Approve</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.render('${r.projectId}')`}">← Back</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.printReport('${r.id}')`}">🖨 Print</button>
+          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.openEditModal('${r.id}')`}">Edit</button>` : ''}
+          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.submitReport('${r.id}')`}">Submit</button>` : ''}
+          ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.approveReport('${r.id}')`}">Approve</button>` : ''}
         </div>
       </div>
 
@@ -415,12 +415,12 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
         <div class="form-group">
           <label for="dpr-progress" class="form-label">Overall Progress: <span id="dpr-pct-display">0</span>%</label>
           <input id="dpr-progress" class="form-control csp-style-8b8a17fd8e" type="range" min="0" max="100" value="0"
-                 data-csp-oninput="document.getElementById('dpr-pct-display').textContent = this.value"
+                 data-csp-oninput="${sealDelegatedAction`document.getElementById('dpr-pct-display').textContent = this.value`}"
                 >
         </div>
 
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
       </form>
@@ -557,12 +557,12 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
         <div class="form-group">
           <label for="dpr-e-progress" class="form-label">Overall Progress: <span id="dpr-e-pct-display">${r.progressPct || 0}</span>%</label>
           <input id="dpr-e-progress" class="form-control csp-style-8b8a17fd8e" type="range" min="0" max="100" value="${r.progressPct || 0}"
-                 data-csp-oninput="document.getElementById('dpr-e-pct-display').textContent = this.value"
+                 data-csp-oninput="${sealDelegatedAction`document.getElementById('dpr-e-pct-display').textContent = this.value`}"
                 >
         </div>
 
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

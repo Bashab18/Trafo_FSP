@@ -20,16 +20,16 @@ const ViewAudit = globalThis.ViewAudit = (() => {
           <div class="page-sub">Immutable, append-only activity log</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="ViewAudit.exportCSV()">⬇ Export CSV</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewAudit.exportCSV()`}">⬇ Export CSV</button>
         </div>
       </div>
       <div class="filter-bar">
-        <input type="search" id="audit-search" placeholder="Search entity type…" data-csp-oninput="ViewAudit.applyFilter()">
-        <select id="audit-entity" data-csp-onchange="ViewAudit.applyFilter()">
+        <input type="search" id="audit-search" placeholder="Search entity type…" data-csp-oninput="${sealDelegatedAction`ViewAudit.applyFilter()`}">
+        <select id="audit-entity" data-csp-onchange="${sealDelegatedAction`ViewAudit.applyFilter()`}">
           <option value="">All Entities</option>
           ${entities.map(e => `<option>${e}</option>`).join('')}
         </select>
-        <select id="audit-action" data-csp-onchange="ViewAudit.applyFilter()">
+        <select id="audit-action" data-csp-onchange="${sealDelegatedAction`ViewAudit.applyFilter()`}">
           <option value="">All Actions</option>
           ${[...new Set(['CREATE','UPDATE','DELETE', ...AuditTrail.all().map(x => x.action)])].sort().map(a => `<option>${a}</option>`).join('')}
         </select>

@@ -73,7 +73,7 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
           <div class="page-sub">Procedure deviations with approval workflow</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewDeviation.openAdd()">+ Log Deviation</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDeviation.openAdd()`}">+ Log Deviation</button>
         </div>
       </div>
 
@@ -98,12 +98,12 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
 
       <div class="filter-bar">
         <input class="csp-style-5af557a50a" type="search" id="dv-search" placeholder="Search deviation #, description…"
-          data-csp-oninput="ViewDeviation.applyFilter()">
-        <select id="dv-filter-severity" aria-label="Filter by severity" data-csp-onchange="ViewDeviation.applyFilter()">
+          data-csp-oninput="${sealDelegatedAction`ViewDeviation.applyFilter()`}">
+        <select id="dv-filter-severity" aria-label="Filter by severity" data-csp-onchange="${sealDelegatedAction`ViewDeviation.applyFilter()`}">
           <option value="">All Severities</option>
           ${SEVERITY_LEVELS.map(l=>`<option value="${l.value}">${l.label}</option>`).join('')}
         </select>
-        <select id="dv-status" data-csp-onchange="ViewDeviation.applyFilter()">
+        <select id="dv-status" data-csp-onchange="${sealDelegatedAction`ViewDeviation.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="OPEN">Open</option>
           <option value="PENDING_APPROVAL">Pending Approval</option>
@@ -144,7 +144,7 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
       <div class="page-header">
         <div><h2 class="page-title">Deviations — ${wo.workOrderCode}</h2></div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewDeviation.openAdd('${woid}')">+ Log Deviation</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDeviation.openAdd('${woid}')`}">+ Log Deviation</button>
         </div>
       </div>
       <div class="card csp-style-b9e7e46305">
@@ -159,7 +159,7 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
                   <td>${statusBadge(d.status)}</td>
                   <td class="csp-style-f55b647552">${esc(d.description||'—')}</td>
                   <td>${Fmt.date(d.reportedAt)}</td>
-                  <td><button class="btn btn-xs btn-secondary" data-csp-onclick="ViewDeviation.renderDetail('${d.id}')">View</button></td>
+                  <td><button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDeviation.renderDetail('${d.id}')`}">View</button></td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -184,14 +184,14 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
         </div>
         <div class="page-actions">
           ${d.status==='OPEN' ? `
-            <button class="btn btn-secondary" data-csp-onclick="ViewDeviation.openEdit('${id}')">Edit</button>
-            <button class="btn btn-primary"   data-csp-onclick="ViewDeviation._submit('${id}')">Submit for Approval</button>` : ''}
+            <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDeviation.openEdit('${id}')`}">Edit</button>
+            <button class="btn btn-primary"   data-csp-onclick="${sealDelegatedAction`ViewDeviation._submit('${id}')`}">Submit for Approval</button>` : ''}
           ${d.status==='PENDING_APPROVAL' && canApprove() && !isOwnDev(d, actor) ? `
-            <button class="btn btn-primary"  data-csp-onclick="ViewDeviation._approveModal('${id}')">Approve</button>
-            <button class="btn btn-danger"   data-csp-onclick="ViewDeviation._rejectModal('${id}')">Reject</button>` : ''}
+            <button class="btn btn-primary"  data-csp-onclick="${sealDelegatedAction`ViewDeviation._approveModal('${id}')`}">Approve</button>
+            <button class="btn btn-danger"   data-csp-onclick="${sealDelegatedAction`ViewDeviation._rejectModal('${id}')`}">Reject</button>` : ''}
           ${d.status==='APPROVED' && canApprove() ? `
-            <button class="btn btn-secondary" data-csp-onclick="ViewDeviation._close('${id}')">Close Deviation</button>` : ''}
-          ${canDeleteDev(d) ? `<button class="btn btn-secondary" data-csp-onclick="ViewDeviation.confirmDelete('${id}')">Delete</button>` : ''}
+            <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDeviation._close('${id}')`}">Close Deviation</button>` : ''}
+          ${canDeleteDev(d) ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDeviation.confirmDelete('${id}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -252,7 +252,7 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
     const woOpts = WorkOrders.all().map(w=>`<option value="${w.id}" ${w.id===workOrderId?'selected':''}>${w.workOrderCode}</option>`).join('');
 
     Modal.open('Log Deviation', `
-      <form class="csp-style-f1117a4a4f" id="dv-form" data-csp-onsubmit="ViewDeviation.save(event)">
+      <form class="csp-style-f1117a4a4f" id="dv-form" data-csp-onsubmit="${sealDelegatedAction`ViewDeviation.save(event)`}">
         <div class="form-group">
           <label for="dv-deviationNumber">Deviation Number</label>
           <input type="text" id="dv-deviationNumber" value="${nextDevNum()}" placeholder="Auto-generated">
@@ -295,7 +295,7 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
         </div>
 
         <div class="csp-style-51c655c573">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Deviation</button>
         </div>
       </form>`);
@@ -367,8 +367,8 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
         <textarea id="ap-remarks" rows="3" placeholder="Optional remarks…"></textarea>
       </div>
       <div class="csp-style-b28325de19">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary"   data-csp-onclick="ViewDeviation._doApprove('${id}')">Approve</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary"   data-csp-onclick="${sealDelegatedAction`ViewDeviation._doApprove('${id}')`}">Approve</button>
       </div>`);
   }
 
@@ -392,8 +392,8 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
         <textarea id="rj-remarks" rows="3" required placeholder="Reason for rejection…"></textarea>
       </div>
       <div class="csp-style-b28325de19">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    data-csp-onclick="ViewDeviation._doReject('${id}')">Reject</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewDeviation._doReject('${id}')`}">Reject</button>
       </div>`);
   }
 
@@ -448,9 +448,9 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
         <td>${Fmt.date(d.reportedAt)}</td>
         <td>${d.reportedBy||'—'}</td>
         <td class="csp-style-86abdab991">
-          <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewDeviation.renderDetail('${d.id}')">View</button>
-          ${d.status==='OPEN'?`<button class="btn btn-xs btn-secondary" data-csp-onclick="ViewDeviation.openEdit('${d.id}')">Edit</button>`:''}
-          ${canDeleteDev(d)?`<button class="btn btn-xs btn-danger"    data-csp-onclick="ViewDeviation.confirmDelete('${d.id}')">Del</button>`:''}
+          <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDeviation.renderDetail('${d.id}')`}">View</button>
+          ${d.status==='OPEN'?`<button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDeviation.openEdit('${d.id}')`}">Edit</button>`:''}
+          ${canDeleteDev(d)?`<button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewDeviation.confirmDelete('${d.id}')`}">Del</button>`:''}
         </td>
       </tr>`;
     }).join('');
@@ -466,8 +466,8 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
     Modal.open('Confirm Delete', `
       <p>Delete deviation <strong>${d.deviationNumber||id}</strong>?</p>
       <div class="csp-style-b28325de19">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    data-csp-onclick="ViewDeviation._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewDeviation._doDelete('${id}')`}">Delete</button>
       </div>`);
   }
 

@@ -102,7 +102,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
       const done = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'PASS').length;
       const pct  = DEVICE_LIST.length ? Math.round(done / DEVICE_LIST.length * 100) : 0;
       return `
-        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/erectiondevicechecks/${tx.id}')">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectiondevicechecks/${tx.id}')`}">
           <div class="csp-style-4c81210574">
             <div>
               <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
@@ -164,8 +164,8 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
             ${mboxOk > 0 ? `<br><span class="csp-style-bc4e39aebc">MBox: ${mboxOk}/${MBOX_ITEMS.length} OK</span>` : ''}
           </td>
           <td>
-            <button class="btn btn-sm btn-primary" data-csp-onclick="ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')">Edit</button>
-            <button class="btn btn-sm btn-danger" data-csp-onclick="ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
+            <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')`}">Edit</button>
+            <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>
           </td>
         </tr>`;
     }).join('');
@@ -177,8 +177,8 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</p>
         </div>
         <div class="csp-style-80cb878caf">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/erectiondevicechecks')">← All</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewErectionDeviceChecks.openForm('${tx.id}')">+ New Check</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectiondevicechecks')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.openForm('${tx.id}')`}">+ New Check</button>
         </div>
       </div>
       <div class="card csp-style-a632715a5f">
@@ -260,7 +260,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
           </td>` : '<td class="csp-style-6c0c91b246">—</td>'}
           <td>
             <select class="csp-style-443aa77135" id="edc-ir-result-${dev.id}"
-              data-csp-onchange="ViewErectionDeviceChecks._onIRResult('${dev.id}',this.value)">
+              data-csp-onchange="${sealDelegatedAction`ViewErectionDeviceChecks._onIRResult('${dev.id}',this.value)`}">
               ${PASS_FAIL.map(v=>`<option value="${v}" ${d.irResult===v?'selected':''}>${v}</option>`).join('')}
             </select>
           </td>
@@ -492,8 +492,8 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
       </div>
 
       <div class="csp-style-f1a7f8467d">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewErectionDeviceChecks._save(${existingId?`'${existingId}'`:'null'})">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks._save(${existingId || null})`}">
           ${existingId ? 'Update' : 'Save'} Device Check
         </button>
       </div>`, 'lg');

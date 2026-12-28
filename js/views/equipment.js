@@ -107,7 +107,7 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
         </div>
         <div class="csp-style-80cb878caf">
           ${_activeTab === 'list' && canManage
-            ? `<button class="btn btn-primary" data-csp-onclick="ViewEquipment.openAddModal()">+ Add Equipment</button>`
+            ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEquipment.openAddModal()`}">+ Add Equipment</button>`
             : ''}
         </div>
       </div>
@@ -132,12 +132,12 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
       </div>
 
       <div class="csp-style-2e663a95e3">
-        <button data-csp-onclick="ViewEquipment.switchTab('list')"
+        <button data-csp-onclick="${sealDelegatedAction`ViewEquipment.switchTab('list')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                  border-bottom:${_activeTab === 'list' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
           Equipment List
         </button>
-        <button data-csp-onclick="ViewEquipment.switchTab('log')"
+        <button data-csp-onclick="${sealDelegatedAction`ViewEquipment.switchTab('log')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                  border-bottom:${_activeTab === 'log' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
           Equipment Log
@@ -174,7 +174,7 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
   function renderListContent(equipment, canManage) {
     const rows = equipment.length === 0
       ? `<tr><td colspan="10"><div class="empty-state"><p>No equipment registered.</p>
-           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewEquipment.openAddModal()">+ Add First Equipment</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewEquipment.openAddModal()`}">+ Add First Equipment</button>` : ''}
          </div></td></tr>`
       : equipment.map(eq => {
           const calClass = calibrationClass(eq.calibrationDue);
@@ -205,26 +205,26 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
             <td>
               <div class="csp-style-7555b7c290">
                 ${canManage && eq.status === 'AVAILABLE'
-                  ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewEquipment.openCheckoutModal('${eq.id}')">Check Out</button>`
+                  ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEquipment.openCheckoutModal('${eq.id}')`}">Check Out</button>`
                   : ''}
                 ${canManage && eq.status === 'IN_USE'
-                  ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewEquipment.checkin('${eq.id}')">Check In</button>`
+                  ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEquipment.checkin('${eq.id}')`}">Check In</button>`
                   : ''}
                 ${canManage && !['RETIRED', 'LOST'].includes(eq.status)
-                  ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewEquipment.openMaintenanceModal('${eq.id}')" title="Log maintenance">Maint.</button>`
+                  ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEquipment.openMaintenanceModal('${eq.id}')`}" title="Log maintenance">Maint.</button>`
                   : ''}
                 ${canManage && eq.status === 'UNDER_MAINTENANCE'
-                  ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewEquipment.returnToService('${eq.id}')">Return to Service</button>`
+                  ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEquipment.returnToService('${eq.id}')`}">Return to Service</button>`
                   : ''}
                 ${canManage && !['RETIRED', 'LOST'].includes(eq.status)
-                  ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewEquipment.retireEquipment('${eq.id}', 'RETIRED')">Retire</button>
-                     <button class="btn btn-sm btn-outline" data-csp-onclick="ViewEquipment.retireEquipment('${eq.id}', 'LOST')">Mark Lost</button>`
+                  ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEquipment.retireEquipment('${eq.id}', 'RETIRED')`}">Retire</button>
+                     <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEquipment.retireEquipment('${eq.id}', 'LOST')`}">Mark Lost</button>`
                   : ''}
               </div>
             </td>
             <td>
               ${Auth.can(['ADMIN'])
-                ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewEquipment.deleteEquipment('${eq.id}')" title="Delete">&#x2715;</button>`
+                ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewEquipment.deleteEquipment('${eq.id}')`}" title="Delete">&#x2715;</button>`
                 : ''}
             </td>
           </tr>`;
@@ -331,8 +331,8 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
         </div>
       </div>
       <div class="csp-style-10b611db3c">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewEquipment.saveEquipment()">Save Equipment</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEquipment.saveEquipment()`}">Save Equipment</button>
       </div>
     `, 'md');
   }
@@ -394,8 +394,8 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
         </div>
       </div>
       <div class="csp-style-10b611db3c">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewEquipment.confirmCheckout('${eq.id}')">Confirm Check Out</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEquipment.confirmCheckout('${eq.id}')`}">Confirm Check Out</button>
       </div>
     `, 'sm');
   }
@@ -475,8 +475,8 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
         <textarea id="maint-notes" class="form-control" rows="3" placeholder="Describe maintenance performed..."></textarea>
       </div>
       <div class="csp-style-10b611db3c">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" data-csp-onclick="ViewEquipment.saveMaintenance('${eq.id}')">Log Maintenance</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewEquipment.saveMaintenance('${eq.id}')`}">Log Maintenance</button>
       </div>
     `, 'sm');
   }

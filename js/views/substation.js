@@ -441,7 +441,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
                     (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0] || null;
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewSubstation.render('${p.id}')">${(p.title || p.projectCode || "Project")}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewSubstation.render('${p.id}')`}">${(p.title || p.projectCode || "Project")}</td>
                     <td class="font-mono csp-style-1fe8667280">${p.projectCode || '—'}</td>
                     <td class="csp-style-91a87015f4">
                       ${bays.length > 0
@@ -469,9 +469,9 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
                     <td>
                       <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline"
-                          data-csp-onclick="ViewSubstation.render('${p.id}')">View</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewSubstation.render('${p.id}')`}">View</button>
                         <button class="btn btn-sm btn-primary"
-                          data-csp-onclick="ViewSubstation.openAddModal('${p.id}')">+ Add Bay</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewSubstation.openAddModal('${p.id}')`}">+ Add Bay</button>
                       </div>
                     </td>
                   </tr>`;
@@ -503,9 +503,9 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
           <div class="page-sub">${p.projectCode || ''} · ${bays.length} bay${bays.length !== 1 ? 's' : ''} registered</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" data-csp-onclick="ViewSubstation.render()">← All Projects</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewSubstation.printRegister('${p.id}')">Print Register</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewSubstation.openAddModal('${p.id}')">+ Add Bay</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSubstation.render()`}">← All Projects</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSubstation.printRegister('${p.id}')`}">Print Register</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSubstation.openAddModal('${p.id}')`}">+ Add Bay</button>
         </div>
       </div>
 
@@ -530,7 +530,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
               <div class="empty-state">
                 <p>No bays registered for this project yet.</p>
                 <button class="btn btn-primary csp-style-2239d6d55d"
-                  data-csp-onclick="ViewSubstation.openAddModal('${p.id}')">+ Add First Bay</button>
+                  data-csp-onclick="${sealDelegatedAction`ViewSubstation.openAddModal('${p.id}')`}">+ Add First Bay</button>
               </div>
              </div>`
           : `<div class="csp-style-0ddf068bfb">
@@ -554,7 +554,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
                       <td>${_statusBadge(b.status)}</td>
                       <td class="csp-style-1fe8667280">
                         ${linked
-                          ? `<a class="csp-style-1e83a9d81d" href="#" data-csp-onclick="Router.navigate('/projects/${linked.projectId}/transformers/${linked.id}');return false"
+                          ? `<a class="csp-style-1e83a9d81d" href="#" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${linked.projectId}/transformers/${linked.id}');return false`}"
                               >${linked.tagNumber}</a>`
                           : '<span class="csp-style-e5242a0e2c">—</span>'}
                       </td>
@@ -567,10 +567,10 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
                       <td>
                         <div class="csp-style-3345829959">
                           <button class="btn btn-sm btn-outline"
-                            data-csp-onclick="ViewSubstation.openEditModal('${b.id}')">Edit</button>
+                            data-csp-onclick="${sealDelegatedAction`ViewSubstation.openEditModal('${b.id}')`}">Edit</button>
                           ${isAdmin
                             ? `<button class="btn btn-sm btn-danger"
-                                 data-csp-onclick="ViewSubstation.deleteBay('${b.id}','${p.id}')">Del</button>`
+                                 data-csp-onclick="${sealDelegatedAction`ViewSubstation.deleteBay('${b.id}','${p.id}')`}">Del</button>`
                             : ''}
                         </div>
                       </td>
@@ -612,7 +612,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
         </td>
         <td>
           <button type="button" class="btn btn-sm btn-danger"
-            data-csp-onclick="document.getElementById('eq-row-${idx}').remove()">✕</button>
+            data-csp-onclick="${sealDelegatedAction`document.getElementById('eq-row-${idx}').remove()`}">✕</button>
         </td>
       </tr>
     `;
@@ -645,7 +645,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
       </td>
       <td>
         <button type="button" class="btn btn-sm btn-danger"
-          data-csp-onclick="document.getElementById('eq-row-${idx}').remove()">✕</button>
+          data-csp-onclick="${sealDelegatedAction`document.getElementById('eq-row-${idx}').remove()`}">✕</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -742,7 +742,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
         <div class="csp-style-ef150f7245">
           <span class="csp-style-913e82693d">Equipment List</span>
           <button type="button" class="btn btn-sm btn-outline"
-            data-csp-onclick="ViewSubstation._addEquipmentRow()">+ Add Equipment</button>
+            data-csp-onclick="${sealDelegatedAction`ViewSubstation._addEquipmentRow()`}">+ Add Equipment</button>
         </div>
         <div class="csp-style-0ddf068bfb">
           <table class="data-table csp-style-04ffae98db">
@@ -756,7 +756,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
         </div>
 
         <div class="form-actions csp-style-2239d6d55d">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">
             ${bay ? 'Save Changes' : 'Add Bay'}
           </button>

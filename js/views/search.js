@@ -231,7 +231,7 @@ const GlobalSearch = globalThis.GlobalSearch = (() => {
       if (recent.length > 0) {
         html += `<div class="search-section-header">
           <span>Recent</span>
-          <button class="search-clear-recent" data-csp-onclick="GlobalSearch.clearRecent()">Clear</button>
+          <button class="search-clear-recent" data-csp-onclick="${sealDelegatedAction`GlobalSearch.clearRecent()`}">Clear</button>
         </div>`;
         html += recent.map(r => `
           <div class="search-result-item search-recent-item" data-href="" data-recent="${esc(r)}" tabindex="0">

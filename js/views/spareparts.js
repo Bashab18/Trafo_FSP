@@ -116,13 +116,13 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
           <div class="page-title">Spare Parts Inventory</div>
           <div class="page-sub">
             ${transformer ? `Filtered for transformer: <strong>${transformer.tagNumber || transformer.serialNumber || transformer.id}</strong>` : 'Parts catalog, stock transactions, and low-stock alerts'}
-            ${_filterTransformerId ? `<button class="btn btn-sm btn-outline csp-style-10664d47b1" data-csp-onclick="ViewSpareParts.render()">Clear Filter</button>` : ''}
+            ${_filterTransformerId ? `<button class="btn btn-sm btn-outline csp-style-10664d47b1" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.render()`}">Clear Filter</button>` : ''}
           </div>
         </div>
         <div class="csp-style-48591d9c7d">
-          ${canManage ? `<button class="btn btn-outline" data-csp-onclick="ViewSpareParts.openTransactionModal()">+ Transaction</button>` : ''}
-          ${canManage ? `<button class="btn btn-primary" data-csp-onclick="ViewSpareParts.openAddModal()">+ Add Part</button>` : ''}
-          <button class="btn btn-outline" data-csp-onclick="window.print()">Print</button>
+          ${canManage ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.openTransactionModal()`}">+ Transaction</button>` : ''}
+          ${canManage ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.openAddModal()`}">+ Add Part</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`window.print()`}">Print</button>
         </div>
       </div>
 
@@ -147,7 +147,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
 
       <div class="csp-style-2e663a95e3">
         ${['catalog','transactions','lowstock'].map(t => `
-          <button data-csp-onclick="ViewSpareParts.switchTab('${t}')"
+          <button data-csp-onclick="${sealDelegatedAction`ViewSpareParts.switchTab('${t}')`}"
             id="sptab-${t}"
             data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                    border-bottom:${_activeTab === t ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
@@ -187,7 +187,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
   function _renderCatalog(parts, canManage) {
     const rows = parts.length === 0
       ? `<tr><td colspan="11"><div class="empty-state"><p>No spare parts found.</p>
-           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewSpareParts.openAddModal()">+ Add First Part</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.openAddModal()`}">+ Add First Part</button>` : ''}
          </div></td></tr>`
       : parts.map(p => {
           const low = isLowStock(p);
@@ -213,10 +213,10 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
             <td class="csp-style-1f055d24db">${p.location || '—'}</td>
             <td>
               <div class="csp-style-7555b7c290">
-                ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','ISSUE')">Issue</button>` : ''}
-                ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Receipt</button>` : ''}
-                ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewSpareParts.openEditModal('${p.id}')">Edit</button>` : ''}
-                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewSpareParts.deletePart('${p.id}')">✕</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.openTransactionModal('${p.id}','ISSUE')`}">Issue</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')`}">Receipt</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.openEditModal('${p.id}')`}">Edit</button>` : ''}
+                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.deletePart('${p.id}')`}">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
@@ -313,7 +313,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
         <td class="csp-style-1fe8667280">${p.location || '—'}</td>
         <td>${p.lastRestockedDate ? fmtDate(p.lastRestockedDate) : '—'}</td>
         <td>
-          ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Restock</button>` : ''}
+          ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')`}">Restock</button>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -402,8 +402,8 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
         </div>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.createPart()">Add Part</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.createPart()`}">Add Part</button>
       </div>
     `, 'lg');
   }
@@ -522,8 +522,8 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
         </div>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.updatePart('${partId}')">Save Changes</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.updatePart('${partId}')`}">Save Changes</button>
       </div>
     `, 'lg');
   }
@@ -592,7 +592,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
       <div class="csp-style-a0e5339fa7">
         <div class="form-group csp-style-068a8ddc17">
           <label for="tx-part" class="form-label">Part *</label>
-          <select id="tx-part" class="form-control" data-csp-onchange="ViewSpareParts._txUpdateStock()">${partOpts}</select>
+          <select id="tx-part" class="form-control" data-csp-onchange="${sealDelegatedAction`ViewSpareParts._txUpdateStock()`}">${partOpts}</select>
           <div class="csp-style-2c15437f0d" id="tx-stockinfo"></div>
         </div>
         <div class="form-group">
@@ -609,7 +609,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
         </div>
         <div class="form-group">
           <label for="tx-reftype" class="form-label">Reference Type</label>
-          <select id="tx-reftype" class="form-control" data-csp-onchange="ViewSpareParts._txToggleRef()">
+          <select id="tx-reftype" class="form-control" data-csp-onchange="${sealDelegatedAction`ViewSpareParts._txToggleRef()`}">
             <option value="">None / Manual</option>
             <option value="WorkOrder">Work Order</option>
             <option value="Project">Project</option>
@@ -625,8 +625,8 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
         </div>
       </div>
       <div class="csp-style-762966ae72">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.createTransaction()">Record Transaction</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSpareParts.createTransaction()`}">Record Transaction</button>
       </div>
     `, 'lg');
 

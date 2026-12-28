@@ -165,7 +165,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
                   const worst     = _worstResult(tests.map(r => r.overallResult).filter(Boolean));
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewRelayTest.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewRelayTest.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td class="csp-style-91a87015f4">
@@ -182,8 +182,8 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
                     <td>${worst ? _resultBadge(worst) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
                       <div class="csp-style-5600189ee1">
-                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRelayTest.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ New Test</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.openAddModal('${t.id}')`}">+ New Test</button>
                       </div>
                     </td>
                   </tr>`;
@@ -218,9 +218,9 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" data-csp-onclick="ViewRelayTest.render()">← All Transformers</button>
-          <button class="btn btn-outline" data-csp-onclick="ViewRelayTest.printTestReport('${t.id}')">Print Report</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ New Test</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.render()`}">← All Transformers</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.printTestReport('${t.id}')`}">Print Report</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.openAddModal('${t.id}')`}">+ New Test</button>
         </div>
       </div>
 
@@ -253,7 +253,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
         ${tests.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No relay tests recorded for this transformer yet.</p>
-               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ Record First Test</button>
+               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.openAddModal('${t.id}')`}">+ Record First Test</button>
              </div></div>`
           : `<div class="csp-style-0ddf068bfb">
                <table class="data-table">
@@ -287,8 +287,8 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
                        <td class="csp-style-9bcd21d223">${_userName(r.testedById)}</td>
                        <td>
                          <div class="csp-style-7555b7c290">
-                           <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRelayTest.openEditModal('${r.id}')">Edit</button>
-                           ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRelayTest.deleteTest('${r.id}')">Delete</button>` : ''}
+                           <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.openEditModal('${r.id}')`}">Edit</button>
+                           ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewRelayTest.deleteTest('${r.id}')`}">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -377,7 +377,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
           <div class="form-group">
             <label for="rly-method" class="form-label">Test Method *</label>
             <select id="rly-method" class="form-control" required
-                    data-csp-onchange="ViewRelayTest._toggleTimingFields()">
+                    data-csp-onchange="${sealDelegatedAction`ViewRelayTest._toggleTimingFields()`}">
               <option value="">Select method</option>
               ${TEST_METHODS.map(m => `<option value="${m}">${m.replace(/_/g, ' ')}</option>`).join('')}
             </select>
@@ -434,13 +434,13 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
                 <label for="rly-op-time" class="form-label">Operating Time (ms)</label>
                 <input id="rly-op-time" class="form-control" type="number" step="0.1" min="0"
                        placeholder="e.g. 42.5"
-                       data-csp-oninput="ViewRelayTest._updateDeviationLive()">
+                       data-csp-oninput="${sealDelegatedAction`ViewRelayTest._updateDeviationLive()`}">
               </div>
               <div class="form-group">
                 <label for="rly-exp-time" class="form-label">Expected Op. Time (ms)</label>
                 <input id="rly-exp-time" class="form-control" type="number" step="0.1" min="0"
                        placeholder="e.g. 40.0"
-                       data-csp-oninput="ViewRelayTest._updateDeviationLive()">
+                       data-csp-oninput="${sealDelegatedAction`ViewRelayTest._updateDeviationLive()`}">
               </div>
               <div class="form-group">
                 <label for="rly-reset-time" class="form-label">Reset Time (ms)</label>
@@ -499,7 +499,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
         </div>
 
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test Record</button>
         </div>
       </form>
@@ -650,7 +650,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
           <div class="form-group">
             <label for="rly-e-method" class="form-label">Test Method *</label>
             <select id="rly-e-method" class="form-control" required
-                    data-csp-onchange="ViewRelayTest._toggleEditTimingFields()">
+                    data-csp-onchange="${sealDelegatedAction`ViewRelayTest._toggleEditTimingFields()`}">
               ${TEST_METHODS.includes(r.testMethod) ? '' : '<option value="" selected>Select method</option>'}
               ${TEST_METHODS.map(m => `<option value="${m}" ${m === r.testMethod ? 'selected' : ''}>${m.replace(/_/g, ' ')}</option>`).join('')}
             </select>
@@ -706,12 +706,12 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
               <div class="form-group">
                 <label for="rly-e-op-time" class="form-label">Operating Time (ms)</label>
                 <input id="rly-e-op-time" class="form-control" type="number" step="0.1" min="0" value="${r.operatingTimeMs != null ? r.operatingTimeMs : ''}"
-                       data-csp-oninput="ViewRelayTest._updateEditDeviationLive()">
+                       data-csp-oninput="${sealDelegatedAction`ViewRelayTest._updateEditDeviationLive()`}">
               </div>
               <div class="form-group">
                 <label for="rly-e-exp-time" class="form-label">Expected Op. Time (ms)</label>
                 <input id="rly-e-exp-time" class="form-control" type="number" step="0.1" min="0" value="${r.expectedOperatingTimeMs != null ? r.expectedOperatingTimeMs : ''}"
-                       data-csp-oninput="ViewRelayTest._updateEditDeviationLive()">
+                       data-csp-oninput="${sealDelegatedAction`ViewRelayTest._updateEditDeviationLive()`}">
               </div>
               <div class="form-group">
                 <label for="rly-e-reset-time" class="form-label">Reset Time (ms)</label>
@@ -766,7 +766,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
         </div>
 
         <div class="csp-style-10b611db3c">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

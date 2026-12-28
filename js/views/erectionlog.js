@@ -344,7 +344,7 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
           </td>
           <td>
             <div class="csp-style-0b749b951e"
-                 data-csp-onclick="ViewErectionLog.render('${t.id}')">${t.serialNumber || t.id}</div>
+                 data-csp-onclick="${sealDelegatedAction`ViewErectionLog.render('${t.id}')`}">${t.serialNumber || t.id}</div>
             <div class="csp-style-1f055d24db">${t.mvaRating ? t.mvaRating + ' MVA' : ''}</div>
           </td>
           <td class="csp-style-505f0aafd1">${logs.length}</td>
@@ -355,8 +355,8 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
           </td>
           <td>
             <div class="csp-style-966656f704">
-              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewErectionLog.render('${t.id}')">Open →</button>
-              <button class="btn btn-sm btn-primary" data-csp-onclick="ViewErectionLog.openAddModalGated('${t.id}','${p.id}')">+ Log</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.render('${t.id}')`}">Open →</button>
+              <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.openAddModalGated('${t.id}','${p.id}')`}">+ Log</button>
             </div>
           </td>
         </tr>`;
@@ -450,7 +450,7 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
           <div class="csp-style-c05c6a6a21">
             <div data-csp-style="font-size:.85rem;font-weight:700;color:${CATEGORY_COLORS[l.activityCategory] || '#6366f1'}">${l.completionPercent || 0}%</div>
             <div class="csp-style-2e62f17f77">${l.logCode || '—'}</div>
-            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewErectionLog.deleteLog('${l.id}','${transformerId}')">Delete</button>` : ''}
+            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.deleteLog('${l.id}','${transformerId}')`}">Delete</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -463,9 +463,9 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
           <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.mvaRating ? t.mvaRating + ' MVA' : ''} ${t.manufacturer || t.make || ''}</div>
         </div>
         <div class="csp-style-48591d9c7d">
-          <button class="btn btn-outline" data-csp-onclick="ViewErectionLog.render()">← All Transformers</button>
-          ${canEdit ? `<button class="btn btn-secondary" data-csp-onclick="ViewErectionLog.printReport('${transformerId}')">Print Report</button>` : ''}
-          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Add Log</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.render()`}">← All Transformers</button>
+          ${canEdit ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.printReport('${transformerId}')`}">Print Report</button>` : ''}
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')`}">+ Add Log</button>` : ''}
         </div>
       </div>
 
@@ -486,18 +486,18 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
       <!-- Tabs -->
       <div class="csp-style-6ee6230e07">
         <button id="erl-tab-timeline" class="btn btn-sm csp-style-102949c169"
-          data-csp-onclick="ViewErectionLog._switchTab('timeline','${transformerId}')">Timeline</button>
+          data-csp-onclick="${sealDelegatedAction`ViewErectionLog._switchTab('timeline','${transformerId}')`}">Timeline</button>
         <button id="erl-tab-gantt" class="btn btn-sm btn-outline csp-style-8b42087199"
-          data-csp-onclick="ViewErectionLog._switchTab('gantt','${transformerId}')">Gantt</button>
+          data-csp-onclick="${sealDelegatedAction`ViewErectionLog._switchTab('gantt','${transformerId}')`}">Gantt</button>
         <button id="erl-tab-scurve" class="btn btn-sm btn-outline csp-style-8b42087199"
-          data-csp-onclick="ViewErectionLog._switchTab('scurve','${transformerId}')">S-Curve</button>
+          data-csp-onclick="${sealDelegatedAction`ViewErectionLog._switchTab('scurve','${transformerId}')`}">S-Curve</button>
         <button id="erl-tab-delays" class="btn btn-sm btn-outline csp-style-8b42087199"
-          data-csp-onclick="ViewErectionLog._switchTab('delays','${transformerId}')">Delay Analysis</button>
+          data-csp-onclick="${sealDelegatedAction`ViewErectionLog._switchTab('delays','${transformerId}')`}">Delay Analysis</button>
       </div>
 
       <div id="erl-panel-timeline">
         ${!logs.length
-          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Create First Log</button>` : ''}</div>`
+          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')`}">+ Create First Log</button>` : ''}</div>`
           : `<div class="csp-style-324965894c">${timelineRows}</div>`}
       </div>
 
@@ -589,7 +589,7 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
             Please complete the above checks first. Contact an Administrator or Plant Head for an override if there are valid reasons to proceed.
           </p>
           <div class="csp-style-b5c9733a73">
-            <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Close</button>
+            <button class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
           </div>
         </div>
       `);
@@ -612,8 +612,8 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
             <textarea id="erl-gate-reason" class="form-control" rows="3" placeholder="Enter the reason for proceeding without completing prerequisites…"></textarea>
           </div>
           <div class="csp-style-762966ae72">
-            <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Cancel</button>
-            <button class="btn btn-warning" data-csp-onclick="ViewErectionLog._proceedWithOverride('${transformerId}','${projectId}')">Proceed with Override →</button>
+            <button class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+            <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewErectionLog._proceedWithOverride('${transformerId}','${projectId}')`}">Proceed with Override →</button>
           </div>
         </div>
       `);
@@ -719,8 +719,8 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
         </div>
       </div>
       <div class="csp-style-10b611db3c">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" data-csp-onclick="ViewErectionLog.createLog('${transformerId}','${pId}')">Save Log</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.createLog('${transformerId}','${pId}')`}">Save Log</button>
       </div>
     `, 'lg');
   }
@@ -852,7 +852,7 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
       <table><thead><tr>
         <th>Date</th><th>Shift</th><th>Category</th><th>Description</th><th>%</th><th>Delay</th><th>Status</th>
       </tr></thead><tbody>${logRows}</tbody></table>
-      <button class="csp-style-9abe6d99d2" data-csp-onclick="window.print()">Print / Save PDF</button>
+      <button class="csp-style-9abe6d99d2" data-csp-onclick="${sealDelegatedAction`window.print()`}">Print / Save PDF</button>
     </body></html>`);
     win.document.close();
   }

@@ -165,7 +165,7 @@ const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
         <h1 class="page-title">Transformer Efficiency Calculator</h1>
         <p class="page-sub csp-style-982a9d5eea">IEC 60076-1 / IS 2026-1 — Loss & Efficiency Analysis</p>
       </div>
-      ${canAdd ? `<button class="btn btn-primary" data-csp-onclick="ViewEfficiencyCalc.openCalc()">+ New Calculation</button>` : ''}
+      ${canAdd ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEfficiencyCalc.openCalc()`}">+ New Calculation</button>` : ''}
     </div>
 
     <div class="info-banner csp-style-bece355826">
@@ -179,14 +179,14 @@ const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
       <div class="csp-style-b06307c604">
         <div class="form-group csp-style-1da9facb4d">
           <label for="ec-trf">Transformer</label>
-          <select id="ec-trf" data-csp-onchange="ViewEfficiencyCalc.autoFillRef()">
+          <select id="ec-trf" data-csp-onchange="${sealDelegatedAction`ViewEfficiencyCalc.autoFillRef()`}">
             <option value="">Custom / Manual…</option>
             ${transformers().map(t=>`<option value="${t.id}">${t.tagNumber} (${t.mvaRating} MVA)</option>`).join('')}
           </select>
         </div>
         <div class="form-group csp-style-1da9facb4d">
           <label for="ec-mva">Rating (MVA)</label>
-          <input type="number" id="ec-mva" value="1" step="0.001" min="0.001" data-csp-oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-mva" value="1" step="0.001" min="0.001" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive()`}"/>
         </div>
         <div class="form-group csp-style-1da9facb4d">
           <label for="ec-kv">HV Voltage (kV)</label>
@@ -194,11 +194,11 @@ const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
         </div>
         <div class="form-group csp-style-1da9facb4d">
           <label for="ec-noload">No-Load Loss P₀ (W)</label>
-          <input type="number" id="ec-noload" value="1000" step="1" data-csp-oninput="ViewEfficiencyCalc.recalcLive(true)"/>
+          <input type="number" id="ec-noload" value="1000" step="1" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive(true)`}"/>
         </div>
         <div class="form-group csp-style-1da9facb4d">
           <label for="ec-load">Load Loss Pk (W)</label>
-          <input type="number" id="ec-load" value="10500" step="1" data-csp-oninput="ViewEfficiencyCalc.recalcLive(true)"/>
+          <input type="number" id="ec-load" value="10500" step="1" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive(true)`}"/>
         </div>
         <div class="form-group csp-style-1da9facb4d">
           <label for="ec-imp">Impedance (%)</label>
@@ -206,7 +206,7 @@ const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
         </div>
         <div class="form-group csp-style-1da9facb4d">
           <label for="ec-pf">Load Power Factor</label>
-          <input type="number" id="ec-pf" value="0.85" step="0.01" min="0.1" max="1.0" data-csp-oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-pf" value="0.85" step="0.01" min="0.1" max="1.0" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive()`}"/>
         </div>
       </div>
 
@@ -224,7 +224,7 @@ const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
       <div class="csp-style-2a8ef71dfb" id="ec-annual-loss"></div>
 
       ${canAdd ? `<div class="csp-style-0cf8f93b0e">
-        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewEfficiencyCalc.saveCalcFromLive()">💾 Save This Calculation</button>
+        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEfficiencyCalc.saveCalcFromLive()`}">💾 Save This Calculation</button>
       </div>` : ''}
     </div>
 
@@ -324,7 +324,7 @@ const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
   function openCalc() {
     const trfs = transformers();
     Modal.open('Save Efficiency Calculation', `
-    <form class="csp-style-7f846215b2" id="eff-save-form" data-csp-onsubmit="ViewEfficiencyCalc.saveCalc(event)">
+    <form class="csp-style-7f846215b2" id="eff-save-form" data-csp-onsubmit="${sealDelegatedAction`ViewEfficiencyCalc.saveCalc(event)`}">
       <div class="form-group">
         <label for="eff-trf">Transformer</label>
         <select id="eff-trf">
@@ -354,7 +354,7 @@ const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
       </div>
       <div class="form-group"><label for="eff-notes">Notes</label><textarea id="eff-notes" rows="2"></textarea></div>
       <div class="csp-style-6e9fc9df7b">
-        <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">Save</button>
       </div>
     </form>`);

@@ -173,7 +173,7 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
 
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewWarranty.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewWarranty.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="text-sm">${t.serialNumber}</td>
                     <td class="text-sm">${proj ? proj.projectCode : '—'}</td>
                     <td class="csp-style-91a87015f4">
@@ -190,8 +190,8 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
                     <td>${dlpBadge(dlpLeft)}</td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewWarranty.render('${t.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm"   data-csp-onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Claim</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWarranty.render('${t.id}')`}">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm"   data-csp-onclick="${sealDelegatedAction`ViewWarranty.openAddModal('${t.id}')`}">${iconPlus()} Claim</button>
                       </div>
                     </td>
                   </tr>`;
@@ -247,8 +247,8 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
           <div class="page-sub">${t.serialNumber} · ${proj ? proj.projectCode : ''} · Defect Liability Period Management</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" data-csp-onclick="ViewWarranty.printClaimReport('${t.id}')">${typeof iconPrint === 'function' ? iconPrint() : '🖨'} Print Report</button>
-          <button class="btn btn-primary"   data-csp-onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} New Claim</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewWarranty.printClaimReport('${t.id}')`}">${typeof iconPrint === 'function' ? iconPrint() : '🖨'} Print Report</button>
+          <button class="btn btn-primary"   data-csp-onclick="${sealDelegatedAction`ViewWarranty.openAddModal('${t.id}')`}">${iconPlus()} New Claim</button>
         </div>
       </div>
 
@@ -290,26 +290,26 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
           <div class="csp-style-40331baef8">
             <div class="form-group csp-style-ee8e482c82">
               <label class="csp-style-f63147b2ed" for="wty-filter-status">Filter by Status</label>
-              <select id="wty-filter-status" data-csp-onchange="ViewWarranty._filterChange()">
+              <select id="wty-filter-status" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange()`}">
                 <option value="">All Statuses</option>
                 ${STATUSES.map(s => `<option value="${s}" ${_activeFilters.status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
             <div class="form-group csp-style-305b194240">
               <label class="csp-style-f63147b2ed" for="wty-filter-severity">Filter by Severity</label>
-              <select id="wty-filter-severity" data-csp-onchange="ViewWarranty._filterChange()">
+              <select id="wty-filter-severity" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange()`}">
                 <option value="">All Severities</option>
                 ${SEVERITIES.map(s => `<option value="${s}" ${_activeFilters.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </div>
             <div class="form-group csp-style-65b1b30682">
               <label class="csp-style-f63147b2ed" for="wty-filter-category">Filter by Category</label>
-              <select id="wty-filter-category" data-csp-onchange="ViewWarranty._filterChange()">
+              <select id="wty-filter-category" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange()`}">
                 <option value="">All Categories</option>
                 ${DEFECT_CATEGORIES.map(c => `<option value="${c}" ${_activeFilters.category === c ? 'selected' : ''}>${c.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
-            <button class="btn btn-secondary btn-sm csp-style-519c04dbbf" data-csp-onclick="ViewWarranty._clearFilters('${t.id}')"
+            <button class="btn btn-secondary btn-sm csp-style-519c04dbbf" data-csp-onclick="${sealDelegatedAction`ViewWarranty._clearFilters('${t.id}')`}"
                    >Clear Filters</button>
           </div>
         </div>
@@ -321,7 +321,7 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
         ${filtered.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>${total === 0 ? 'No warranty claims for this transformer' : 'No claims match the current filters'}</p>
-               ${total === 0 ? `<button class="btn btn-primary mt-3" data-csp-onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Raise First Claim</button>` : ''}
+               ${total === 0 ? `<button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewWarranty.openAddModal('${t.id}')`}">${iconPlus()} Raise First Claim</button>` : ''}
              </div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
@@ -355,12 +355,12 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
                      <td class="text-sm">${fmtINR(c.estimatedCostINR)}</td>
                      <td>
                        <div class="table-action-cell">
-                         <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewWarranty.openDetailModal('${c.id}')">${iconEye()} View</button>
+                         <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWarranty.openDetailModal('${c.id}')`}">${iconEye()} View</button>
                          ${transitions.length > 0
                            ? transitions.map(next => `<button class="btn btn-primary btn-sm"
-                               data-csp-onclick="ViewWarranty.updateStatus('${c.id}','${next}','${t.id}')">→ ${next.replace(/_/g, ' ')}</button>`).join('')
+                               data-csp-onclick="${sealDelegatedAction`ViewWarranty.updateStatus('${c.id}','${next}','${t.id}')`}">→ ${next.replace(/_/g, ' ')}</button>`).join('')
                            : ''}
-                         ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewWarranty.deleteClaim('${c.id}','${t.id}')">${iconTrash()}</button>` : ''}
+                         ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWarranty.deleteClaim('${c.id}','${t.id}')`}">${iconTrash()}</button>` : ''}
                        </div>
                      </td>
                    </tr>`;
@@ -460,7 +460,7 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Raise Claim</button>
         </div>
       </form>
@@ -592,7 +592,7 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
       </div>` : ''}
 
       <div class="form-actions csp-style-b700c0fc47">
-        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Close</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>
     `, 'lg');
   }

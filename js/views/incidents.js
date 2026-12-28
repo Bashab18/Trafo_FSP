@@ -128,8 +128,8 @@ const ViewIncidents = globalThis.ViewIncidents = (() => {
         <td>${statusBadge(inc.status)}</td>
         <td>
           <div class="csp-style-a72071ae38">
-            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewIncidents.openUpdateModal('${inc.id}')">Update</button>
-            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewIncidents.deleteIncident('${inc.id}')">Delete</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewIncidents.openUpdateModal('${inc.id}')`}">Update</button>
+            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewIncidents.deleteIncident('${inc.id}')`}">Delete</button>` : ''}
           </div>
         </td>
       </tr>`).join('');
@@ -158,7 +158,7 @@ const ViewIncidents = globalThis.ViewIncidents = (() => {
           <div class="page-sub">Safety incidents, near-misses and hazard observations</div>
         </div>
         <div>
-          <button class="btn btn-primary" data-csp-onclick="ViewIncidents.openAddModal()">+ Log Incident</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewIncidents.openAddModal()`}">+ Log Incident</button>
         </div>
       </div>
 
@@ -168,11 +168,11 @@ const ViewIncidents = globalThis.ViewIncidents = (() => {
       <div class="card csp-style-e415539bb3">
         <div class="csp-style-b2ed48dacd">
           <span class="csp-style-ae5a76a088">Filter:</span>
-          <select id="inc-filter-sev" class="form-control csp-style-1057a9eaa2" data-csp-onchange="ViewIncidents.filterIncidents()">
+          <select id="inc-filter-sev" class="form-control csp-style-1057a9eaa2" data-csp-onchange="${sealDelegatedAction`ViewIncidents.filterIncidents()`}">
             <option value="">All Severities</option>
             ${SEVERITIES.map(s => `<option value="${s}">${s}</option>`).join('')}
           </select>
-          <select id="inc-filter-st" class="form-control csp-style-1057a9eaa2" data-csp-onchange="ViewIncidents.filterIncidents()">
+          <select id="inc-filter-st" class="form-control csp-style-1057a9eaa2" data-csp-onchange="${sealDelegatedAction`ViewIncidents.filterIncidents()`}">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option value="${s}">${s.replace(/_/g, ' ')}</option>`).join('')}
           </select>
@@ -222,7 +222,7 @@ const ViewIncidents = globalThis.ViewIncidents = (() => {
       <form id="inc-add-form">
         <div class="form-group">
           <label for="inc-type" class="form-label">Incident Type *</label>
-          <select id="inc-type" class="form-control" required data-csp-onchange="ViewIncidents._toggleInjured()">
+          <select id="inc-type" class="form-control" required data-csp-onchange="${sealDelegatedAction`ViewIncidents._toggleInjured()`}">
             <option value="">Select type</option>
             ${INCIDENT_TYPES.map(t => `<option value="${t}">${typeLbl(t)}</option>`).join('')}
           </select>
@@ -311,7 +311,7 @@ const ViewIncidents = globalThis.ViewIncidents = (() => {
           <input id="inc-damage-val" class="form-control" type="number" min="0" placeholder="e.g. 50000">
         </div>
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Log Incident</button>
         </div>
       </form>
@@ -432,7 +432,7 @@ const ViewIncidents = globalThis.ViewIncidents = (() => {
           <textarea id="upd-actions" class="form-control" rows="4" placeholder="Corrective and preventive actions taken or planned…">${esc(inc.correctionAction || inc.correctiveActionsRequired || '')}</textarea>
         </div>
         <div class="csp-style-93cad0d4e3">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Update</button>
         </div>
       </form>
@@ -485,8 +485,8 @@ const ViewIncidents = globalThis.ViewIncidents = (() => {
       </div>
       <p>Delete incident <strong>${inc.incidentNo} — ${esc(inc.title)}</strong>?</p>
       <div class="csp-style-042a0f64b6">
-        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" data-csp-onclick="ViewIncidents._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewIncidents._confirmDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }

@@ -93,7 +93,7 @@ const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
                   const latest   = readings[0] || null;
                   return `<tr>
                     <td class="font-medium csp-style-d760798ee1"
-                        data-csp-onclick="ViewEnergyMeter.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td class="csp-style-91a87015f4">
@@ -111,8 +111,8 @@ const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
                     </td>
                     <td>
                       <div class="csp-style-5600189ee1">
-                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewEnergyMeter.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.openAddModal('${t.id}')`}">+ Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -146,7 +146,7 @@ const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" data-csp-onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log Reading</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.openAddModal('${t.id}')`}">+ Log Reading</button>
         </div>
       </div>
 
@@ -185,7 +185,7 @@ const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
           <h3 class="csp-style-619252ecad">All Readings (${readings.length})</h3>
         </div>
         ${readings.length === 0
-          ? `<div class="csp-style-42aa6d9c6f"><div class="empty-state"><p>No meter readings logged yet for this transformer</p><button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log First Reading</button></div></div>`
+          ? `<div class="csp-style-42aa6d9c6f"><div class="empty-state"><p>No meter readings logged yet for this transformer</p><button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.openAddModal('${t.id}')`}">+ Log First Reading</button></div></div>`
           : `<div class="csp-style-0ddf068bfb">
               <table class="data-table">
                 <thead>
@@ -228,7 +228,7 @@ const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
                       <td class="csp-style-b384c2a0a4">
                         ${r.notes ? esc(r.notes) : `<span class="csp-style-e5242a0e2c">—</span>`}
                       </td>
-                      ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="ViewEnergyMeter.deleteReading('${r.id}','${t.id}')">Delete</button></td>` : ''}
+                      ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.deleteReading('${r.id}','${t.id}')`}">Delete</button></td>` : ''}
                     </tr>`).join('')}
                 </tbody>
               </table>
@@ -422,7 +422,7 @@ const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
         </div>
 
         <div class="csp-style-762966ae72">
-          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Reading</button>
         </div>
       </form>

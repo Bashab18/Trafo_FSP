@@ -103,7 +103,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
       const inWarranty = warrantyEnd && today <= warrantyEnd;
 
       return `
-        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/postcommissioninglog/${tx.id}')">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/postcommissioninglog/${tx.id}')`}">
           <div class="csp-style-4c81210574">
             <div>
               <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
@@ -156,7 +156,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
       const label = v === 'ALL' ? 'All' : (LOG_TYPES.find(t => t.value===v)?.label || v);
       const cnt = v === 'ALL' ? logs.length : logs.filter(l => l.logType === v).length;
       return `<button class="btn btn-sm ${activeFilter===v?'btn-primary':'btn-secondary'}"
-        data-csp-onclick="window._pcl_filter='${v}';ViewPostCommissioningLog.render('${tx.id}')">${label} (${cnt})</button>`;
+        data-csp-onclick="${sealDelegatedAction`window._pcl_filter='${v}';ViewPostCommissioningLog.render('${tx.id}')`}">${label} (${cnt})</button>`;
     }).join('');
 
     const rows = filtered.map(l => `
@@ -176,8 +176,8 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
         </td>
         <td><span class="badge ${STATUS_MAP[l.status]||'badge-default'}">${l.status||'PENDING'}</span></td>
         <td>
-          <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewPostCommissioningLog.openEdit('${l.id}')">Edit</button>
-          <button class="btn btn-sm btn-danger" data-csp-onclick="ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')">Del</button>
+          <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.openEdit('${l.id}')`}">Edit</button>
+          <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')`}">Del</button>
         </td>
       </tr>`).join('');
 
@@ -188,8 +188,8 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div class="csp-style-48591d9c7d">
-          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/postcommissioninglog')">← All</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewPostCommissioningLog.openAdd('${tx.id}')">+ Add Entry</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/postcommissioninglog')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.openAdd('${tx.id}')`}">+ Add Entry</button>
         </div>
       </div>
 
@@ -243,7 +243,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
       <div class="form-group"><label for="pcl-tx">Transformer *</label><select id="pcl-tx">${txOpts}</select></div>
       <div class="form-group">
         <label for="pcl-type">Log Type *</label>
-        <select id="pcl-type" data-csp-onchange="ViewPostCommissioningLog._onTypeChange(this.value)">${typeOpts}</select>
+        <select id="pcl-type" data-csp-onchange="${sealDelegatedAction`ViewPostCommissioningLog._onTypeChange(this.value)`}">${typeOpts}</select>
       </div>
     </div>
     <div class="form-row">
@@ -308,7 +308,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- DGA sample section -->
-    <div class="csp-style-6b99de8b69" id="pcl-sec-dga" data-csp-oninput="ViewPostCommissioningLog._updateTdcg()">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-dga" data-csp-oninput="${sealDelegatedAction`ViewPostCommissioningLog._updateTdcg()`}">
       <div class="form-section-title">🧪 DGA Oil Sample</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-dga-interval">Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
@@ -454,8 +454,8 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-primary" data-csp-onclick="ViewPostCommissioningLog._save()">Save Entry</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+      <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog._save()`}">Save Entry</button>`;
     body.appendChild(btn);
   }
 
@@ -468,9 +468,9 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-danger" data-csp-onclick="ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')">Delete</button>
-      <button class="btn btn-primary" data-csp-onclick="ViewPostCommissioningLog._save('${id}')">Update</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+      <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')`}">Delete</button>
+      <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog._save('${id}')`}">Update</button>`;
     body.appendChild(btn);
   }
 

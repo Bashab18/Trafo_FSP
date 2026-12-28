@@ -43,8 +43,8 @@ const ViewDataTools = globalThis.ViewDataTools = (() => {
           <p class="page-sub">Local datastore health, snapshots, recovery and export tools</p>
         </div>
         <div class="csp-style-80cb878caf">
-          <button class="btn btn-secondary" data-csp-onclick="ViewDataTools.exportJSON()">Export JSON</button>
-          <button class="btn btn-primary" data-csp-onclick="ViewDataTools.createSnapshot()">Create Snapshot</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDataTools.exportJSON()`}">Export JSON</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDataTools.createSnapshot()`}">Create Snapshot</button>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ const ViewDataTools = globalThis.ViewDataTools = (() => {
             <select id="dt-csv-table" class="form-select csp-style-27af8985f8">
               ${stats.tables.filter(t => t.count > 0).map(t => `<option value="${esc(t.table)}">${esc(t.table)} (${t.count})</option>`).join('')}
             </select>
-            <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.exportCSV()">Export table as CSV</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.exportCSV()`}">Export table as CSV</button>
           </div>
         </div>
 
@@ -81,7 +81,7 @@ const ViewDataTools = globalThis.ViewDataTools = (() => {
             ${DB.undoCount()} reversible change${DB.undoCount() === 1 ? '' : 's'} recorded this session.
             Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> anywhere to undo the most recent one.
           </p>
-          <button class="btn btn-secondary" ${DB.undoCount() ? '' : 'disabled'} data-csp-onclick="ViewDataTools.undoLast()">Undo last change</button>
+          <button class="btn btn-secondary" ${DB.undoCount() ? '' : 'disabled'} data-csp-onclick="${sealDelegatedAction`ViewDataTools.undoLast()`}">Undo last change</button>
         </div>
 
         <!-- Snapshots -->
@@ -98,7 +98,7 @@ const ViewDataTools = globalThis.ViewDataTools = (() => {
         <div class="card csp-style-f63d6da618">
           <div class="csp-style-13313b1a3a">
             <h3 class="csp-style-1169661891">Recycle Bin <span class="csp-style-0833501433">(${bin.length})</span></h3>
-            ${bin.length ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewDataTools.emptyBin()">Empty bin</button>` : ''}
+            ${bin.length ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.emptyBin()`}">Empty bin</button>` : ''}
           </div>
           <p class="page-sub csp-style-2e11b77e72">Deleted records are kept here (most recent 300) and can be restored.</p>
           ${bin.length ? `
@@ -111,8 +111,8 @@ const ViewDataTools = globalThis.ViewDataTools = (() => {
                   <td><code>${esc(b.table)}</code></td>
                   <td>${Fmt.relative(b.deletedAt)}</td>
                   <td class="csp-style-54c2afb7ba">
-                    <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.restoreBin('${b.id}')">Restore</button>
-                    <button class="btn btn-danger btn-sm" data-csp-onclick="ViewDataTools.purgeBin('${b.id}')">Purge</button>
+                    <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.restoreBin('${b.id}')`}">Restore</button>
+                    <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.purgeBin('${b.id}')`}">Purge</button>
                   </td>
                 </tr>`).join('')}
             </tbody>
@@ -129,7 +129,7 @@ const ViewDataTools = globalThis.ViewDataTools = (() => {
             A safety snapshot is taken automatically before the import is applied.
           </p>
           <input class="csp-style-a726b01e4d" type="file" id="dt-import-file" accept=".json,application/json" />
-          <button class="btn btn-danger csp-style-10664d47b1" data-csp-onclick="ViewDataTools.importJSON()">Import &amp; replace</button>
+          <button class="btn btn-danger csp-style-10664d47b1" data-csp-onclick="${sealDelegatedAction`ViewDataTools.importJSON()`}">Import &amp; replace</button>
         </div>
       </div>
     `);
@@ -155,9 +155,9 @@ const ViewDataTools = globalThis.ViewDataTools = (() => {
                 <td>${(s.records || 0).toLocaleString()}</td>
                 <td>${fmtBytes(s.bytes || 0)}</td>
                 <td class="csp-style-54c2afb7ba">
-                  <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.downloadSnapshot('${s.id}')">Download</button>
-                  <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.restoreSnapshot('${s.id}')">Restore</button>
-                  <button class="btn btn-danger btn-sm" data-csp-onclick="ViewDataTools.deleteSnapshot('${s.id}')">Delete</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.downloadSnapshot('${s.id}')`}">Download</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.restoreSnapshot('${s.id}')`}">Restore</button>
+                  <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.deleteSnapshot('${s.id}')`}">Delete</button>
                 </td>
               </tr>`).join('')}
           </tbody>
