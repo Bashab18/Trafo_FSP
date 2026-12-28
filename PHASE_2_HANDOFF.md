@@ -33,3 +33,13 @@ Production browser testing found that queued INSERT and DELETE operations were s
 Project and transformer API permissions now match their existing UI permissions. All signed-in roles can inspect their own browser's sync queue. Account switching through the queue was removed. The header links directly to the queue and reports pending or failed sync.
 
 The browser integration test signs in through the normal screen against an isolated API, creates and updates a project, saves a document, checks server persistence and deletes the project. The role tests cover direct and sync writes and denied roles. Both run in CI.
+
+## Phase 3 carryover update
+
+The local browser now has a vacuum result review control and regression tests
+for 28 targeted QA field/view XSS cases, including the 12 fields where the QA
+report observed script execution. The expanded tests run in CI. The critical
+XSS and input-preservation regression checks pass locally. The full
+field-by-field validation and rendering coverage remains open, as described in
+`PHASE_3_HANDOFF.md`. An authenticated production review round trip for the
+new control has not yet been recorded.

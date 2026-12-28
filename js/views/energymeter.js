@@ -209,7 +209,7 @@ const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
                     <tr>
                       <td class="csp-style-86abdab991">${typeBadge(r.readingType)}</td>
                       <td class="csp-style-9bcd21d223">${fmtD(r.readingDate)}</td>
-                      <td class="font-mono csp-style-1fe8667280">${r.meterNumber || `<span class="csp-style-e5242a0e2c">—</span>`}</td>
+                      <td class="font-mono csp-style-1fe8667280">${r.meterNumber ? esc(r.meterNumber) : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
                       <td class="font-medium">${r.activeEnergyKwh != null ? Number(r.activeEnergyKwh).toLocaleString() : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
                       <td>${r.reactiveEnergyKvar != null ? Number(r.reactiveEnergyKvar).toLocaleString() : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
                       <td>${r.maxDemandKw != null ? Number(r.maxDemandKw).toLocaleString() : `<span class="csp-style-e5242a0e2c">—</span>`}</td>

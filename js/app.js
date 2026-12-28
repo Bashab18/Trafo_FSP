@@ -1437,21 +1437,26 @@ function _syncQueueCount() {
 function _syncFailedCount() {
   try { return DB.filter('actionQueue', a => a.status === 'FAILED').length; } catch(e) { return 0; }
 }
+function _syncProcessingCount() {
+  try { return DB.filter('actionQueue', a => a.status === 'PROCESSING').length; } catch(e) { return 0; }
+}
 function _updateSyncBadge() {
   const ind = document.getElementById('sync-indicator');
   if (!ind) return;
   const q = _syncQueueCount();
   const failed = _syncFailedCount();
+  const processing = _syncProcessingCount();
   // Failed actions used to be invisible here: the badge counted only PENDING,
   // so an action moving to FAILED made the number go *down* and a failure was
   // indistinguishable from a successful sync.
-  const total = q + failed;
+  const total = q + failed + processing;
   ind.title = failed > 0
     ? `${failed} change${failed > 1 ? 's' : ''} failed to sync — open Sync Queue`
-    : (q > 0 ? `${q} change${q > 1 ? 's' : ''} waiting to sync` : 'All changes saved locally');
+    : (processing > 0 ? `${processing} change${processing > 1 ? 's' : ''} syncing`
+      : q > 0 ? `${q} change${q > 1 ? 's' : ''} waiting to sync` : 'All changes saved locally');
   ind.classList.toggle('has-failed', failed > 0);
   const label = ind.querySelector('span');
-  if (label) label.textContent = failed ? 'Sync failed' : q ? 'Pending sync' : 'Saved';
+  if (label) label.textContent = failed ? 'Sync failed' : processing ? 'Syncing' : q ? 'Pending sync' : 'Saved';
   ind.setAttribute('aria-label', 'Open Sync Queue. ' + ind.title);
   let sr = ind.querySelector('.sr-only');
   if (!sr) { sr = document.createElement('span'); sr.className = 'sr-only'; ind.appendChild(sr); }

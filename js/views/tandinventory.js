@@ -433,7 +433,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
         <td>${statusBadge(item.status)}</td>
         <td>${calibrationStatus(item)}</td>
         <td>${item.location || '—'}</td>
-        <td>${item.assignedTo || '—'}</td>
+        <td>${esc(item.assignedTo || '—')}</td>
         <td class="csp-style-86abdab991">
           <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.renderDetail('${item.id}')`}">View</button>
           <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.openEdit('${item.id}')`}">Edit</button>

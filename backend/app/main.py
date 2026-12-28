@@ -1,6 +1,7 @@
 from datetime import timedelta
 import base64
 import hmac
+import json
 import logging
 import os
 import struct
@@ -22,9 +23,10 @@ from .config import get_settings
 from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
 from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
-from .record_validation import validate_record
+from .record_validation import APPROVAL_ROLES, APPROVED_STATES, validate_record
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
-from .policy import (GRANTABLE_ROLES, RELEASE_STATUSES, PROJECT_WRITE_ROLES,
+from .record_schemas import validate_payload
+from .policy import (GRANTABLE_ROLES, RELEASE_STATUSES, PROJECT_WRITE_ROLES, RECORD_WRITE_ROLES,
                      TRANSFORMER_WRITE_ROLES, has_role, requires_release_gate)
 
 settings = get_settings()
@@ -121,13 +123,21 @@ class RecordInput(BaseModel):
     project_id: str | None = None
     status: str = "DRAFT"
     payload: dict = {}
+class RecordPatch(BaseModel):
+    status: str | None = None
+    payload: dict | None = None
+    transformer_id: str | None = None
+    project_id: str | None = None
+    base_version: int = Field(ge=1)
+class DeleteInput(BaseModel):
+    base_version: int | None = Field(default=None, ge=1)
 class SyncItem(BaseModel):
     operation_id: str = Field(min_length=1, max_length=120)
     device_id: str = Field(min_length=1, max_length=120)
     entity_type: str = Field(min_length=1, max_length=80)
     entity_id: str = Field(min_length=1, max_length=36)
     kind: str = Field(default="update", pattern="^(create|update|delete)$")
-    base_version: int | None = None
+    base_version: int | None = Field(default=None, ge=1)
     data: dict = {}
 class SyncBatch(BaseModel):
     operations: list[SyncItem] = Field(max_length=50)
@@ -152,6 +162,41 @@ def persist_validation(row, result):
     row.validation_status = result["outcome"]
     row.validation_state = result
     row.validation_rule_set = result.get("rule_set_version", RULE_SET_VERSION)
+def delete_entity(db, ident, row, entity_type: str, base_version: int | None, source: str):
+    """Emit one tombstone for a tenant-owned entity; repeat deletes are harmless."""
+    if row.created_by != ident["user"].id and ident["membership"].role != "ADMIN":
+        fail(403, "NOT_OWNER", "Only the creator or an administrator can delete this item")
+    if row.deleted_at is not None:
+        return dump(row)
+    if base_version is not None and row.version != base_version:
+        fail(409, "VERSION_CONFLICT", "Item has changed on the server", {"current": dump(row)})
+    before = dump(row)
+    row.deleted_at = utcnow()
+    row.version += 1
+    db.flush()
+    tombstone = dump(row)
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=entity_type, entity_id=row.id,
+                     kind="delete", version=row.version, payload=tombstone,
+                     actor_id=ident["user"].id))
+    audit(db, ident, f"{source}.delete", entity_type, row.id,
+          {"version": row.version, "before": before, "after": tombstone})
+    return tombstone
+def can_update_record(row: Record, ident, status: str, payload: dict) -> bool:
+    """Allow creator edits and narrowly scoped independent review actions."""
+    if row.created_by == ident["user"].id or ident["membership"].role == "ADMIN":
+        return True
+    roles = {ident["membership"].role, *(ident["membership"].extra_roles or [])}
+    before = dict(row.payload or {})
+    after = dict(payload)
+    if row.record_type == "vacuumLogs" and roles & {"PLANT_HEAD", "QA_INSPECTOR"}:
+        if after.pop("resultOverride", None) != before.pop("resultOverride", None) and after == before and status == row.status:
+            return True
+    if status.upper() in APPROVED_STATES and status.upper() != row.status.upper() and roles & APPROVAL_ROLES.get(row.record_type, set()):
+        for field in ("reviewedById", "approvedById", "approvedDate"):
+            before.pop(field, None)
+            after.pop(field, None)
+        return after == before
+    return False
 def ensure_release_gate(db, ident, record_type: str, transformer_id: str | None, status: str):
     if not requires_release_gate(status):
         return
@@ -531,7 +576,7 @@ def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role(*PROJE
     if body.base_version is not None and body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Project was changed on the server", {"current": dump(row)})
     merged_payload = body.payload if body.payload is not None else row.payload
     guard = guard_intelligence(validate_project(merged_payload), ident, body.override_confirmations, body.override_reason)
-    for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
+    for key, value in body.model_dump(exclude_unset=True, exclude={"base_version", "override_confirmations", "override_reason"}).items(): setattr(row, key, value)
     persist_validation(row, guard); row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.get("/api/v1/transformers")
 def transformers(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
@@ -566,8 +611,36 @@ def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends
         fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     merged_payload = body.payload if body.payload is not None else row.payload
     guard = guard_intelligence(validate_transformer(merged_payload), ident, body.override_confirmations, body.override_reason)
-    for key, value in body.model_dump(exclude_unset=True, exclude={"base_version"}).items(): setattr(row, key, value)
+    for key, value in body.model_dump(exclude_unset=True, exclude={"base_version", "override_confirmations", "override_reason"}).items(): setattr(row, key, value)
     persist_validation(row, guard); row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="transformer", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "transformer.update", "transformer", row.id, {"guardrail": guard}); db.commit(); return dump(row)
+
+@app.get("/api/v1/projects/{project_id}")
+def get_project(project_id: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
+    row = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)))
+    if not row: fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
+    return dump(row)
+
+@app.delete("/api/v1/projects/{project_id}")
+def delete_project(project_id: str, body: DeleteInput | None = None, ident=Depends(role(*PROJECT_WRITE_ROLES)), db: DBSession = Depends(get_db)):
+    row = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == ident["tenant"].id).with_for_update())
+    if not row: fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
+    result = delete_entity(db, ident, row, "project", body.base_version if body else None, "project")
+    db.commit()
+    return result
+
+@app.get("/api/v1/transformers/{transformer_id}")
+def get_transformer(transformer_id: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
+    row = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
+    if not row: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    return dump(row)
+
+@app.delete("/api/v1/transformers/{transformer_id}")
+def delete_transformer(transformer_id: str, body: DeleteInput | None = None, ident=Depends(role(*TRANSFORMER_WRITE_ROLES)), db: DBSession = Depends(get_db)):
+    row = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id).with_for_update())
+    if not row: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    result = delete_entity(db, ident, row, "transformer", body.base_version if body else None, "transformer")
+    db.commit()
+    return result
 
 @app.post("/api/v1/intelligence/validate/transformer")
 def validate_transformer_data(body: TransformerInput, ident=Depends(auth)):
@@ -586,8 +659,13 @@ def records(record_type: str, offset: int = Query(0, ge=0), limit: int = Query(1
     rows = db.scalars(select(Record).where(Record.tenant_id == ident["tenant"].id, Record.record_type == record_type, Record.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/records/{record_type}")
-def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+def create_record(record_type: str, body: RecordInput, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession = Depends(get_db)):
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    if body.record_type != record_type: fail(422, "RECORD_TYPE_MISMATCH", "Path and body record types differ")
+    try:
+        validate_payload(record_type, body.payload)
+    except ValueError as exc:
+        fail(422, "INVALID_RECORD", "Record payload does not match its schema", {"schema": str(exc)})
     if body.project_id and not db.scalar(select(Project).where(Project.id == body.project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None))):
         fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     transformer = None
@@ -603,7 +681,74 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
                              actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
     if errors:
         fail(422, "INVALID_RECORD", "Record validation failed", errors)
-    row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
+    row_id = body.id or uid()
+    if db.get(Record, row_id): fail(409, "ID_CONFLICT", "Record ID already exists")
+    row = Record(id=row_id, tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
+
+@app.get("/api/v1/records/{record_type}/{record_id}")
+def get_record(record_type: str, record_id: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
+    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
+                                         Record.tenant_id == ident["tenant"].id, Record.deleted_at.is_(None)))
+    if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
+    return dump(row)
+
+@app.patch("/api/v1/records/{record_type}/{record_id}")
+def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession = Depends(get_db)):
+    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
+                                         Record.tenant_id == ident["tenant"].id, Record.deleted_at.is_(None)).with_for_update())
+    if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
+    if body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Record has changed", {"current": dump(row)})
+    status = body.status if body.status is not None else row.status
+    payload = {**(row.payload or {}), **body.payload} if body.payload is not None else dict(row.payload or {})
+    try:
+        validate_payload(record_type, payload)
+    except ValueError as exc:
+        fail(422, "INVALID_RECORD", "Record payload does not match its schema", {"schema": str(exc)})
+    project_id = body.project_id if "project_id" in body.model_fields_set else row.project_id
+    transformer_id = body.transformer_id if "transformer_id" in body.model_fields_set else row.transformer_id
+    if not can_update_record(row, ident, status, payload) or (
+        row.created_by != ident["user"].id and ident["membership"].role != "ADMIN"
+        and (project_id != row.project_id or transformer_id != row.transformer_id)
+    ):
+        fail(403, "NOT_OWNER", "Only the creator or an authorized reviewer can change this record")
+    if project_id and not db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == row.tenant_id, Project.deleted_at.is_(None))):
+        fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
+    transformer = None
+    if transformer_id:
+        transformer = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == row.tenant_id, Transformer.deleted_at.is_(None)))
+        if not transformer: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    if project_id and transformer and transformer.project_id and transformer.project_id != project_id:
+        fail(422, "PROJECT_TRANSFORMER_MISMATCH", "Transformer belongs to a different project")
+    ensure_release_gate(db, ident, record_type, transformer_id, status)
+    errors = validate_record(record_type, payload, status, creating=False, creator_id=row.created_by,
+                             actor_id=ident["user"].id, previous_status=row.status, previous_payload=row.payload,
+                             actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
+    if errors: fail(422, "INVALID_RECORD", "Record validation failed", errors)
+    old_override = (row.payload or {}).get("resultOverride")
+    row.status, row.payload, row.project_id, row.transformer_id = status, payload, project_id, transformer_id
+    row.version += 1
+    db.flush()
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id,
+                     kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id))
+    audit(db, ident, "record.update", record_type, row.id)
+    if record_type == "vacuumLogs" and payload.get("resultOverride") != old_override:
+        audit(db, ident, "vacuum.result_override", record_type, row.id,
+              {"override": payload["resultOverride"], "derived_result": payload.get("leakRatePass"),
+               "measurement": payload.get("vacuumLeakRate"), "version": row.version})
+    db.commit()
+    return dump(row)
+
+@app.delete("/api/v1/records/{record_type}/{record_id}")
+def delete_record(record_type: str, record_id: str, body: DeleteInput | None = None, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession = Depends(get_db)):
+    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
+                                         Record.tenant_id == ident["tenant"].id).with_for_update())
+    if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
+    result = delete_entity(db, ident, row, record_type, body.base_version if body else None, "record")
+    db.commit()
+    return result
 
 class VacuumOverrideInput(BaseModel):
     result: bool
@@ -644,20 +789,25 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
     membership = ident["membership"]
     write_roles = {"project": PROJECT_WRITE_ROLES, "transformer": TRANSFORMER_WRITE_ROLES}
     for op in batch.operations:
+        request_hash = sha256(json.dumps(op.model_dump(), sort_keys=True,
+                                         separators=(",", ":"), ensure_ascii=False).encode("utf-8")).hexdigest()
         previous = db.scalar(select(SyncOperation).where(
             SyncOperation.tenant_id == tenant_id,
             SyncOperation.device_id == op.device_id,
             SyncOperation.operation_id == op.operation_id,
         ))
         if previous:
-            out.append(previous.result)
+            stored = dict(previous.result)
+            prior_hash = stored.pop("_request_hash", None)
+            out.append({"operation_id": op.operation_id, "status": "rejected",
+                        "error": {"code": "IDEMPOTENCY_KEY_REUSE"}} if prior_hash and prior_hash != request_hash else stored)
             continue
 
         def reject(code):
             return {"operation_id": op.operation_id, "status": "rejected", "error": {"code": code}}
 
         model = Project if op.entity_type == "project" else Transformer if op.entity_type == "transformer" else Record if op.entity_type in ALLOWED_TYPES else None
-        row = db.get(model, op.entity_id) if model else None
+        row = db.scalar(select(model).where(model.id == op.entity_id, model.tenant_id == tenant_id).with_for_update()) if model else None
         result = None
         text_fields = {"status": 40, "name": 200, "title": 200, "tag": 120, "tagNumber": 120, "project_id": 36, "projectId": 36, "transformer_id": 36, "transformerId": 36, "override_reason": 500}
         invalid_field = any(
@@ -669,7 +819,11 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             result = reject("INVALID_FIELD")
         elif model is None:
             result = reject("UNKNOWN_ENTITY")
-        elif row and (row.tenant_id != tenant_id or row.deleted_at is not None or (isinstance(row, Record) and row.record_type != op.entity_type)):
+        elif op.entity_type in ALLOWED_TYPES and not has_role(membership.role, membership.extra_roles, set(RECORD_WRITE_ROLES)):
+            result = reject("FORBIDDEN")
+        elif row and (isinstance(row, Record) and row.record_type != op.entity_type):
+            result = reject("OUT_OF_SCOPE")
+        elif row and row.deleted_at is not None and op.kind != "delete":
             result = reject("OUT_OF_SCOPE")
         elif op.kind == "delete":
             # Deletes are tenant-scoped tombstones, never physical deletes.  The
@@ -678,9 +832,15 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 result = reject("FORBIDDEN")
             elif not row:
                 result = reject("UNKNOWN_ENTITY")
+            elif row.created_by != ident["user"].id and membership.role != "ADMIN":
+                result = reject("NOT_OWNER")
+            elif row.deleted_at is not None:
+                result = {"operation_id": op.operation_id, "status": "accepted",
+                          "server_version": row.version, "data": dump(row)}
             elif op.base_version is not None and row.version != op.base_version:
                 result = {"operation_id": op.operation_id, "status": "conflict", "current": dump(row)}
             else:
+                before = dump(row)
                 row.deleted_at = utcnow()
                 row.version = (row.version or 0) + 1
                 db.flush()
@@ -691,7 +851,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                                  entity_id=row.id, kind="delete", version=row.version,
                                  payload=tombstone, actor_id=ident["user"].id))
                 audit(db, ident, "sync.delete", op.entity_type, row.id,
-                      {"version": row.version, "source": "client_sync"})
+                      {"version": row.version, "source": "client_sync",
+                       "before": before, "after": tombstone})
         elif op.entity_type in write_roles and not has_role(membership.role, membership.extra_roles, set(write_roles[op.entity_type])):
             result = reject("FORBIDDEN")
         elif op.kind == "create" and row:
@@ -703,10 +864,13 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
 
         record_data = op.data.get("record", op.data.get("payload"))
         if record_data is None:
+            envelope_keys = {"operation_id", "device_id", "entity_type", "entity_id", "kind",
+                             "base_version", "status", "project_id", "projectId",
+                             "transformer_id", "transformerId", "id", "entityId", "version",
+                             "serverVersion", "createdAt", "updatedAt", "deletedAt", "created_at",
+                             "updated_at", "deleted_at", "tenant_id", "created_by", "record_type"}
             record_data = {k: v for k, v in op.data.items()
-                           if k not in {"operation_id", "device_id", "entity_type", "entity_id", "kind",
-                                        "base_version", "status", "project_id", "projectId",
-                                        "transformer_id", "transformerId"}}
+                           if k not in envelope_keys or (op.entity_type == "documents" and k == "version")}
         payload = {**((row.payload or {}) if row else {}), **record_data} if isinstance(record_data, dict) else record_data
         if result is None and not isinstance(payload, dict):
             result = reject("INVALID_PAYLOAD")
@@ -728,6 +892,20 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         if result is None and op.entity_type in RELEASE_REQUIRES_TRANSFORMER and not transformer_id and str(op.data.get("status", getattr(row, "status", "DRAFT"))).upper() in RELEASE_STATUSES:
             result = reject("TRANSFORMER_REQUIRED")
 
+        if result is None and op.entity_type in ALLOWED_TYPES:
+            status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
+            if row is not None and (not can_update_record(row, ident, status, payload) or (
+                row.created_by != ident["user"].id and membership.role != "ADMIN"
+                and (project_id != row.project_id or transformer_id != row.transformer_id)
+            )):
+                result = reject("NOT_OWNER")
+        if result is None and op.entity_type in ALLOWED_TYPES:
+            status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
+            try:
+                validate_payload(op.entity_type, payload)
+            except ValueError as exc:
+                result = {"operation_id": op.operation_id, "status": "rejected",
+                          "error": {"code": "INVALID_RECORD", "details": {"schema": str(exc)}}}
         if result is None and op.entity_type in ALLOWED_TYPES:
             status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
             errors = validate_record(op.entity_type, payload, status, creating=row is None,
@@ -792,13 +970,19 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             except IntegrityError:
                 savepoint.rollback()
                 result = reject("ID_CONFLICT")
-        db.add(SyncOperation(id=uid(), tenant_id=tenant_id, device_id=op.device_id, operation_id=op.operation_id, result=result))
+        db.add(SyncOperation(id=uid(), tenant_id=tenant_id, device_id=op.device_id,
+                             operation_id=op.operation_id, result={**result, "_request_hash": request_hash}))
         out.append(result)
     db.commit()
     return {"results": out}
 @app.get("/api/v1/sync/pull")
-def sync_pull(cursor: int=0, limit: int=100, ident=Depends(auth), db: DBSession=Depends(get_db)):
-    rows=db.scalars(select(ChangeLog).where(ChangeLog.tenant_id==ident["tenant"].id,ChangeLog.sequence>cursor).order_by(ChangeLog.sequence).limit(min(limit,100))).all(); return {"items":[{"cursor":r.sequence,"entity_type":r.entity_type,"entity_id":r.entity_id,"kind":r.kind,"version":r.version,"data":r.payload} for r in rows],"next_cursor":rows[-1].sequence if rows else cursor,"has_more":len(rows)==min(limit,100)}
+def sync_pull(cursor: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100),
+              ident=Depends(auth), db: DBSession = Depends(get_db)):
+    rows = db.scalars(select(ChangeLog).where(ChangeLog.tenant_id == ident["tenant"].id,
+                                              ChangeLog.sequence > cursor).order_by(ChangeLog.sequence).limit(limit)).all()
+    return {"items": [{"cursor": r.sequence, "entity_type": r.entity_type, "entity_id": r.entity_id,
+                       "kind": r.kind, "version": r.version, "data": r.payload} for r in rows],
+            "next_cursor": rows[-1].sequence if rows else cursor, "has_more": len(rows) == limit}
 
 @app.get("/api/v1/audit")
 def audit_events(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(role("ADMIN", "SERVICE_MANAGER", "PLANT_HEAD")), db: DBSession = Depends(get_db)):
@@ -806,7 +990,7 @@ def audit_events(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 
 @app.post("/api/v1/attachments/init")
-def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
+def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession=Depends(get_db)):
     if bytes < 0 or bytes > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
     if mime_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
     if len(Path(filename).name) > 255: fail(422, "INVALID_FILENAME", "Filename is too long")
@@ -822,13 +1006,15 @@ def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: st
         fail(422, "UNKNOWN_OWNER_TYPE", "Attachment owner type is not registered")
     if not owner:
         fail(404, "OWNER_NOT_FOUND", "Attachment owner is outside scope")
+    if owner.created_by != ident["user"].id and ident["membership"].role != "ADMIN":
+        fail(403, "NOT_OWNER", "Only the owner or an administrator can attach a file")
     aid = uid(); key = f"{ident['tenant'].id}/{aid}/{Path(filename).name}"
     from .models import Attachment
     row = Attachment(id=aid, tenant_id=ident["tenant"].id, owner_type=owner_type, owner_id=owner_id, object_key=key, filename=Path(filename).name, mime_type=mime_type, bytes=bytes, sha256=sha256_hex)
     db.add(row); db.commit(); return {"id": aid, "upload_url": f"/api/v1/attachments/{aid}/upload", "state": "PENDING"}
 
 @app.post("/api/v1/attachments/{attachment_id}/upload")
-async def attachment_upload(attachment_id: str, file: UploadFile=File(...), ident=Depends(write_auth), db: DBSession=Depends(get_db)):
+async def attachment_upload(attachment_id: str, file: UploadFile=File(...), ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession=Depends(get_db)):
     from .models import Attachment
     row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == ident["tenant"].id))
     if not row: fail(404, "ATTACHMENT_NOT_FOUND", "Attachment not found")

@@ -143,7 +143,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
                     <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td class="csp-style-9bcd21d223">
                       ${settings
-                        ? `<span class="csp-style-02a2d333e2">${settings.make || '—'}</span>${settings.model ? ' / ' + settings.model : ''}`
+                        ? `<span class="csp-style-02a2d333e2">${esc(settings.make || '—')}</span>${settings.model ? ' / ' + esc(settings.model) : ''}`
                         : `<span class="csp-style-e5242a0e2c">Not configured</span>`}
                     </td>
                     <td class="csp-style-91a87015f4">
@@ -235,7 +235,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
         <div class="card-body">
           ${settings
             ? `<div class="csp-style-e9f9234b40">
-                <div><div class="csp-style-5d1d9d66ee">Make</div><div class="csp-style-c4288c8602">${settings.make || '—'}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Make</div><div class="csp-style-c4288c8602">${esc(settings.make || '—')}</div></div>
                 <div><div class="csp-style-5d1d9d66ee">Model</div><div class="csp-style-c4288c8602">${settings.model || '—'}</div></div>
                 <div><div class="csp-style-5d1d9d66ee">Voltage Reg. Range</div><div class="csp-style-c4288c8602">${settings.voltageRegRange != null ? settings.voltageRegRange + '%' : '—'}</div></div>
                 <div><div class="csp-style-5d1d9d66ee">Number of Taps</div><div class="csp-style-c4288c8602">${settings.numTaps || '—'}</div></div>
@@ -483,7 +483,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
         <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="os-make" class="form-label">Make</label>
-            <input id="os-make" class="form-control" type="text" placeholder="e.g. Maschinenfabrik Reinhausen" value="${s.make || ''}">
+            <input id="os-make" class="form-control" type="text" placeholder="e.g. Maschinenfabrik Reinhausen" value="${esc(s.make || '')}">
           </div>
           <div class="form-group">
             <label for="os-model" class="form-label">Model</label>

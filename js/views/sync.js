@@ -5,6 +5,9 @@
  */
 
 const ViewSync = globalThis.ViewSync = (() => {
+  function refreshSyncBadge() {
+    if (typeof _updateSyncBadge === 'function') _updateSyncBadge();
+  }
 
   const STATUS_COLOR = { PENDING: 'badge-warning', DONE: 'badge-success', FAILED: 'badge-danger', PROCESSING: 'badge-info' };
 
@@ -19,9 +22,16 @@ const ViewSync = globalThis.ViewSync = (() => {
 
   function operationData(action) {
     const data = { ...(action.payload || {}) };
+    delete data.serverVersion;
     if (action.type === 'projects' && data.title != null && data.name == null) data.name = data.title;
     if (action.type === 'transformers' && data.tagNumber != null && data.tag == null) data.tag = data.tagNumber;
     return data;
+  }
+  function baseVersion(action) {
+    const payload = action.payload || {};
+    if (Number.isInteger(payload.serverVersion) && payload.serverVersion > 0) return payload.serverVersion;
+    if (action.type !== 'documents' && Number.isInteger(payload.version) && payload.version > 0) return payload.version;
+    return null;
   }
   let _lastSyncMem = null;
 
@@ -61,7 +71,7 @@ const ViewSync = globalThis.ViewSync = (() => {
   function enqueue(entityType, operation, payload) {
     const fullRecord = operation === 'DELETE' ? payload : DB.find(entityType, payload?.id);
     const source = fullRecord || payload;
-    return DB.insert('actionQueue', {
+    const queued = DB.insert('actionQueue', {
       type:            entityType,
       operation,
       payload: slimPayload(source),
@@ -70,6 +80,8 @@ const ViewSync = globalThis.ViewSync = (() => {
       clientTimestamp: new Date().toISOString(),
       errorMessage:    hasEmbeddedFile(source) ? 'FILE_UPLOAD_REQUIRED' : null,
     });
+    refreshSyncBadge();
+    return queued;
   }
 
   async function pullFromServer() {
@@ -82,6 +94,16 @@ const ViewSync = globalThis.ViewSync = (() => {
         const row = item.data || {};
         if (!table) throw new Error(`Unsupported server entity type: ${item.entity_type}`);
         if (item.kind === 'delete') {
+          const localActions = DB.filter('actionQueue', a => a.type === table
+            && (a.payload?.id === item.entity_id || a.payload?.entityId === item.entity_id)
+            && a.status !== 'DONE');
+          if (localActions.length) {
+            localActions.forEach(a => DB.update('actionQueue', a.id, {
+              status: 'FAILED', errorMessage: 'SERVER_DELETED_CONFLICT', serverRejected: true,
+            }));
+            refreshSyncBadge();
+            continue;
+          }
           DB._applyServerDelete(table, item.entity_id, item.version);
           count++;
           continue;
@@ -108,16 +130,18 @@ const ViewSync = globalThis.ViewSync = (() => {
 
     if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
       pending.forEach(a => DB.update('actionQueue', a.id, { status: 'PROCESSING' }));
+      refreshSyncBadge();
       try {
         const sendable = pending.filter(a => RecordRegistry[a.type] && operationKind(a.operation));
         const unsupported = pending.filter(a => !RecordRegistry[a.type] || !operationKind(a.operation));
         unsupported.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: RecordRegistry[a.type] ? 'UNKNOWN_OPERATION' : 'SERVER_TYPE_UNSUPPORTED' }));
+        refreshSyncBadge();
         if (!sendable.length) return { processed: 0, failed: unsupported.length };
         const result = await TFSPApi.push(sendable.map(a => ({
           operation_id: a.operationId || a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
           entity_type: RecordRegistry[a.type], entity_id: a.payload?.id || a.payload?.entityId || a.id,
           kind: operationKind(a.operation),
-          base_version: a.payload?.version ?? null, data: operationData(a),
+          base_version: baseVersion(a), data: operationData(a),
         })));
         let processed = 0, failed = unsupported.length;
         const responses = new Map((result.results || []).map(r => [r.operation_id, r]));
@@ -127,6 +151,7 @@ const ViewSync = globalThis.ViewSync = (() => {
           else { DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1,
             errorMessage: r?.error?.code || r?.status || 'NO_SERVER_ACK',
             serverRejected: r?.status === 'rejected' || r?.status === 'conflict' }); failed++; }
+          refreshSyncBadge();
           onProgress?.({ action: a, processed, total: pending.length });
         });
         if (processed) {
@@ -137,17 +162,20 @@ const ViewSync = globalThis.ViewSync = (() => {
         return { processed, failed };
       } catch (e) {
         pending.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: e.message }));
+        refreshSyncBadge();
         return { processed: 0, failed: pending.length };
       }
     }
 
     pending.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: 'Server sync unavailable' }));
+    refreshSyncBadge();
     return { processed: 0, failed: pending.length };
   }
 
   /* ── Retry failed actions ────────────────────────────────────────── */
   function retryFailed() {
-    const failed = DB.filter('actionQueue', a => a.status === 'FAILED' && a.errorMessage !== 'FILE_UPLOAD_REQUIRED');
+    const failed = DB.filter('actionQueue', a => a.status === 'FAILED'
+      && !['FILE_UPLOAD_REQUIRED', 'SERVER_DELETED_CONFLICT'].includes(a.errorMessage));
     failed.forEach(a => {
       // A definite rejection is cached by the server. A new attempt needs a
       // fresh id, while an ambiguous network failure must retain its id.
@@ -156,6 +184,7 @@ const ViewSync = globalThis.ViewSync = (() => {
       DB.update('actionQueue', a.id, { status: 'PENDING', errorMessage: null, serverRejected: false,
         ...((a.serverRejected || legacyRejection) ? { operationId: uid() } : {}) });
     });
+    refreshSyncBadge();
     return failed.length;
   }
 

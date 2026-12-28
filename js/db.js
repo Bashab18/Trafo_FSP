@@ -1022,7 +1022,9 @@ const DB = {
     if (!record?.id || !Array.isArray(getStore()[table])) return false;
     const s = getStore();
     const idx = s[table].findIndex(row => row.id === record.id);
-    const next = { ...(idx < 0 ? {} : s[table][idx]), ...record, version };
+    // Server concurrency metadata must not overwrite a document's business
+    // revision (also called `version` in the field specification).
+    const next = { ...(idx < 0 ? {} : s[table][idx]), ...record, serverVersion: version };
     if (idx < 0) s[table].push(next); else s[table][idx] = next;
     saveStore(s);
     return true;

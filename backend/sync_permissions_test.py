@@ -57,6 +57,17 @@ def run():
                             assert push("update", "update", entity_id, sync_data)["status"] == "accepted"
                             assert push("delete", "stale-delete", entity_id, {}, 1)["status"] == "conflict"
                             assert push("delete", "delete", entity_id, {})["status"] == "accepted"
+                    if role == "VIEWER":
+                        direct_record = client.post("/api/v1/records/documents", headers=headers,
+                                                    json={"record_type": "documents", "payload": {"title": "Viewer draft"}})
+                        assert direct_record.status_code == 403, direct_record.text
+                        record_sync = client.post("/api/v1/sync/push", headers=headers, json={"operations": [{
+                            "operation_id": "viewer-record", "device_id": "test", "entity_type": "documents",
+                            "entity_id": "viewer-document", "kind": "create",
+                            "data": {"payload": {"title": "Viewer draft"}},
+                        }]})
+                        assert record_sync.status_code == 200, record_sync.text
+                        assert record_sync.json()["results"][0]["error"]["code"] == "FORBIDDEN"
             engine.dispose()
     print("Direct and sync role permissions: PASS")
 
