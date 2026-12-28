@@ -22,7 +22,7 @@
 <div id="login-screen" class="login-screen hidden">
   <!-- The switch used to exist only inside the app, so a visitor whose OS is dark
        could not change the theme until after signing in. -->
-  <button type="button" class="login-theme-toggle" data-theme-toggle title="Switch to dark theme" aria-label="Switch to dark theme" onclick="DarkMode.toggle()">
+  <button type="button" class="login-theme-toggle" data-theme-toggle data-shell-action="toggle-theme" title="Switch to dark theme" aria-label="Switch to dark theme">
     <svg class="theme-icon-moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
     <svg class="theme-icon-sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
   </button>
@@ -105,7 +105,7 @@
       <div id="breadcrumb" class="breadcrumb"></div>
       <div class="topbar-right">
         <!-- Search shortcut -->
-        <button class="topbar-search-btn" onclick="GlobalSearch.openSearch()" title="Search everything (Ctrl+K)">
+        <button class="topbar-search-btn" data-shell-action="search" title="Search everything (Ctrl+K)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
@@ -113,7 +113,7 @@
           <kbd>⌘K</kbd>
         </button>
         <!-- Command palette -->
-        <button class="btn-icon" onclick="CommandPalette.openPalette()" title="Command palette (Ctrl+Shift+P)" aria-label="Open command palette">
+        <button class="btn-icon" data-shell-action="command-palette" title="Command palette (Ctrl+Shift+P)" aria-label="Open command palette">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
           </svg>
@@ -127,7 +127,7 @@
         </div>
         <!-- Notification bell -->
         <div class="topbar-notif-wrap" style="position:relative;">
-          <button class="btn-icon topbar-notif-btn" onclick="Router.navigate('/notifications')" aria-label="Notifications" title="Notifications">
+          <button class="btn-icon topbar-notif-btn" data-shell-action="notifications" aria-label="Notifications" title="Notifications">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
               <path d="M13.73 21a2 2 0 01-3.46 0"/>
@@ -136,19 +136,19 @@
           </button>
         </div>
         <!-- Print current page (print stylesheet strips chrome) -->
-        <button class="btn-icon" title="Print this page" onclick="window.print()">
+        <button class="btn-icon" data-shell-action="print" title="Print this page">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
           </svg>
         </button>
         <!-- Template switcher (prototype) — compare Classic vs Enterprise -->
-        <button id="template-toggle" class="btn-icon" title="Switch UI template" onclick="Template.toggle()">
+        <button id="template-toggle" class="btn-icon" data-shell-action="template" title="Switch UI template">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
           </svg>
         </button>
         <!-- Dark mode toggle -->
-        <button id="dark-toggle" class="dark-toggle" data-theme-toggle title="Switch to dark theme" aria-label="Switch to dark theme" onclick="DarkMode.toggle()">
+        <button id="dark-toggle" class="dark-toggle" data-theme-toggle data-shell-action="toggle-theme" title="Switch to dark theme" aria-label="Switch to dark theme">
           <svg id="dark-icon-moon" class="theme-icon-moon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
           </svg>
@@ -190,8 +190,8 @@
 <!-- ── PWA Install Banner ───────────────────────────────────────────────── -->
 <div id="pwa-install-bar" class="pwa-install-bar" style="display:none">
   <span>Install Transformer FSP as an app for offline access.</span>
-  <button class="btn btn-primary btn-sm" onclick="App.installPWA()">Install</button>
-  <button class="btn btn-secondary btn-sm" onclick="document.getElementById('pwa-install-bar').style.display='none'">Dismiss</button>
+  <button class="btn btn-primary btn-sm" data-shell-action="install">Install</button>
+  <button class="btn btn-secondary btn-sm" data-shell-action="dismiss-install">Dismiss</button>
 </div>
 
 <!-- ── Page Progress Bar ─────────────────────────────────────────────────── -->
@@ -222,6 +222,7 @@
 <script src="js/dark-mode.js?v=1"></script>
 <script src="js/template-switcher.js?v=1"></script>
 <script src="js/shell-bootstrap.js?v=1"></script>
+<script src="js/shell-events.js?v=1"></script>
 
 </body>
 </html>

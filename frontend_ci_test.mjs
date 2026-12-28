@@ -33,6 +33,7 @@ if (!html.includes('aria-live="polite"')) throw new Error('Missing live-region a
 if (!html.includes('id="login-form"')) throw new Error('Login form is missing');
 if ((html.match(/<script(?:\s|>)/g) || []).length !== (html.match(/<\/script>/g) || []).length) throw new Error('Unclosed frontend script tag');
 if (!html.includes("connect-src 'self' https://transformer-fsp-api.onrender.com")) throw new Error('Live API blocked by content security policy');
+if (/<script>/.test(html) || /\sonclick=|\sonchange=|\sonsubmit=|\soninput=/.test(html)) throw new Error('Inline shell scripts or handlers remain');
 if (html.includes('admin@tfsp.com') || html.includes('hq@tfsp.com') || html.includes('eng@tfsp.com')) throw new Error('Browser demo credentials remain published');
 if (!html.includes('transformer-fsp-api.onrender.com/portal')) throw new Error('Live account portal link is missing');
 if (!source.includes("text.textContent = String(msg ?? '')")) throw new Error('Toast rendering is not text-safe');
