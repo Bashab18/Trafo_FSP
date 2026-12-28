@@ -79,7 +79,7 @@ const ViewSchedule = globalThis.ViewSchedule = (() => {
           const maxD   = dates[dates.length - 1] ? new Date(dates[dates.length - 1]).toLocaleDateString() : '—';
           const statusBadge = _projectStatusBadge(p.status);
           return `<tr>
-            <td class="csp-style-0b87e9e0af">${p.title}
+            <td class="csp-style-0b87e9e0af">${esc(p.title)}
               <div class="csp-style-bc3c57b731">${p.projectCode}</div>
             </td>
             <td>${statusBadge}</td>
@@ -153,7 +153,7 @@ const ViewSchedule = globalThis.ViewSchedule = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">${project.title} — Schedule</div>
+          <div class="page-title">${esc(project.title)} — Schedule</div>
           <div class="page-sub">${project.substationName || project.clientName || ''} · ${wos.length} work order${wos.length !== 1 ? 's' : ''}</div>
         </div>
         <div class="csp-style-0b44c8adb4">

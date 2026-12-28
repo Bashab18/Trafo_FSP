@@ -361,7 +361,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
             <label for="rly-tester" class="form-label">Tested By *</label>
             <select id="rly-tester" class="form-control" required>
               <option value="">Select engineer</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -486,7 +486,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
             <label for="rly-witness" class="form-label">Witnessed By</label>
             <select id="rly-witness" class="form-control">
               <option value="">— None —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
@@ -634,7 +634,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
             <label for="rly-e-tester" class="form-label">Tested By *</label>
             <select id="rly-e-tester" class="form-control" required>
               <option value="">Select engineer</option>
-              ${users.map(u => `<option value="${u.id}" ${u.id === r.testedById ? 'selected' : ''}>${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}" ${u.id === r.testedById ? 'selected' : ''}>${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -740,7 +740,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
 
         <div class="form-group">
           <label for="rly-e-findings" class="form-label">Findings</label>
-          <textarea id="rly-e-findings" class="form-control" rows="3">${r.findings || ''}</textarea>
+          <textarea id="rly-e-findings" class="form-control" rows="3">${esc(r.findings || '')}</textarea>
         </div>
 
         <div class="form-group">
@@ -753,7 +753,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
             <label for="rly-e-witness" class="form-label">Witnessed By</label>
             <select id="rly-e-witness" class="form-control">
               <option value="">— None —</option>
-              ${users.map(u => `<option value="${u.id}" ${u.id === r.witnessedById ? 'selected' : ''}>${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}" ${u.id === r.witnessedById ? 'selected' : ''}>${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
@@ -933,7 +933,7 @@ const ViewRelayTest = globalThis.ViewRelayTest = (() => {
             <tr><td>Tested By</td><td>${_userName(r.testedById)}</td>
                 <td>Witnessed By</td><td>${_userName(r.witnessedById)}</td></tr>
           </table>
-          ${r.findings ? `<p><strong>Findings:</strong> ${r.findings}</p>` : ''}
+          ${r.findings ? `<p><strong>Findings:</strong> ${esc(r.findings)}</p>` : ''}
           ${r.recommendations ? `<p><strong>Recommendations:</strong> ${r.recommendations}</p>` : ''}
         </div>`;
     }).join('');

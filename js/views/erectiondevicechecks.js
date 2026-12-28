@@ -199,7 +199,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
     const expLog = existing?.exposureLog || [];
 
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${esc(t.name||'')}</option>`).join('');
 
     /* ── Atmospheric log rows (up to 5 daily entries) ─── */
     const atmosRows = Array.from({ length: Math.max(5, atmos.length) }, (_, i) => atmos[i] || {}).map((r,i) => `
@@ -229,7 +229,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
       <tr>
         <td class="csp-style-02a2d333e2">Day-${i+1}</td>
         <td><input class="csp-style-465bfea3ed" type="date" id="edc-exp-date-${i}" value="${r.date||''}" /></td>
-        <td><input class="csp-style-2acaf3b57e" type="text" id="edc-exp-desc-${i}" value="${r.description||''}" placeholder="Work description" /></td>
+        <td><input class="csp-style-2acaf3b57e" type="text" id="edc-exp-desc-${i}" value="${esc(r.description||'')}" placeholder="Work description" /></td>
         <td><input class="csp-style-bd09c419b5" type="number" id="edc-exp-hrs-${i}" value="${r.exposureHrs!=null?r.exposureHrs:''}" step="0.5" /></td>
       </tr>`).join('');
 
@@ -264,7 +264,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
               ${PASS_FAIL.map(v=>`<option value="${v}" ${d.irResult===v?'selected':''}>${v}</option>`).join('')}
             </select>
           </td>
-          <td><input class="csp-style-465bfea3ed" type="text" id="edc-remarks-${dev.id}" value="${d.remarks||''}" placeholder="Remarks" /></td>
+          <td><input class="csp-style-465bfea3ed" type="text" id="edc-remarks-${dev.id}" value="${esc(d.remarks||'')}" placeholder="Remarks" /></td>
         </tr>`;
     }).join('');
 
@@ -380,7 +380,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
                     ${OK_NOK.map(v=>`<option value="${v}" ${chk.result===v?'selected':''}>${v}</option>`).join('')}
                   </select>
                 </td>
-                <td><input class="csp-style-7c07cdf8bd" type="text" id="edc-mb-rem-${item.id}" value="${chk.remarks||''}" placeholder="Remarks" /></td>
+                <td><input class="csp-style-7c07cdf8bd" type="text" id="edc-mb-rem-${item.id}" value="${esc(chk.remarks||'')}" placeholder="Remarks" /></td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -428,7 +428,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
                     ${OK_NOK.map(v=>`<option value="${v}" ${chk.result===v?'selected':''}>${v}</option>`).join('')}
                   </select>
                 </td>
-                <td><input class="csp-style-7c07cdf8bd" type="text" id="edc-ct-rem-${item.id}" value="${chk.remarks||''}" placeholder="Value / remarks" /></td>
+                <td><input class="csp-style-7c07cdf8bd" type="text" id="edc-ct-rem-${item.id}" value="${esc(chk.remarks||'')}" placeholder="Value / remarks" /></td>
               </tr>`;
             }).join('')}
           </tbody>

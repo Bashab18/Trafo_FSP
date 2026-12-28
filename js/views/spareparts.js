@@ -197,7 +197,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
             <td class="font-mono csp-style-f63147b2ed">${p.partCode || ''}</td>
             <td>
               <span data-csp-style="display:inline-block;background:${color}20;color:${color};border-radius:4px;padding:1px 6px;font-size:.72rem;margin-right:.3rem">${CATEGORY_ICONS[p.category] || '📋'} ${(p.category || '').replace(/_/g, ' ')}</span>
-              <strong>${p.name}</strong>
+              <strong>${esc(p.name)}</strong>
               ${p.make ? `<div class="csp-style-2e62f17f77">${p.make}${p.partNumber ? ' · ' + p.partNumber : ''}</div>` : ''}
             </td>
             <td data-csp-style="text-align:right;font-weight:600;color:${low ? '#ef4444' : 'inherit'}">${Number(p.stockQty).toLocaleString()}</td>
@@ -207,7 +207,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
               ? `<span class="badge csp-style-c6244afb32">Low Stock</span>`
               : `<span class="badge csp-style-8d21c2c4df">OK</span>`}
             </td>
-            <td class="csp-style-1fe8667280">${p.unit || ''}</td>
+            <td class="csp-style-1fe8667280">${esc(p.unit || '')}</td>
             <td class="csp-style-7d21c6a44b">${p.unitCost != null ? fmtINR(p.unitCost) : '—'}</td>
             <td class="csp-style-be383273b4">${p.unitCost != null ? fmtINR(stockValue(p)) : '—'}</td>
             <td class="csp-style-1f055d24db">${p.location || '—'}</td>
@@ -263,14 +263,14 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
               <span data-csp-style="display:inline-block;background:${col}20;color:${col};border-radius:4px;padding:1px 7px;font-size:.75rem;font-weight:600">${tx.transactionType}</span>
             </td>
             <td>
-              ${part ? `<strong>${part.name}</strong><div class="font-mono csp-style-f9e17d1206">${part.partCode || ''}</div>` : '—'}
+              ${part ? `<strong>${esc(part.name)}</strong><div class="font-mono csp-style-f9e17d1206">${part.partCode || ''}</div>` : '—'}
             </td>
             <td class="csp-style-f3535dcd0c">${tx.transactionType === 'ADJUSTMENT' && tx.newQty != null ? (Number(tx.quantity) > 0 ? '+' : '') : ''}${Number(tx.quantity).toLocaleString()} ${part ? part.unit : ''}</td>
             <td class="csp-style-1fe8667280">
               ${tx.referenceType ? `<span class="csp-style-e5242a0e2c">${tx.referenceType}:</span> ` : ''}
               ${wo ? wo.workOrderCode : (tx.referenceId || '—')}
             </td>
-            <td class="csp-style-9147505746">${tx.notes || '—'}</td>
+            <td class="csp-style-9147505746">${esc(tx.notes || '—')}</td>
           </tr>`;
         }).join('');
 
@@ -302,7 +302,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
       return `<tr class="csp-style-3b40039c25">
         <td class="font-mono csp-style-f63147b2ed">${p.partCode || ''}</td>
         <td>
-          <strong>${p.name}</strong>
+          <strong>${esc(p.name)}</strong>
           ${p.make ? `<div class="csp-style-2e62f17f77">${p.make}</div>` : ''}
         </td>
         <td data-csp-style="color:${CATEGORY_COLORS[p.category] || '#6b7280'};font-size:.82rem">${CATEGORY_ICONS[p.category] || ''} ${(p.category || '').replace(/_/g, ' ')}</td>
@@ -477,7 +477,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
       <div class="csp-style-a0e5339fa7">
         <div class="form-group csp-style-068a8ddc17">
           <label for="ep-name" class="form-label">Part Name *</label>
-          <input id="ep-name" class="form-control" value="${p.name}">
+          <input id="ep-name" class="form-control" value="${esc(p.name)}">
         </div>
         <div class="form-group">
           <label for="ep-cat" class="form-label">Category *</label>
@@ -518,7 +518,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
         </div>
         <div class="form-group csp-style-068a8ddc17">
           <label for="ep-notes" class="form-label">Notes</label>
-          <textarea id="ep-notes" class="form-control" rows="2">${p.notes || ''}</textarea>
+          <textarea id="ep-notes" class="form-control" rows="2">${esc(p.notes || '')}</textarea>
         </div>
       </div>
       <div class="csp-style-762966ae72">
@@ -580,7 +580,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
     const parts  = DB.all('spareParts').sort((a, b) => (a.partCode || '').localeCompare(b.partCode || ''));
     const wos    = WorkOrders.all().filter(w => ['ASSIGNED', 'IN_PROGRESS', 'PENDING_APPROVAL'].includes(w.status));
     const partOpts = parts.map(p =>
-      `<option value="${p.id}" ${p.id === partId ? 'selected' : ''}>${p.partCode ? p.partCode + ' — ' : ''}${p.name}</option>`
+      `<option value="${p.id}" ${p.id === partId ? 'selected' : ''}>${p.partCode ? p.partCode + ' — ' : ''}${esc(p.name)}</option>`
     ).join('');
     const typeOpts = TX_TYPES.map(t => `<option value="${t}" ${t === (defaultType || 'RECEIPT') ? 'selected' : ''}>${t}</option>`).join('');
     const woOpts   = wos.map(w => `<option value="${w.id}">${w.workOrderCode}</option>`).join('');
@@ -639,7 +639,7 @@ const ViewSpareParts = globalThis.ViewSpareParts = (() => {
     if (!sel || !info) return;
     const p = DB.all('spareParts').find(x => x.id === sel.value);
     if (!p) { info.textContent = ''; return; }
-    info.innerHTML = `Current stock: <strong>${Number(p.stockQty).toLocaleString()} ${p.unit}</strong>${isLowStock(p) ? ' <span class="csp-style-b0eb59c131">— Low Stock</span>' : ''}`;
+    info.innerHTML = `Current stock: <strong>${Number(p.stockQty).toLocaleString()} ${esc(p.unit)}</strong>${isLowStock(p) ? ' <span class="csp-style-b0eb59c131">— Low Stock</span>' : ''}`;
   }
 
   function _txToggleRef() {

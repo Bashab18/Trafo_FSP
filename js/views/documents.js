@@ -127,18 +127,18 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     return docs.map(d => {
       const proj   = d.projectId   ? Projects.find(d.projectId)       : null;
       const fileRef = d.fileReference
-        ? `<span class="font-mono csp-style-2e62f17f77">${d.fileReference}</span>`
+        ? `<span class="font-mono csp-style-2e62f17f77">${esc(d.fileReference)}</span>`
         : '<span class="csp-style-e5242a0e2c">—</span>';
 
       return `<tr>
         <td class="font-mono csp-style-aedede40ce">${d.docCode}</td>
         <td class="csp-style-86abdab991">${typeCell(d.docType)}</td>
         <td>
-          <div class="csp-style-eed0f8fb89">${d.title}</div>
-          ${tagsText(d) ? `<div class="csp-style-3ceebecd37">${tagsText(d)}</div>` : ''}
+          <div class="csp-style-eed0f8fb89">${esc(d.title)}</div>
+          ${tagsText(d) ? `<div class="csp-style-3ceebecd37">${esc(tagsText(d))}</div>` : ''}
         </td>
-        <td class="csp-style-0a23f6601f">${d.revision || '—'}</td>
-        <td class="csp-style-d04bb165c0">${proj ? proj.title : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+        <td class="csp-style-0a23f6601f">${esc(d.revision || '—')}</td>
+        <td class="csp-style-d04bb165c0">${proj ? esc(proj.title) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
         <td>${statusBadge(d.status)}</td>
         <td class="csp-style-6faed9d053">${fmtDate(d.issueDate)}</td>
         <td>${fileRef}</td>
@@ -165,8 +165,8 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
         ${docs.map(d => `<tr>
           <td class="font-mono csp-style-a726b01e4d">${d.docCode}</td>
           <td class="csp-style-86abdab991">${typeCell(d.docType)}</td>
-          <td class="csp-style-eed0f8fb89">${d.title}</td>
-          <td class="csp-style-0a23f6601f">${d.revision || '—'}</td>
+          <td class="csp-style-eed0f8fb89">${esc(d.title)}</td>
+          <td class="csp-style-0a23f6601f">${esc(d.revision || '—')}</td>
           <td>${statusBadge(d.status)}</td>
           <td class="csp-style-6faed9d053">${fmtDate(d.issueDate)}</td>
         </tr>`).join('')}
@@ -341,19 +341,19 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     const workOrders = WorkOrders.all();
 
     const userOpts = users.map(u =>
-      `<option value="${u.id}" ${(v.preparedById || v.uploadedById) === u.id ? 'selected' : ''}>${u.fullName} (${roleLabel(u.role)})</option>`
+      `<option value="${u.id}" ${(v.preparedById || v.uploadedById) === u.id ? 'selected' : ''}>${esc(u.fullName)} (${roleLabel(u.role)})</option>`
     ).join('');
 
     const reviewerOpts = `<option value="">— None —</option>` + users.map(u =>
-      `<option value="${u.id}" ${v.reviewedById === u.id ? 'selected' : ''}>${u.fullName}</option>`
+      `<option value="${u.id}" ${v.reviewedById === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`
     ).join('');
 
     const approverOpts = `<option value="">— None —</option>` + users.map(u =>
-      `<option value="${u.id}" ${v.approvedById === u.id ? 'selected' : ''}>${u.fullName}</option>`
+      `<option value="${u.id}" ${v.approvedById === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`
     ).join('');
 
     const projOpts = `<option value="">— Not linked —</option>` + projects.map(p =>
-      `<option value="${p.id}" ${v.projectId === p.id ? 'selected' : ''}>${p.projectCode} — ${p.title}</option>`
+      `<option value="${p.id}" ${v.projectId === p.id ? 'selected' : ''}>${p.projectCode} — ${esc(p.title)}</option>`
     ).join('');
 
     const woOpts = `<option value="">— Not linked —</option>` + workOrders.map(w =>
@@ -387,7 +387,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       <div class="form-group">
         <label for="doc-f-title" class="form-label">Title *</label>
         <input class="form-control" id="doc-f-title" required
-               value="${v.title || ''}" placeholder="Document title">
+               value="${esc(v.title || '')}" placeholder="Document title">
       </div>
       <div class="csp-style-a0e5339fa7">
         <div class="form-group">
@@ -443,7 +443,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       <div class="form-group">
         <label for="doc-f-desc" class="form-label">Description</label>
         <textarea class="form-control" id="doc-f-desc" rows="3"
-                  placeholder="Brief description of document content and purpose">${v.description || ''}</textarea>
+                  placeholder="Brief description of document content and purpose">${esc(v.description || '')}</textarea>
       </div>
       <div class="csp-style-762966ae72">
         <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
@@ -580,13 +580,13 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       return `<tr>
         <td>${d.docCode}</td>
         <td>${m.icon} ${m.label}</td>
-        <td>${d.title}</td>
-        <td class="csp-style-91a87015f4">${d.revision || '—'}</td>
-        <td>${proj ? proj.title : '—'}</td>
+        <td>${esc(d.title)}</td>
+        <td class="csp-style-91a87015f4">${esc(d.revision || '—')}</td>
+        <td>${esc(proj ? proj.title : '—')}</td>
         <td>${d.status.replace('_', ' ')}</td>
         <td>${d.issueDate ? new Date(d.issueDate).toLocaleDateString() : '—'}</td>
-        <td>${d.fileReference || '—'}</td>
-        <td>${userName(d.preparedById)}</td>
+        <td>${esc(d.fileReference || '—')}</td>
+        <td>${esc(userName(d.preparedById))}</td>
       </tr>`;
     }).join('');
 

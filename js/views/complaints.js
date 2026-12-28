@@ -643,7 +643,7 @@ const ViewComplaints = globalThis.ViewComplaints = (() => {
                 <select id="reassign-user" class="form-control form-select form-control-sm">
                   <option value="">— Select User —</option>
                   ${Users.all().filter(u => u.isActive && Auth.roles('manageComplaints').includes(u.role)).map(u =>
-                    `<option value="${u.id}" ${c.assignedTo === u.id ? 'selected' : ''}>${u.fullName} · ${ROLE_LABELS[u.role]||u.role}</option>`
+                    `<option value="${u.id}" ${c.assignedTo === u.id ? 'selected' : ''}>${esc(u.fullName)} · ${ROLE_LABELS[u.role]||u.role}</option>`
                   ).join('')}
                 </select>
               </div>

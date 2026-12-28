@@ -664,7 +664,7 @@ const ViewTapChanger = globalThis.ViewTapChanger = (() => {
             <label for="oe-performer" class="form-label">Performed By *</label>
             <select id="oe-performer" class="form-control" required>
               <option value="">Select person</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">

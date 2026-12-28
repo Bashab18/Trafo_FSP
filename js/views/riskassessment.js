@@ -213,13 +213,13 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
           const resLevel  = riskLevel(resScore);
           return `<tr>
             <td class="csp-style-28567b4c91">${i+1}</td>
-            <td>${h.activity || '—'}</td>
+            <td>${esc(h.activity || '—')}</td>
             <td>${esc(h.hazard || '—')}</td>
-            <td class="csp-style-a726b01e4d">${h.consequences || '—'}</td>
+            <td class="csp-style-a726b01e4d">${esc(h.consequences || '—')}</td>
             <td><span ${riskBadgeStyle(initLevel)}>${initScore} ${initLevel}</span></td>
-            <td class="csp-style-16283bb451">${h.controls || '—'}</td>
+            <td class="csp-style-16283bb451">${esc(h.controls || '—')}</td>
             <td><span ${riskBadgeStyle(resLevel)}>${resScore} ${resLevel}</span></td>
-            <td class="csp-style-a726b01e4d">${h.responsible || '—'}</td>
+            <td class="csp-style-a726b01e4d">${esc(h.responsible || '—')}</td>
             <td>
               ${ra.status === 'DRAFT'
                 ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.removeHazard('${raId}','${h.id}')`}">✕</button>`

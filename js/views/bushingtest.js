@@ -335,7 +335,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
           <div class="spec-label">Work Order</div>
           <div class="spec-value">${test.workOrderId ? (() => { const wo = DB.find('workOrders', test.workOrderId); return wo ? wo.workOrderCode || wo.id : test.workOrderId; })() : '—'}</div>
           <div class="spec-label">Notes</div>
-          <div class="spec-value">${test.notes || '—'}</div>
+          <div class="spec-value">${esc(test.notes || '—')}</div>
         </div>
       </div>
 
@@ -507,7 +507,7 @@ const ViewBushingTest = globalThis.ViewBushingTest = (() => {
               <tbody>
                 ${defects.map(d => `<tr>
                   <td class="csp-style-036b5a8d57">${d.defectCode || d.id}</td>
-                  <td>${d.title || '—'}</td>
+                  <td>${esc(d.title || '—')}</td>
                   <td>${badge ? badge(d.severity) : d.severity || '—'}</td>
                   <td>${badge ? badge(d.status) : d.status || '—'}</td>
                   <td class="csp-style-9bcd21d223">${_fmtDate(d.reportedAt || d.createdAt)}</td>

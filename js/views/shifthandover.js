@@ -89,7 +89,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
   function userOptions(selectedId) {
     const users = DB.all('users').filter(u => u.isActive);
     return `<option value="">— None —</option>` +
-      users.map(u => `<option value="${u.id}" ${u.id === selectedId ? 'selected' : ''}>${u.fullName}</option>`).join('');
+      users.map(u => `<option value="${u.id}" ${u.id === selectedId ? 'selected' : ''}>${esc(u.fullName)}</option>`).join('');
   }
 
   function section(label, value) {
@@ -143,9 +143,9 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
                     <td>
                       <div class="csp-style-1e5fd36772"
                            data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.render('${p.id}')`}">${p.projectCode}</div>
-                      <div class="csp-style-9bddc2db7a">${p.title}</div>
+                      <div class="csp-style-9bddc2db7a">${esc(p.title)}</div>
                     </td>
-                    <td class="csp-style-9bcd21d223">${p.clientName || '—'}</td>
+                    <td class="csp-style-9bcd21d223">${esc(p.clientName || '—')}</td>
                     <td>${statusBadge(p.status)}</td>
                     <td class="csp-style-0ee3f89e5b">${hlist.length}</td>
                     <td class="csp-style-91a87015f4">
@@ -186,7 +186,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Shift Handovers — ${project.projectCode}</div>
-          <div class="page-sub">${project.title}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
+          <div class="page-sub">${esc(project.title)}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
         </div>
         <div class="csp-style-dd5596e165">
           <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.render()`}">← All Projects</button>
@@ -384,7 +384,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
             <label for="sho-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-handing-over" class="form-control" required>
               ${DB.all('users').filter(x => x.isActive).map(x =>
-                `<option value="${x.id}" ${x.id === u.id ? 'selected' : ''}>${x.fullName}</option>`
+                `<option value="${x.id}" ${x.id === u.id ? 'selected' : ''}>${esc(x.fullName)}</option>`
               ).join('')}
             </select>
           </div>
@@ -578,7 +578,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
             <label for="sho-e-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-e-handing-over" class="form-control" required>
               ${DB.all('users').filter(x => x.isActive).map(x =>
-                `<option value="${x.id}" ${x.id === h.handingOverById ? 'selected' : ''}>${x.fullName}</option>`
+                `<option value="${x.id}" ${x.id === h.handingOverById ? 'selected' : ''}>${esc(x.fullName)}</option>`
               ).join('')}
             </select>
           </div>
@@ -656,7 +656,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
 
         <div class="form-group">
           <label for="sho-e-notes" class="form-label">Additional Notes</label>
-          <textarea id="sho-e-notes" class="form-control" rows="2">${h.notes || ''}</textarea>
+          <textarea id="sho-e-notes" class="form-control" rows="2">${esc(h.notes || '')}</textarea>
         </div>
 
         <div class="csp-style-93cad0d4e3">

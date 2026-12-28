@@ -123,7 +123,7 @@ const ViewEnvGates = globalThis.ViewEnvGates = (() => {
               const wo = WorkOrders.find(s.workOrderId);
               return `<div class="csp-style-c91600c852">
                 <div>
-                  <span class="font-medium">${s.stepCode}: ${s.title}</span>
+                  <span class="font-medium">${s.stepCode}: ${esc(s.title)}</span>
                   <span class="text-muted csp-style-3dff8bc730">${wo?.workOrderCode ?? ''}</span>
                 </div>
                 <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${s.workOrderId}/steps/${s.id}')`}">View Step →</button>
@@ -144,9 +144,9 @@ const ViewEnvGates = globalThis.ViewEnvGates = (() => {
     }
     const stepOptions = steps.map(s => {
       const wo = WorkOrders.find(s.workOrderId);
-      return `<option value="${s.id}">${wo?.workOrderCode ?? ''} — ${s.stepCode}: ${s.title}</option>`;
+      return `<option value="${s.id}">${wo?.workOrderCode ?? ''} — ${s.stepCode}: ${esc(s.title)}</option>`;
     }).join('');
-    const typeOptions = GATE_TYPES.map(g => `<option value="${g.type}">${g.label} (${g.unit})</option>`).join('');
+    const typeOptions = GATE_TYPES.map(g => `<option value="${g.type}">${g.label} (${esc(g.unit)})</option>`).join('');
 
     Modal.open('Add Environment Gate', `
       <div class="form-group">

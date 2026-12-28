@@ -440,14 +440,14 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
             <label for="cabletests-testedById-17">Tested By *</label>
             <select name="testedById" required id="cabletests-testedById-17">
               <option value="">— Select —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
             <label for="cabletests-witnessedById-18">Witnessed By</label>
             <select name="witnessedById" id="cabletests-witnessedById-18">
               <option value="">— None —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -649,7 +649,7 @@ const ViewCableTests = globalThis.ViewCableTests = (() => {
   </table>
 
   <div class="section-title">Notes &amp; Observations</div>
-  <div class="notes-box">${t.notes || 'No additional notes.'}</div>
+  <div class="notes-box">${esc(t.notes || 'No additional notes.')}</div>
 
   <div class="sig-row">
     <div class="sig-block">

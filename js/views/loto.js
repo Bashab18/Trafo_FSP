@@ -37,7 +37,7 @@ const ViewLOTO = globalThis.ViewLOTO = (() => {
               <div class="text-muted csp-style-0da13144de">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
             </td>
             <td><span class="badge badge-gray">${r.lockoutType}</span></td>
-            <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td class="text-sm">${r.notes ? `<span title="${esc(r.notes)}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
             <td>${tagger?.fullName ?? '—'}</td>
             <td>${fmtDateTime(r.taggedAt)}</td>
             <td>${r.removedAt
@@ -48,7 +48,7 @@ const ViewLOTO = globalThis.ViewLOTO = (() => {
                 ${!r.removedAt ? `
                   <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewLOTO.openEditNotes('${r.id}')`}" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
                   <button class="btn btn-sm btn-outline text-danger" data-csp-onclick="${sealDelegatedAction`ViewLOTO.confirmRemove('${r.id}')`}">Remove Tag</button>
-                ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
+                ` : (remover ? `<span class="text-muted text-sm">by ${esc(remover.fullName)}</span>` : '—')}
               </div>
             </td>
           </tr>`;
@@ -234,7 +234,7 @@ const ViewLOTO = globalThis.ViewLOTO = (() => {
       </div>
       <div class="form-group">
         <label for="loto-edit-notes" class="form-label">Notes / Isolation Procedure</label>
-        <textarea id="loto-edit-notes" class="form-control" rows="4" placeholder="Isolation procedure details, safety observations…">${r.notes||''}</textarea>
+        <textarea id="loto-edit-notes" class="form-control" rows="4" placeholder="Isolation procedure details, safety observations…">${esc(r.notes||'')}</textarea>
       </div>
       <div class="csp-style-93cad0d4e3">
         <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
@@ -281,7 +281,7 @@ const ViewLOTO = globalThis.ViewLOTO = (() => {
               <div class="text-muted csp-style-0da13144de">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
             </td>
             <td><span class="badge badge-gray">${r.lockoutType}</span></td>
-            <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td class="text-sm">${r.notes ? `<span title="${esc(r.notes)}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
             <td>${tagger?.fullName ?? '—'}</td>
             <td>${fmtDateTime(r.taggedAt)}</td>
             <td>${r.removedAt
@@ -292,7 +292,7 @@ const ViewLOTO = globalThis.ViewLOTO = (() => {
                 ${!r.removedAt ? `
                   <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewLOTO.openEditNotes('${r.id}')`}" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
                   <button class="btn btn-sm btn-outline text-danger" data-csp-onclick="${sealDelegatedAction`ViewLOTO.confirmRemove('${r.id}')`}">Remove Tag</button>
-                ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
+                ` : (remover ? `<span class="text-muted text-sm">by ${esc(remover.fullName)}</span>` : '—')}
               </div>
             </td>
           </tr>`;

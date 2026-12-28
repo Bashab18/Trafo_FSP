@@ -67,8 +67,8 @@ const ViewContacts = globalThis.ViewContacts = (() => {
             const count = contactsByProject(p.id).length;
             return `<div class="card csp-style-29502a6f67">
               <div>
-                <div class="csp-style-d433c2e6e1">${p.title}</div>
-                <div class="csp-style-728711384f">${p.clientName || '—'}</div>
+                <div class="csp-style-d433c2e6e1">${esc(p.title)}</div>
+                <div class="csp-style-728711384f">${esc(p.clientName || '—')}</div>
                 <div class="csp-style-d8717c1a21">
                   <span class="badge badge-info">${p.projectCode}</span>
                   &nbsp;${count} contact${count !== 1 ? 's' : ''}
@@ -120,7 +120,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">${project.title}</div>
+          <div class="page-title">${esc(project.title)}</div>
           <div class="page-sub">Site Contact Directory · ${all.length} contact${all.length !== 1 ? 's' : ''}</div>
         </div>
         <div class="csp-style-0b44c8adb4">
@@ -162,7 +162,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       ${orgHtml}
       ${phoneHtml}
       ${emailHtml}
-      ${c.notes ? `<div class="csp-style-d393dd7480">${c.notes}</div>` : ''}
+      ${c.notes ? `<div class="csp-style-d393dd7480">${esc(c.notes)}</div>` : ''}
       ${canWrite() ? `<div class="csp-style-74271ebe60">
         <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.openEditModal('${c.id}')`}">Edit</button>
         ${canDelete() ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.deleteContact('${c.id}')`}">Delete</button>` : ''}
@@ -205,7 +205,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       <div class="form-row">
         <div class="form-group">
           <label for="c-name" class="form-label">Name *</label>
-          <input type="text" id="c-name" class="form-control" value="${v.name || ''}" required placeholder="Full name" />
+          <input type="text" id="c-name" class="form-control" value="${esc(v.name || '')}" required placeholder="Full name" />
         </div>
         <div class="form-group">
           <label for="c-designation" class="form-label">Designation</label>
@@ -264,7 +264,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       </div>
       <div class="form-group">
         <label for="c-address" class="form-label">Address</label>
-        <textarea id="c-address" class="form-control" rows="2" placeholder="Mailing or site address…">${v.address || ''}</textarea>
+        <textarea id="c-address" class="form-control" rows="2" placeholder="Mailing or site address…">${esc(v.address || '')}</textarea>
       </div>
 
       <div class="form-section-title">Emergency Contact</div>
@@ -286,7 +286,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       <div class="form-section-title">Notes</div>
       <div class="form-group">
         <label for="c-notes" class="form-label">Notes</label>
-        <textarea id="c-notes" class="form-control" rows="2" placeholder="Additional notes, access requirements, expertise areas…">${v.notes || ''}</textarea>
+        <textarea id="c-notes" class="form-control" rows="2" placeholder="Additional notes, access requirements, expertise areas…">${esc(v.notes || '')}</textarea>
       </div>
       <div class="csp-style-a515b617fa">
         <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>

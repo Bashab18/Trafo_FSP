@@ -82,7 +82,7 @@ def _validate_vacuum_result(payload, errors):
 
 def validate_record(record_type: str, payload: dict, status: str, *, creating: bool,
                     creator_id: str | None, actor_id: str, previous_status: str | None = None,
-                    actor_roles: set[str] | None = None) -> dict[str, str]:
+                    actor_roles: set[str] | None = None, previous_payload: dict | None = None) -> dict[str, str]:
     errors: dict[str, str] = {}
     status = status.upper()
     previous_status = previous_status.upper() if previous_status else None
@@ -114,6 +114,26 @@ def validate_record(record_type: str, payload: dict, status: str, *, creating: b
 
     if record_type == "vacuumLogs":
         _validate_vacuum_result(payload, errors)
+        override = payload.get("resultOverride")
+        old = (previous_payload or {}).get("resultOverride")
+        if override is not None and override != old:
+            if not isinstance(override, dict) or set(override) - {"result", "reason"}:
+                errors["resultOverride"] = "Submit only a result and reason."
+            elif not actor_roles or not actor_roles.intersection({"PLANT_HEAD", "QA_INSPECTOR"}) or creating or actor_id == creator_id:
+                errors["resultOverride"] = "A separate authorized reviewer must record the override."
+            elif not isinstance(override.get("result"), bool) or not isinstance(override.get("reason"), str) or not 10 <= len(override["reason"].strip()) <= 500:
+                errors["resultOverride"] = "Provide a boolean result and a reason of 10–500 characters."
+            elif errors.get("vacuumLeakRate") or payload.get("leakRatePass") is None:
+                errors["resultOverride"] = "A valid measurement is required."
+            else:
+                payload["resultOverride"] = {"result": override["result"], "reason": override["reason"].strip(),
+                                             "actorId": actor_id, "timestamp": datetime.now(timezone.utc).isoformat()}
+        elif old and override is None:
+            errors["resultOverride"] = "An audited override cannot be removed."
+        if old and previous_payload and payload.get("vacuumLeakRate") != previous_payload.get("vacuumLeakRate"):
+            errors["vacuumLeakRate"] = "An overridden measurement cannot be changed. Create a new record."
+        if (override or old) and status in RELEASE_STATUSES | APPROVED_STATES:
+            errors["status"] = "An overridden result cannot release or approve a record."
 
     if record_type == "protectionSettings":
         for key in PROTECTION_NONNEGATIVE:

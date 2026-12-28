@@ -65,6 +65,10 @@ jobs:
         working-directory: backend
         run: python bootstrap_test.py
 
+      - name: Verify authenticated vacuum override and audit round trips
+        working-directory: backend
+        run: python vacuum_override_test.py
+
       - name: Compile Python sources
         working-directory: backend
         run: python -m compileall -q app
@@ -96,6 +100,20 @@ jobs:
         env:
           CHROME_BIN: /usr/bin/google-chrome
         run: node delegation_security_test.mjs
+
+      - name: Verify field rendering in Chromium
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --package-lock=false playwright-core@1.55.0
+          node field_xss_browser_test.mjs
+
+      - name: Verify field XSS in Chromium
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.55.0
+          node field_xss_browser_test.mjs
 
       - name: Check QA regressions
         run: |

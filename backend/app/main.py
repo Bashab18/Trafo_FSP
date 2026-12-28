@@ -604,6 +604,38 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
         fail(422, "INVALID_RECORD", "Record validation failed", errors)
     row = Record(id=body.id or uid(), tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
 
+class VacuumOverrideInput(BaseModel):
+    result: bool
+    reason: str = Field(min_length=10, max_length=500)
+    version: int = Field(ge=1)
+
+
+@app.post("/api/v1/records/vacuumLogs/{record_id}/result-override")
+def override_vacuum_result(record_id: str, body: VacuumOverrideInput, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
+    row = db.scalar(select(Record).where(Record.id == record_id, Record.tenant_id == ident["tenant"].id,
+                                        Record.record_type == "vacuumLogs", Record.deleted_at.is_(None)).with_for_update())
+    if not row:
+        fail(404, "RECORD_NOT_FOUND", "Vacuum record not found")
+    if row.version != body.version:
+        fail(409, "VERSION_CONFLICT", "Record has changed")
+    payload = {**(row.payload or {}), "resultOverride": {"result": body.result, "reason": body.reason}}
+    errors = validate_record("vacuumLogs", payload, row.status, creating=False, creator_id=row.created_by,
+                             actor_id=ident["user"].id, previous_status=row.status, previous_payload=row.payload,
+                             actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
+    if errors:
+        fail(422, "INVALID_RECORD", "Override validation failed", errors)
+    row.payload = payload
+    row.version += 1
+    db.flush()
+    audit(db, ident, "vacuum.result_override", "vacuumLogs", row.id,
+          {"override": payload["resultOverride"], "derived_result": payload.get("leakRatePass"),
+           "measurement": payload.get("vacuumLeakRate"), "version": row.version})
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="vacuumLogs", entity_id=row.id, kind="update",
+                     version=row.version, payload=dump(row), actor_id=ident["user"].id))
+    db.commit()
+    return dump(row)
+
+
 @app.post("/api/v1/sync/push")
 def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     out = []
@@ -634,6 +666,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             result = reject("INVALID_FIELD")
         elif model is None:
             result = reject("UNKNOWN_ENTITY")
+        elif row and (row.tenant_id != tenant_id or row.deleted_at is not None or (isinstance(row, Record) and row.record_type != op.entity_type)):
+            result = reject("OUT_OF_SCOPE")
         elif op.kind == "delete":
             # Deletes are tenant-scoped tombstones, never physical deletes.  The
             # tombstone is versioned and emitted so every device can converge.
@@ -696,6 +730,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             errors = validate_record(op.entity_type, payload, status, creating=row is None,
                                      creator_id=getattr(row, "created_by", None), actor_id=ident["user"].id,
                                      previous_status=getattr(row, "status", None),
+                                     previous_payload=dict(row.payload or {}) if row else None,
                                      actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
             if errors:
                 result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "INVALID_RECORD", "details": errors}}
@@ -718,6 +753,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         if result is None:
             savepoint = db.begin_nested()
             try:
+                old_override = (row.payload or {}).get("resultOverride") if isinstance(row, Record) else None
                 if row is None:
                     if model is Project:
                         row = Project(id=op.entity_id, tenant_id=tenant_id, name=op.data.get("name") or op.data.get("title") or "Unnamed project", created_by=ident["user"].id)
@@ -741,6 +777,10 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 result = {"operation_id": op.operation_id, "status": "accepted", "server_version": row.version, "data": dump(row)}
                 db.add(ChangeLog(tenant_id=tenant_id, entity_type=op.entity_type, entity_id=row.id, kind=op.kind, version=row.version, payload=dump(row), actor_id=ident["user"].id))
                 audit(db, ident, "sync.accept", op.entity_type, row.id)
+                if isinstance(row, Record) and row.record_type == "vacuumLogs" and payload.get("resultOverride") != old_override:
+                    audit(db, ident, "vacuum.result_override", op.entity_type, row.id,
+                          {"override": payload["resultOverride"], "derived_result": payload.get("leakRatePass"),
+                           "measurement": payload.get("vacuumLeakRate"), "version": row.version})
                 savepoint.commit()
             except IntegrityError:
                 savepoint.rollback()

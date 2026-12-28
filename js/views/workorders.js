@@ -598,7 +598,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
             </div>
             ${wo.notes ? `
               <div class="alert alert-info csp-style-2239d6d55d">
-                <strong>Notes:</strong> ${wo.notes}
+                <strong>Notes:</strong> ${esc(wo.notes)}
               </div>` : ''}
           </div>
         </div>
@@ -800,12 +800,12 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         <div class="timeline-content csp-style-22885544cb">
           <div class="timeline-header">
             <span class="timeline-action">${s.stepCode || `Step ${s.sequence}`}</span>
-            <span class="timeline-actor">${s.title}</span>
+            <span class="timeline-actor">${esc(s.title)}</span>
             ${!s.isMandatory ? `<span class="badge badge-gray csp-style-7171988908">Optional</span>` : ''}
           </div>
           <div class="csp-style-dde3873e23">
             ${badge(s.status)}
-            ${asgn ? `<span class="csp-style-bc4e39aebc">${asgn.fullName}</span>` : ''}
+            ${asgn ? `<span class="csp-style-bc4e39aebc">${esc(asgn.fullName)}</span>` : ''}
             ${s.standardRef ? `<span class="csp-style-bc4e39aebc">Std: ${s.standardRef}</span>` : ''}
             ${s.scheduledDate ? `<span class="csp-style-bc4e39aebc">${fmtDate(s.scheduledDate)}</span>` : ''}
           </div>
@@ -1045,7 +1045,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         <select name="projectId" id="wo-form-project" required data-csp-onchange="${sealDelegatedAction`ViewWorkOrders._onProjectChange(this.value)`}"
           ${wo ? 'disabled' : ''}>
           <option value="">Select project…</option>
-          ${projects.map(p => `<option value="${p.id}" ${initProject === p.id ? 'selected' : ''}>${p.projectCode} — ${p.title}</option>`).join('')}
+          ${projects.map(p => `<option value="${p.id}" ${initProject === p.id ? 'selected' : ''}>${p.projectCode} — ${esc(p.title)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
@@ -1063,7 +1063,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         <label for="workorders-assignedToId-3">Assign To</label>
         <select name="assignedToId" id="workorders-assignedToId-3">
           <option value="">Select engineer…</option>
-          ${engineers.map(e => `<option value="${e.id}" ${v.assignedToId === e.id ? 'selected' : ''}>${e.fullName} (${roleLabel ? roleLabel(e.role) : e.role})</option>`).join('')}
+          ${engineers.map(e => `<option value="${e.id}" ${v.assignedToId === e.id ? 'selected' : ''}>${esc(e.fullName)} (${roleLabel ? roleLabel(e.role) : e.role})</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
@@ -1129,7 +1129,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     </div>
     <div class="form-group">
       <label for="workorders-notes-14">Notes</label>
-      <textarea name="notes" rows="2" placeholder="Additional notes…" id="workorders-notes-14">${v.notes || ''}</textarea>
+      <textarea name="notes" rows="2" placeholder="Additional notes…" id="workorders-notes-14">${esc(v.notes || '')}</textarea>
     </div>
 
     <div class="form-actions">

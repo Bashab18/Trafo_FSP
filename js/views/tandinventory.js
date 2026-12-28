@@ -192,7 +192,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <h2 class="page-title">${item.itemName}</h2>
+          <h2 class="page-title">${esc(item.itemName)}</h2>
           <div class="page-sub">${item.itemCode || ''} · ${catLabel(item.category)} ${expired ? '· <span class="csp-style-1c038f687b">CALIBRATION EXPIRED</span>' : ''}</div>
         </div>
         <div class="page-actions">
@@ -205,15 +205,15 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
         <div class="card">
           <div class="card-header"><h3 class="card-title">Item Details</h3></div>
           <div class="card-body">
-            ${kv('Item Code',      item.itemCode || '—')}
-            ${kv('Name',           item.itemName)}
+            ${kv('Item Code',      esc(item.itemCode || '—'))}
+            ${kv('Name',           esc(item.itemName))}
             ${kv('Category',       catLabel(item.category))}
             ${kv('Category Group', groupLabel(item.categoryGroup || groupOfCategory(item.category)))}
-            ${kv('Make / Model',   item.makeModel || '—')}
-            ${kv('Serial Number',  item.serialNumber || '—')}
+            ${kv('Make / Model',   esc(item.makeModel || '—'))}
+            ${kv('Serial Number',  esc(item.serialNumber || '—'))}
             ${kv('Status',         statusBadge(item.status))}
-            ${kv('Location',       item.location || '—')}
-            ${kv('Assigned To',    item.assignedTo || '—')}
+            ${kv('Location',       esc(item.location || '—'))}
+            ${kv('Assigned To',    esc(item.assignedTo || '—'))}
           </div>
         </div>
 
@@ -221,17 +221,17 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
           <div class="card-header"><h3 class="card-title">Calibration</h3></div>
           <div class="card-body">
             ${kv('Requires Calibration', item.requiresCalibration ? 'Yes' : 'No')}
-            ${kv('Calibration Agency',   item.calibrationAgency || '—')}
+            ${kv('Calibration Agency',   esc(item.calibrationAgency || '—'))}
             ${kv('Last Calibrated',      item.lastCalibratedDate ? Fmt.date(item.lastCalibratedDate) : '—')}
             ${kv('Calibration Expiry',   item.calibrationExpiryDate ? Fmt.date(item.calibrationExpiryDate) : '—')}
-            ${kv('Certificate Number',   item.calibrationCertNumber || '—')}
+            ${kv('Certificate Number',   esc(item.calibrationCertNumber || '—'))}
             ${kv('Status',               calibrationStatus(item))}
           </div>
         </div>
 
         ${item.notes ? `<div class="card csp-style-068a8ddc17">
           <div class="card-header"><h3 class="card-title">Notes</h3></div>
-          <div class="card-body"><p class="csp-style-5fac2a3318">${item.notes}</p></div>
+          <div class="card-body"><p class="csp-style-5fac2a3318">${esc(item.notes)}</p></div>
         </div>` : ''}
       </div>`);
   }
@@ -255,7 +255,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
           <label for="tp-projectId">Project</label>
           <select id="tp-projectId">
             <option value="">— Site-wide —</option>
-            ${Projects.all().map(p => `<option value="${p.id}">${p.projectCode} — ${p.title}</option>`).join('')}
+            ${Projects.all().map(p => `<option value="${p.id}">${p.projectCode} — ${esc(p.title)}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
@@ -427,7 +427,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
     tbody.innerHTML = page.items.map(item => `
       <tr ${isCalibrationExpired(item) ? 'style="background:rgba(239,68,68,.05)"' : ''}>
         <td>${item.itemCode || '—'}</td>
-        <td>${item.itemName}</td>
+        <td>${esc(item.itemName)}</td>
         <td>${catLabel(item.category)}</td>
         <td>${item.serialNumber || '—'}</td>
         <td>${statusBadge(item.status)}</td>
@@ -449,7 +449,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
     const item = TandPItems.find(id);
     if (!item) return;
     Modal.open('Confirm Delete', `
-      <p>Delete <strong>${item.itemName}</strong> (${item.itemCode || id})?</p>
+      <p>Delete <strong>${esc(item.itemName)}</strong> (${item.itemCode || id})?</p>
       <div class="csp-style-b28325de19">
         <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewTandPInventory._doDelete('${id}')`}">Delete</button>

@@ -845,14 +845,14 @@ const ViewProjects = globalThis.ViewProjects = (() => {
         </div>
         <div class="form-group">
           <label for="projects-description-5">Description</label>
-          <textarea name="description" rows="2" placeholder="Project scope and objectives…" id="projects-description-5">${v.description || ''}</textarea>
+          <textarea name="description" rows="2" placeholder="Project scope and objectives…" id="projects-description-5">${esc(v.description || '')}</textarea>
         </div>
 
         <div class="form-section-title">Client &amp; Site</div>
         <div class="form-row">
           <div class="form-group">
             <label for="projects-clientName-6">Client Name <span class="csp-style-11cc782e61">*</span></label>
-            <input name="clientName" required value="${v.clientName || ''}" id="projects-clientName-6">
+            <input name="clientName" required value="${esc(v.clientName || '')}" id="projects-clientName-6">
           </div>
           <div class="form-group">
             <label for="projects-clientContactPerson-7">Client Contact Person</label>
@@ -862,7 +862,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
         <div class="form-row">
           <div class="form-group">
             <label for="projects-substationName-8">Substation Name <span class="csp-style-11cc782e61">*</span></label>
-            <input name="substationName" required value="${v.substationName || ''}" id="projects-substationName-8">
+            <input name="substationName" required value="${esc(v.substationName || '')}" id="projects-substationName-8">
           </div>
           <div class="form-group">
             <label for="projects-voltageClass-9">Voltage Class</label>
@@ -978,7 +978,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
         </div>
         <div class="form-group">
           <label for="projects-notes-27">Notes</label>
-          <textarea name="notes" rows="2" placeholder="Internal notes, special conditions…" id="projects-notes-27">${v.notes || ''}</textarea>
+          <textarea name="notes" rows="2" placeholder="Internal notes, special conditions…" id="projects-notes-27">${esc(v.notes || '')}</textarea>
         </div>
 
         <div class="form-actions">

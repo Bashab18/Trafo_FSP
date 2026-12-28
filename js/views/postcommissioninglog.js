@@ -163,7 +163,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
       <tr>
         <td>${_fmtDT(l.logDateTime)}</td>
         <td>${_typeLabel(l.logType)}</td>
-        <td>${l.recordedBy || '—'}</td>
+        <td>${esc(l.recordedBy || '—')}</td>
         <td>
           ${l.oilTempC != null ? `Oil: ${l.oilTempC}°C` : ''}
           ${l.windingTempC != null ? ` Wdg: ${l.windingTempC}°C` : ''}
@@ -229,7 +229,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
    * ════════════════════════════════════════════════════════════════════ */
   function _formHtml(transformerId, rec) {
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${esc(t.name||'')}</option>`).join('');
     const typeOpts = `<option value="">Select log type</option>` + LOG_TYPES.map(t => `<option value="${t.value}" ${rec?.logType===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('');
     const dgaIntervalOpts = DGA_INTERVALS.map(d => `<option value="${d.value}" ${rec?.dgaInterval===d.value?'selected':''}>${d.label}</option>`).join('');
     const statusOpts = ['PENDING','NORMAL','ATTENTION','ABNORMAL'].map(s => `<option value="${s}" ${rec?.status===s?'selected':''}>${s}</option>`).join('');

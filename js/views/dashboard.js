@@ -630,7 +630,7 @@ const ViewDashboard = globalThis.ViewDashboard = (() => {
               return `<div class="timeline-item">
                 <div class="timeline-dot ${isToday ? 'active' : isSoon ? 'warning' : 'pending'}"></div>
                 <div class="timeline-body csp-style-7f7f903797">
-                  <div class="csp-style-c363df62d3">${m.title || 'Milestone'}</div>
+                  <div class="csp-style-c363df62d3">${esc(m.title || 'Milestone')}</div>
                   <div data-csp-style="font-size:.75rem;color:${isSoon ? 'var(--orange-600)' : 'var(--gray-400)'}">
                     ${isToday ? 'Due today' : `Due in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`} · ${Fmt.date(msDue(m))}
                   </div>
@@ -824,8 +824,8 @@ const ViewDashboard = globalThis.ViewDashboard = (() => {
             <div class="csp-style-a6f91ce2f1">
               <div class="csp-style-615b9ada2b">
                 ${badge(p.status)}
-                <span class="csp-style-bbe8ffa0cc">${p.title}</span>
-                <span class="csp-style-bc4e39aebc">${p.clientName}</span>
+                <span class="csp-style-bbe8ffa0cc">${esc(p.title)}</span>
+                <span class="csp-style-bc4e39aebc">${esc(p.clientName)}</span>
               </div>
               <span data-csp-style="font-size:.8125rem;font-weight:700;color:${pColor}">${prog}%</span>
             </div>

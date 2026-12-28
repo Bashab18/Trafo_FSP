@@ -212,7 +212,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
         <div class="card">
           <div class="card-header"><h3 class="card-title">Notes &amp; Observations</h3></div>
           <div class="card-body">
-            <p class="csp-style-5fac2a3318">${c.notes || 'No notes.'}</p>
+            <p class="csp-style-5fac2a3318">${esc(c.notes || 'No notes.')}</p>
           </div>
         </div>
       </div>`);

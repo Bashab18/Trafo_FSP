@@ -136,7 +136,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Milestones — ${project.projectCode}</div>
-          <div class="page-sub">${project.title} · ${project.clientName}</div>
+          <div class="page-sub">${esc(project.title)} · ${esc(project.clientName)}</div>
         </div>
         <div class="csp-style-01d87f70c7">
           <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewMilestones.exportMilestones('${projectId}')`}">Export</button>
@@ -184,8 +184,8 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
           <div class="csp-style-5c71efb0ec">
             <div>
               <div class="font-mono csp-style-728711384f">${p.projectCode}</div>
-              <div class="csp-style-51d4813cca">${p.title}</div>
-              <div class="csp-style-728711384f">${p.clientName}</div>
+              <div class="csp-style-51d4813cca">${esc(p.title)}</div>
+              <div class="csp-style-728711384f">${esc(p.clientName)}</div>
             </div>
             <span class="badge badge-outline">${p.status}</span>
           </div>
@@ -238,7 +238,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
             <div class="csp-style-4e4713a4c6"></div>
           </div>
           <div class="csp-style-725297c13d">
-            <div class="csp-style-0b87e9e0af">${icon} ${m.title}</div>
+            <div class="csp-style-0b87e9e0af">${icon} ${esc(m.title)}</div>
             <div class="csp-style-4eaa77e09c">
               Planned: ${fmtDate(m.plannedDate)}
               ${m.forecastDate ? ` · Forecast: ${fmtDate(m.forecastDate)}` : ''}
@@ -251,7 +251,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
               ${m.milestoneCode ? `<span class="badge badge-outline font-mono">${m.milestoneCode}</span>` : ''}
               ${wo ? `<span class="badge badge-info">${wo.workOrderCode}</span>` : ''}
             </div>
-            ${m.notes ? `<div class="csp-style-1a3fd15b9e">${m.notes}</div>` : ''}
+            ${m.notes ? `<div class="csp-style-1a3fd15b9e">${esc(m.notes)}</div>` : ''}
           </div>
           <div class="csp-style-4dcb09964b">
             ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline csp-style-6fe47583b2"
@@ -282,7 +282,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
       return `
         <tr>
           <td><span class="font-mono csp-style-7962ce13f7">${m.milestoneCode || '—'}</span></td>
-          <td><span class="csp-style-0b87e9e0af">${icon} ${m.title}</span></td>
+          <td><span class="csp-style-0b87e9e0af">${icon} ${esc(m.title)}</span></td>
           <td><span class="badge badge-outline">${m.category}</span></td>
           <td>${fmtDate(m.plannedDate)}</td>
           <td>${fmtDate(m.forecastDate)}</td>
@@ -471,7 +471,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
     Modal.open(`Edit Milestone — ${m.milestoneCode}`, `
       <div class="form-group">
         <label for="ms-title" class="form-label">Title <span class="csp-style-b0eb59c131">*</span></label>
-        <input type="text" id="ms-title" class="form-control" value="${m.title}" />
+        <input type="text" id="ms-title" class="form-control" value="${esc(m.title)}" />
       </div>
       <div class="csp-style-4f96fd12b6">
         <div class="form-group">
@@ -485,7 +485,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
       </div>
       <div class="form-group">
         <label for="ms-description" class="form-label">Description</label>
-        <textarea id="ms-description" class="form-control" rows="2">${m.description || ''}</textarea>
+        <textarea id="ms-description" class="form-control" rows="2">${esc(m.description || '')}</textarea>
       </div>
       <div class="csp-style-5c353624f1">
         <div class="form-group">
@@ -518,7 +518,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
       </div>
       <div class="form-group">
         <label for="ms-notes" class="form-label">Notes</label>
-        <textarea id="ms-notes" class="form-control" rows="2">${m.notes || ''}</textarea>
+        <textarea id="ms-notes" class="form-control" rows="2">${esc(m.notes || '')}</textarea>
       </div>
       <div class="csp-style-a515b617fa">
         <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
@@ -593,7 +593,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
     if (!m) return;
 
     Modal.open('Delete Milestone', `
-      <p>Delete <strong>${m.milestoneCode} — ${m.title}</strong>?</p>
+      <p>Delete <strong>${m.milestoneCode} — ${esc(m.title)}</strong>?</p>
       <p class="csp-style-fc2e96b6b7">This action cannot be undone.</p>
       <div class="csp-style-a515b617fa">
         <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
@@ -625,7 +625,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
       const icon     = CATEGORY_ICONS[m.category] || '';
       return `<tr>
         <td>${m.milestoneCode || '—'}</td>
-        <td>${icon} ${m.title}</td>
+        <td>${icon} ${esc(m.title)}</td>
         <td>${m.category}</td>
         <td>${fmtDate(m.plannedDate)}</td>
         <td>${fmtDate(m.forecastDate)}</td>
@@ -637,7 +637,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
             ${rag}
           </span>
         </td>
-        <td>${m.notes || '—'}</td>
+        <td>${esc(m.notes || '—')}</td>
       </tr>`;
     }).join('');
 
@@ -657,7 +657,7 @@ const ViewMilestones = globalThis.ViewMilestones = (() => {
 </style>
 </head><body>
 <h1>Milestone Tracker — ${project.projectCode}</h1>
-<p>${project.title} · ${project.clientName} · Printed: ${new Date().toLocaleDateString('en-ZA')}</p>
+<p>${esc(project.title)} · ${esc(project.clientName)} · Printed: ${new Date().toLocaleDateString('en-ZA')}</p>
 <table>
   <thead><tr>
     <th>Code</th><th>Title</th><th>Category</th><th>Planned</th><th>Forecast</th>

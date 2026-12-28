@@ -1,0 +1,27 @@
+# Phase 2 security and data integrity handoff
+
+## Changes
+
+- Escaped user-controlled values in legacy view templates, including several list, detail and edit renderers. The existing HTML sanitizer and delegated-action protection remain in place.
+- Added an authenticated vacuum result override endpoint. A separate QA inspector or plant head must supply a reason. The original derived result remains intact, with reviewer, timestamp and reason stored alongside it.
+- Offline sync applies the same override rules and records an audit event. Overridden measurements cannot be changed or used to approve or release a record. Sync replay does not duplicate the audit event.
+- Added tenant and record-type scope checks before sync deletion.
+- Added Chromium field rendering and authenticated override regression tests to CI.
+
+## Verification
+
+- Local Chromium route smoke passed 93 checks across 85 registered routes.
+- Six field rendering cases and document print escaping passed in Chromium.
+- Backend validation tests, frontend regression tests, syntax checks and production bundle build passed.
+- Authenticated override integration passed on isolated SQLite and PostgreSQL. PostgreSQL migration, API smoke and tenant RLS checks passed on an isolated cluster.
+
+## Remaining limits
+
+- Browser injection tests cover six selected field cases. Other changed renderers have syntax and route checks, but every QA field and rendering context has not been exercised individually.
+- Override submission is available through the API and sync. The live account portal does not yet provide an override form.
+- Production authenticated save and sync require an authorized account and an approved test record. No production records or accounts were created for this test.
+- The frontend and backend are separate applications. A passing local browser smoke test does not establish a live authenticated cross-device sync.
+
+## Release verification
+
+Check GitHub Actions for the pushed commit, Render for the matching live revision and readiness, and Cloudflare Pages for the matching successful deployment. Use an authorized test account to verify a draft save, sync pull and review action in production. Record the resulting evidence before closing the full field-by-field and production gates.

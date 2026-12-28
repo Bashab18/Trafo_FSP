@@ -543,7 +543,7 @@ const ViewProtectionSettings = globalThis.ViewProtectionSettings = (() => {
               </div>
             </div>
 
-            ${rec.notes ? `<div class="alert mt-4">${rec.notes}</div>` : ''}
+            ${rec.notes ? `<div class="alert mt-4">${esc(rec.notes)}</div>` : ''}
           </div>
         </div>
       </div>
@@ -625,8 +625,8 @@ const ViewProtectionSettings = globalThis.ViewProtectionSettings = (() => {
           <div class="form-group">
             <label for="protectionsettings-preparedById-9">Prepared By</label>
             <select name="preparedById" id="protectionsettings-preparedById-9">
-              <option value="${cu.id}" selected>${cu.fullName}</option>
-              ${users.filter(u => u.id !== cu.id).map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              <option value="${cu.id}" selected>${esc(cu.fullName)}</option>
+              ${users.filter(u => u.id !== cu.id).map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
@@ -1002,7 +1002,7 @@ const ViewProtectionSettings = globalThis.ViewProtectionSettings = (() => {
           <label for="protectionsettings-reviewedById-60">Reviewed By</label>
           <select name="reviewedById" id="protectionsettings-reviewedById-60">
             <option value="">— None —</option>
-            ${users.map(u => `<option value="${u.id}" ${u.id===rec.reviewedById?'selected':''}>${u.fullName}</option>`).join('')}
+            ${users.map(u => `<option value="${u.id}" ${u.id===rec.reviewedById?'selected':''}>${esc(u.fullName)}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
@@ -1013,7 +1013,7 @@ const ViewProtectionSettings = globalThis.ViewProtectionSettings = (() => {
           <label for="protectionsettings-approvedById-62">Approved By</label>
           <select name="approvedById" id="protectionsettings-approvedById-62">
             <option value="">— None —</option>
-            ${users.map(u => `<option value="${u.id}" ${u.id===rec.approvedById?'selected':''}>${u.fullName}</option>`).join('')}
+            ${users.map(u => `<option value="${u.id}" ${u.id===rec.approvedById?'selected':''}>${esc(u.fullName)}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
@@ -1022,7 +1022,7 @@ const ViewProtectionSettings = globalThis.ViewProtectionSettings = (() => {
         </div>
         <div class="form-group">
           <label for="protectionsettings-notes-64">Notes</label>
-          <textarea name="notes" rows="2" placeholder="Any notes on approval or review…" id="protectionsettings-notes-64">${rec.notes || ''}</textarea>
+          <textarea name="notes" rows="2" placeholder="Any notes on approval or review…" id="protectionsettings-notes-64">${esc(rec.notes || '')}</textarea>
         </div>
         <div class="form-actions">
           <button type="button" class="btn" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>

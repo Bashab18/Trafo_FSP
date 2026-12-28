@@ -103,7 +103,7 @@ const ViewCalibration = globalThis.ViewCalibration = (() => {
       return `
         <tr ${rowStyle(inst)}>
           <td><span class="font-mono csp-style-1fe8667280">${inst.instrumentCode}</span></td>
-          <td class="csp-style-02a2d333e2">${inst.name}</td>
+          <td class="csp-style-02a2d333e2">${esc(inst.name)}</td>
           <td><span class="badge badge-outline csp-style-0da13144de">${(inst.instrumentType || '').replace(/_/g, ' ')}</span></td>
           <td class="csp-style-b7e1ac2bcf">${inst.serialNumber || '—'}</td>
           <td class="csp-style-9bcd21d223">${fmtD(inst.lastCalibratedAt)}</td>
@@ -340,7 +340,7 @@ const ViewCalibration = globalThis.ViewCalibration = (() => {
       <div class="alert alert-danger csp-style-363cdaa22c">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
-      <p>Delete instrument <strong>${inst.instrumentCode} — ${inst.name}</strong>?</p>
+      <p>Delete instrument <strong>${inst.instrumentCode} — ${esc(inst.name)}</strong>?</p>
       <div class="csp-style-042a0f64b6">
         <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCalibration._confirmDelete('${id}')`}">Delete</button>

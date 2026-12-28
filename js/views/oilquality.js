@@ -124,7 +124,7 @@ const ViewOilQuality = globalThis.ViewOilQuality = (() => {
               <div class="csp-style-369cf2a3fb">
                 <div class="csp-style-f905b54c54">${p.label}</div>
                 <div data-csp-style="font-weight:700;color:${SC[p.status]}">${p.status}</div>
-                <div class="csp-style-f905b54c54">${p.value} ${p.unit} · ${p.limits}</div>
+                <div class="csp-style-f905b54c54">${p.value} ${esc(p.unit)} · ${p.limits}</div>
               </div>`).join('')}
           </div>
           <div class="alert ${a.overall === 'POOR' ? 'alert-danger' : a.overall === 'FAIR' ? 'alert-warning' : 'alert-info'}">

@@ -547,7 +547,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
                     const linked = b.linkedTransformerId ? Transformers.find(b.linkedTransformerId) : null;
                     return `<tr>
                       <td class="font-mono font-medium">${b.bayId}</td>
-                      <td>${b.bayName || '—'}</td>
+                      <td>${esc(b.bayName || '—')}</td>
                       <td class="csp-style-1fe8667280">${BAY_TYPE_LABELS[b.bayType] || b.bayType}</td>
                       <td class="csp-style-91a87015f4">${b.voltageLevel_kV != null ? b.voltageLevel_kV : '—'}</td>
                       <td class="csp-style-a726b01e4d">${(b.busbarSystem || '').replace(/_/g, ' ')}</td>
@@ -875,7 +875,7 @@ const ViewSubstation = globalThis.ViewSubstation = (() => {
       return `
         <tr>
           <td>${b.bayId}</td>
-          <td>${b.bayName || '—'}</td>
+          <td>${esc(b.bayName || '—')}</td>
           <td>${BAY_TYPE_LABELS[b.bayType] || b.bayType}</td>
           <td>${b.voltageLevel_kV != null ? b.voltageLevel_kV + ' kV' : '—'}</td>
           <td>${(b.busbarSystem || '').replace(/_/g, ' ')}</td>

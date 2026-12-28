@@ -607,7 +607,7 @@ const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
             <label for="performancereport-testedById-5">Tested By *</label>
             <select name="testedById" required id="performancereport-testedById-5">
               <option value="">— Select —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>

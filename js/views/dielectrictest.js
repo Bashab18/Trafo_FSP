@@ -429,7 +429,7 @@ const ViewDielectricTest = globalThis.ViewDielectricTest = (() => {
             <tr><td class="spec-label">Overall Result</td>
                 <td>${_resultBadge(t.result)}</td></tr>
             <tr><td class="spec-label">Notes</td>
-                <td class="csp-style-5cb998209c">${t.notes || '—'}</td></tr>
+                <td class="csp-style-5cb998209c">${esc(t.notes || '—')}</td></tr>
           </tbody>
         </table>
       </div>`;
@@ -580,7 +580,7 @@ const ViewDielectricTest = globalThis.ViewDielectricTest = (() => {
         ${t.notes ? `
           <div class="csp-style-3ffdc92604">
             <div class="csp-style-0a5c8122a5">Notes / Observations</div>
-            <div class="csp-style-bcb9e2ecb4">${t.notes}</div>
+            <div class="csp-style-bcb9e2ecb4">${esc(t.notes)}</div>
           </div>` : ''}
         <div class="csp-style-e3dc0f36a5">
           <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`window.print()`}">Print</button>
@@ -765,9 +765,9 @@ const ViewDielectricTest = globalThis.ViewDielectricTest = (() => {
           <div class="form-group">
             <label for="dielectrictest-conductedById-22">Conducted By</label>
             <select name="conductedById" id="dielectrictest-conductedById-22">
-              <option value="${cu.id}" selected>${cu.fullName}</option>
+              <option value="${cu.id}" selected>${esc(cu.fullName)}</option>
               ${users.filter(u => u.id !== cu.id).map(u =>
-                `<option value="${u.id}">${u.fullName}</option>`
+                `<option value="${u.id}">${esc(u.fullName)}</option>`
               ).join('')}
             </select>
           </div>

@@ -238,9 +238,9 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
                     <td>
                       <div class="csp-style-1e5fd36772"
                            data-csp-onclick="${sealDelegatedAction`ViewCostTracker.render('${p.id}')`}">${p.projectCode}</div>
-                      <div class="csp-style-9bddc2db7a">${p.title}</div>
+                      <div class="csp-style-9bddc2db7a">${esc(p.title)}</div>
                     </td>
-                    <td class="csp-style-9bcd21d223">${p.clientName || '—'}</td>
+                    <td class="csp-style-9bcd21d223">${esc(p.clientName || '—')}</td>
                     <td class="csp-style-ca030b4b6e">${formatINR(budget)}</td>
                     <td data-csp-style="text-align:right; font-size:.85rem; font-family:monospace; color:${over ? 'var(--color-danger)' : 'inherit'}">${formatINR(spent)}</td>
                     <td data-csp-style="text-align:right; font-size:.85rem; font-family:monospace; color:${remaining < 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${formatINR(remaining)}</td>
@@ -278,7 +278,7 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Cost Tracker — ${project.projectCode}</div>
-          <div class="page-sub">${project.title}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
+          <div class="page-sub">${esc(project.title)}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
         </div>
         <div class="csp-style-dd5596e165">
           <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.render()`}">← All Projects</button>
@@ -383,7 +383,7 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
           grandActual += actualTotal;
           return `<tr>
             <td>${CATEGORY_ICONS[b.category] || ''} <span class="csp-style-9bcd21d223">${b.category.replace(/_/g, ' ')}</span></td>
-            <td class="csp-style-9bcd21d223">${b.description || '—'}</td>
+            <td class="csp-style-9bcd21d223">${esc(b.description || '—')}</td>
             <td class="csp-style-ce3c86f462">${formatINR(b.budgetedAmount)}</td>
             <td class="csp-style-ce3c86f462">${formatINR(actualTotal)}</td>
             <td data-csp-style="text-align:right; font-family:monospace; font-size:.85rem; color:${over ? 'var(--color-danger)' : 'var(--color-success)'}">
@@ -459,10 +459,10 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
           return `<tr>
             <td class="csp-style-1fe8667280">${fmtDate(a.transactionDate)}</td>
             <td>${CATEGORY_ICONS[a.category] || ''} <span class="csp-style-1fe8667280">${a.category.replace(/_/g, ' ')}</span></td>
-            <td class="csp-style-9bcd21d223">${a.description || '—'}</td>
+            <td class="csp-style-9bcd21d223">${esc(a.description || '—')}</td>
             <td class="csp-style-d2d5b32453">${formatINR(a.amount)}</td>
             <td class="csp-style-34a7545a24">${a.invoiceRef || '—'}</td>
-            <td class="csp-style-f63147b2ed">${a.vendorName || '—'}</td>
+            <td class="csp-style-f63147b2ed">${esc(a.vendorName || '—')}</td>
             <td class="csp-style-f63147b2ed">${wo ? `<span class="badge badge-info csp-style-652db75ef3">${wo.workOrderCode}</span>` : '—'}</td>
             <td>${statusBadge(a.status)}
               ${a.approvedById ? `<div class="csp-style-c83ba77d34">${userName(a.approvedById)}</div>` : ''}
@@ -740,7 +740,7 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
       <div class="alert alert-danger csp-style-363cdaa22c">
         <strong>This action cannot be undone.</strong>
       </div>
-      <p class="csp-style-e9520ddd6e">Description: <strong>${a.description}</strong></p>
+      <p class="csp-style-e9520ddd6e">Description: <strong>${esc(a.description)}</strong></p>
       <p>Amount: <strong>${formatINR(a.amount)}</strong></p>
       <div class="csp-style-042a0f64b6">
         <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>

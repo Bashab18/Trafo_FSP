@@ -204,7 +204,7 @@ const ViewPTW = globalThis.ViewPTW = (() => {
           <label for="ptw-issuedToId-8">Issued To *</label>
           <select name="issuedToId" required id="ptw-issuedToId-8">
             <option value="">Select engineer</option>
-            ${engineers.map(e => `<option value="${e.id}">${e.fullName} (${roleLabel(e.role)})</option>`).join('')}
+            ${engineers.map(e => `<option value="${e.id}">${esc(e.fullName)} (${roleLabel(e.role)})</option>`).join('')}
           </select>
         </div>
         <div class="form-row">
@@ -422,7 +422,7 @@ const ViewPTW = globalThis.ViewPTW = (() => {
           <div class="form-group">
             <label for="ptw-issuedToId-16">Issued To *</label>
             <select name="issuedToId" required id="ptw-issuedToId-16">
-              ${engineers.map(e => `<option value="${e.id}" ${e.id===p.issuedToId?'selected':''}>${e.fullName} (${roleLabel(e.role)})</option>`).join('')}
+              ${engineers.map(e => `<option value="${e.id}" ${e.id===p.issuedToId?'selected':''}>${esc(e.fullName)} (${roleLabel(e.role)})</option>`).join('')}
             </select>
           </div>
         </div>

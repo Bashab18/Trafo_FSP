@@ -137,7 +137,7 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
           <div class="csp-style-4c81210574">
             <div>
               <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
-              <div class="csp-style-83661f3539">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div class="csp-style-83661f3539">${esc(tx.name||'')} · ${tx.voltageRating||''}</div>
             </div>
             <div class="csp-style-1d6bcfa923">
               <div data-csp-style="font-size:1rem;font-weight:700;color:${barColor}">${pct}%</div>
@@ -186,7 +186,7 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — T&amp;P Readiness</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''}</p>
+          <p class="page-subtitle">${esc(tx.name||'')} · ${tx.voltageRating||''}</p>
         </div>
         <div class="csp-style-80cb878caf">
           <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tpchecks')`}">← All</button>

@@ -187,7 +187,7 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
           return `<tr>
             <td class="font-mono csp-style-a726b01e4d">${eq.equipCode}</td>
             <td>
-              <strong>${eq.name}</strong>
+              <strong>${esc(eq.name)}</strong>
               ${eq.make || eq.model ? `<div class="csp-style-2e62f17f77">${[eq.make, eq.model].filter(Boolean).join(' / ')}</div>` : ''}
             </td>
             <td class="csp-style-a726b01e4d">${CATEGORY_LABELS[eq.category] || eq.category}</td>
@@ -264,13 +264,13 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
             <td>
               ${eq
                 ? `<span class="font-mono csp-style-a726b01e4d">${eq.equipCode}</span>
-                   <span class="csp-style-d889c6da12">${eq.name}</span>`
+                   <span class="csp-style-d889c6da12">${esc(eq.name)}</span>`
                 : `<span class="csp-style-e5242a0e2c">—</span>`}
             </td>
             <td><span class="badge ${actionBadge} csp-style-652db75ef3">${entry.action}</span></td>
             <td class="csp-style-a726b01e4d">${userName(entry.byId)}</td>
             <td class="csp-style-a726b01e4d">${entry.projectId ? projectName(entry.projectId) : '—'}</td>
-            <td class="csp-style-2bd591c0b1">${entry.notes || '—'}</td>
+            <td class="csp-style-2bd591c0b1">${esc(entry.notes || '—')}</td>
           </tr>`;
         }).join('');
 
@@ -378,7 +378,7 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
 
     Modal.open(`Check Out — ${eq.equipCode}`, `
       <p class="csp-style-ec52cb2616">
-        <strong>${eq.name}</strong> (${CATEGORY_LABELS[eq.category] || eq.category})
+        <strong>${esc(eq.name)}</strong> (${CATEGORY_LABELS[eq.category] || eq.category})
       </p>
       <div class="csp-style-a0e5339fa7">
         <div class="form-group csp-style-068a8ddc17">
@@ -464,7 +464,7 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
 
     Modal.open(`Log Maintenance — ${eq.equipCode}`, `
       <p class="csp-style-ec52cb2616">
-        <strong>${eq.name}</strong>
+        <strong>${esc(eq.name)}</strong>
       </p>
       <div class="form-group">
         <label for="maint-cal" class="form-label">New Calibration Due Date</label>

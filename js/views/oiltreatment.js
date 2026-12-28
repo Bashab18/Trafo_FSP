@@ -594,7 +594,7 @@ const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
             <label for="oiltreatment-operatorId-16">Operator *</label>
             <select name="operatorId" required id="oiltreatment-operatorId-16">
               <option value="">— Select —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">

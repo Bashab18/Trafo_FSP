@@ -821,7 +821,7 @@ const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
               <button class="csp-style-87a5ad54ab" data-csp-onclick="${sealDelegatedAction`ViewAdminPanel.toggleTableChip('${c.name}', this)`}"
                 data-selected="false"
                >
-                ${c.name} <span class="csp-style-3a31fa1dca">(${c.count})</span>
+                ${esc(c.name)} <span class="csp-style-3a31fa1dca">(${c.count})</span>
               </button>`).join('')}
           </div>
           <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewAdminPanel.clearSelected()`}">
@@ -850,7 +850,7 @@ const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
           <div class="csp-style-bed9913510">
             ${counts.map(c => `
               <div class="csp-style-cea39d8483">
-                <span class="csp-style-d7ff5ea7cd">${c.name}</span>
+                <span class="csp-style-d7ff5ea7cd">${esc(c.name)}</span>
                 <span class="csp-style-a7240fb899">${c.count}</span>
               </div>`).join('')}
           </div>

@@ -84,7 +84,7 @@ const ViewTemplates = globalThis.ViewTemplates = (() => {
         <div class="csp-style-0ae2a02259">
           <div>
             <div class="csp-style-24519f4179">${tpl.label}</div>
-            <div class="csp-style-2d3a7ff971">${tpl.description}</div>
+            <div class="csp-style-2d3a7ff971">${esc(tpl.description)}</div>
           </div>
           <span class="badge badge-outline csp-style-95f05a8b56">${tpl.steps.length} steps</span>
         </div>
@@ -97,8 +97,8 @@ const ViewTemplates = globalThis.ViewTemplates = (() => {
               <div data-csp-style="display:flex;gap:.75rem;padding:.5rem .75rem;font-size:.8125rem;${i % 2 ? 'background:var(--color-bg-alt);' : ''}border-bottom:1px solid var(--color-border-light);">
                 <span class="font-mono csp-style-f1a757e06d">${s.stepCode}</span>
                 <div>
-                  <div class="csp-style-8bfa5b7aac">${s.title}</div>
-                  <div class="csp-style-e4eaba8d0a">${s.description}</div>
+                  <div class="csp-style-8bfa5b7aac">${esc(s.title)}</div>
+                  <div class="csp-style-e4eaba8d0a">${esc(s.description)}</div>
                   <div class="csp-style-651d9e167c">Ref: ${s.standardRef}</div>
                 </div>
               </div>`).join('')}
@@ -148,7 +148,7 @@ const ViewTemplates = globalThis.ViewTemplates = (() => {
           const skip = usedCodes.has(normCode(s.stepCode));
           return `<div class="csp-style-827c1406c7">
             <span class="font-mono csp-style-f26affa1a5">${s.stepCode}</span>
-            <span data-csp-style="${skip ? 'text-decoration:line-through;color:var(--color-text-muted);' : ''}">${s.title}</span>
+            <span data-csp-style="${skip ? 'text-decoration:line-through;color:var(--color-text-muted);' : ''}">${esc(s.title)}</span>
             ${skip ? '<span class="csp-style-e048a6ae4b">(exists)</span>' : ''}
           </div>`;
         }).join('')}
@@ -207,7 +207,7 @@ const ViewTemplates = globalThis.ViewTemplates = (() => {
     const rows = Object.entries(TEMPLATES).map(([key, tpl]) => `
       <tr>
         <td class="csp-style-eed0f8fb89">${tpl.label}</td>
-        <td class="csp-style-22bc204c07">${tpl.description}</td>
+        <td class="csp-style-22bc204c07">${esc(tpl.description)}</td>
         <td class="csp-style-dac4fe6c9b"><span class="badge badge-outline">${tpl.steps.length}</span></td>
         <td><button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTemplates.confirmApply('${key}','${woId}')`}">Apply →</button></td>
       </tr>`).join('');

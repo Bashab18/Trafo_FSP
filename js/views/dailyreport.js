@@ -146,10 +146,10 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
                     <td>
                       <div class="csp-style-1e5fd36772"
                            data-csp-onclick="${sealDelegatedAction`ViewDailyReport.render('${p.id}')`}">${p.projectCode}</div>
-                      <div class="csp-style-9bddc2db7a">${p.title}</div>
+                      <div class="csp-style-9bddc2db7a">${esc(p.title)}</div>
                     </td>
-                    <td class="csp-style-9bcd21d223">${p.clientName || '—'}</td>
-                    <td class="csp-style-9bcd21d223">${p.substationName || '—'}</td>
+                    <td class="csp-style-9bcd21d223">${esc(p.clientName || '—')}</td>
+                    <td class="csp-style-9bcd21d223">${esc(p.substationName || '—')}</td>
                     <td>${statusBadge(p.status)}</td>
                     <td class="csp-style-0ee3f89e5b">${rpts.length}</td>
                     <td class="csp-style-91a87015f4">
@@ -190,7 +190,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Daily Reports — ${project.projectCode}</div>
-          <div class="page-sub">${project.title} · ${project.clientName || ''} · ${project.substationName || ''}</div>
+          <div class="page-sub">${esc(project.title)} · ${esc(project.clientName || '')} · ${esc(project.substationName || '')}</div>
         </div>
         <div class="csp-style-dd5596e165">
           <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.render()`}">← All Projects</button>

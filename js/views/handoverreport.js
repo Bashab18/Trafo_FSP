@@ -115,10 +115,10 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
         <td>
           <div class="csp-style-0b749b951e"
                data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render('${p.id}')`}">${p.projectCode}</div>
-          <div class="csp-style-1f055d24db">${p.title || ''}</div>
+          <div class="csp-style-1f055d24db">${esc(p.title || '')}</div>
         </td>
-        <td class="csp-style-9bcd21d223">${p.clientName || '—'}</td>
-        <td class="csp-style-9bcd21d223">${p.substationName || '—'}</td>
+        <td class="csp-style-9bcd21d223">${esc(p.clientName || '—')}</td>
+        <td class="csp-style-9bcd21d223">${esc(p.substationName || '—')}</td>
         <td>${statusBadge(p.status)}</td>
         <td class="csp-style-505f0aafd1">${reports.length}</td>
         <td>${latest ? `Rev ${latest.revision}` : '—'}</td>
@@ -187,7 +187,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
               Generated: ${_fmtDate(r.generatedDate)} by ${userName(r.generatedById)}
             </div>
             ${r.customerRepName ? `<div class="csp-style-1f055d24db">Customer Rep: ${r.customerRepName}${r.customerSignDate ? ' · Signed ' + _fmtDate(r.customerSignDate) : ''}</div>` : ''}
-            ${r.remarks ? `<div class="csp-style-27597eea1d">${r.remarks}</div>` : ''}
+            ${r.remarks ? `<div class="csp-style-27597eea1d">${esc(r.remarks)}</div>` : ''}
           </div>
           <div class="csp-style-34b47c77dd">
             <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.generatePreview('${r.id}','${projectId}')`}">Generate Preview</button>
@@ -208,7 +208,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Handover Reports — ${project.projectCode}</div>
-          <div class="page-sub">${project.title || ''} · ${project.clientName || ''}</div>
+          <div class="page-sub">${esc(project.title || '')} · ${esc(project.clientName || '')}</div>
         </div>
         <div class="csp-style-48591d9c7d">
           <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render()`}">← All Projects</button>
@@ -348,7 +348,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
         </div>
         <div class="csp-style-068a8ddc17">
           <label for="hdr-remarks" class="form-label">Remarks / Notes</label>
-          <textarea id="hdr-remarks" class="form-input" rows="3">${r.remarks || ''}</textarea>
+          <textarea id="hdr-remarks" class="form-input" rows="3">${esc(r.remarks || '')}</textarea>
         </div>
         <div class="csp-style-068a8ddc17">
           <label class="form-label">O&amp;M Manual Checklist</label>
@@ -562,7 +562,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
     /* Section 6 — Punch items */
     const punchRows = d.punch.map(p => `<tr>
       <td>${p.punchCode || p.id}</td>
-      <td>${p.description || '—'}</td>
+      <td>${esc(p.description || '—')}</td>
       <td>${p.priority || p.severity || '—'}</td>
       <td>${p.raisedByName || userName(p.raisedById) || '—'}</td>
       <td>${_fmtDate(p.targetDate)}</td>
@@ -592,7 +592,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       <td>${s.partName || s.description || '—'}</td>
       <td>${s.category || '—'}</td>
       <td class="csp-style-54c2afb7ba">${s.stockQty ?? s.currentStock ?? s.quantity ?? 0}</td>
-      <td>${s.unit || 'nos'}</td>
+      <td>${esc(s.unit || 'nos')}</td>
     </tr>`).join('') || '<tr><td colspan="5">No spare parts recorded for this project</td></tr>';
 
     /* Section 9 — O&M manuals */
@@ -684,9 +684,9 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       <h1>${r.reportTitle || 'Project Handover Report'}</h1>
       <div class="cover-meta">
         <div class="cover-meta-item"><div>Project Code</div><strong>${project.projectCode}</strong></div>
-        <div class="cover-meta-item"><div>Project Title</div><strong>${project.title || '—'}</strong></div>
+        <div class="cover-meta-item"><div>Project Title</div><strong>${esc(project.title || '—')}</strong></div>
         <div class="cover-meta-item"><div>Client / Customer</div><strong>${r.customerName || project.clientName || '—'}</strong></div>
-        <div class="cover-meta-item"><div>Substation</div><strong>${project.substationName || '—'}</strong></div>
+        <div class="cover-meta-item"><div>Substation</div><strong>${esc(project.substationName || '—')}</strong></div>
         <div class="cover-meta-item"><div>Voltage Level</div><strong>${project.voltageClass || project.voltageLevel || '—'}</strong></div>
         <div class="cover-meta-item"><div>Contract Ref</div><strong>${project.contractRef || project.contractNumber || '—'}</strong></div>
       </div>
@@ -701,7 +701,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
               <td class="csp-style-eed0f8fb89">Actual End Date</td><td>${_fmtDate(project.completionDate || project.actualEndDate)}</td></tr>
           <tr><td class="csp-style-eed0f8fb89">Project Manager</td><td>${userName(project.managerId || project.projectManagerId)}</td>
               <td class="csp-style-eed0f8fb89">Safety Officer</td><td>${userName(project.safetyOfficerId)}</td></tr>
-          <tr><td class="csp-style-eed0f8fb89" colspan="1">Description</td><td colspan="3">${project.description || '—'}</td></tr>
+          <tr><td class="csp-style-eed0f8fb89" colspan="1">Description</td><td colspan="3">${esc(project.description || '—')}</td></tr>
         </tbody>
       </table>
 
@@ -794,7 +794,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
       </table>
 
       ${r.remarks ? `<div class="csp-style-ff6cdc15ac">
-        <strong>Remarks:</strong> ${r.remarks}
+        <strong>Remarks:</strong> ${esc(r.remarks)}
       </div>` : ''}
 
       <div class="csp-style-c31679942c">

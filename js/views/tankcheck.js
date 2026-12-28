@@ -322,7 +322,7 @@ const ViewTankCheck = globalThis.ViewTankCheck = (() => {
         <div class="card">
           <h3 class="card-title">Notes & Observations</h3>
           <div class="csp-style-45d2bbbf1c">
-            ${c.observations ? `<p class="csp-style-3b50630a42">${c.observations}</p>` : `<p class="text-muted text-sm">No observations recorded</p>`}
+            ${c.observations ? `<p class="csp-style-3b50630a42">${esc(c.observations)}</p>` : `<p class="text-muted text-sm">No observations recorded</p>`}
             ${c.deviationNoted ? `<div class="alert alert-warning csp-style-8c40c9a553">⚠ Deviation noted: ${c.deviationNoted}</div>` : ''}
           </div>
         </div>
@@ -343,7 +343,7 @@ const ViewTankCheck = globalThis.ViewTankCheck = (() => {
           ${IIC_SECTIONS.map(sec => {
             const rows = sec.items.filter(([iid]) => c.iicResults[iid]);
             if (!rows.length) return '';
-            return `<div class="csp-style-d43fed6797">${sec.key}. ${sec.title}</div>` +
+            return `<div class="csp-style-d43fed6797">${sec.key}. ${esc(sec.title)}</div>` +
               rows.map(([iid, text]) => {
                 const res = c.iicResults[iid];
                 const color = res.r === 'OK' ? 'var(--green-600)' : res.r === 'NC' ? 'var(--red-600)' : 'var(--gray-400)';
@@ -466,7 +466,7 @@ const ViewTankCheck = globalThis.ViewTankCheck = (() => {
           Interval dew-point readings go in separate <em>Daily Exposure Record</em> entries.
         </div>
         ${IIC_SECTIONS.map(sec => `
-          <div class="csp-style-19bc241d17">${sec.key}. ${sec.title}</div>
+          <div class="csp-style-19bc241d17">${sec.key}. ${esc(sec.title)}</div>
           ${sec.items.map(([id, text]) => `
             <div class="csp-style-45509ebddf">
               <div class="csp-style-dc33c78ffc"><span class="csp-style-9f6ff94b3b">${id}</span> ${text}</div>
@@ -515,7 +515,7 @@ const ViewTankCheck = globalThis.ViewTankCheck = (() => {
         <div class="form-group">
           <label for="tc-f-actor">Conducted By</label>
           <select id="tc-f-actor" data-field="conductedById">
-            ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+            ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
           </select>
         </div>
       </div>

@@ -712,7 +712,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
               <td class="csp-style-e71ae94b55">${step ? step.name || step.stepCode || '—' : '—'}</td>
               <td class="csp-style-e71ae94b55">${esc(st) || '—'}</td>
               <td class="csp-style-606cdac1f0">${r.measuredValue ?? r.value ?? '—'}</td>
-              <td class="csp-style-e71ae94b55">${r.unit || '—'}</td>
+              <td class="csp-style-e71ae94b55">${esc(r.unit || '—')}</td>
               <td><span class="badge ${stCls}">${esc(st) || '—'}</span></td>
             </tr>`;
           }).join('')}
@@ -1169,7 +1169,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
 
       <div class="form-group">
         <label for="transformers-notes-45">Notes</label>
-        <textarea name="notes" rows="2" placeholder="Special remarks, transport notes, defects noted on arrival…" id="transformers-notes-45">${v.notes || ''}</textarea>
+        <textarea name="notes" rows="2" placeholder="Special remarks, transport notes, defects noted on arrival…" id="transformers-notes-45">${esc(v.notes || '')}</textarea>
       </div>
 
       <div class="form-actions">

@@ -523,7 +523,7 @@ const ViewDGA = globalThis.ViewDGA = (() => {
           <div class="form-group"><label for="dga-labReportNo-40">Lab Report No.</label><input class="csp-style-72126da263" name="labReportNo" value="${r.labReportNo||''}" id="dga-labReportNo-40"></div>
         </div>
         <div class="form-group"><label for="dga-sampledByName-41">Sampled By (Name)</label><input name="sampledByName" value="${r.sampledByName||''}" id="dga-sampledByName-41"></div>
-        <div class="form-group"><label for="dga-notes-42">Notes / Observations</label><textarea name="notes" rows="2" id="dga-notes-42">${r.notes||''}</textarea></div>
+        <div class="form-group"><label for="dga-notes-42">Notes / Observations</label><textarea name="notes" rows="2" id="dga-notes-42">${esc(r.notes||'')}</textarea></div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>

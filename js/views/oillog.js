@@ -243,7 +243,7 @@ const ViewOilLog = globalThis.ViewOilLog = (() => {
                      <td>${e.ceaAcceptance ? `<span class="badge" data-csp-style="background:${CEA_COLORS[e.ceaAcceptance]||'var(--gray-400)'};color:#fff;font-size:.68rem">${e.ceaAcceptance}</span>` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td class="text-sm font-mono">${e.labReference || '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td class="text-sm">${op ? op.fullName : '—'}</td>
-                     <td class="text-sm csp-style-4de4897ec0">${e.notes || '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                     <td class="text-sm csp-style-4de4897ec0">${esc(e.notes || '<span class="csp-style-e5242a0e2c">—</span>')}</td>
                      ${isAdmin ? `<td><button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilLog.deleteEntry('${e.id}','${t.id}')`}">${iconTrash()}</button></td>` : ''}
                    </tr>`;
                  }).join('')}

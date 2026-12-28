@@ -146,14 +146,14 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
             <td class="font-mono csp-style-a726b01e4d">${item.materialCode}</td>
             <td>
               <span class="csp-style-c53eff106c">${CATEGORY_ICONS[item.category] || '📋'}</span>
-              <strong>${item.name}</strong>
-              ${item.description ? `<div class="csp-style-2e62f17f77">${item.description}</div>` : ''}
+              <strong>${esc(item.name)}</strong>
+              ${item.description ? `<div class="csp-style-2e62f17f77">${esc(item.description)}</div>` : ''}
             </td>
             <td class="csp-style-a726b01e4d">${String(item.category || '—').replace(/_/g,' ')}</td>
             <td class="csp-style-54c2afb7ba">${Number(item.currentStockQty).toLocaleString()}</td>
             <td class="csp-style-da4cbaf67d">${Number(item.minStockQty).toLocaleString()}</td>
             <td>${low ? '<span class="csp-style-0a31f17c3d" title="Low stock">⚠️</span> <span class="badge badge-warning csp-style-652db75ef3">Low</span>' : '<span class="badge badge-success csp-style-652db75ef3">OK</span>'}</td>
-            <td>${item.unit}</td>
+            <td>${esc(item.unit)}</td>
             <td class="csp-style-bc53535b67">${item.unitCost != null ? Number(item.unitCost).toFixed(2) : '—'}</td>
             <td>
               <div class="csp-style-966656f704">
@@ -213,7 +213,7 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
           const balance = Number(iss.quantityIssued) - Number(iss.returnedQty || 0);
           return `<tr>
             <td>
-              ${item ? `<strong>${item.name}</strong>
+              ${item ? `<strong>${esc(item.name)}</strong>
               <div class="font-mono csp-style-2e62f17f77">${item.materialCode}</div>` : '—'}
             </td>
             <td class="font-mono csp-style-a726b01e4d">${wo ? wo.workOrderCode : '—'}</td>
@@ -360,7 +360,7 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
     Modal.open(`Issue: ${item.name}`, `
       <div class="alert alert-info csp-style-58e97df0c3">
         <strong>${item.materialCode}</strong> · ${CATEGORY_ICONS[item.category] || ''} ${String(item.category || '—').replace(/_/g,' ')} ·
-        Current stock: <strong>${Number(item.currentStockQty).toLocaleString()} ${item.unit}</strong>
+        Current stock: <strong>${Number(item.currentStockQty).toLocaleString()} ${esc(item.unit)}</strong>
         ${isLowStock(item) ? ' · <span class="csp-style-6a6a237e2c">⚠️ Low stock</span>' : ''}
       </div>
       <div class="form-group">
@@ -371,7 +371,7 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
         </select>
       </div>
       <div class="form-group">
-        <label for="iss-qty" class="form-label">Quantity * (max: ${Number(item.currentStockQty).toLocaleString()} ${item.unit})</label>
+        <label for="iss-qty" class="form-label">Quantity * (max: ${Number(item.currentStockQty).toLocaleString()} ${esc(item.unit)})</label>
         <input id="iss-qty" class="form-control" type="number" min="0.001" max="${item.currentStockQty}" step="0.001" placeholder="0">
       </div>
       <div class="form-group">
@@ -447,7 +447,7 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
 
     Modal.open('Return Items', `
       <div class="alert alert-info csp-style-58e97df0c3">
-        ${item ? `<strong>${item.name}</strong> (${item.materialCode}) — ` : ''}
+        ${item ? `<strong>${esc(item.name)}</strong> (${item.materialCode}) — ` : ''}
         Originally issued: ${Number(iss.quantityIssued).toLocaleString()} ${item ? item.unit : ''}<br>
         Already returned: ${Number(iss.returnedQty || 0).toLocaleString()} ${item ? item.unit : ''}<br>
         <strong>Returnable: ${maxReturn.toLocaleString()} ${item ? item.unit : ''}</strong>

@@ -266,7 +266,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
               ${initials}
             </div>
             <div>
-              <div class="csp-style-3c8d2aa8b7">${u.fullName}
+              <div class="csp-style-3c8d2aa8b7">${esc(u.fullName)}
                 ${u.id === me.id ? `<span class="badge badge-blue csp-style-3fd13ab8c3">You</span>` : ''}
               </div>
               <div class="csp-style-4d4e1cfdca">${u.email} &middot; ${u.employeeCode}</div>
@@ -520,7 +520,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
           ${initials}
         </div>
         <div>
-          <div class="csp-style-eed0f8fb89">${u.fullName}</div>
+          <div class="csp-style-eed0f8fb89">${esc(u.fullName)}</div>
           <div class="csp-style-937bbd8779">${u.email}</div>
         </div>
         <span data-csp-style="margin-left:auto;padding:.22rem .6rem;border-radius:9999px;
@@ -670,7 +670,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
         <div class="form-row">
           <div class="form-group">
             <label for="u-name">Full Name *</label>
-            <input id="u-name" name="fullName" required value="${v.fullName||''}">
+            <input id="u-name" name="fullName" required value="${esc(v.fullName||'')}">
           </div>
           <div class="form-group">
             <label for="users-employeeCode-1">Employee Code *</label>

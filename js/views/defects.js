@@ -309,14 +309,14 @@ const ViewDefects = globalThis.ViewDefects = (() => {
             <label for="defects-stepId-9">Related Step (optional)</label>
             <select name="stepId" id="defects-stepId-9">
               <option value="">— None —</option>
-              ${steps.map(s => `<option value="${s.id}">${s.stepCode} — ${s.title}</option>`).join('')}
+              ${steps.map(s => `<option value="${s.id}">${s.stepCode} — ${esc(s.title)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
             <label for="defects-assignedToId-10">Assign To (optional)</label>
             <select name="assignedToId" id="defects-assignedToId-10">
               <option value="">— Unassigned —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName} (${roleLabel(u.role)})</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)} (${roleLabel(u.role)})</option>`).join('')}
             </select>
           </div>
         </div>
@@ -400,7 +400,7 @@ const ViewDefects = globalThis.ViewDefects = (() => {
           <label for="defect-upd-assignee">Assign To</label>
           <select id="defect-upd-assignee">
             <option value="">— Unassigned —</option>
-            ${users.map(u => `<option value="${u.id}" ${d.assignedToId === u.id ? 'selected' : ''}>${u.fullName} (${roleLabel(u.role)})</option>`).join('')}
+            ${users.map(u => `<option value="${u.id}" ${d.assignedToId === u.id ? 'selected' : ''}>${esc(u.fullName)} (${roleLabel(u.role)})</option>`).join('')}
           </select>
         </div>
       </div>

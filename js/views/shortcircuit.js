@@ -253,7 +253,7 @@ const ViewShortCircuit = globalThis.ViewShortCircuit = (() => {
           </tbody>
         </table>
       </div>
-      ${r.observations ? `<div class="card csp-style-0cf8f93b0e"><h3 class="section-heading">Observations</h3><p>${r.observations}</p></div>` : ''}
+      ${r.observations ? `<div class="card csp-style-0cf8f93b0e"><h3 class="section-heading">Observations</h3><p>${esc(r.observations)}</p></div>` : ''}
     </div>
 
     <!-- Tab 3: Reference -->
@@ -369,7 +369,7 @@ const ViewShortCircuit = globalThis.ViewShortCircuit = (() => {
       <div class="form-group">
         <label for="sc-by">Recorded By</label>
         <select id="sc-by">
-          ${users().map(u=>`<option value="${u.id}">${u.fullName} — ${roleLabel(u.role)}</option>`).join('')}
+          ${users().map(u=>`<option value="${u.id}">${esc(u.fullName)} — ${roleLabel(u.role)}</option>`).join('')}
         </select>
       </div>
 

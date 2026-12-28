@@ -493,7 +493,7 @@ const ViewNoiseVib = globalThis.ViewNoiseVib = (() => {
             <label for="nvr-measurer" class="form-label">Measured By *</label>
             <select id="nvr-measurer" class="form-control" required>
               <option value="">Select engineer</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>

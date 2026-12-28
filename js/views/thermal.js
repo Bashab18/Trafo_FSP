@@ -368,7 +368,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
             <label for="thr-inspector" class="form-label">Inspector *</label>
             <select id="thr-inspector" class="form-control" required>
               <option value="">Select inspector</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -562,7 +562,7 @@ const ViewThermal = globalThis.ViewThermal = (() => {
 
         <div class="form-group">
           <label for="thr-upd-recommendation" class="form-label">Recommendation</label>
-          <textarea id="thr-upd-recommendation" class="form-control" rows="2">${r.recommendation || ''}</textarea>
+          <textarea id="thr-upd-recommendation" class="form-control" rows="2">${esc(r.recommendation || '')}</textarea>
         </div>
 
         <div class="form-group">

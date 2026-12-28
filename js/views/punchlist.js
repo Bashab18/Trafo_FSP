@@ -101,7 +101,7 @@ const ViewPunchList = globalThis.ViewPunchList = (() => {
   function userOptions(selectedId) {
     const users = DB.all('users');
     return `<option value="">— Unassigned —</option>` +
-      users.map(u => `<option value="${u.id}" ${selectedId === u.id ? 'selected' : ''}>${u.fullName}</option>`).join('');
+      users.map(u => `<option value="${u.id}" ${selectedId === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`).join('');
   }
 
   function isDone(status) {

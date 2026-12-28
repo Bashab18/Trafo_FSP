@@ -580,9 +580,9 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
           <div class="form-group">
             <label for="pdtest-conductedById-11">Conducted By</label>
             <select name="conductedById" id="pdtest-conductedById-11">
-              <option value="${cu.id}" selected>${cu.fullName}</option>
+              <option value="${cu.id}" selected>${esc(cu.fullName)}</option>
               ${users.filter(u => u.id !== cu.id).map(u =>
-                `<option value="${u.id}">${u.fullName}</option>`
+                `<option value="${u.id}">${esc(u.fullName)}</option>`
               ).join('')}
             </select>
           </div>

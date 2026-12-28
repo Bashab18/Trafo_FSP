@@ -243,7 +243,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
             : `${c.validityMonths} month${c.validityMonths !== 1 ? 's' : ''}`;
           return `<tr>
             <td class="font-mono csp-style-a726b01e4d">${c.courseCode}</td>
-            <td class="csp-style-eed0f8fb89">${c.name}</td>
+            <td class="csp-style-eed0f8fb89">${esc(c.name)}</td>
             <td><span class="badge badge-info csp-style-0da13144de">${CATEGORY_LABEL[c.category] || c.category}</span></td>
             <td class="csp-style-d04bb165c0">${validityLabel}</td>
             <td class="csp-style-91a87015f4">
@@ -337,7 +337,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
       <div class="form-group">
         <label for="crs-f-desc" class="form-label">Description</label>
         <textarea class="form-control" id="crs-f-desc" rows="3"
-                  placeholder="Course objectives and scope">${v.description || ''}</textarea>
+                  placeholder="Course objectives and scope">${esc(v.description || '')}</textarea>
       </div>
       <div class="csp-style-762966ae72">
         <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
@@ -541,7 +541,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
         </div>
         <div class="form-group">
           <label for="redit-f-notes" class="form-label">Notes</label>
-          <textarea class="form-control" id="redit-f-notes" rows="2">${rec.notes || ''}</textarea>
+          <textarea class="form-control" id="redit-f-notes" rows="2">${esc(rec.notes || '')}</textarea>
         </div>
         <div class="csp-style-762966ae72">
           <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>

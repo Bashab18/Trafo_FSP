@@ -240,7 +240,7 @@ const ViewProcurement = globalThis.ViewProcurement = (() => {
       return `<tr ${isOverdue ? 'style="background:rgba(239,68,68,0.05)"' : ''}>
         <td class="font-mono csp-style-c85ef718a8">${po.poNumber}</td>
         <td>
-          <strong>${po.title}</strong>
+          <strong>${esc(po.title)}</strong>
           ${po.invoiceRef ? `<div class="csp-style-2e62f17f77">Inv: ${po.invoiceRef}</div>` : ''}
         </td>
         <td class="csp-style-a726b01e4d">${projectName(po.projectId)}</td>

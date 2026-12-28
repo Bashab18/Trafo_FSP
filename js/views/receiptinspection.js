@@ -315,7 +315,7 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
         ${field('Pressure Test (5 PSI 24h)', r.pressureTestStatus)}
 
         ${r.notes ? section('Notes') : ''}
-        ${r.notes ? `<p class="csp-style-68ee52f1e6">${r.notes}</p>` : ''}
+        ${r.notes ? `<p class="csp-style-68ee52f1e6">${esc(r.notes)}</p>` : ''}
       </div>
       <div class="form-actions">
         <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
@@ -684,13 +684,13 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
       <div class="form-section-title">Notes & Observations</div>
       <div class="form-group">
         <label for="receiptinspection-notes-45">Notes</label>
-        <textarea name="notes" rows="3" placeholder="Physical damage, deviations, actions taken, photographs submitted to OEM…" id="receiptinspection-notes-45">${v.notes||''}</textarea>
+        <textarea name="notes" rows="3" placeholder="Physical damage, deviations, actions taken, photographs submitted to OEM…" id="receiptinspection-notes-45">${esc(v.notes||'')}</textarea>
       </div>
       <div class="form-group">
         <label for="receiptinspection-inspectedById-46">Inspector</label>
         <select name="inspectedById" id="receiptinspection-inspectedById-46">
           <option value="">— Select —</option>
-          ${Users.all().map(u => `<option value="${u.id}" ${v.inspectedById===u.id?'selected':''}>${u.fullName}</option>`).join('')}
+          ${Users.all().map(u => `<option value="${u.id}" ${v.inspectedById===u.id?'selected':''}>${esc(u.fullName)}</option>`).join('')}
         </select>
       </div>
 

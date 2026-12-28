@@ -389,7 +389,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
           ${field('CC-CL (1 kV DC) MΩ', r.coreIrCcCl)}
         ` : ''}
 
-        ${r.notes ? `${sec('Notes')}<p class="csp-style-68ee52f1e6">${r.notes}</p>` : ''}
+        ${r.notes ? `${sec('Notes')}<p class="csp-style-68ee52f1e6">${esc(r.notes)}</p>` : ''}
       </div>
       <div class="form-actions">
         <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
@@ -828,13 +828,13 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
       <div class="form-section-title">Notes</div>
       <div class="form-group">
         <label for="vacuumprocessing-notes-41">Notes / Observations</label>
-        <textarea name="notes" rows="3" placeholder="Deviations, actions taken, abnormalities observed, weather conditions…" id="vacuumprocessing-notes-41">${v.notes||''}</textarea>
+        <textarea name="notes" rows="3" placeholder="Deviations, actions taken, abnormalities observed, weather conditions…" id="vacuumprocessing-notes-41">${esc(v.notes||'')}</textarea>
       </div>
       <div class="form-group">
         <label for="vacuumprocessing-performedById-42">Performed By</label>
         <select name="performedById" id="vacuumprocessing-performedById-42">
           <option value="">— Select —</option>
-          ${Users.all().map(u => `<option value="${u.id}" ${v.performedById===u.id?'selected':''}>${u.fullName}</option>`).join('')}
+          ${Users.all().map(u => `<option value="${u.id}" ${v.performedById===u.id?'selected':''}>${esc(u.fullName)}</option>`).join('')}
         </select>
       </div>
 

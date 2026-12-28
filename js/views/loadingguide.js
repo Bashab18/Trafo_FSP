@@ -387,7 +387,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
 
         <div class="form-group csp-style-2239d6d55d">
           <label for="lg-notes">Notes</label>
-          <textarea id="lg-notes" rows="2" placeholder="Scenario description or additional notes…">${p.notes || ''}</textarea>
+          <textarea id="lg-notes" rows="2" placeholder="Scenario description or additional notes…">${esc(p.notes || '')}</textarea>
         </div>
 
         <div class="csp-style-10b611db3c">
@@ -742,7 +742,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
         <span class="csp-style-d889c6da12">${r.assessment || assess.text}</span>
       </div>
 
-      ${c.notes ? `<div class="csp-style-2227bed617"><strong>Notes:</strong> ${c.notes}</div>` : ''}
+      ${c.notes ? `<div class="csp-style-2227bed617"><strong>Notes:</strong> ${esc(c.notes)}</div>` : ''}
     `, 'xl');
   }
 

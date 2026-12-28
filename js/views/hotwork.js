@@ -162,7 +162,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Hot Work Permits — ${project.projectCode}</div>
-          <div class="page-sub">${project.title} · ${project.clientName}</div>
+          <div class="page-sub">${esc(project.title)} · ${esc(project.clientName)}</div>
         </div>
         <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.openAddModal('${projectId}')`}">+ New Hot Work Permit</button>
       </div>
@@ -206,10 +206,10 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
         <tr class="csp-style-63d058f849" data-csp-onclick="${sealDelegatedAction`ViewHotWork.render('${p.id}')`}">
           <td>
             <div class="font-mono csp-style-728711384f">${p.projectCode}</div>
-            <div class="csp-style-0b87e9e0af">${p.title}</div>
+            <div class="csp-style-0b87e9e0af">${esc(p.title)}</div>
           </td>
-          <td>${p.clientName}</td>
-          <td>${p.substationName || '—'}</td>
+          <td>${esc(p.clientName)}</td>
+          <td>${esc(p.substationName || '—')}</td>
           <td class="csp-style-dac4fe6c9b">${total}</td>
           <td class="csp-style-dac4fe6c9b">
             ${activeCount > 0
@@ -246,7 +246,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
     const workOrders = DB.filter('workOrders', wo => wo.projectId === projectId);
 
     const userOptions = users.map(u =>
-      `<option value="${u.id}">${u.fullName} (${u.role})</option>`
+      `<option value="${u.id}">${esc(u.fullName)} (${u.role})</option>`
     ).join('');
     const woOptions = workOrders.map(wo =>
       `<option value="${wo.id}">${wo.workOrderCode}</option>`
@@ -630,7 +630,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
     <div class="field"><label>Clear Radius</label><span>${p.hotWorkAreaClearRadius || 10} metres</span></div>
     <div class="field"><label>Fire Extinguisher Verified</label><span>${p.fireExtinguisherVerified ? '☑ Yes' : '☐ No'}</span></div>
   </div>
-  <div class="field csp-style-deb1e49545"><label>Description</label><span class="csp-style-f562876969">${p.description || '—'}</span></div>
+  <div class="field csp-style-deb1e49545"><label>Description</label><span class="csp-style-f562876969">${esc(p.description || '—')}</span></div>
   ${p.equipmentUsed ? `<div class="field"><label>Equipment / Tools</label><span class="csp-style-f562876969">${p.equipmentUsed}</span></div>` : ''}
 </div>
 
@@ -640,7 +640,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
     <div class="field"><label>Requested By</label><span>${requester?.fullName || '—'}</span></div>
     <div class="field"><label>Issued By</label><span>${issuer?.fullName || 'Not yet issued'}</span></div>
     <div class="field"><label>Fire Watch Person</label><span>${fireWatch?.fullName || 'Not assigned'}</span></div>
-    ${inspector ? `<div class="field"><label>Post-Work Inspector</label><span>${inspector.fullName}</span></div>` : ''}
+    ${inspector ? `<div class="field"><label>Post-Work Inspector</label><span>${esc(inspector.fullName)}</span></div>` : ''}
   </div>
 </div>
 
@@ -651,7 +651,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
   </table>
 </div>
 
-${p.notes ? `<div class="section"><div class="section-title">Notes</div><p class="csp-style-5163ecf44c">${p.notes}</p></div>` : ''}
+${p.notes ? `<div class="section"><div class="section-title">Notes</div><p class="csp-style-5163ecf44c">${esc(p.notes)}</p></div>` : ''}
 
 ${p.status === 'CLOSED' ? `
 <div class="section">

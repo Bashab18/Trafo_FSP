@@ -29,7 +29,7 @@ const ViewCommissioning = globalThis.ViewCommissioning = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">Step ${step.sequence} — ${step.title}</div>
+          <div class="page-title">Step ${step.sequence} — ${esc(step.title)}</div>
           <div class="page-sub">${step.stepCode} · WO: ${wo.workOrderCode}</div>
         </div>
         <div class="page-actions">
@@ -53,9 +53,9 @@ const ViewCommissioning = globalThis.ViewCommissioning = (() => {
           </div>
           <div class="csp-style-2239d6d55d">
             <div class="info-label">Description</div>
-            <div class="csp-style-29ec2649a6">${step.description}</div>
+            <div class="csp-style-29ec2649a6">${esc(step.description)}</div>
           </div>
-          ${step.notes ? `<div class="alert alert-info mt-3">${step.notes}</div>` : ''}
+          ${step.notes ? `<div class="alert alert-info mt-3">${esc(step.notes)}</div>` : ''}
         </div>
       </div>
 
@@ -76,8 +76,8 @@ const ViewCommissioning = globalThis.ViewCommissioning = (() => {
                   return `<tr>
                     <td class="font-medium">${r.testType}</td>
                     <td>${badge(r.resultStatus)}</td>
-                    <td>${r.measuredValue != null ? `${r.measuredValue} ${r.unit||''}` : '—'}</td>
-                    <td>${r.standardLimit != null ? `${r.standardLimit} ${r.unit||''}` : '—'}</td>
+                    <td>${r.measuredValue != null ? `${r.measuredValue} ${esc(r.unit||'')}` : '—'}</td>
+                    <td>${r.standardLimit != null ? `${r.standardLimit} ${esc(r.unit||'')}` : '—'}</td>
                     <td class="text-sm">${by ? by.fullName : '—'}</td>
                     <td class="text-sm">${fmtDate(r.conductedAt)}</td>
                   </tr>`;
@@ -97,7 +97,7 @@ const ViewCommissioning = globalThis.ViewCommissioning = (() => {
                 <tbody>
                   ${checks.map(c => `<tr>
                     <td class="text-sm font-medium">${c.itemCode}</td>
-                    <td>${c.description}</td>
+                    <td>${esc(c.description)}</td>
                     <td>${c.isBlocking ? '<span class="badge badge-red">Yes</span>' : '<span class="badge badge-gray">No</span>'}</td>
                     <td>${c.response ? badge(c.response) : '<span class="text-gray-400">—</span>'}</td>
                     <td class="text-sm">${c.observation||'—'}</td>
@@ -134,12 +134,12 @@ const ViewCommissioning = globalThis.ViewCommissioning = (() => {
         <label for="step-assignee">Assignee</label>
         <select id="step-assignee">
           <option value="">Unassigned</option>
-          ${users.map(u => `<option value="${u.id}" ${s.assignedToId===u.id?'selected':''}>${u.fullName}</option>`).join('')}
+          ${users.map(u => `<option value="${u.id}" ${s.assignedToId===u.id?'selected':''}>${esc(u.fullName)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
         <label for="step-notes">Notes / Remarks</label>
-        <textarea id="step-notes" placeholder="Optional observations or remarks…">${s.notes||''}</textarea>
+        <textarea id="step-notes" placeholder="Optional observations or remarks…">${esc(s.notes||'')}</textarea>
       </div>
       <div class="form-actions">
         <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
@@ -214,7 +214,7 @@ const ViewCommissioning = globalThis.ViewCommissioning = (() => {
             <label for="commissioning-assignedToId-6">Assignee</label>
             <select name="assignedToId" id="commissioning-assignedToId-6">
               <option value="">Unassigned</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -290,7 +290,7 @@ const ViewCommissioning = globalThis.ViewCommissioning = (() => {
   function respondChecklist(checkId, stepId, workOrderId) {
     const c = DB.find('checklistItems', checkId);
     Modal.open('Respond to Checklist Item', `
-      <div class="alert alert-info mb-3">${c.description}</div>
+      <div class="alert alert-info mb-3">${esc(c.description)}</div>
       <div class="form-group">
         <label for="cl-response">Response *</label>
         <select id="cl-response">

@@ -204,10 +204,10 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
     const stepRows = steps.map(s => `
       <tr>
         <td>${s.stepCode}</td>
-        <td>${s.title}</td>
+        <td>${esc(s.title)}</td>
         <td data-csp-style="color:${s.status==='PASSED'?'green':s.status==='FAILED'?'red':s.status==='WAIVED'?'#b45309':'gray'}">${s.status}</td>
         <td>${s.completedAt ? fmtDate(s.completedAt) : '—'}</td>
-        <td>${s.notes || '—'}</td>
+        <td>${esc(s.notes || '—')}</td>
       </tr>`).join('');
 
     const sigRows = (sig?.signingChain || []).filter(s => s.status === 'SIGNED').map(s => `

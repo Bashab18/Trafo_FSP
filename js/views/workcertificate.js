@@ -555,7 +555,7 @@ const ViewWorkCertificate = globalThis.ViewWorkCertificate = (() => {
       : steps.map(s => `
           <tr>
             <td class="csp-style-cd75c8a12b">${s.stepCode || '—'}</td>
-            <td>${s.title || '—'}</td>
+            <td>${esc(s.title || '—')}</td>
             <td data-csp-style="font-weight:700; color:${s.status === 'PASSED' ? '#16a34a' : s.status === 'FAILED' ? '#dc2626' : s.status === 'WAIVED' ? '#b45309' : '#6b7280'}">${s.status || 'PENDING'}</td>
             <td>${s.completedAt ? new Date(s.completedAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : '—'}</td>
             <td class="csp-style-11a508128d">${s.standardRef || '—'}</td>

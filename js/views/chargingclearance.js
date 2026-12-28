@@ -264,7 +264,7 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
 
         ${c.notes ? `<div class="card csp-style-068a8ddc17">
           <div class="card-header"><h3 class="card-title">Notes</h3></div>
-          <div class="card-body"><p class="csp-style-5fac2a3318">${c.notes}</p></div>
+          <div class="card-body"><p class="csp-style-5fac2a3318">${esc(c.notes)}</p></div>
         </div>` : ''}
       </div>`);
   }

@@ -568,7 +568,7 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
         <div class="info-item"><div class="info-label">Actual Repair</div><div class="info-value">${c.actualRepairDate ? fmtDate(c.actualRepairDate) : '—'}</div></div>
         <div class="info-item"><div class="info-label">Estimated Cost</div><div class="info-value">${fmtINR(c.estimatedCostINR)}</div></div>
         ${c.closedDate ? `<div class="info-item"><div class="info-label">Closed Date</div><div class="info-value">${fmtDate(c.closedDate)}</div></div>` : ''}
-        ${closer ? `<div class="info-item"><div class="info-label">Closed By</div><div class="info-value">${closer.fullName}</div></div>` : ''}
+        ${closer ? `<div class="info-item"><div class="info-label">Closed By</div><div class="info-value">${esc(closer.fullName)}</div></div>` : ''}
       </div>
 
       <div class="csp-style-2239d6d55d">

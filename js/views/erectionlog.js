@@ -340,7 +340,7 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
         return `<tr>
           <td>
             <div class="csp-style-b084defed5">${p.projectCode}</div>
-            <div class="csp-style-1f055d24db">${p.title || ''}</div>
+            <div class="csp-style-1f055d24db">${esc(p.title || '')}</div>
           </td>
           <td>
             <div class="csp-style-0b749b951e"

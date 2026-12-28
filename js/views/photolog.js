@@ -512,7 +512,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
       stepEl.innerHTML = '<option value="">No steps for this work order</option>';
     } else {
       stepEl.innerHTML = `<option value="">— Not linked to a step —</option>` +
-        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${s.title}</option>`).join('');
+        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${esc(s.title)}</option>`).join('');
     }
   }
 
@@ -570,7 +570,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
       try {
         const steps = CommissioningSteps.byWorkOrder(photo.workOrderId) || [];
         stepsOptions = `<option value="">— Not linked to a step —</option>` +
-          steps.map(s => `<option value="${s.id || s.stepCode}" ${photo.linkedStepId === (s.id || s.stepCode) ? 'selected' : ''}>${s.stepCode} — ${s.title}</option>`).join('');
+          steps.map(s => `<option value="${s.id || s.stepCode}" ${photo.linkedStepId === (s.id || s.stepCode) ? 'selected' : ''}>${s.stepCode} — ${esc(s.title)}</option>`).join('');
       } catch (_) { /* no steps available */ }
     }
 
@@ -674,7 +674,7 @@ const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
       stepEl.innerHTML = '<option value="">No steps for this work order</option>';
     } else {
       stepEl.innerHTML = `<option value="">— Not linked to a step —</option>` +
-        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${s.title}</option>`).join('');
+        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${esc(s.title)}</option>`).join('');
     }
   }
 

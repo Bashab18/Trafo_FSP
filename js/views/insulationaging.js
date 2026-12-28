@@ -511,7 +511,7 @@ const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
 
         ${latest.notes ? `
         <div class="alert alert-info csp-style-3ffdc92604">
-          <strong>Notes:</strong> ${latest.notes}
+          <strong>Notes:</strong> ${esc(latest.notes)}
         </div>` : ''}
       ` : `
         <div class="empty-state csp-style-3ffdc92604">

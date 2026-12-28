@@ -492,7 +492,7 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
 
       ${r.description ? `<div class="csp-style-248fd4434b">
         <div class="csp-style-54c77c91f1">Description</div>
-        <div class="csp-style-521d0e9112">${r.description}</div>
+        <div class="csp-style-521d0e9112">${esc(r.description)}</div>
       </div>` : ''}
 
       ${r.immediateAction ? `<div class="csp-style-248fd4434b">
@@ -886,7 +886,7 @@ const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
       </div>
 
       <h2>Description of Failure</h2>
-      <div class="section-box">${r.description || '—'}</div>
+      <div class="section-box">${esc(r.description || '—')}</div>
 
       <h2>Immediate Action Taken</h2>
       <div class="section-box">${r.immediateAction || '—'}</div>

@@ -122,7 +122,7 @@ const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
           <div class="csp-style-4c81210574">
             <div>
               <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
-              <div class="csp-style-7d84d0698a">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div class="csp-style-7d84d0698a">${esc(tx.name||'')} · ${tx.voltageRating||''}</div>
             </div>
             <div class="csp-style-1d6bcfa923">
               <div data-csp-style="font-size:1.1rem;font-weight:700;color:${barColor}">${s.pct}%</div>
@@ -202,7 +202,7 @@ const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Pre-Commissioning Tests</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
+          <p class="page-subtitle">${esc(tx.name||'')} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div class="csp-style-48591d9c7d">
           <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/precommtests')`}">← All Transformers</button>
@@ -232,7 +232,7 @@ const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
    * ════════════════════════════════════════════════════════════════════ */
   function _formHtml(transformerId, testType) {
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${esc(t.name||'')}</option>`).join('');
 
     const typeOpts = TEST_TYPES.map(t => `<option value="${t.value}" ${t.value===testType?'selected':''}>${t.label}</option>`).join('');
 
