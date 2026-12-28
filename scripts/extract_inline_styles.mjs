@@ -1,37 +1,42 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const files = ['index.html', ...execFileSync('rg', ['--files', 'js', '-g', '*.js'], { encoding: 'utf8' }).trim().split(/\r?\n/).filter(Boolean)];
-const styles = new Map();
-const stylePattern = /\sstyle\s*=\s*"([^"]*)"/gi;
-for (const file of files) {
-  for (const match of readFileSync(file, 'utf8').matchAll(stylePattern)) {
-    if (match[1].includes('${')) continue;
-    const hash = createHash('sha1').update(match[1]).digest('hex').slice(0, 10);
-    styles.set(match[1], `csp-style-${hash}`);
+const root = fileURLToPath(new URL('..', import.meta.url));
+function collect(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    const path = join(directory, entry.name);
+    return entry.isDirectory() ? collect(path) : entry.name.endsWith('.js') ? [path] : [];
+  });
+}
+
+// Keep existing rules, since their declarations are no longer present in the templates.
+const cssPath = join(root, 'styles.csp.css');
+let css = readFileSync(cssPath, 'utf8');
+const rules = new Set([...css.matchAll(/\.csp-style-([a-f0-9]{10})\s*\{/g)].map(match => match[1]));
+const sources = [join(root, 'index.html'), ...collect(join(root, 'js'))];
+for (const file of sources) {
+  const source = readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/\sstyle\s*=\s*"([^"]*)"/gi)) {
+    const declaration = match[1];
+    if (declaration.includes('${')) continue;
+    const hash = createHash('sha1').update(declaration).digest('hex').slice(0, 10);
+    if (!rules.has(hash)) {
+      css += `\n.csp-style-${hash}{${declaration}}\n`;
+      rules.add(hash);
+    }
   }
 }
-
-function extractTag(tag) {
-  const style = tag.match(/\sstyle\s*=\s*"([^"]*)"/i);
-  if (!style) return tag;
-  if (style[1].includes('${')) return tag.replace(style[0], ` data-csp-style="${style[1]}"`);
-  const className = styles.get(style[1]);
-  let result = tag.replace(style[0], '');
-  const classAttr = result.match(/\sclass\s*=\s*"([^"]*)"/i);
-  if (classAttr) result = result.replace(classAttr[0], ` class="${classAttr[1]} ${className}"`);
-  else result = result.replace(/^(<[^\s/>]+)/, `$1 class="${className}"`);
-  return result;
+const missing = new Set();
+for (const file of sources) {
+  for (const match of readFileSync(file, 'utf8').matchAll(/\bcsp-style-([a-f0-9]{10})\b/g)) {
+    if (!rules.has(match[1])) missing.add(match[1]);
+  }
 }
-
-for (const file of files) {
-  const source = readFileSync(file, 'utf8');
-  const transformed = source.replace(/<[A-Za-z][^>]*>/g, extractTag)
-    .replace(stylePattern, (_, declaration) => ` data-csp-style="${declaration}"`);
-  if (transformed !== source) writeFileSync(file, transformed, 'utf8');
+if (missing.size) throw new Error(`Missing extracted CSS rules: ${[...missing].join(', ')}`);
+if (css !== readFileSync(cssPath, 'utf8')) {
+  if (process.argv.includes('--check')) throw new Error('Extracted CSS is out of date');
+  writeFileSync(cssPath, css);
 }
-
-const css = [...styles.entries()].map(([declaration, className]) => `.${className}{${declaration}}`).join('\n');
-writeFileSync('styles.csp.css', `/* Extracted static inline declarations. */\n${css}\n`, 'utf8');
-console.log(`Extracted ${styles.size} static inline style declarations.`);
+console.log(`Extracted CSS verified (${rules.size} rules).`);
