@@ -2,7 +2,7 @@
  * reports.js — Project analytics, commissioning progress, and downloadable reports
  */
 
-const ViewReports = (() => {
+const ViewReports = globalThis.ViewReports = (() => {
 
   /* ── CUSTOMER_REP scoping: one assigned transformer across all data ── */
   function scope() {
@@ -66,17 +66,17 @@ const ViewReports = (() => {
       const pPass = pSteps.filter(s => s.status === 'PASS' || s.status === 'PASSED').length;
       const progress = pSteps.length > 0 ? Math.round((pPass / pSteps.length) * 100) : 0;
       return `<tr>
-        <td><span class="font-medium">${esc(p.title)}</span><div class="text-muted" style="font-size:.75rem">${esc(p.projectCode)}</div></td>
+        <td><span class="font-medium">${esc(p.title)}</span><div class="text-muted csp-style-0da13144de">${esc(p.projectCode)}</div></td>
         <td>${esc(p.clientName)}</td>
         <td>${badge(p.status)}</td>
         <td>${pTransformers.length}</td>
         <td>${pWOs.length}</td>
         <td>
-          <div style="display:flex; align-items:center; gap:.5rem">
-            <div style="flex:1; background:var(--gray-100); border-radius:99px; height:6px; overflow:hidden">
-              <div style="height:100%; background:var(--color-success); border-radius:99px; width:${progress}%"></div>
+          <div class="csp-style-7ba7146faf">
+            <div class="csp-style-718ef9994a">
+              <div data-csp-style="height:100%; background:var(--color-success); border-radius:99px; width:${progress}%"></div>
             </div>
-            <span style="font-size:.75rem; font-weight:600; color:${progress===100?'var(--color-success)':'var(--gray-600)'}">${progress}%</span>
+            <span data-csp-style="font-size:.75rem; font-weight:600; color:${progress===100?'var(--color-success)':'var(--gray-600)'}">${progress}%</span>
           </div>
         </td>
         <td><button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.downloadProjectReport('${p.id}')">📄 Export</button></td>
@@ -88,13 +88,13 @@ const ViewReports = (() => {
       const max = Math.max(...Object.values(data), 1);
       const bars = Object.entries(data).map(([label, val], i) => {
         const h = Math.round((val / max) * 80);
-        return `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex:1">
-          <div style="font-size:.75rem;font-weight:700;color:var(--gray-700)">${val}</div>
-          <div style="width:100%;height:${h}px;background:${colors[i%colors.length]};border-radius:4px 4px 0 0;transition:height .3s"></div>
-          <div style="font-size:.6875rem;color:var(--gray-500);text-align:center;word-break:break-word">${esc(label.replace(/_/g,' '))}</div>
+        return `<div class="csp-style-439ddc18fb">
+          <div class="csp-style-c9c1bb9ab8">${val}</div>
+          <div data-csp-style="width:100%;height:${h}px;background:${colors[i%colors.length]};border-radius:4px 4px 0 0;transition:height .3s"></div>
+          <div class="csp-style-22aead354a">${esc(label.replace(/_/g,' '))}</div>
         </div>`;
       }).join('');
-      return `<div style="display:flex;align-items:flex-end;gap:8px;height:110px;padding-bottom:28px">${bars}</div>`;
+      return `<div class="csp-style-b26208ab81">${bars}</div>`;
     }
 
     renderMain(`
@@ -103,7 +103,7 @@ const ViewReports = (() => {
           <h2 class="page-title">Reports & Analytics</h2>
           <p class="page-sub">Platform-wide statistics and downloadable reports</p>
         </div>
-        <div class="page-actions" style="gap:.5rem;display:flex;flex-wrap:wrap">
+        <div class="page-actions csp-style-49a9ff8238">
           <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportProjectsCSV()">⬇ Projects CSV</button>
           <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportWorkOrdersCSV()">⬇ WO CSV</button>
           <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportTransformersCSV()">⬇ Transformers CSV</button>
@@ -121,7 +121,7 @@ const ViewReports = (() => {
         const critDef   = defects.filter(d => d.severity === 'CRITICAL').length;
         const activePTW = livePtws.length;
         return `
-        <div class="stats-row" style="margin-bottom:1.5rem">
+        <div class="stats-row csp-style-561f378bf0">
           <div class="stat-card"><div class="stat-value">${projects.length}</div><div class="stat-label">Projects</div></div>
           <div class="stat-card"><div class="stat-value">${transformers.length}</div><div class="stat-label">Transformers</div></div>
           <div class="stat-card"><div class="stat-value">${workOrders.length}</div><div class="stat-label">Work Orders</div></div>
@@ -129,12 +129,12 @@ const ViewReports = (() => {
           <div class="stat-card"><div class="stat-value ${passRate>=80?'text-success':passRate>=50?'text-warning':'text-danger'}">${passRate}%</div><div class="stat-label">Step Pass Rate</div></div>
           <div class="stat-card"><div class="stat-value ${openDef>0?'text-danger':''}">${openDef}</div><div class="stat-label">Open Defects</div></div>
           <div class="stat-card"><div class="stat-value ${critDef>0?'text-danger':''}">${critDef}</div><div class="stat-label">Critical Defects</div></div>
-          <div class="stat-card"><div class="stat-value" style="color:var(--blue-600)">${activePTW}</div><div class="stat-label">Active PTWs</div></div>
+          <div class="stat-card"><div class="stat-value csp-style-45edc815fe">${activePTW}</div><div class="stat-label">Active PTWs</div></div>
         </div>`;
       })()}
 
       <!-- Charts Row -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem; margin-bottom:1.5rem">
+      <div class="csp-style-d2688c03a1">
         <div class="card">
           <div class="card-title">Work Orders by Status</div>
           ${barChart(woByStatus, ['#94a3b8','#60a5fa','#3b82f6','#f59e0b','#22c55e','#16a34a','#a78bfa'])}
@@ -154,8 +154,8 @@ const ViewReports = (() => {
       </div>
 
       <!-- Project Progress Table -->
-      <div class="card" style="padding:0; overflow-x:auto; margin-bottom:1.5rem">
-        <div style="padding:.875rem 1.25rem; border-bottom:1px solid var(--gray-200); font-weight:600; font-size:.9375rem">
+      <div class="card csp-style-1fc974a826">
+        <div class="csp-style-7d5b608171">
           Project Progress
         </div>
         <table class="data-table">
@@ -185,10 +185,10 @@ const ViewReports = (() => {
           </tr>`;
         }).join('');
         return `
-        <div class="card" style="padding:0;overflow-x:auto;margin-bottom:1.5rem">
-          <div style="padding:.875rem 1.25rem;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between">
-            <span style="font-weight:600;font-size:.9375rem">DGA Summary (latest 10 readings)</span>
-            <div style="display:flex;gap:.5rem;align-items:center">
+        <div class="card csp-style-eaf63513b2">
+          <div class="csp-style-6fc7d09809">
+            <span class="csp-style-cf1feb36c9">DGA Summary (latest 10 readings)</span>
+            <div class="csp-style-f6f98eee07">
               ${critical.length ? `<span class="badge badge-red">${critical.length} Critical</span>` : ''}
               ${investigate.length ? `<span class="badge badge-yellow">${investigate.length} Investigate</span>` : ''}
               <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportDGACSV()">⬇ CSV</button>
@@ -222,17 +222,17 @@ const ViewReports = (() => {
           </tr>`;
         }).join('');
         return `
-        <div class="card" style="padding:0;overflow-x:auto;margin-bottom:1.5rem">
-          <div style="padding:.875rem 1.25rem;border-bottom:1px solid var(--gray-200);display:flex;align-items:center;justify-content:space-between">
-            <span style="font-weight:600;font-size:.9375rem">Open Defects (NCR)</span>
-            <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap">
+        <div class="card csp-style-eaf63513b2">
+          <div class="csp-style-6fc7d09809">
+            <span class="csp-style-cf1feb36c9">Open Defects (NCR)</span>
+            <div class="csp-style-f2a07e7037">
               ${Object.entries(bySev).map(([k,v])=>v>0?`<span class="badge ${{CRITICAL:'badge-red',MAJOR:'badge-yellow',MINOR:'badge-cyan',OBSERVATION:'badge-gray'}[k]}">${k}: ${v}</span>`:'').join('')}
               <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportDefectsCSV()">⬇ CSV</button>
             </div>
           </div>
           <table class="data-table">
             <thead><tr><th>Code</th><th>Title</th><th>Severity</th><th>Status</th><th>Work Order</th><th>Found</th></tr></thead>
-            <tbody>${openRows || '<tr><td colspan="6" class="text-center text-muted" style="padding:1.5rem">No open defects</td></tr>'}</tbody>
+            <tbody>${openRows || '<tr><td colspan="6" class="text-center text-muted csp-style-0c936fa08a">No open defects</td></tr>'}</tbody>
           </table>
         </div>`;
       })()}
@@ -245,29 +245,29 @@ const ViewReports = (() => {
         const openInc     = incidents.filter(i => i.status !== 'CLOSED' && i.status !== 'RESOLVED');
         if (!activePTWs.length && !activeLOTO.length && !openInc.length) return '';
         return `
-        <div class="card" style="margin-bottom:1.5rem">
-          <div style="font-weight:600;font-size:.9375rem;margin-bottom:.75rem">🦺 Safety Snapshot</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.75rem">
-            <div style="background:var(--blue-50,#eff6ff);border:1px solid var(--blue-200,#bfdbfe);border-radius:8px;padding:.75rem;text-align:center">
-              <div style="font-size:1.5rem;font-weight:700;color:var(--blue-600)">${activePTWs.length}</div>
-              <div style="font-size:.8rem;color:var(--gray-600)">Active PTWs</div>
+        <div class="card csp-style-561f378bf0">
+          <div class="csp-style-e3122452c7">🦺 Safety Snapshot</div>
+          <div class="csp-style-5fb5e98bf1">
+            <div class="csp-style-6cd540f27b">
+              <div class="csp-style-67e7d7093d">${activePTWs.length}</div>
+              <div class="csp-style-19ceca805a">Active PTWs</div>
             </div>
-            <div style="background:${activeLOTO.length?'var(--orange-50,#fff7ed)':'var(--gray-50)'};border:1px solid ${activeLOTO.length?'var(--orange-200,#fed7aa)':'var(--gray-200)'};border-radius:8px;padding:.75rem;text-align:center">
-              <div style="font-size:1.5rem;font-weight:700;color:${activeLOTO.length?'var(--orange-600)':'var(--gray-400)'}">${activeLOTO.length}</div>
-              <div style="font-size:.8rem;color:var(--gray-600)">Active LOTO Tags</div>
+            <div data-csp-style="background:${activeLOTO.length?'var(--orange-50,#fff7ed)':'var(--gray-50)'};border:1px solid ${activeLOTO.length?'var(--orange-200,#fed7aa)':'var(--gray-200)'};border-radius:8px;padding:.75rem;text-align:center">
+              <div data-csp-style="font-size:1.5rem;font-weight:700;color:${activeLOTO.length?'var(--orange-600)':'var(--gray-400)'}">${activeLOTO.length}</div>
+              <div class="csp-style-19ceca805a">Active LOTO Tags</div>
             </div>
-            <div style="background:${openInc.length?'#fef2f2':'var(--gray-50)'};border:1px solid ${openInc.length?'#fecaca':'var(--gray-200)'};border-radius:8px;padding:.75rem;text-align:center">
-              <div style="font-size:1.5rem;font-weight:700;color:${openInc.length?'var(--color-danger)':'var(--gray-400)'}">${openInc.length}</div>
-              <div style="font-size:.8rem;color:var(--gray-600)">Open Incidents</div>
+            <div data-csp-style="background:${openInc.length?'#fef2f2':'var(--gray-50)'};border:1px solid ${openInc.length?'#fecaca':'var(--gray-200)'};border-radius:8px;padding:.75rem;text-align:center">
+              <div data-csp-style="font-size:1.5rem;font-weight:700;color:${openInc.length?'var(--color-danger)':'var(--gray-400)'}">${openInc.length}</div>
+              <div class="csp-style-19ceca805a">Open Incidents</div>
             </div>
           </div>
           ${activePTWs.length ? `
-          <div style="margin-top:1rem">
-            <div style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-bottom:.4rem">Active Permits</div>
-            <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+          <div class="csp-style-2239d6d55d">
+            <div class="csp-style-591883a6a8">Active Permits</div>
+            <div class="csp-style-9ffc031a03">
               ${activePTWs.map(p => {
                 const wo = WorkOrders.find(p.workOrderId);
-                return `<span class="badge badge-blue" style="font-size:.8rem;cursor:pointer" data-csp-onclick="Router.navigate('/ptw/${p.workOrderId}')">${esc(p.permitNumber)} — ${esc(wo?.workOrderCode||'—')}</span>`;
+                return `<span class="badge badge-blue csp-style-d2df846a13" data-csp-onclick="Router.navigate('/ptw/${p.workOrderId}')">${esc(p.permitNumber)} — ${esc(wo?.workOrderCode||'—')}</span>`;
               }).join('')}
             </div>
           </div>` : ''}

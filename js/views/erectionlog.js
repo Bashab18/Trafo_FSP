@@ -13,7 +13,7 @@
  *         photosCount, status
  */
 
-const ViewErectionLog = (() => {
+const ViewErectionLog = globalThis.ViewErectionLog = (() => {
 
   const ACTIVITY_CATEGORIES = [
     'FOUNDATION', 'TANK_POSITIONING', 'CORE_ASSEMBLY', 'BUSHING_INSTALLATION',
@@ -124,15 +124,15 @@ const ViewErectionLog = (() => {
   function progressBar(pct, color) {
     const p = Math.max(0, Math.min(100, pct || 0));
     const col = color || 'var(--color-primary)';
-    return `<div style="background:#e2e8f0;border-radius:99px;height:8px;width:100%;">
-      <div style="background:${col};width:${p}%;height:100%;border-radius:99px;transition:width .3s;"></div>
+    return `<div class="csp-style-0fec261b24">
+      <div data-csp-style="background:${col};width:${p}%;height:100%;border-radius:99px;transition:width .3s;"></div>
     </div>`;
   }
 
   function shiftBadge(shift) {
     return shift === 'NIGHT'
-      ? `<span class="badge" style="background:#1e293b;color:#f1f5f9">NIGHT</span>`
-      : `<span class="badge" style="background:#fef3c7;color:#92400e">DAY</span>`;
+      ? `<span class="badge csp-style-302f5379b9">NIGHT</span>`
+      : `<span class="badge csp-style-658d20698f">DAY</span>`;
   }
 
   function statusBadge(st) {
@@ -163,7 +163,7 @@ const ViewErectionLog = (() => {
 
   function buildGantt(transformerId) {
     const logs = logsForTransformer(transformerId);
-    if (!logs.length) return `<div class="empty-state" style="padding:1.5rem"><p>No log entries yet</p></div>`;
+    if (!logs.length) return `<div class="empty-state csp-style-0c936fa08a"><p>No log entries yet</p></div>`;
 
     const byCategory = {};
     logs.forEach(l => {
@@ -210,8 +210,8 @@ const ViewErectionLog = (() => {
                <line x1="${x}" y1="22" x2="${x}" y2="${svgH - 4}" stroke="#e2e8f0" stroke-width="1"/>`;
     }).join('');
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${LABEL_W + CHART_W + PAD * 2} ${svgH}"
-              style="font-family:inherit;overflow:visible">
+    return `<svg class="csp-style-438a49a3c5" xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${LABEL_W + CHART_W + PAD * 2} ${svgH}"
+             >
       ${ticks}
       ${bars.join('')}
     </svg>`;
@@ -221,7 +221,7 @@ const ViewErectionLog = (() => {
 
   function buildSCurve(transformerId) {
     const logs = logsForTransformer(transformerId).slice().reverse(); // oldest first
-    if (logs.length < 2) return `<div class="empty-state" style="padding:1rem"><p>Insufficient data for S-curve</p></div>`;
+    if (logs.length < 2) return `<div class="empty-state csp-style-ea111ff5eb"><p>Insufficient data for S-curve</p></div>`;
 
     // Compute cumulative avg completion% per calendar day
     const byDate = {};
@@ -230,7 +230,7 @@ const ViewErectionLog = (() => {
       byDate[l.logDate].push(l.completionPercent || 0);
     });
     const days = Object.keys(byDate).sort();
-    if (days.length < 2) return `<div class="empty-state" style="padding:1rem"><p>Insufficient data for S-curve</p></div>`;
+    if (days.length < 2) return `<div class="empty-state csp-style-ea111ff5eb"><p>Insufficient data for S-curve</p></div>`;
     const cumulative = [];
     let runningAvg = 0;
     days.forEach(d => {
@@ -271,7 +271,7 @@ const ViewErectionLog = (() => {
     const lastX = PAD_L + cW;
     const lastY = PAD_T + cH - (last.pct / 100) * cH;
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${W} ${H}" style="font-family:inherit">
+    return `<svg class="csp-style-eb3d076e4f" xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${W} ${H}">
       <defs>
         <linearGradient id="scurve-grad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#6366f1" stop-opacity=".25"/>
@@ -296,7 +296,7 @@ const ViewErectionLog = (() => {
     ACTIVITY_CATEGORIES.forEach(c => { delays[c] = 0; });
     logs.forEach(l => { if (l.activityCategory) delays[l.activityCategory] = (delays[l.activityCategory] || 0) + (l.delayHours || 0); });
     const cats = ACTIVITY_CATEGORIES.filter(c => delays[c] > 0);
-    if (!cats.length) return `<p style="font-size:.85rem;color:var(--color-text-muted);padding:.5rem 0">No delay hours recorded.</p>`;
+    if (!cats.length) return `<p class="csp-style-36730a32e3">No delay hours recorded.</p>`;
 
     const maxVal = Math.max(...cats.map(c => delays[c]));
     const BAR_H  = 22, LABEL_W = 160, CHART_W = 340, PAD = 6;
@@ -315,7 +315,7 @@ const ViewErectionLog = (() => {
       `;
     }).join('');
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${LABEL_W + CHART_W + 60} ${svgH}" style="font-family:inherit">
+    return `<svg class="csp-style-eb3d076e4f" xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 ${LABEL_W + CHART_W + 60} ${svgH}">
       ${bars}
     </svg>`;
   }
@@ -339,22 +339,22 @@ const ViewErectionLog = (() => {
         const overall = overallProgress(t.id);
         return `<tr>
           <td>
-            <div style="font-weight:600;font-size:.85rem;color:var(--color-text-muted)">${p.projectCode}</div>
-            <div style="font-size:.8rem;color:var(--color-text-muted)">${p.title || ''}</div>
+            <div class="csp-style-b084defed5">${p.projectCode}</div>
+            <div class="csp-style-1f055d24db">${p.title || ''}</div>
           </td>
           <td>
-            <div style="font-weight:600;cursor:pointer;color:var(--color-primary)"
+            <div class="csp-style-0b749b951e"
                  data-csp-onclick="ViewErectionLog.render('${t.id}')">${t.serialNumber || t.id}</div>
-            <div style="font-size:.8rem;color:var(--color-text-muted)">${t.mvaRating ? t.mvaRating + ' MVA' : ''}</div>
+            <div class="csp-style-1f055d24db">${t.mvaRating ? t.mvaRating + ' MVA' : ''}</div>
           </td>
-          <td style="text-align:center;font-weight:600">${logs.length}</td>
-          <td style="font-size:.85rem">${latest}</td>
-          <td style="min-width:140px">
+          <td class="csp-style-505f0aafd1">${logs.length}</td>
+          <td class="csp-style-9bcd21d223">${latest}</td>
+          <td class="csp-style-4592c743a5">
             ${progressBar(overall, overall >= 80 ? '#22c55e' : overall >= 40 ? '#f59e0b' : '#6366f1')}
-            <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.2rem">${overall}%</div>
+            <div class="csp-style-15631ecc7f">${overall}%</div>
           </td>
           <td>
-            <div style="display:flex;gap:.4rem">
+            <div class="csp-style-966656f704">
               <button class="btn btn-sm btn-outline" data-csp-onclick="ViewErectionLog.render('${t.id}')">Open →</button>
               <button class="btn btn-sm btn-primary" data-csp-onclick="ViewErectionLog.openAddModalGated('${t.id}','${p.id}')">+ Log</button>
             </div>
@@ -373,11 +373,11 @@ const ViewErectionLog = (() => {
 
       ${!rows
         ? `<div class="empty-state"><p>No transformers found. Create a project and transformers first.</p></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th><th>Transformer</th>
-                <th style="text-align:center">Logs</th>
+                <th class="csp-style-91a87015f4">Logs</th>
                 <th>Latest Entry</th>
                 <th>Erection Progress</th>
                 <th>Actions</th>
@@ -408,17 +408,17 @@ const ViewErectionLog = (() => {
     const categoryCards = ACTIVITY_CATEGORIES.map(cat => {
       const pct = catPct[cat] || 0;
       const col = CATEGORY_COLORS[cat];
-      return `<div class="card" style="padding:.75rem;text-align:center;min-width:130px;flex:1 1 130px">
-        <div style="font-size:.75rem;font-weight:600;color:#64748b;margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.02em">
+      return `<div class="card csp-style-802458690d">
+        <div class="csp-style-87100ba053">
           ${CATEGORY_LABELS[cat]}
         </div>
-        <div style="position:relative;width:60px;height:60px;margin:0 auto .4rem">
-          <svg viewBox="0 0 36 36" style="transform:rotate(-90deg)">
+        <div class="csp-style-878d17de90">
+          <svg class="csp-style-b2d26bf531" viewBox="0 0 36 36">
             <circle cx="18" cy="18" r="15.9" fill="none" stroke="#e2e8f0" stroke-width="3"/>
             <circle cx="18" cy="18" r="15.9" fill="none" stroke="${col}" stroke-width="3"
               stroke-dasharray="${pct} ${100 - pct}" stroke-linecap="round"/>
           </svg>
-          <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:${col}">
+          <div data-csp-style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:700;color:${col}">
             ${pct}%
           </div>
         </div>
@@ -428,28 +428,28 @@ const ViewErectionLog = (() => {
     const timelineRows = logs.map(l => {
       const supervisor = userName(l.supervisorId);
       const delay = l.delayHours > 0
-        ? `<span style="color:#ef4444;font-size:.8rem">⚠ ${l.delayHours}h delay</span>`
+        ? `<span class="csp-style-31de665ec6">⚠ ${l.delayHours}h delay</span>`
         : '';
-      return `<div class="card" style="padding:.9rem 1rem;border-left:4px solid ${CATEGORY_COLORS[l.activityCategory] || '#94a3b8'}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem;flex-wrap:wrap">
+      return `<div class="card" data-csp-style="padding:.9rem 1rem;border-left:4px solid ${CATEGORY_COLORS[l.activityCategory] || '#94a3b8'}">
+        <div class="csp-style-2224bd09e0">
           <div>
-            <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.3rem">
-              <span style="font-weight:700;font-size:.9rem">${_fmtDate(l.logDate)}</span>
+            <div class="csp-style-dd746be405">
+              <span class="csp-style-7039f03654">${_fmtDate(l.logDate)}</span>
               ${shiftBadge(l.shift)}
               ${statusBadge(l.status)}
-              <span class="badge badge-outline" style="font-size:.75rem">${CATEGORY_LABELS[l.activityCategory] || l.activityCategory || 'Miscellaneous'}</span>
+              <span class="badge badge-outline csp-style-0da13144de">${CATEGORY_LABELS[l.activityCategory] || l.activityCategory || 'Miscellaneous'}</span>
               ${delay}
             </div>
-            <div style="font-size:.88rem;color:#374151;margin-bottom:.25rem">${l.activityDescription || '—'}</div>
-            <div style="font-size:.8rem;color:var(--color-text-muted)">
+            <div class="csp-style-d6ae4467ba">${l.activityDescription || '—'}</div>
+            <div class="csp-style-1f055d24db">
               Supervisor: ${supervisor} &nbsp;|&nbsp; Crew: ${l.crewSize || '—'} &nbsp;|&nbsp; Photos: ${l.photosCount || 0}
             </div>
-            ${l.issuesEncountered ? `<div style="margin-top:.35rem;font-size:.8rem;color:#dc2626"><strong>Issues:</strong> ${l.issuesEncountered}</div>` : ''}
-            ${l.nextDayPlan ? `<div style="font-size:.8rem;color:var(--color-text-muted)"><strong>Next:</strong> ${l.nextDayPlan}</div>` : ''}
+            ${l.issuesEncountered ? `<div class="csp-style-857623a9aa"><strong>Issues:</strong> ${l.issuesEncountered}</div>` : ''}
+            ${l.nextDayPlan ? `<div class="csp-style-1f055d24db"><strong>Next:</strong> ${l.nextDayPlan}</div>` : ''}
           </div>
-          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;min-width:90px">
-            <div style="font-size:.85rem;font-weight:700;color:${CATEGORY_COLORS[l.activityCategory] || '#6366f1'}">${l.completionPercent || 0}%</div>
-            <div style="font-size:.75rem;color:var(--color-text-muted)">${l.logCode || '—'}</div>
+          <div class="csp-style-c05c6a6a21">
+            <div data-csp-style="font-size:.85rem;font-weight:700;color:${CATEGORY_COLORS[l.activityCategory] || '#6366f1'}">${l.completionPercent || 0}%</div>
+            <div class="csp-style-2e62f17f77">${l.logCode || '—'}</div>
             ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewErectionLog.deleteLog('${l.id}','${transformerId}')">Delete</button>` : ''}
           </div>
         </div>
@@ -462,7 +462,7 @@ const ViewErectionLog = (() => {
           <div class="page-title">Installation Log — ${t.serialNumber || transformerId}</div>
           <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.mvaRating ? t.mvaRating + ' MVA' : ''} ${t.manufacturer || t.make || ''}</div>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <div class="csp-style-48591d9c7d">
           <button class="btn btn-outline" data-csp-onclick="ViewErectionLog.render()">← All Transformers</button>
           ${canEdit ? `<button class="btn btn-secondary" data-csp-onclick="ViewErectionLog.printReport('${transformerId}')">Print Report</button>` : ''}
           ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Add Log</button>` : ''}
@@ -470,51 +470,51 @@ const ViewErectionLog = (() => {
       </div>
 
       <!-- Overall progress -->
-      <div class="card" style="padding:1.25rem;margin-bottom:1rem">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
-          <div style="font-weight:700;font-size:1rem">Overall Erection Progress</div>
-          <div style="font-size:1.5rem;font-weight:800;color:${overall >= 80 ? '#22c55e' : overall >= 40 ? '#f59e0b' : '#6366f1'}">${overall}%</div>
+      <div class="card csp-style-584ef1cf79">
+        <div class="csp-style-5410d57338">
+          <div class="csp-style-6343e6fbba">Overall Erection Progress</div>
+          <div data-csp-style="font-size:1.5rem;font-weight:800;color:${overall >= 80 ? '#22c55e' : overall >= 40 ? '#f59e0b' : '#6366f1'}">${overall}%</div>
         </div>
         ${progressBar(overall, overall >= 80 ? '#22c55e' : overall >= 40 ? '#f59e0b' : '#6366f1')}
       </div>
 
       <!-- Activity category cards -->
-      <div style="display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem">
+      <div class="csp-style-8d49a6a9c9">
         ${categoryCards}
       </div>
 
       <!-- Tabs -->
-      <div style="display:flex;gap:.25rem;margin-bottom:1rem;border-bottom:2px solid #e2e8f0;padding-bottom:0">
-        <button id="erl-tab-timeline" class="btn btn-sm" style="border-radius:6px 6px 0 0;border-bottom:none"
+      <div class="csp-style-6ee6230e07">
+        <button id="erl-tab-timeline" class="btn btn-sm csp-style-102949c169"
           data-csp-onclick="ViewErectionLog._switchTab('timeline','${transformerId}')">Timeline</button>
-        <button id="erl-tab-gantt" class="btn btn-sm btn-outline" style="border-radius:6px 6px 0 0"
+        <button id="erl-tab-gantt" class="btn btn-sm btn-outline csp-style-8b42087199"
           data-csp-onclick="ViewErectionLog._switchTab('gantt','${transformerId}')">Gantt</button>
-        <button id="erl-tab-scurve" class="btn btn-sm btn-outline" style="border-radius:6px 6px 0 0"
+        <button id="erl-tab-scurve" class="btn btn-sm btn-outline csp-style-8b42087199"
           data-csp-onclick="ViewErectionLog._switchTab('scurve','${transformerId}')">S-Curve</button>
-        <button id="erl-tab-delays" class="btn btn-sm btn-outline" style="border-radius:6px 6px 0 0"
+        <button id="erl-tab-delays" class="btn btn-sm btn-outline csp-style-8b42087199"
           data-csp-onclick="ViewErectionLog._switchTab('delays','${transformerId}')">Delay Analysis</button>
       </div>
 
       <div id="erl-panel-timeline">
         ${!logs.length
-          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Create First Log</button>` : ''}</div>`
-          : `<div style="display:flex;flex-direction:column;gap:.6rem">${timelineRows}</div>`}
+          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Create First Log</button>` : ''}</div>`
+          : `<div class="csp-style-324965894c">${timelineRows}</div>`}
       </div>
 
-      <div id="erl-panel-gantt" style="display:none">
-        <div class="card" style="padding:1rem;overflow-x:auto">${buildGantt(transformerId)}</div>
+      <div class="csp-style-6b99de8b69" id="erl-panel-gantt">
+        <div class="card csp-style-3c409baa37">${buildGantt(transformerId)}</div>
       </div>
 
-      <div id="erl-panel-scurve" style="display:none">
-        <div class="card" style="padding:1rem;overflow-x:auto">
-          <div style="font-weight:600;margin-bottom:.75rem">S-Curve — Cumulative Erection Progress</div>
+      <div class="csp-style-6b99de8b69" id="erl-panel-scurve">
+        <div class="card csp-style-3c409baa37">
+          <div class="csp-style-450a57f14f">S-Curve — Cumulative Erection Progress</div>
           ${buildSCurve(transformerId)}
         </div>
       </div>
 
-      <div id="erl-panel-delays" style="display:none">
-        <div class="card" style="padding:1rem;overflow-x:auto">
-          <div style="font-weight:600;margin-bottom:.75rem">Total Delay Hours by Activity Category</div>
+      <div class="csp-style-6b99de8b69" id="erl-panel-delays">
+        <div class="card csp-style-3c409baa37">
+          <div class="csp-style-450a57f14f">Total Delay Hours by Activity Category</div>
           ${buildDelayChart(transformerId)}
         </div>
       </div>
@@ -572,23 +572,23 @@ const ViewErectionLog = (() => {
     if (!gate.allPassed && !isDeptHead) {
       // Show gate failure — cannot proceed
       const failList = gate.results.filter(r => !r.ok).map(r =>
-        `<li style="color:var(--color-danger)">❌ ${r.label}</li>`
+        `<li class="csp-style-2cb6eb9ba8">❌ ${r.label}</li>`
       ).join('');
       const okList = gate.results.filter(r => r.ok).map(r =>
-        `<li style="color:var(--color-success)">✅ ${r.label}</li>`
+        `<li class="csp-style-79c0b3543a">✅ ${r.label}</li>`
       ).join('');
       Modal.open('Erection Log — Prerequisites Not Met', `
-        <div style="padding:.25rem 0">
-          <p style="margin-bottom:1rem;color:var(--gray-700)">
+        <div class="csp-style-45d2bbbf1c">
+          <p class="csp-style-6b34048425">
             The following prerequisite steps must be completed before erection logging can begin:
           </p>
-          <ul style="list-style:none;padding:0;margin:0 0 1rem;font-size:.85rem;line-height:1.7">
+          <ul class="csp-style-0dba6acc6d">
             ${okList}${failList}
           </ul>
-          <p style="font-size:.8rem;color:var(--gray-500);margin-bottom:1rem">
+          <p class="csp-style-ec730b8e1e">
             Please complete the above checks first. Contact an Administrator or Plant Head for an override if there are valid reasons to proceed.
           </p>
-          <div style="display:flex;justify-content:flex-end">
+          <div class="csp-style-b5c9733a73">
             <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Close</button>
           </div>
         </div>
@@ -599,19 +599,19 @@ const ViewErectionLog = (() => {
     if (!gate.allPassed && isDeptHead) {
       // Dept Head override: show gate warning with reason field
       const failList = gate.results.filter(r => !r.ok).map(r =>
-        `<li style="color:var(--orange-600)">⚠️ ${r.label}</li>`
+        `<li class="csp-style-4ca936d7f0">⚠️ ${r.label}</li>`
       ).join('');
       Modal.open('Erection Log — Override Required', `
         <div>
-          <p style="font-size:.85rem;color:var(--gray-700);margin-bottom:.75rem">
+          <p class="csp-style-2fd581fcd7">
             The following prerequisites are not complete. As Department Head / Administrator, you may override and proceed, but a reason is required:
           </p>
-          <ul style="list-style:none;padding:0;margin:0 0 .75rem;font-size:.83rem;line-height:1.7">${failList}</ul>
+          <ul class="csp-style-345c0d4f63">${failList}</ul>
           <div class="form-group">
             <label for="erl-gate-reason" class="form-label">Override Reason (mandatory) *</label>
             <textarea id="erl-gate-reason" class="form-control" rows="3" placeholder="Enter the reason for proceeding without completing prerequisites…"></textarea>
           </div>
-          <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+          <div class="csp-style-762966ae72">
             <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Cancel</button>
             <button class="btn btn-warning" data-csp-onclick="ViewErectionLog._proceedWithOverride('${transformerId}','${projectId}')">Proceed with Override →</button>
           </div>
@@ -646,7 +646,7 @@ const ViewErectionLog = (() => {
     const pId  = proj ? proj.id : '';
 
     Modal.open('Add Erection Log Entry', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="csp-style-a0e5339fa7">
         <div>
           <label for="erl-logDate" class="form-label">Log Date *</label>
           <input type="date" id="erl-logDate" class="form-input" value="${todayStr()}">
@@ -693,32 +693,32 @@ const ViewErectionLog = (() => {
           <label for="erl-photos" class="form-label">Photos Count</label>
           <input type="number" id="erl-photos" class="form-input" min="0" value="0">
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="erl-desc" class="form-label">Activity Description *</label>
           <textarea id="erl-desc" class="form-input" rows="2" placeholder="Describe work done today..."></textarea>
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="erl-materials" class="form-label">Materials Used</label>
           <input type="text" id="erl-materials" class="form-input" placeholder="e.g. Gasket set, bolts M16 x 40 nos">
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="erl-equipment" class="form-label">Equipment Used</label>
           <input type="text" id="erl-equipment" class="form-input" placeholder="e.g. 5T crane, torque wrench">
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="erl-issues" class="form-label">Issues Encountered</label>
           <textarea id="erl-issues" class="form-input" rows="2"></textarea>
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="erl-nextday" class="form-label">Next Day Plan</label>
           <textarea id="erl-nextday" class="form-input" rows="2"></textarea>
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="erl-safety" class="form-label">Safety Observations</label>
           <textarea id="erl-safety" class="form-input" rows="2"></textarea>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+      <div class="csp-style-10b611db3c">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewErectionLog.createLog('${transformerId}','${pId}')">Save Log</button>
       </div>
@@ -803,12 +803,12 @@ const ViewErectionLog = (() => {
 
     const catRows = ACTIVITY_CATEGORIES.map(cat => {
       const pct = catPct[cat] || 0;
-      const bar = `<div style="background:#e2e8f0;border-radius:4px;height:10px;width:100%;">
-        <div style="background:${CATEGORY_COLORS[cat]};width:${pct}%;height:100%;border-radius:4px;"></div></div>`;
+      const bar = `<div class="csp-style-f5a54ad766">
+        <div data-csp-style="background:${CATEGORY_COLORS[cat]};width:${pct}%;height:100%;border-radius:4px;"></div></div>`;
       return `<tr>
         <td>${CATEGORY_LABELS[cat]}</td>
-        <td style="width:200px">${bar}</td>
-        <td style="text-align:right">${pct}%</td>
+        <td class="csp-style-2acaf3b57e">${bar}</td>
+        <td class="csp-style-54c2afb7ba">${pct}%</td>
       </tr>`;
     }).join('');
 
@@ -817,8 +817,8 @@ const ViewErectionLog = (() => {
       <td>${l.shift}</td>
       <td>${CATEGORY_LABELS[l.activityCategory] || l.activityCategory || 'Miscellaneous'}</td>
       <td>${l.activityDescription || '—'}</td>
-      <td style="text-align:right">${l.completionPercent || 0}%</td>
-      <td style="text-align:right">${l.delayHours || 0}h</td>
+      <td class="csp-style-54c2afb7ba">${l.completionPercent || 0}%</td>
+      <td class="csp-style-54c2afb7ba">${l.delayHours || 0}h</td>
       <td>${l.status}</td>
     </tr>`).join('');
 
@@ -845,14 +845,14 @@ const ViewErectionLog = (() => {
         <span>Rating: <strong>${t.mvaRating ? t.mvaRating + ' MVA' : '—'}</strong></span>
         <span>Printed: <strong>${_fmtDate(new Date().toISOString().slice(0,10))}</strong></span>
       </div>
-      <div style="margin-bottom:12px">Overall Erection Progress: <span class="overall">${overall}%</span></div>
+      <div class="csp-style-da12f2858b">Overall Erection Progress: <span class="overall">${overall}%</span></div>
       <h2>Activity Category Progress</h2>
       <table><thead><tr><th>Category</th><th>Progress</th><th>%</th></tr></thead><tbody>${catRows}</tbody></table>
       <h2>Log Entries (${logs.length})</h2>
       <table><thead><tr>
         <th>Date</th><th>Shift</th><th>Category</th><th>Description</th><th>%</th><th>Delay</th><th>Status</th>
       </tr></thead><tbody>${logRows}</tbody></table>
-      <button data-csp-onclick="window.print()" style="padding:8px 16px;background:#6366f1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;margin-top:8px">Print / Save PDF</button>
+      <button class="csp-style-9abe6d99d2" data-csp-onclick="window.print()">Print / Save PDF</button>
     </body></html>`);
     win.document.close();
   }

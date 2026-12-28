@@ -11,7 +11,7 @@
  *   oltcSettings — one record per transformer (make, model, intervals)
  */
 
-const ViewTapChanger = (() => {
+const ViewTapChanger = globalThis.ViewTapChanger = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -97,7 +97,7 @@ const ViewTapChanger = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -120,7 +120,7 @@ const ViewTapChanger = (() => {
                   const wear       = latestWear ? latestWear.contactWearPct : null;
                   const opsInfo    = settings && ops != null ? _opsToMaintenance(settings, ops) : null;
 
-                  let wearBadge = '<span style="color:var(--color-text-muted)">—</span>';
+                  let wearBadge = '<span class="csp-style-e5242a0e2c">—</span>';
                   if (wear != null && settings) {
                     const threshold = settings.alertThresholdPct || 80;
                     if (wear >= 95)        wearBadge = `<span class="badge badge-danger">${wear}%</span>`;
@@ -130,7 +130,7 @@ const ViewTapChanger = (() => {
                     wearBadge = `<span class="font-medium">${wear}%</span>`;
                   }
 
-                  let maintenanceBadge = '<span style="color:var(--color-text-muted)">—</span>';
+                  let maintenanceBadge = '<span class="csp-style-e5242a0e2c">—</span>';
                   if (opsInfo) {
                     if (opsInfo.remaining <= 0)          maintenanceBadge = `<span class="badge badge-danger">OVERDUE</span>`;
                     else if (opsInfo.pct >= 80)          maintenanceBadge = `<span class="badge badge-warning">${opsInfo.remaining.toLocaleString()} ops</span>`;
@@ -138,24 +138,24 @@ const ViewTapChanger = (() => {
                   }
 
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewTapChanger.render('${t.id}')">${t.tagNumber}</td>
-                    <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
-                    <td style="font-size:.85rem">
+                    <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
+                    <td class="csp-style-9bcd21d223">
                       ${settings
-                        ? `<span style="font-weight:500">${settings.make || '—'}</span>${settings.model ? ' / ' + settings.model : ''}`
-                        : `<span style="color:var(--color-text-muted)">Not configured</span>`}
+                        ? `<span class="csp-style-02a2d333e2">${settings.make || '—'}</span>${settings.model ? ' / ' + settings.model : ''}`
+                        : `<span class="csp-style-e5242a0e2c">Not configured</span>`}
                     </td>
-                    <td style="text-align:center">
-                      ${latestTap ? `<span class="font-medium">${latestTap.tapPosition}</span>` : `<span style="color:var(--color-text-muted)">—</span>`}
+                    <td class="csp-style-91a87015f4">
+                      ${latestTap ? `<span class="font-medium">${latestTap.tapPosition}</span>` : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="text-align:right">
-                      ${ops != null ? `<span class="font-medium">${ops.toLocaleString()}</span>` : `<span style="color:var(--color-text-muted)">—</span>`}
+                    <td class="csp-style-54c2afb7ba">
+                      ${ops != null ? `<span class="font-medium">${ops.toLocaleString()}</span>` : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
                     <td>${wearBadge}</td>
                     <td>${maintenanceBadge}</td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                      <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline" data-csp-onclick="ViewTapChanger.render('${t.id}')">View</button>
                         <button class="btn btn-sm btn-primary" data-csp-onclick="ViewTapChanger.openAddModal('${t.id}')">+ Log</button>
                       </div>
@@ -217,11 +217,11 @@ const ViewTapChanger = (() => {
       </div>
 
       ${wearCrit
-        ? `<div class="alert alert-warning" style="border-left:4px solid var(--color-danger);background:rgba(239,68,68,.07);margin-bottom:1rem">
+        ? `<div class="alert alert-warning csp-style-a06e16d698">
              <strong>⚠ CRITICAL:</strong> Contact wear at ${currentWear}% — immediate maintenance required.
            </div>`
         : wearAlert
-          ? `<div class="alert alert-warning" style="margin-bottom:1rem">
+          ? `<div class="alert alert-warning csp-style-363cdaa22c">
                <strong>⚠ Warning:</strong> Contact wear at ${currentWear}% — maintenance threshold of ${threshold}% reached.
              </div>`
           : ''}
@@ -234,54 +234,54 @@ const ViewTapChanger = (() => {
         </div>
         <div class="card-body">
           ${settings
-            ? `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem">
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Make</div><div style="font-weight:500;margin-top:.2rem">${settings.make || '—'}</div></div>
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Model</div><div style="font-weight:500;margin-top:.2rem">${settings.model || '—'}</div></div>
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Voltage Reg. Range</div><div style="font-weight:500;margin-top:.2rem">${settings.voltageRegRange != null ? settings.voltageRegRange + '%' : '—'}</div></div>
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Number of Taps</div><div style="font-weight:500;margin-top:.2rem">${settings.numTaps || '—'}</div></div>
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Nominal Tap</div><div style="font-weight:500;margin-top:.2rem">${settings.nominalTapPosition || '—'}</div></div>
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Maintenance Interval</div><div style="font-weight:500;margin-top:.2rem">${settings.maintenanceIntervalOps != null ? settings.maintenanceIntervalOps.toLocaleString() + ' ops' : '—'}</div></div>
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Last Maintenance</div><div style="font-weight:500;margin-top:.2rem">${_fmtDate(settings.lastMaintenanceAt)}</div></div>
-                <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Wear Alert Threshold</div><div style="font-weight:500;margin-top:.2rem">${settings.alertThresholdPct != null ? settings.alertThresholdPct + '%' : '80%'}</div></div>
+            ? `<div class="csp-style-e9f9234b40">
+                <div><div class="csp-style-5d1d9d66ee">Make</div><div class="csp-style-c4288c8602">${settings.make || '—'}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Model</div><div class="csp-style-c4288c8602">${settings.model || '—'}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Voltage Reg. Range</div><div class="csp-style-c4288c8602">${settings.voltageRegRange != null ? settings.voltageRegRange + '%' : '—'}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Number of Taps</div><div class="csp-style-c4288c8602">${settings.numTaps || '—'}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Nominal Tap</div><div class="csp-style-c4288c8602">${settings.nominalTapPosition || '—'}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Maintenance Interval</div><div class="csp-style-c4288c8602">${settings.maintenanceIntervalOps != null ? settings.maintenanceIntervalOps.toLocaleString() + ' ops' : '—'}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Last Maintenance</div><div class="csp-style-c4288c8602">${_fmtDate(settings.lastMaintenanceAt)}</div></div>
+                <div><div class="csp-style-5d1d9d66ee">Wear Alert Threshold</div><div class="csp-style-c4288c8602">${settings.alertThresholdPct != null ? settings.alertThresholdPct + '%' : '80%'}</div></div>
               </div>`
             : `<div class="empty-state"><p>No OLTC settings configured yet.</p><button class="btn btn-primary mt-3" data-csp-onclick="ViewTapChanger.openSettingsModal('${t.id}')">Configure OLTC</button></div>`}
         </div>
       </div>
 
       <!-- KPI bar -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-primary)">${currentTap != null ? currentTap : '—'}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Current Tap Position</div>
+      <div class="csp-style-de49499a17">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-f23931c491">${currentTap != null ? currentTap : '—'}</div>
+          <div class="csp-style-a9bfe6ffca">Current Tap Position</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-primary)">${currentOps != null ? currentOps.toLocaleString() : '—'}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Cumulative Operations</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-f23931c491">${currentOps != null ? currentOps.toLocaleString() : '—'}</div>
+          <div class="csp-style-a9bfe6ffca">Cumulative Operations</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:${wearCrit ? 'var(--color-danger)' : wearAlert ? '#f59e0b' : 'var(--color-success)'}">
+        <div class="card csp-style-860db85bee">
+          <div data-csp-style="font-size:1.75rem;font-weight:700;color:${wearCrit ? 'var(--color-danger)' : wearAlert ? '#f59e0b' : 'var(--color-success)'}">
             ${currentWear != null ? currentWear + '%' : '—'}
           </div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Contact Wear</div>
+          <div class="csp-style-a9bfe6ffca">Contact Wear</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-bottom:.4rem">Ops Until Next Maintenance</div>
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-24daccde80">Ops Until Next Maintenance</div>
           ${opsInfo
-            ? `<div style="font-size:1.1rem;font-weight:700;color:${opsInfo.remaining <= 0 ? 'var(--color-danger)' : opsInfo.pct >= 80 ? '#f59e0b' : 'var(--color-success)'}">
+            ? `<div data-csp-style="font-size:1.1rem;font-weight:700;color:${opsInfo.remaining <= 0 ? 'var(--color-danger)' : opsInfo.pct >= 80 ? '#f59e0b' : 'var(--color-success)'}">
                  ${opsInfo.remaining <= 0 ? 'OVERDUE' : opsInfo.remaining.toLocaleString() + ' ops'}
                </div>
-               <div style="background:var(--color-border-light);border-radius:4px;height:6px;margin-top:.5rem;overflow:hidden">
-                 <div style="height:100%;border-radius:4px;width:${opsInfo.pct.toFixed(1)}%;background:${opsInfo.pct >= 100 ? 'var(--color-danger)' : opsInfo.pct >= 80 ? '#f59e0b' : 'var(--color-success)'}"></div>
+               <div class="csp-style-fcb9a1651e">
+                 <div data-csp-style="height:100%;border-radius:4px;width:${opsInfo.pct.toFixed(1)}%;background:${opsInfo.pct >= 100 ? 'var(--color-danger)' : opsInfo.pct >= 80 ? '#f59e0b' : 'var(--color-success)'}"></div>
                </div>
-               <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">${opsInfo.done.toLocaleString()} / ${opsInfo.total.toLocaleString()} ops since last maintenance</div>`
-            : `<div style="color:var(--color-text-muted);font-size:.85rem">Configure settings to track</div>`}
+               <div class="csp-style-15cf7bf609">${opsInfo.done.toLocaleString()} / ${opsInfo.total.toLocaleString()} ops since last maintenance</div>`
+            : `<div class="csp-style-98638e6a11">Configure settings to track</div>`}
         </div>
       </div>
 
       <!-- Tap position visualiser -->
       <div class="card mb-4">
         <div class="card-header"><h3>Current Tap Position</h3></div>
-        <div class="card-body" style="overflow-x:auto">
+        <div class="card-body csp-style-0ddf068bfb">
           ${_buildTapVisualiser(numTaps, currentTap, settings ? settings.nominalTapPosition : null)}
         </div>
       </div>
@@ -289,7 +289,7 @@ const ViewTapChanger = (() => {
       <!-- Wear trend chart -->
       <div class="card mb-4">
         <div class="card-header"><h3>Contact Wear Trend (Last 10 Checks)</h3></div>
-        <div class="card-body" style="overflow-x:auto">
+        <div class="card-body csp-style-0ddf068bfb">
           ${_buildWearChart(wearChecks, settings)}
         </div>
       </div>
@@ -300,9 +300,9 @@ const ViewTapChanger = (() => {
         ${entries.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No OLTC log entries yet.</p>
-               <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewTapChanger.openAddModal('${t.id}')">+ Log First Entry</button>
+               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewTapChanger.openAddModal('${t.id}')">+ Log First Entry</button>
              </div></div>`
-          : `<div style="overflow-x:auto">
+          : `<div class="csp-style-0ddf068bfb">
                <table class="data-table">
                  <thead><tr>
                    <th>Date</th><th>Type</th><th>Tap Pos.</th>
@@ -315,25 +315,25 @@ const ViewTapChanger = (() => {
                      const users  = DB.all('users');
                      const perf   = users.find(u => u.id === e.performedById);
                      const wPct   = e.contactWearPct;
-                     let wearCell = '<span style="color:var(--color-text-muted)">—</span>';
+                     let wearCell = '<span class="csp-style-e5242a0e2c">—</span>';
                      if (wPct != null) {
                        if (wPct >= 95)          wearCell = `<span class="badge badge-danger">${wPct}%</span>`;
                        else if (wPct >= threshold) wearCell = `<span class="badge badge-warning">${wPct}%</span>`;
                        else                       wearCell = `<span class="font-medium">${wPct}%</span>`;
                      }
                      return `<tr>
-                       <td style="font-size:.85rem;white-space:nowrap">${_fmtDate(e.logDate)}</td>
-                       <td style="white-space:nowrap">
-                         <span style="margin-right:.25rem">${ENTRY_ICONS[e.entryType] || ''}</span>
-                         <span class="badge badge-outline" style="font-size:.75rem">${(e.entryType || '').replace(/_/g, ' ')}</span>
+                       <td class="csp-style-c96b3499cc">${_fmtDate(e.logDate)}</td>
+                       <td class="csp-style-86abdab991">
+                         <span class="csp-style-9b0feb0509">${ENTRY_ICONS[e.entryType] || ''}</span>
+                         <span class="badge badge-outline csp-style-0da13144de">${(e.entryType || '').replace(/_/g, ' ')}</span>
                        </td>
-                       <td style="text-align:center">${e.tapPosition != null ? `<span class="font-mono">${e.tapPosition}</span>` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                       <td style="text-align:right">${e.operationCount != null ? e.operationCount.toLocaleString() : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                       <td class="csp-style-91a87015f4">${e.tapPosition != null ? `<span class="font-mono">${e.tapPosition}</span>` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                       <td class="csp-style-54c2afb7ba">${e.operationCount != null ? e.operationCount.toLocaleString() : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                        <td>${wearCell}</td>
-                       <td style="text-align:right">${e.oilBdvKv != null ? e.oilBdvKv : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                       <td style="text-align:right">${e.motorCurrentA != null ? e.motorCurrentA : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                       <td style="font-size:.83rem;max-width:160px;white-space:normal">${e.finding ? esc(e.finding) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                       <td style="font-size:.85rem">${perf ? perf.fullName : '—'}</td>
+                       <td class="csp-style-54c2afb7ba">${e.oilBdvKv != null ? e.oilBdvKv : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                       <td class="csp-style-54c2afb7ba">${e.motorCurrentA != null ? e.motorCurrentA : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                       <td class="csp-style-17c4bd7fcf">${e.finding ? esc(e.finding) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                       <td class="csp-style-9bcd21d223">${perf ? perf.fullName : '—'}</td>
                        ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="ViewTapChanger.deleteEntry('${e.id}')">Delete</button></td>` : ''}
                      </tr>`;
                    }).join('')}
@@ -378,15 +378,15 @@ const ViewTapChanger = (() => {
 
     const lineY = H / 2;
     return `
-      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
-        <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;flex-shrink:0">
+      <div class="csp-style-e9b63eb746">
+        <svg class="csp-style-cee72d1247" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
           <line x1="${pad}" y1="${lineY}" x2="${W - pad}" y2="${lineY}"
                 stroke="var(--color-border)" stroke-width="2" stroke-linecap="round"/>
           ${dots.join('')}
         </svg>
-        <div style="font-size:.8rem;color:var(--color-text-muted);display:flex;gap:1rem;flex-wrap:wrap">
-          <span><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--color-primary);vertical-align:middle;margin-right:.25rem"></span>Current tap${currentTap != null ? ' (' + currentTap + ')' : ' (unknown)'}</span>
-          ${nominalTap != null ? `<span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#a3e635;border:1.5px solid #65a30d;vertical-align:middle;margin-right:.25rem"></span>Nominal tap (${nominalTap})</span>` : ''}
+        <div class="csp-style-74735935c8">
+          <span><span class="csp-style-44e184c2ec"></span>Current tap${currentTap != null ? ' (' + currentTap + ')' : ' (unknown)'}</span>
+          ${nominalTap != null ? `<span><span class="csp-style-a39ae16f4f"></span>Nominal tap (${nominalTap})</span>` : ''}
         </div>
       </div>`;
   }
@@ -395,7 +395,7 @@ const ViewTapChanger = (() => {
 
   function _buildWearChart(data, settings) {
     if (data.length < 2) {
-      return `<div style="display:flex;align-items:center;justify-content:center;height:70px;color:var(--color-text-muted);font-size:.88rem">
+      return `<div class="csp-style-2cad0deb55">
         No data — fewer than 2 contact wear check entries recorded
       </div>`;
     }
@@ -426,7 +426,7 @@ const ViewTapChanger = (() => {
 
     const yLabels = [0, 25, 50, 75, 100];
 
-    return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:inherit;display:block">
+    return `<svg class="csp-style-5970bc636a" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
       <!-- Threshold zones -->
       <rect x="${padL}" y="${padT}" width="${chartW}" height="${(yPt(threshold) - padT).toFixed(1)}"
             fill="rgba(34,197,94,.05)"/>
@@ -480,7 +480,7 @@ const ViewTapChanger = (() => {
 
     Modal.open(`OLTC Settings — ${t.tagNumber}`, `
       <form id="oltc-settings-form">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="os-make" class="form-label">Make</label>
             <input id="os-make" class="form-control" type="text" placeholder="e.g. Maschinenfabrik Reinhausen" value="${s.make || ''}">
@@ -490,7 +490,7 @@ const ViewTapChanger = (() => {
             <input id="os-model" class="form-control" type="text" placeholder="e.g. OILTAP M" value="${s.model || ''}">
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="os-reg-range" class="form-label">Voltage Reg. Range (%)</label>
             <input id="os-reg-range" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 10" value="${s.voltageRegRange != null ? s.voltageRegRange : ''}">
@@ -504,7 +504,7 @@ const ViewTapChanger = (() => {
             <input id="os-nominal-tap" class="form-control" type="number" min="1" max="33" placeholder="e.g. 9" value="${s.nominalTapPosition != null ? s.nominalTapPosition : ''}">
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="os-maint-interval" class="form-label">Maintenance Interval (ops)</label>
             <input id="os-maint-interval" class="form-control" type="number" min="1" placeholder="e.g. 50000" value="${s.maintenanceIntervalOps != null ? s.maintenanceIntervalOps : ''}">
@@ -514,7 +514,7 @@ const ViewTapChanger = (() => {
             <input id="os-alert-threshold" class="form-control" type="number" min="0" max="100" step="1" placeholder="80" value="${s.alertThresholdPct != null ? s.alertThresholdPct : 80}">
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="os-last-maint-date" class="form-label">Last Maintenance Date</label>
             <input id="os-last-maint-date" class="form-control" type="date" value="${s.lastMaintenanceAt ? s.lastMaintenanceAt.slice(0, 10) : ''}">
@@ -524,7 +524,7 @@ const ViewTapChanger = (() => {
             <input id="os-last-maint-count" class="form-control" type="number" min="0" placeholder="e.g. 120000" value="${s.lastMaintenanceCount != null ? s.lastMaintenanceCount : ''}">
           </div>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+        <div class="csp-style-10b611db3c">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Settings</button>
         </div>
@@ -589,7 +589,7 @@ const ViewTapChanger = (() => {
 
     Modal.open(`Log OLTC Entry — ${t.tagNumber}`, `
       <form id="oltc-add-form">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="oe-type" class="form-label">Entry Type *</label>
             <select id="oe-type" class="form-control" required data-csp-onchange="ViewTapChanger._onEntryTypeChange()">
@@ -602,7 +602,7 @@ const ViewTapChanger = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="oe-tap-position" class="form-label">Tap Position</label>
             <input id="oe-tap-position" class="form-control" type="number" min="1" max="${maxTap}" placeholder="e.g. 9">
@@ -614,7 +614,7 @@ const ViewTapChanger = (() => {
         </div>
 
         <!-- CONTACT_WEAR_CHECK fields -->
-        <div id="oe-wear-fields" style="display:none">
+        <div class="csp-style-6b99de8b69" id="oe-wear-fields">
           <div class="form-group">
             <label for="oe-contact-wear" class="form-label">Contact Wear (%)</label>
             <input id="oe-contact-wear" class="form-control" type="number" min="0" max="100" step="0.1" placeholder="e.g. 42.5">
@@ -622,8 +622,8 @@ const ViewTapChanger = (() => {
         </div>
 
         <!-- OIL_SAMPLE fields -->
-        <div id="oe-oil-fields" style="display:none">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-6b99de8b69" id="oe-oil-fields">
+          <div class="csp-style-f1117a4a4f">
             <div class="form-group">
               <label for="oe-bdv" class="form-label">Oil BDV (kV)</label>
               <input id="oe-bdv" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 45">
@@ -636,8 +636,8 @@ const ViewTapChanger = (() => {
         </div>
 
         <!-- MAINTENANCE fields -->
-        <div id="oe-maint-fields" style="display:none">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-6b99de8b69" id="oe-maint-fields">
+          <div class="csp-style-f1117a4a4f">
             <div class="form-group">
               <label for="oe-motor-current" class="form-label">Motor Current (A)</label>
               <input id="oe-motor-current" class="form-control" type="number" step="0.01" min="0" placeholder="e.g. 3.2">
@@ -659,7 +659,7 @@ const ViewTapChanger = (() => {
           <textarea id="oe-action-taken" class="form-control" rows="2" placeholder="Corrective or preventive actions performed…"></textarea>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="oe-performer" class="form-label">Performed By *</label>
             <select id="oe-performer" class="form-control" required>
@@ -676,7 +676,7 @@ const ViewTapChanger = (() => {
           </div>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+        <div class="csp-style-10b611db3c">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Entry</button>
         </div>

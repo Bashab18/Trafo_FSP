@@ -1,5 +1,5 @@
 // Dark-mode state and controls.
-const DarkMode = (() => {
+const DarkMode = globalThis.DarkMode = (() => {
   const KEY = 'tfsp_dark_mode';
   let sessionChoice = null;
   const systemDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (_) { return false; } };

@@ -2,7 +2,7 @@
  * views/ptw.js — Permit to Work management
  */
 
-const ViewPTW = (() => {
+const ViewPTW = globalThis.ViewPTW = (() => {
 
   const PTW_STATUSES = ['DRAFT','ISSUED','ACTIVE','SUSPENDED','CLOSED'];
   const toLocalInput = v => { if (!v) return ''; const d = new Date(v); if (isNaN(d)) return ''; return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
@@ -144,9 +144,9 @@ const ViewPTW = (() => {
         </div>
         <div class="form-group">
           <label>Hazard Types (select all applicable)</label>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem">
+          <div class="csp-style-fac90180e8">
             ${HAZARD_TYPES.map(h => `
-              <label style="display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.82rem;font-weight:normal">
+              <label class="csp-style-676edf0084">
                 <input type="checkbox" name="hazard_${h}" value="${h}"> ${h}
               </label>`).join('')}
           </div>
@@ -163,19 +163,19 @@ const ViewPTW = (() => {
           <label for="ptw-isolationPointsText-5">Isolation Points</label>
           <textarea name="isolationPointsText" rows="2" placeholder="List all isolation points, one per line (e.g. CB-11kV-Bus1, DS-132kV-Line2)…" id="ptw-isolationPointsText-5"></textarea>
         </div>
-        <div class="form-row" style="margin-bottom:.5rem">
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal;padding:.4rem 0">
-            <input type="checkbox" name="electricalIsolationConfirmed" style="width:auto"> Electrical Isolation Confirmed
+        <div class="form-row csp-style-e9520ddd6e">
+          <label class="csp-style-9847d51d56">
+            <input class="csp-style-30e741d98e" type="checkbox" name="electricalIsolationConfirmed"> Electrical Isolation Confirmed
           </label>
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal;padding:.4rem 0">
-            <input type="checkbox" name="mechanicalIsolationConfirmed" style="width:auto"> Mechanical Isolation Confirmed
+          <label class="csp-style-9847d51d56">
+            <input class="csp-style-30e741d98e" type="checkbox" name="mechanicalIsolationConfirmed"> Mechanical Isolation Confirmed
           </label>
         </div>
         <div class="form-group">
           <label>PPE Required (select all)</label>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem">
+          <div class="csp-style-fac90180e8">
             ${['HARD_HAT','SAFETY_GLASSES','GLOVES','HV_GLOVES','FACE_SHIELD','SAFETY_BOOTS','ARC_FLASH_SUIT','HARNESS'].map(p => `
-              <label style="display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.82rem;font-weight:normal">
+              <label class="csp-style-676edf0084">
                 <input type="checkbox" name="ppe_${p}" value="${p}"> ${p.replace(/_/g,' ')}
               </label>`).join('')}
           </div>
@@ -189,15 +189,15 @@ const ViewPTW = (() => {
             </select>
           </div>
           <div class="form-group">
-            <label for="ptw-safetyObserverName-7" style="display:flex;align-items:center;gap:.4rem">
-              <input type="checkbox" name="safetyObserverRequired" style="width:auto"> Safety Observer Required
+            <label class="csp-style-27946a4576" for="ptw-safetyObserverName-7">
+              <input class="csp-style-30e741d98e" type="checkbox" name="safetyObserverRequired"> Safety Observer Required
             </label>
-            <input name="safetyObserverName" placeholder="Observer name (if required)" style="margin-top:.35rem" id="ptw-safetyObserverName-7">
+            <input class="csp-style-25747e0cf7" name="safetyObserverName" placeholder="Observer name (if required)" id="ptw-safetyObserverName-7">
           </div>
         </div>
-        <div style="display:flex;gap:1.5rem;margin-bottom:.75rem">
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal">
-            <input type="checkbox" name="rescuePlanBriefed" style="width:auto"> Rescue Plan Briefed
+        <div class="csp-style-f2962d4d3d">
+          <label class="csp-style-7125c7acad">
+            <input class="csp-style-30e741d98e" type="checkbox" name="rescuePlanBriefed"> Rescue Plan Briefed
           </label>
         </div>
         <div class="form-group">
@@ -287,13 +287,13 @@ const ViewPTW = (() => {
       `<div class="info-item"><div class="info-label">${label}</div><div class="info-value">${val || '—'}</div></div>`;
 
     Modal.open(`PTW — ${p.permitNumber}`, `
-      <div style="margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+      <div class="csp-style-1c321992d4">
         ${badge(p.status)}
         ${isExpired && p.status !== 'CLOSED' ? '<span class="badge badge-red">Expired</span>' : ''}
-        <span class="text-muted" style="font-size:.8rem">Risk: <strong>${p.riskLevel || 'LOW'}</strong></span>
+        <span class="text-muted csp-style-a726b01e4d">Risk: <strong>${p.riskLevel || 'LOW'}</strong></span>
       </div>
 
-      <div class="info-grid" style="margin-bottom:1rem">
+      <div class="info-grid csp-style-363cdaa22c">
         ${row('Work Order', wo?.workOrderCode)}
         ${row('Issued To', issuedTo?.fullName)}
         ${row('Authorized By', authBy?.fullName)}
@@ -307,42 +307,42 @@ const ViewPTW = (() => {
       </div>
 
       ${p.hazardType?.length ? `
-        <div style="margin-bottom:.75rem">
-          <div class="form-label" style="margin-bottom:.35rem">Hazard Types</div>
-          <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+        <div class="csp-style-248fd4434b">
+          <div class="form-label csp-style-495e1c8674">Hazard Types</div>
+          <div class="csp-style-02eb5a1db4">
             ${(p.hazardType||[]).map(h=>`<span class="badge badge-red">${h}</span>`).join('')}
           </div>
         </div>` : ''}
 
       ${p.ppeRequired?.length ? `
-        <div style="margin-bottom:.75rem">
-          <div class="form-label" style="margin-bottom:.35rem">PPE Required</div>
-          <div style="display:flex;flex-wrap:wrap;gap:.35rem">
+        <div class="csp-style-248fd4434b">
+          <div class="form-label csp-style-495e1c8674">PPE Required</div>
+          <div class="csp-style-02eb5a1db4">
             ${(p.ppeRequired||[]).map(pp=>`<span class="badge badge-blue">${pp.replace(/_/g,' ')}</span>`).join('')}
           </div>
         </div>` : ''}
 
       ${p.workDescription ? `
-        <div style="margin-bottom:.75rem">
+        <div class="csp-style-248fd4434b">
           <div class="form-label">Work Description</div>
-          <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.6rem .85rem;font-size:.85rem;line-height:1.5;margin-top:.3rem">${p.workDescription}</div>
+          <div class="csp-style-4e40fb523f">${p.workDescription}</div>
         </div>` : ''}
 
       ${p.precautions?.length ? `
-        <div style="margin-bottom:.75rem">
+        <div class="csp-style-248fd4434b">
           <div class="form-label">Precautions</div>
-          <ul style="margin:.35rem 0 0 1.25rem;padding:0;font-size:.84375rem;line-height:1.7">
+          <ul class="csp-style-ee88ebdd5c">
             ${(p.precautions||[]).map(pc=>`<li>${pc}</li>`).join('')}
           </ul>
         </div>` : ''}
 
       ${p.isolationPointsText ? `
-        <div style="margin-bottom:.75rem">
+        <div class="csp-style-248fd4434b">
           <div class="form-label">Isolation Points</div>
-          <pre style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.6rem .85rem;font-size:.8rem;margin-top:.3rem;white-space:pre-wrap">${p.isolationPointsText}</pre>
+          <pre class="csp-style-38bba16d5f">${p.isolationPointsText}</pre>
         </div>` : ''}
 
-      <div style="display:flex;justify-content:flex-end;margin-top:1rem">
+      <div class="csp-style-9739fc5457">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Close</button>
       </div>
     `, 'lg');
@@ -365,7 +365,7 @@ const ViewPTW = (() => {
         <div class="form-row">
           <div class="form-group">
             <label>Permit Number</label>
-            <input value="${p.permitNumber}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)" aria-label="Permit Number">
+            <input class="csp-style-d09139983e" value="${p.permitNumber}" disabled aria-label="Permit Number">
           </div>
           <div class="form-group">
             <label for="ptw-workOrderId-11">Work Order *</label>
@@ -376,9 +376,9 @@ const ViewPTW = (() => {
         </div>
         <div class="form-group">
           <label>Hazard Types</label>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem">
+          <div class="csp-style-fac90180e8">
             ${HAZARD_TYPES.map(h => `
-              <label style="display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.82rem;font-weight:normal">
+              <label class="csp-style-676edf0084">
                 <input type="checkbox" name="hazard_${h}" value="${h}" ${(p.hazardType||[]).includes(h)?'checked':''}> ${h}
               </label>`).join('')}
           </div>
@@ -395,19 +395,19 @@ const ViewPTW = (() => {
           <label for="ptw-isolationPointsText-14">Isolation Points</label>
           <textarea name="isolationPointsText" rows="2" id="ptw-isolationPointsText-14">${p.isolationPointsText||''}</textarea>
         </div>
-        <div class="form-row" style="margin-bottom:.5rem">
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal;padding:.4rem 0">
-            <input type="checkbox" name="electricalIsolationConfirmed" style="width:auto" ${p.electricalIsolationConfirmed?'checked':''}> Electrical Isolation Confirmed
+        <div class="form-row csp-style-e9520ddd6e">
+          <label class="csp-style-9847d51d56">
+            <input class="csp-style-30e741d98e" type="checkbox" name="electricalIsolationConfirmed" ${p.electricalIsolationConfirmed?'checked':''}> Electrical Isolation Confirmed
           </label>
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal;padding:.4rem 0">
-            <input type="checkbox" name="mechanicalIsolationConfirmed" style="width:auto" ${p.mechanicalIsolationConfirmed?'checked':''}> Mechanical Isolation Confirmed
+          <label class="csp-style-9847d51d56">
+            <input class="csp-style-30e741d98e" type="checkbox" name="mechanicalIsolationConfirmed" ${p.mechanicalIsolationConfirmed?'checked':''}> Mechanical Isolation Confirmed
           </label>
         </div>
         <div class="form-group">
           <label>PPE Required</label>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.35rem">
+          <div class="csp-style-fac90180e8">
             ${['HARD_HAT','SAFETY_GLASSES','GLOVES','HV_GLOVES','FACE_SHIELD','SAFETY_BOOTS','ARC_FLASH_SUIT','HARNESS'].map(pp => `
-              <label style="display:flex;align-items:center;gap:.3rem;cursor:pointer;font-size:.82rem;font-weight:normal">
+              <label class="csp-style-676edf0084">
                 <input type="checkbox" name="ppe_${pp}" value="${pp}" ${(p.ppeRequired||[]).includes(pp)?'checked':''}> ${pp.replace(/_/g,' ')}
               </label>`).join('')}
           </div>
@@ -426,12 +426,12 @@ const ViewPTW = (() => {
             </select>
           </div>
         </div>
-        <div style="display:flex;gap:1.5rem;margin-bottom:.75rem">
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal">
-            <input type="checkbox" name="safetyObserverRequired" style="width:auto" ${p.safetyObserverRequired?'checked':''}> Safety Observer Required
+        <div class="csp-style-f2962d4d3d">
+          <label class="csp-style-7125c7acad">
+            <input class="csp-style-30e741d98e" type="checkbox" name="safetyObserverRequired" ${p.safetyObserverRequired?'checked':''}> Safety Observer Required
           </label>
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal">
-            <input type="checkbox" name="rescuePlanBriefed" style="width:auto" ${p.rescuePlanBriefed?'checked':''}> Rescue Plan Briefed
+          <label class="csp-style-7125c7acad">
+            <input class="csp-style-30e741d98e" type="checkbox" name="rescuePlanBriefed" ${p.rescuePlanBriefed?'checked':''}> Rescue Plan Briefed
           </label>
         </div>
         <div class="form-group">

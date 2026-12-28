@@ -5,16 +5,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Transformer FSP — Field Service Platform</title>
-  <!-- v5: content-security policy — blocks any external script injection beyond
-       the app itself and the pinned chart.js CDN ('unsafe-inline' is required
-       by the app's inline event handlers). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://transformer-fsp-api.onrender.com http://127.0.0.1:8001 http://localhost:8001; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'">
+  <!-- v5: content-security policy — blocks external script injection beyond
+       the app itself and the pinned chart.js CDN. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; style-src-attr 'none'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://transformer-fsp-api.onrender.com http://127.0.0.1:8001 http://localhost:8001; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'">
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="styles.css?v=42" />
   <link rel="stylesheet" href="styles.enterprise.css?v=39" />
+  <link rel="stylesheet" href="styles.csp.css?v=1" />
 </head>
 <body>
 
@@ -24,7 +24,7 @@
        could not change the theme until after signing in. -->
   <button type="button" class="login-theme-toggle" data-theme-toggle data-shell-action="toggle-theme" title="Switch to dark theme" aria-label="Switch to dark theme">
     <svg class="theme-icon-moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-    <svg class="theme-icon-sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg class="theme-icon-sun csp-style-6b99de8b69" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
   </button>
   <div class="login-card">
     <div class="login-logo">
@@ -48,9 +48,9 @@
         <label for="login-password">Password</label>
         <input type="password" id="login-password" placeholder="••••••••" required />
       </div>
-      <div class="form-group" style="flex-direction:row;align-items:center;gap:.5rem;margin-bottom:.75rem">
-        <input type="checkbox" id="login-remember" style="width:auto;margin:0;cursor:pointer;accent-color:var(--brand-600)" />
-        <label for="login-remember" style="font-size:.84375rem;font-weight:400;color:var(--gray-600);cursor:pointer;margin:0">Remember me for this device</label>
+      <div class="form-group csp-style-31200da52e">
+        <input class="csp-style-fb2566b41c" type="checkbox" id="login-remember" />
+        <label class="csp-style-79e6bd9f33" for="login-remember">Remember me for this device</label>
       </div>
       <div id="login-error" class="alert alert-danger hidden"></div>
       <button type="submit" class="btn btn-primary btn-full">Sign In</button>
@@ -126,13 +126,13 @@
           <span>Saved</span>
         </div>
         <!-- Notification bell -->
-        <div class="topbar-notif-wrap" style="position:relative;">
+        <div class="topbar-notif-wrap csp-style-87db227580">
           <button class="btn-icon topbar-notif-btn" data-shell-action="notifications" aria-label="Notifications" title="Notifications">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
               <path d="M13.73 21a2 2 0 01-3.46 0"/>
             </svg>
-            <span id="notif-badge" aria-hidden="true" style="display:none"></span>
+            <span class="csp-style-6b99de8b69" id="notif-badge" aria-hidden="true"></span>
           </button>
         </div>
         <!-- Print current page (print stylesheet strips chrome) -->
@@ -152,7 +152,7 @@
           <svg id="dark-icon-moon" class="theme-icon-moon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
           </svg>
-          <svg id="dark-icon-sun" class="theme-icon-sun" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <svg id="dark-icon-sun" class="theme-icon-sun csp-style-6b99de8b69" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
           </svg>
         </button>
@@ -185,10 +185,10 @@
 <div id="toast-container" class="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
 
 <!-- ── Network Status Bar ───────────────────────────────────────────────── -->
-<div id="network-bar" class="network-bar" role="status" aria-live="polite" style="display:none"></div>
+<div id="network-bar" class="network-bar csp-style-6b99de8b69" role="status" aria-live="polite"></div>
 
 <!-- ── PWA Install Banner ───────────────────────────────────────────────── -->
-<div id="pwa-install-bar" class="pwa-install-bar" style="display:none">
+<div id="pwa-install-bar" class="pwa-install-bar csp-style-6b99de8b69">
   <span>Install Transformer FSP as an app for offline access.</span>
   <button class="btn btn-primary btn-sm" data-shell-action="install">Install</button>
   <button class="btn btn-secondary btn-sm" data-shell-action="dismiss-install">Dismiss</button>

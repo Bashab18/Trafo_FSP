@@ -12,7 +12,7 @@
  *         rootCause, createdAt, updatedAt
  */
 
-const ViewDefects = (() => {
+const ViewDefects = globalThis.ViewDefects = (() => {
 
   const SEVERITIES = ['CRITICAL', 'MAJOR', 'MINOR', 'OBSERVATION'];
   const STATUSES   = ['OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'];
@@ -78,9 +78,9 @@ const ViewDefects = (() => {
         <table>
           <thead><tr>
             <th>Work Order</th><th>Transformer</th><th>Type</th><th>Status</th>
-            <th style="text-align:center">Total Defects</th>
-            <th style="text-align:center">Open</th>
-            <th style="text-align:center">Critical</th>
+            <th class="csp-style-91a87015f4">Total Defects</th>
+            <th class="csp-style-91a87015f4">Open</th>
+            <th class="csp-style-91a87015f4">Critical</th>
             <th>Actions</th>
           </tr></thead>
           <tbody>
@@ -92,25 +92,25 @@ const ViewDefects = (() => {
                   const open     = defects.filter(d => d.status === 'OPEN').length;
                   const critical = defects.filter(d => d.severity === 'CRITICAL').length;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewDefects.render('${wo.id}')">${wo.workOrderCode}</td>
                     <td class="text-sm">${t ? t.tagNumber : '—'}</td>
                     <td><span class="badge badge-purple">${wo.type.replace(/_/g, ' ')}</span></td>
                     <td>${badge(wo.status)}</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${defects.length > 0
                         ? `<span class="font-medium">${defects.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${open > 0
                         ? `<span class="badge badge-red">${open}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${critical > 0
                         ? `<span class="badge badge-red">${critical}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
                     <td>
                       <div class="table-action-cell">
@@ -174,25 +174,25 @@ const ViewDefects = (() => {
       `) : ''}
 
       <!-- Summary KPI bar -->
-      <div class="stats-row" style="margin-bottom:1.25rem">
+      <div class="stats-row csp-style-3ffdc92604">
         <div class="stat-card">
           <div class="stat-value">${total}</div>
           <div class="stat-label">Total Defects</div>
         </div>
         <div class="stat-card stat-red">
-          <div class="stat-value" style="color:var(--color-danger)">${open}</div>
+          <div class="stat-value csp-style-2cb6eb9ba8">${open}</div>
           <div class="stat-label">Open</div>
         </div>
         <div class="stat-card stat-yellow">
-          <div class="stat-value" style="color:var(--color-warning)">${inProg}</div>
+          <div class="stat-value csp-style-30d76ad8f3">${inProg}</div>
           <div class="stat-label">In Progress</div>
         </div>
         <div class="stat-card stat-red">
-          <div class="stat-value" style="color:var(--color-danger)">${critical}</div>
+          <div class="stat-value csp-style-2cb6eb9ba8">${critical}</div>
           <div class="stat-label">Critical</div>
         </div>
         <div class="stat-card stat-green">
-          <div class="stat-value" style="color:var(--color-success)">${resolved}</div>
+          <div class="stat-value csp-style-79c0b3543a">${resolved}</div>
           <div class="stat-label">Resolved / Closed</div>
         </div>
       </div>
@@ -217,18 +217,18 @@ const ViewDefects = (() => {
                    const step      = d.stepId       ? CommissioningSteps.find(d.stepId) : null;
                    return `<tr>
                      ${isAdmin ? (d.status === 'OPEN' ? BulkActions.tdCheckbox(viewKey, d.id) : '<td></td>') : ''}
-                     <td class="font-medium font-mono" style="white-space:nowrap">${d.defectCode}</td>
+                     <td class="font-medium font-mono csp-style-86abdab991">${d.defectCode}</td>
                      <td>
                        <div class="font-medium">${esc(d.title)}</div>
-                       ${d.description ? `<div class="text-sm" style="color:var(--color-text-muted);margin-top:.2rem">${esc(d.description.slice(0, 80))}${d.description.length > 80 ? '…' : ''}</div>` : ''}
+                       ${d.description ? `<div class="text-sm csp-style-a292b030ad">${esc(d.description.slice(0, 80))}${d.description.length > 80 ? '…' : ''}</div>` : ''}
                      </td>
                      <td>${severityBadge(d.severity)}</td>
                      <td>${statusBadge(d.status)}</td>
-                     <td class="text-sm">${step ? `${step.stepCode}` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td class="text-sm">${step ? `${step.stepCode}` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td class="text-sm">${foundBy ? foundBy.fullName : '—'}</td>
                      <td class="text-sm">${fmtDate(d.foundAt)}</td>
-                     <td class="text-sm">${assignee ? assignee.fullName : '<span style="color:var(--color-text-muted)">Unassigned</span>'}</td>
-                     <td class="text-sm">${d.resolvedAt ? fmtDate(d.resolvedAt) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td class="text-sm">${assignee ? assignee.fullName : '<span class="csp-style-e5242a0e2c">Unassigned</span>'}</td>
+                     <td class="text-sm">${d.resolvedAt ? fmtDate(d.resolvedAt) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td>
                        <div class="table-action-cell">
                          ${canCreate ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDefects.openUpdateModal('${d.id}')">${iconEdit()} Update</button>` : ''}
@@ -256,7 +256,7 @@ const ViewDefects = (() => {
         <div class="form-row">
           <div class="form-group">
             <label>Defect Code</label>
-            <input value="${nextCode}" disabled style="color:var(--color-text-muted);background:var(--color-bg-alt)" aria-label="Defect Code">
+            <input class="csp-style-d09139983e" value="${nextCode}" disabled aria-label="Defect Code">
           </div>
           <div class="form-group">
             <label for="defects-severity-1">Severity *</label>
@@ -380,9 +380,9 @@ const ViewDefects = (() => {
     const users = Users.all();
 
     Modal.open('Update Defect', `
-      <div style="margin-bottom:1rem;padding:.6rem .85rem;border-radius:6px;background:var(--color-bg-alt);border:1px solid var(--color-border-light)">
-        <div style="font-size:.8rem;color:var(--color-text-muted);margin-bottom:.2rem">${d.defectCode} · Current status</div>
-        <div style="display:flex;align-items:center;gap:.5rem">
+      <div class="csp-style-0582f5408e">
+        <div class="csp-style-467f969375">${d.defectCode} · Current status</div>
+        <div class="csp-style-615b9ada2b">
           ${statusBadge(d.status)}
           ${severityBadge(d.severity)}
           <span class="font-medium">${esc(d.title)}</span>

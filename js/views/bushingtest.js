@@ -8,7 +8,7 @@
  * Routes: /bushingtest (list), /bushingtest/:id (detail)
  */
 
-const ViewBushingTest = (() => {
+const ViewBushingTest = globalThis.ViewBushingTest = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -170,57 +170,57 @@ const ViewBushingTest = (() => {
       </div>
 
       <!-- KPI Stats -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700;color:var(--color-primary)">${total}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Total</div>
+      <div class="csp-style-e2858e02b6">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-167d7b1ba0">${total}</div>
+          <div class="csp-style-a9bfe6ffca">Total</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700;color:#16a34a">${passCnt}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">PASS</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-bc96a60673">${passCnt}</div>
+          <div class="csp-style-a9bfe6ffca">PASS</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700;color:#d97706">${cautionCnt}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">CAUTION</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-e6d26d0878">${cautionCnt}</div>
+          <div class="csp-style-a9bfe6ffca">CAUTION</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700;color:#dc2626">${failCnt}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">FAIL</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-598868df9c">${failCnt}</div>
+          <div class="csp-style-a9bfe6ffca">FAIL</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700;color:var(--color-primary)">${monthCnt}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">This Month</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-167d7b1ba0">${monthCnt}</div>
+          <div class="csp-style-a9bfe6ffca">This Month</div>
         </div>
       </div>
 
       <!-- Filters -->
-      <div class="card" style="padding:.75rem 1rem;margin-bottom:1rem">
-        <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
-          <select id="bt-filter-tf" data-csp-onchange="ViewBushingTest.applyFilters()" style="min-width:180px;padding:.35rem .5rem;border:1px solid var(--color-border);border-radius:5px;font-size:.875rem">
+      <div class="card csp-style-8fa0936ccf">
+        <div class="csp-style-0947090a6a">
+          <select class="csp-style-61889ba5c3" id="bt-filter-tf" data-csp-onchange="ViewBushingTest.applyFilters()">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${fTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
-          <select id="bt-filter-result" data-csp-onchange="ViewBushingTest.applyFilters()" style="min-width:130px;padding:.35rem .5rem;border:1px solid var(--color-border);border-radius:5px;font-size:.875rem">
+          <select class="csp-style-28d585f2ac" id="bt-filter-result" data-csp-onchange="ViewBushingTest.applyFilters()">
             <option value="">All Results</option>
             <option value="PASS"    ${fResult==='PASS'   ?'selected':''}>PASS</option>
             <option value="CAUTION" ${fResult==='CAUTION'?'selected':''}>CAUTION</option>
             <option value="FAIL"    ${fResult==='FAIL'   ?'selected':''}>FAIL</option>
           </select>
-          <select id="bt-filter-type" data-csp-onchange="ViewBushingTest.applyFilters()" style="min-width:130px;padding:.35rem .5rem;border:1px solid var(--color-border);border-radius:5px;font-size:.875rem">
+          <select class="csp-style-28d585f2ac" id="bt-filter-type" data-csp-onchange="ViewBushingTest.applyFilters()">
             <option value="">All Bushing Types</option>
             ${BUSHING_TYPES.map(bt => `<option value="${bt}" ${fType===bt?'selected':''}>${bt}</option>`).join('')}
           </select>
-          ${(fTf || fResult || fType) ? `<button class="btn btn-sm" data-csp-onclick="ViewBushingTest.clearFilters()" style="font-size:.8rem">Clear</button>` : ''}
+          ${(fTf || fResult || fType) ? `<button class="btn btn-sm csp-style-a726b01e4d" data-csp-onclick="ViewBushingTest.clearFilters()">Clear</button>` : ''}
         </div>
       </div>
 
       <!-- Table -->
-      <div class="card" style="overflow-x:auto">
+      <div class="card csp-style-0ddf068bfb">
         ${filtered.length === 0
-          ? `<div style="padding:2rem;text-align:center">
+          ? `<div class="csp-style-bb36163196">
                <div class="empty-state"><p>${tests.length === 0 ? 'No bushing assessments recorded yet.' : 'No assessments match the current filters.'}</p></div>
              </div>`
-          : `<div style="overflow-x:auto">
+          : `<div class="csp-style-0ddf068bfb">
                <table class="table table-zebra">
                  <thead><tr>
                    <th>Date</th>
@@ -242,13 +242,13 @@ const ViewBushingTest = (() => {
                        return w;
                      }, (t.bushings || [])[0] || {});
                      return `<tr>
-                       <td style="white-space:nowrap;font-size:.85rem">${_fmtDate(t.assessmentDate)}</td>
-                       <td style="font-weight:500">${tf ? tf.tagNumber : '—'}</td>
-                       <td style="font-size:.85rem">${worst.tag || '—'}</td>
-                       <td style="font-size:.85rem">${worst.voltageClass ? worst.voltageClass + ' kV' : '—'}</td>
-                       <td style="text-align:right;font-variant-numeric:tabular-nums">${worst.measuredC1 != null ? worst.measuredC1 : '—'}</td>
-                       <td style="text-align:right;font-variant-numeric:tabular-nums">${worst.deltaC1Pct != null ? worst.deltaC1Pct.toFixed(2) + '%' : '—'}</td>
-                       <td style="text-align:right;font-variant-numeric:tabular-nums">${worst.measuredTanDeltaC1 != null ? worst.measuredTanDeltaC1.toFixed(3) + '%' : '—'}</td>
+                       <td class="csp-style-7b404b4179">${_fmtDate(t.assessmentDate)}</td>
+                       <td class="csp-style-02a2d333e2">${tf ? tf.tagNumber : '—'}</td>
+                       <td class="csp-style-9bcd21d223">${worst.tag || '—'}</td>
+                       <td class="csp-style-9bcd21d223">${worst.voltageClass ? worst.voltageClass + ' kV' : '—'}</td>
+                       <td class="csp-style-0c3b65cfba">${worst.measuredC1 != null ? worst.measuredC1 : '—'}</td>
+                       <td class="csp-style-0c3b65cfba">${worst.deltaC1Pct != null ? worst.deltaC1Pct.toFixed(2) + '%' : '—'}</td>
+                       <td class="csp-style-0c3b65cfba">${worst.measuredTanDeltaC1 != null ? worst.measuredTanDeltaC1.toFixed(3) + '%' : '—'}</td>
                        <td>${resultBadge(t.overallResult)}</td>
                        <td>
                          <button class="btn btn-sm" data-csp-onclick="Router.navigate('/bushingtest/${t.id}')">View</button>
@@ -306,15 +306,15 @@ const ViewBushingTest = (() => {
       </div>
 
       <!-- Overall result banner -->
-      <div class="info-banner${test.overallResult === 'FAIL' ? ' danger' : test.overallResult === 'CAUTION' ? ' warning' : ''}" style="margin-bottom:1.25rem">
+      <div class="info-banner${test.overallResult === 'FAIL' ? ' danger' : test.overallResult === 'CAUTION' ? ' warning' : ''} csp-style-3ffdc92604">
         Overall Result: <strong>${test.overallResult || 'PASS'}</strong>
         ${test.overallResult === 'FAIL' ? ' — Immediate action required' : test.overallResult === 'CAUTION' ? ' — Monitor closely, schedule re-test' : ' — Bushing condition acceptable'}
       </div>
 
       <!-- Spec grid -->
-      <div class="card" style="margin-bottom:1.25rem">
-        <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);font-weight:600;font-size:.9rem">Assessment Details</div>
-        <div class="spec-grid" style="padding:1rem">
+      <div class="card csp-style-3ffdc92604">
+        <div class="csp-style-ec3c7d8adc">Assessment Details</div>
+        <div class="spec-grid csp-style-ea111ff5eb">
           <div class="spec-label">Transformer</div>
           <div class="spec-value">${tf ? tf.tagNumber + (tf.serialNumber ? ' / ' + tf.serialNumber : '') : '—'}</div>
           <div class="spec-label">Assessment Date</div>
@@ -337,7 +337,7 @@ const ViewBushingTest = (() => {
       </div>
 
       <!-- IEC info banner -->
-      <div class="info-banner" style="margin-bottom:1.25rem">
+      <div class="info-banner csp-style-3ffdc92604">
         Per IEC 60137 Annex D: Tan δ alarm level <strong>0.7%</strong> for oil-impregnated (OIP) bushings at 10 kV. ΔC1 exceeding ±10% indicates significant deterioration.
       </div>
 
@@ -351,10 +351,10 @@ const ViewBushingTest = (() => {
 
       <!-- Tab: Measurements -->
       <div class="tab-panel active" id="bt-tab-measurements">
-        <div class="card" style="margin-top:.75rem;overflow-x:auto">
+        <div class="card csp-style-7a2c2d0660">
           ${(test.bushings || []).length === 0
-            ? `<div style="padding:2rem;text-align:center"><div class="empty-state"><p>No bushing measurements recorded.</p></div></div>`
-            : `<div style="overflow-x:auto">
+            ? `<div class="csp-style-bb36163196"><div class="empty-state"><p>No bushing measurements recorded.</p></div></div>`
+            : `<div class="csp-style-0ddf068bfb">
                  <table class="table">
                    <thead><tr>
                      <th>Tag</th>
@@ -376,19 +376,19 @@ const ViewBushingTest = (() => {
                        const dTanD = (b.measuredTanDeltaC1 != null && b.factoryTanDeltaC1 != null)
                          ? (b.measuredTanDeltaC1 - b.factoryTanDeltaC1).toFixed(3)
                          : '—';
-                       return `<tr style="${b.result === 'FAIL' ? 'background:rgba(220,38,38,.06)' : b.result === 'CAUTION' ? 'background:rgba(217,119,6,.05)' : ''}">
-                         <td style="font-weight:600">${b.tag || '—'}</td>
+                       return `<tr data-csp-style="${b.result === 'FAIL' ? 'background:rgba(220,38,38,.06)' : b.result === 'CAUTION' ? 'background:rgba(217,119,6,.05)' : ''}">
+                         <td class="csp-style-eed0f8fb89">${b.tag || '—'}</td>
                          <td>${b.bushingType || '—'}</td>
                          <td>${b.voltageClass != null ? b.voltageClass + ' kV' : '—'}</td>
-                         <td style="text-align:right">${b.factoryC1 != null ? b.factoryC1 : '—'}</td>
-                         <td style="text-align:right">${b.measuredC1 != null ? b.measuredC1 : '—'}</td>
-                         <td style="text-align:right;font-weight:600;color:${Math.abs(b.deltaC1Pct) > 10 ? '#dc2626' : Math.abs(b.deltaC1Pct) > 5 ? '#d97706' : 'inherit'}">${b.deltaC1Pct != null ? b.deltaC1Pct.toFixed(2) + '%' : '—'}</td>
-                         <td style="text-align:right;font-weight:600;color:${b.measuredTanDeltaC1 > 0.7 ? '#dc2626' : b.measuredTanDeltaC1 > 0.4 ? '#d97706' : 'inherit'}">${b.measuredTanDeltaC1 != null ? b.measuredTanDeltaC1.toFixed(3) + '%' : '—'}</td>
-                         <td style="text-align:right">${b.factoryTanDeltaC1 != null ? b.factoryTanDeltaC1.toFixed(3) + '%' : '—'}</td>
-                         <td style="text-align:right">${dTanD !== '—' ? dTanD + '%' : '—'}</td>
-                         <td style="text-align:right">${b.factoryC2 != null ? b.factoryC2 : '—'}</td>
-                         <td style="text-align:right">${b.measuredC2 != null ? b.measuredC2 : '—'}</td>
-                         <td style="text-align:right">${b.deltaC2Pct != null ? b.deltaC2Pct.toFixed(2) + '%' : '—'}</td>
+                         <td class="csp-style-54c2afb7ba">${b.factoryC1 != null ? b.factoryC1 : '—'}</td>
+                         <td class="csp-style-54c2afb7ba">${b.measuredC1 != null ? b.measuredC1 : '—'}</td>
+                         <td data-csp-style="text-align:right;font-weight:600;color:${Math.abs(b.deltaC1Pct) > 10 ? '#dc2626' : Math.abs(b.deltaC1Pct) > 5 ? '#d97706' : 'inherit'}">${b.deltaC1Pct != null ? b.deltaC1Pct.toFixed(2) + '%' : '—'}</td>
+                         <td data-csp-style="text-align:right;font-weight:600;color:${b.measuredTanDeltaC1 > 0.7 ? '#dc2626' : b.measuredTanDeltaC1 > 0.4 ? '#d97706' : 'inherit'}">${b.measuredTanDeltaC1 != null ? b.measuredTanDeltaC1.toFixed(3) + '%' : '—'}</td>
+                         <td class="csp-style-54c2afb7ba">${b.factoryTanDeltaC1 != null ? b.factoryTanDeltaC1.toFixed(3) + '%' : '—'}</td>
+                         <td class="csp-style-54c2afb7ba">${dTanD !== '—' ? dTanD + '%' : '—'}</td>
+                         <td class="csp-style-54c2afb7ba">${b.factoryC2 != null ? b.factoryC2 : '—'}</td>
+                         <td class="csp-style-54c2afb7ba">${b.measuredC2 != null ? b.measuredC2 : '—'}</td>
+                         <td class="csp-style-54c2afb7ba">${b.deltaC2Pct != null ? b.deltaC2Pct.toFixed(2) + '%' : '—'}</td>
                          <td>${resultBadge(b.result)}</td>
                        </tr>`;
                      }).join('')}
@@ -400,14 +400,14 @@ const ViewBushingTest = (() => {
 
       <!-- Tab: Trend Analysis -->
       <div class="tab-panel" id="bt-tab-trend">
-        <div class="card" style="margin-top:.75rem">
-          <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);font-weight:600;font-size:.9rem">Previous Readings — Same Transformer</div>
+        <div class="card csp-style-8c40c9a553">
+          <div class="csp-style-ec3c7d8adc">Previous Readings — Same Transformer</div>
           ${(() => {
             const history = DB.filter('bushingTests', t =>
               t.transformerId === test.transformerId && t.id !== test.id
             ).map(_norm).sort((a, b) => (b.assessmentDate || '').localeCompare(a.assessmentDate || '')).slice(0, 10);
-            if (!history.length) return `<div style="padding:1.5rem;text-align:center;color:var(--color-text-muted);font-size:.875rem">No previous assessments found for this transformer.</div>`;
-            return `<div style="overflow-x:auto"><table class="table table-zebra">
+            if (!history.length) return `<div class="csp-style-76b2926551">No previous assessments found for this transformer.</div>`;
+            return `<div class="csp-style-0ddf068bfb"><table class="table table-zebra">
               <thead><tr><th>Date</th><th>Code</th><th>Worst Tan δ C1 (%)</th><th>Worst ΔC1 (%)</th><th>Overall Result</th></tr></thead>
               <tbody>
                 ${history.map(h => {
@@ -415,9 +415,9 @@ const ViewBushingTest = (() => {
                   const worstDC1 = (h.bushings || []).reduce((mx, b) => Math.max(mx, Math.abs(b.deltaC1Pct || 0)), 0);
                   return `<tr>
                     <td>${_fmtDate(h.assessmentDate)}</td>
-                    <td><a href="#/bushingtest/${h.id}" style="color:var(--color-primary)">${h.code || h.id}</a></td>
-                    <td style="text-align:right">${worstTD.toFixed(3)}%</td>
-                    <td style="text-align:right">${worstDC1.toFixed(2)}%</td>
+                    <td><a class="csp-style-1e83a9d81d" href="#/bushingtest/${h.id}">${h.code || h.id}</a></td>
+                    <td class="csp-style-54c2afb7ba">${worstTD.toFixed(3)}%</td>
+                    <td class="csp-style-54c2afb7ba">${worstDC1.toFixed(2)}%</td>
                     <td>${resultBadge(h.overallResult)}</td>
                   </tr>`;
                 }).join('')}
@@ -429,9 +429,9 @@ const ViewBushingTest = (() => {
 
       <!-- Tab: IEC 60137 Reference -->
       <div class="tab-panel" id="bt-tab-reference">
-        <div class="card" style="margin-top:.75rem">
-          <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);font-weight:600;font-size:.9rem">IEC 60137 Acceptance Criteria</div>
-          <div style="padding:1rem;overflow-x:auto">
+        <div class="card csp-style-8c40c9a553">
+          <div class="csp-style-ec3c7d8adc">IEC 60137 Acceptance Criteria</div>
+          <div class="csp-style-3c409baa37">
             <table class="table">
               <thead><tr>
                 <th>Bushing Type</th>
@@ -459,33 +459,33 @@ const ViewBushingTest = (() => {
             </table>
           </div>
 
-          <div style="padding:0 1rem 1rem">
-            <div class="section-heading" style="margin-top:1rem">Pass / Caution / Fail Criteria (This Application)</div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin-top:.75rem">
-              <div style="border:1px solid #16a34a;border-radius:8px;padding:.75rem;background:rgba(22,163,74,.04)">
-                <div class="badge badge-green" style="margin-bottom:.5rem">PASS</div>
-                <ul style="margin:0;padding-left:1.2rem;font-size:.875rem;line-height:1.7">
+          <div class="csp-style-a622264886">
+            <div class="section-heading csp-style-2239d6d55d">Pass / Caution / Fail Criteria (This Application)</div>
+            <div class="csp-style-5dfc26fa68">
+              <div class="csp-style-bb0fc7fd8b">
+                <div class="badge badge-green csp-style-e9520ddd6e">PASS</div>
+                <ul class="csp-style-29873c8503">
                   <li>Tan δ ≤ 0.4%</li>
                   <li>|ΔC1| ≤ 5%</li>
                 </ul>
               </div>
-              <div style="border:1px solid #d97706;border-radius:8px;padding:.75rem;background:rgba(217,119,6,.04)">
-                <div class="badge badge-yellow" style="margin-bottom:.5rem">CAUTION</div>
-                <ul style="margin:0;padding-left:1.2rem;font-size:.875rem;line-height:1.7">
+              <div class="csp-style-44523fe9fa">
+                <div class="badge badge-yellow csp-style-e9520ddd6e">CAUTION</div>
+                <ul class="csp-style-29873c8503">
                   <li>0.4% &lt; Tan δ ≤ 0.7%</li>
                   <li>5% &lt; |ΔC1| ≤ 10%</li>
                 </ul>
               </div>
-              <div style="border:1px solid #dc2626;border-radius:8px;padding:.75rem;background:rgba(220,38,38,.04)">
-                <div class="badge badge-red" style="margin-bottom:.5rem">FAIL</div>
-                <ul style="margin:0;padding-left:1.2rem;font-size:.875rem;line-height:1.7">
+              <div class="csp-style-9c89b1cee7">
+                <div class="badge badge-red csp-style-e9520ddd6e">FAIL</div>
+                <ul class="csp-style-29873c8503">
                   <li>Tan δ &gt; 0.7%</li>
                   <li>|ΔC1| &gt; 10%</li>
                 </ul>
               </div>
             </div>
 
-            <div class="info-banner warning" style="margin-top:1rem">
+            <div class="info-banner warning csp-style-2239d6d55d">
               IEC 60137 Annex D: For oil-impregnated paper bushings, the tan delta alarm level is 0.7% measured at 10 kV and rated frequency. Temperature-corrected values should be used where significant deviation from reference temperature (20°C) exists.
             </div>
           </div>
@@ -494,25 +494,25 @@ const ViewBushingTest = (() => {
 
       <!-- Tab: Actions -->
       <div class="tab-panel" id="bt-tab-actions">
-        <div class="card" style="margin-top:.75rem">
-          <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);font-weight:600;font-size:.9rem">Linked Defects & Maintenance Actions</div>
+        <div class="card csp-style-8c40c9a553">
+          <div class="csp-style-ec3c7d8adc">Linked Defects & Maintenance Actions</div>
           ${(() => {
             const defects = DB.filter('defects', d => (test.transformerId && d.transformerId === test.transformerId) || (test.workOrderId && d.workOrderId === test.workOrderId));
-            if (!defects.length) return `<div style="padding:1.5rem;text-align:center;color:var(--color-text-muted);font-size:.875rem">No defects or maintenance actions linked to this assessment.</div>`;
-            return `<div style="overflow-x:auto"><table class="table table-zebra">
+            if (!defects.length) return `<div class="csp-style-76b2926551">No defects or maintenance actions linked to this assessment.</div>`;
+            return `<div class="csp-style-0ddf068bfb"><table class="table table-zebra">
               <thead><tr><th>Defect #</th><th>Title</th><th>Severity</th><th>Status</th><th>Reported</th></tr></thead>
               <tbody>
                 ${defects.map(d => `<tr>
-                  <td style="font-family:monospace;font-size:.82rem">${d.defectCode || d.id}</td>
+                  <td class="csp-style-036b5a8d57">${d.defectCode || d.id}</td>
                   <td>${d.title || '—'}</td>
                   <td>${badge ? badge(d.severity) : d.severity || '—'}</td>
                   <td>${badge ? badge(d.status) : d.status || '—'}</td>
-                  <td style="font-size:.85rem">${_fmtDate(d.reportedAt || d.createdAt)}</td>
+                  <td class="csp-style-9bcd21d223">${_fmtDate(d.reportedAt || d.createdAt)}</td>
                 </tr>`).join('')}
               </tbody>
             </table></div>`;
           })()}
-          <div style="padding:1rem;border-top:1px solid var(--color-border);display:flex;gap:.5rem;flex-wrap:wrap">
+          <div class="csp-style-954380ec97">
             ${test.overallResult === 'FAIL' || test.overallResult === 'CAUTION'
               ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewBushingTest.raiseDefect('${id}')">Raise Defect</button>` : ''}
             <button class="btn btn-sm" data-csp-onclick="Router.navigate('/workorders')">View Work Orders</button>
@@ -558,7 +558,7 @@ const ViewBushingTest = (() => {
     Modal.open('New Bushing Assessment', `
       <form id="bt-form" data-csp-onsubmit="ViewBushingTest.submitNew(event)">
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="bt-transformer">Transformer *</label>
             <select id="bt-transformer" required data-csp-onchange="ViewBushingTest.onTransformerChange()">
@@ -574,7 +574,7 @@ const ViewBushingTest = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="bt-date">Assessment Date *</label>
             <input id="bt-date" type="date" required value="${_today()}">
@@ -585,7 +585,7 @@ const ViewBushingTest = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="bt-testvoltage">Test Voltage (kV)</label>
             <select id="bt-testvoltage">
@@ -604,29 +604,29 @@ const ViewBushingTest = (() => {
         </div>
 
         <!-- Bushing entries -->
-        <div style="margin-top:.5rem">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.25rem;flex-wrap:wrap;gap:.5rem">
-            <div style="font-weight:600;font-size:.9rem">Bushing Measurements</div>
-            <div style="display:flex;gap:.4rem;align-items:center">
-              <input type="number" id="bt-bushing-count" min="1" max="24" placeholder="No. of bushings"
-                     style="width:120px;font-size:.78rem;padding:.25rem .4rem" title="Bushing count varies per unit — can be 12 or more">
+        <div class="csp-style-b310ca1dcf">
+          <div class="csp-style-c42b9d6d2c">
+            <div class="csp-style-ed6db4dff7">Bushing Measurements</div>
+            <div class="csp-style-a04f76761f">
+              <input class="csp-style-74a5542ff7" type="number" id="bt-bushing-count" min="1" max="24" placeholder="No. of bushings"
+                     title="Bushing count varies per unit — can be 12 or more">
               <button type="button" class="btn btn-sm" data-csp-onclick="ViewBushingTest.generateRows()">Generate Rows</button>
               <button type="button" class="btn btn-sm" data-csp-onclick="ViewBushingTest.addBushingRow()">+ Add Bushing</button>
             </div>
           </div>
-          <div style="font-size:.72rem;color:var(--gray-500);margin-bottom:.5rem">
+          <div class="csp-style-578a5f7549">
             All data entry is manual. The number of bushings varies per transformer — up to 12, sometimes more
             (HV / LV / tertiary / neutral). Enter the count and generate rows, or add them one by one.
           </div>
           <div id="bt-bushing-rows"></div>
         </div>
 
-        <div class="form-group" style="margin-top:.75rem">
+        <div class="form-group csp-style-8c40c9a553">
           <label for="bt-notes">Overall Notes</label>
           <textarea id="bt-notes" rows="3" placeholder="Any additional observations or notes…"></textarea>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+        <div class="csp-style-10b611db3c">
           <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
         </div>
@@ -659,59 +659,59 @@ const ViewBushingTest = (() => {
     div.className = 'bt-bushing-row';
     div.style.cssText = 'border:1px solid var(--color-border);border-radius:7px;padding:.75rem;margin-bottom:.5rem;background:var(--color-bg-alt,#f9fafb)';
     div.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
-        <div style="font-weight:600;font-size:.82rem;color:var(--color-text-muted)">Bushing ${idx + 1}</div>
+      <div class="csp-style-ae8face00b">
+        <div class="csp-style-9013bd66ce">Bushing ${idx + 1}</div>
         <button type="button" class="btn btn-sm btn-danger" data-csp-onclick="this.closest('.bt-bushing-row').remove();ViewBushingTest.recalcLive()">Remove</button>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.5rem">
+      <div class="csp-style-3e3d0462c1">
         <div class="form-group">
-          <label style="font-size:.78rem">Tag</label>
+          <label class="csp-style-f63147b2ed">Tag</label>
           <input type="text" class="bt-b-tag" value="${defaultTag || ''}" placeholder="e.g. HV-A" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Tag">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Type</label>
+          <label class="csp-style-f63147b2ed">Type</label>
           <select class="bt-b-type" aria-label="Type">
             ${BUSHING_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">kV Class</label>
+          <label class="csp-style-f63147b2ed">kV Class</label>
           <input type="number" class="bt-b-kv" step="1" placeholder="e.g. 220" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="kV Class">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Factory C1 (pF)</label>
+          <label class="csp-style-f63147b2ed">Factory C1 (pF)</label>
           <input type="number" class="bt-b-fc1" step="any" placeholder="e.g. 250" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Factory C1 (pF)">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Measured C1 (pF)</label>
+          <label class="csp-style-f63147b2ed">Measured C1 (pF)</label>
           <input type="number" class="bt-b-mc1" step="any" placeholder="e.g. 252" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Measured C1 (pF)">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">ΔC1 (%)</label>
-          <input type="text" class="bt-b-dc1" readonly placeholder="Auto" style="background:var(--color-bg,#fff);color:var(--color-text-muted)" aria-label="ΔC1 (%)">
+          <label class="csp-style-f63147b2ed">ΔC1 (%)</label>
+          <input type="text" class="bt-b-dc1 csp-style-aa0c536b80" readonly placeholder="Auto" aria-label="ΔC1 (%)">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Factory Tan δ C1 (%)</label>
+          <label class="csp-style-f63147b2ed">Factory Tan δ C1 (%)</label>
           <input type="number" class="bt-b-ftd1" step="any" placeholder="e.g. 0.25" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Factory Tan δ C1 (%)">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Measured Tan δ C1 (%)</label>
+          <label class="csp-style-f63147b2ed">Measured Tan δ C1 (%)</label>
           <input type="number" class="bt-b-mtd1" step="any" placeholder="e.g. 0.31" data-csp-oninput="ViewBushingTest.recalcLive()" aria-label="Measured Tan δ C1 (%)">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Factory C2 (pF)</label>
+          <label class="csp-style-f63147b2ed">Factory C2 (pF)</label>
           <input type="number" class="bt-b-fc2" step="any" placeholder="e.g. 650" aria-label="Factory C2 (pF)">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Measured C2 (pF)</label>
+          <label class="csp-style-f63147b2ed">Measured C2 (pF)</label>
           <input type="number" class="bt-b-mc2" step="any" placeholder="e.g. 655" aria-label="Measured C2 (pF)">
         </div>
         <div class="form-group">
-          <label style="font-size:.78rem">Measured Tan δ C2 (%)</label>
+          <label class="csp-style-f63147b2ed">Measured Tan δ C2 (%)</label>
           <input type="number" class="bt-b-mtd2" step="any" placeholder="e.g. 0.28" aria-label="Measured Tan δ C2 (%)">
         </div>
-        <div class="form-group" style="display:flex;align-items:flex-end">
-          <div class="bt-b-result-badge" style="font-size:.82rem;padding:.4rem .6rem;border-radius:5px;background:#f0f0f0;min-width:70px;text-align:center;font-weight:600">—</div>
+        <div class="form-group csp-style-0237f138b5">
+          <div class="bt-b-result-badge csp-style-603e328b43">—</div>
         </div>
       </div>
     `;

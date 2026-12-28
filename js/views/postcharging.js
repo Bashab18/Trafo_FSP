@@ -4,7 +4,7 @@
  * Source: Service Software Development Rev 1 spec.
  */
 
-const ViewPostCharging = (() => {
+const ViewPostCharging = globalThis.ViewPostCharging = (() => {
 
   const CHECK_TYPES = [
     { value: 'POST_CHARGING', label: 'Post-Charging Check',       seq: 1, desc: 'Immediately after energization' },
@@ -55,22 +55,22 @@ const ViewPostCharging = (() => {
       </div>
 
       <!-- Summary -->
-      <div class="stats-grid" style="margin-bottom:1.5rem">
+      <div class="stats-grid csp-style-561f378bf0">
         ${CHECK_TYPES.map(type => {
           const cnt   = all.filter(c => c.checkType === type.value).length;
           const fails = all.filter(c => c.checkType === type.value && c.overallStatus === 'FAIL').length;
           return `<div class="stat-card">
             <div class="stat-label">${type.label}</div>
             <div class="stat-value">${cnt}</div>
-            <div style="font-size:.8rem;color:var(--gray-500)">${type.desc}</div>
-            ${fails > 0 ? `<span class="badge badge-red" style="margin-top:.25rem">${fails} failed</span>` : ''}
+            <div class="csp-style-e2f1e08b45">${type.desc}</div>
+            ${fails > 0 ? `<span class="badge badge-red csp-style-4b4bfd433b">${fails} failed</span>` : ''}
           </div>`;
         }).join('')}
       </div>
 
       <div class="filter-bar">
-        <input type="search" id="pc-search" placeholder="Search transformer tag…"
-          data-csp-oninput="ViewPostCharging.applyFilter()" style="min-width:220px">
+        <input class="csp-style-5af557a50a" type="search" id="pc-search" placeholder="Search transformer tag…"
+          data-csp-oninput="ViewPostCharging.applyFilter()">
         <select id="pc-type" data-csp-onchange="ViewPostCharging.applyFilter()">
           <option value="">All Check Types</option>
           ${CHECK_TYPES.map(t=>`<option value="${t.value}">${t.label}</option>`).join('')}
@@ -82,8 +82,8 @@ const ViewPostCharging = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div class="table-wrap" style="margin:0">
+      <div class="card csp-style-b9e7e46305">
+        <div class="table-wrap csp-style-1169661891">
           <table>
             <thead><tr>
               <th>Date/Time</th>
@@ -117,8 +117,8 @@ const ViewPostCharging = (() => {
           ${canEditPC() ? `<button class="btn btn-primary" data-csp-onclick="ViewPostCharging.openAdd('${tid}')">+ New Check</button>` : ''}
         </div>
       </div>
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div class="table-wrap" style="margin:0">
+      <div class="card csp-style-b9e7e46305">
+        <div class="table-wrap csp-style-1169661891">
           <table>
             <thead><tr><th>Date/Time</th><th>Check Type</th><th>HV kV</th><th>Load %</th><th>Oil Temp °C</th><th>Status</th><th></th></tr></thead>
             <tbody>
@@ -157,7 +157,7 @@ const ViewPostCharging = (() => {
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="csp-style-f1117a4a4f">
         <div class="card">
           <div class="card-header"><h3 class="card-title">Electrical Measurements</h3></div>
           <div class="card-body">
@@ -203,17 +203,17 @@ const ViewPostCharging = (() => {
           </div>
         </div>
 
-        ${c.notes ? `<div class="card" style="grid-column:1/-1">
+        ${c.notes ? `<div class="card csp-style-068a8ddc17">
           <div class="card-header"><h3 class="card-title">Notes</h3></div>
-          <div class="card-body"><p style="margin:0;white-space:pre-wrap">${c.notes}</p></div>
+          <div class="card-body"><p class="csp-style-5fac2a3318">${c.notes}</p></div>
         </div>` : ''}
       </div>`);
   }
 
   function kv(label, val) {
-    return `<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
-      <span style="color:var(--gray-500);font-size:.875rem">${label}</span>
-      <span style="font-weight:500;font-size:.875rem">${val}</span>
+    return `<div class="csp-style-2a762785d8">
+      <span class="csp-style-3dd4e0791a">${label}</span>
+      <span class="csp-style-f8277db2d1">${val}</span>
     </div>`;
   }
 
@@ -226,7 +226,7 @@ const ViewPostCharging = (() => {
     const now   = nd.toISOString().slice(0,16);
 
     Modal.open('New Post-Charging Check', `
-      <form id="pc-form" data-csp-onsubmit="ViewPostCharging.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;max-height:70vh;overflow-y:auto;padding-right:.5rem">
+      <form class="csp-style-adcc843d5f" id="pc-form" data-csp-onsubmit="ViewPostCharging.save(event)">
 
         <div class="form-group">
           <label for="pc-transformerId">Transformer *</label>
@@ -243,7 +243,7 @@ const ViewPostCharging = (() => {
           <input type="datetime-local" id="pc-checkDateTime" required value="${now}">
         </div>
 
-        <div style="grid-column:1/-1"><div class="form-section-title">Electrical Measurements</div></div>
+        <div class="csp-style-068a8ddc17"><div class="form-section-title">Electrical Measurements</div></div>
 
         <div class="form-group"><label for="pc-hvVoltageKv">HV Voltage (kV)</label><input type="number" id="pc-hvVoltageKv" step="0.1"></div>
         <div class="form-group"><label for="pc-lvVoltageKv">LV Voltage (kV)</label><input type="number" id="pc-lvVoltageKv" step="0.1"></div>
@@ -252,21 +252,21 @@ const ViewPostCharging = (() => {
         <div class="form-group"><label for="pc-loadCurrentLvA">LV Load Current (A)</label><input type="number" id="pc-loadCurrentLvA" step="0.1"></div>
         <div class="form-group"><label for="pc-oltcPosition">OLTC Position</label><input type="number" id="pc-oltcPosition" min="1" max="33"></div>
 
-        <div style="grid-column:1/-1"><div class="form-section-title">Thermal &amp; Oil</div></div>
+        <div class="csp-style-068a8ddc17"><div class="form-section-title">Thermal &amp; Oil</div></div>
 
         <div class="form-group"><label for="pc-oilTempC">Oil Temperature (°C)</label><input type="number" id="pc-oilTempC" step="0.1"></div>
         <div class="form-group"><label for="pc-windingTempHvC">Winding Temp HV (°C)</label><input type="number" id="pc-windingTempHvC" step="0.1"></div>
         <div class="form-group"><label for="pc-windingTempLvC">Winding Temp LV (°C)</label><input type="number" id="pc-windingTempLvC" step="0.1"></div>
         <div class="form-group"><label for="pc-ambientTempC">Ambient Temp (°C)</label><input type="number" id="pc-ambientTempC" step="0.1"></div>
 
-        <div style="grid-column:1/-1"><div class="form-section-title">Protective Devices &amp; Visual</div></div>
+        <div class="csp-style-068a8ddc17"><div class="form-section-title">Protective Devices &amp; Visual</div></div>
 
-        <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem">
+        <div class="csp-style-a95f02a3e5">
           ${['oilLevelOk:Oil Level OK','buchholzAlarm:Buchholz Alarm','buchholzTrip:Buchholz Trip','otiAlarm:OTI Alarm',
              'wtiAlarm:WTI Alarm','prdOperated:PRD Operated','oilLeakObserved:Oil Leak','abnormalNoise:Abnormal Noise',
              'abnormalVibration:Abnormal Vibration'].map(s => {
               const [id, label] = s.split(':');
-              return `<label style="display:flex;align-items:center;gap:.4rem;font-weight:400;cursor:pointer;font-size:.8125rem">
+              return `<label class="csp-style-d24886d65d">
                 <input type="checkbox" id="pc-${id}" ${id === 'oilLevelOk' ? 'checked' : ''}> ${label}
               </label>`;
             }).join('')}
@@ -286,12 +286,12 @@ const ViewPostCharging = (() => {
           </select>
         </div>
 
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="pc-notes">Notes</label>
           <textarea id="pc-notes" rows="3" placeholder="Observations or corrective actions…"></textarea>
         </div>
 
-        <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
+        <div class="csp-style-51c655c573">
           <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Check</button>
         </div>
@@ -398,7 +398,7 @@ const ViewPostCharging = (() => {
         <td>${c.buchholzAlarm||c.buchholzTrip?'<span class="badge badge-red">Alarm</span>':'<span class="badge badge-green">Normal</span>'}</td>
         <td>${c.oilTempC??'—'}</td>
         <td>${statusBadge(c.overallStatus)}</td>
-        <td style="white-space:nowrap">
+        <td class="csp-style-86abdab991">
           <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewPostCharging.renderDetail('${c.id}')">View</button>
           ${canEditPC() ? `<button class="btn btn-xs btn-secondary" data-csp-onclick="ViewPostCharging.openEdit('${c.id}')">Edit</button>` : ''}
           ${canDelPC() ? `<button class="btn btn-xs btn-danger"    data-csp-onclick="ViewPostCharging.confirmDelete('${c.id}')">Del</button>` : ''}
@@ -416,7 +416,7 @@ const ViewPostCharging = (() => {
     if (!c) return;
     Modal.open('Confirm Delete', `
       <p>Delete <strong>${typeMeta(c.checkType).label}</strong>?</p>
-      <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
+      <div class="csp-style-b28325de19">
         <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger"    data-csp-onclick="ViewPostCharging._doDelete('${id}')">Delete</button>
       </div>`);

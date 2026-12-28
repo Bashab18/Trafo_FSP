@@ -23,7 +23,7 @@
  * Table: transportationLogs
  */
 
-const ViewTransportationLog = (() => {
+const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
 
   const TRANSPORT_TYPES = [
     { value: 'ROAD',           label: 'Road Transport (Direct)',           icon: '🚛', phases: ['PRE_LOADING','IN_TRANSIT','AT_DESTINATION','AFTER_UNLOADING'] },
@@ -109,21 +109,21 @@ const ViewTransportationLog = (() => {
       const barColor = atDest ? '#10b981' : pct > 0 ? '#f59e0b' : '#94a3b8';
 
       return `
-        <div class="card card-hover" data-csp-onclick="Router.navigate('/transportationlog/${tx.id}')" style="cursor:pointer">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/transportationlog/${tx.id}')">
+          <div class="csp-style-4c81210574">
             <div>
-              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
+              <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
+              <div class="csp-style-83661f3539">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              ${typeMeta ? `<div style="font-size:1rem">${typeMeta.icon} <span style="font-size:.75rem;color:var(--gray-500)">${typeMeta.label.split(' — ')[0]}</span></div>` : '<div style="font-size:.78rem;color:var(--gray-500)">Not configured</div>'}
-              <div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${completed}/${phases.length} phases done</div>
+            <div class="csp-style-1d6bcfa923">
+              ${typeMeta ? `<div class="csp-style-951b72dbdd">${typeMeta.icon} <span class="csp-style-bc4e39aebc">${typeMeta.label.split(' — ')[0]}</span></div>` : '<div class="csp-style-eea74cebbe">Not configured</div>'}
+              <div class="csp-style-655ee4488d">${completed}/${phases.length} phases done</div>
             </div>
           </div>
-          <div style="margin-top:.6rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${barColor}"></div>
+          <div class="csp-style-b7db86b1db">
+            <div data-csp-style="height:100%;width:${pct}%;background:${barColor}"></div>
           </div>
-          <div style="display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap">
+          <div class="csp-style-0013c43032">
             ${atDest ? '<span class="badge badge-success">Arrived at Site</span>' : ''}
             ${(tx.totalWeightKg ?? tx.weightKg) ? `<span class="badge badge-default">${((tx.totalWeightKg ?? tx.weightKg)/1000).toFixed(0)} t</span>` : ''}
           </div>
@@ -137,11 +137,11 @@ const ViewTransportationLog = (() => {
           <p class="page-subtitle">Dispatch → Transit → Site arrival — shock recorders, pressure, dew point monitoring</p>
         </div>
       </div>
-      <div class="alert" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af;margin-bottom:1rem;font-size:.8125rem">
+      <div class="alert csp-style-db9cef1968">
         ℹ️ Equipment weight: 35,000 – 275,000 kg. Transport duration: 30–45 days road, longer for multimodal.
         Shock recorder data is critical — retained for OEM analysis. Internal dry air pressure monitored throughout.
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+      <div class="csp-style-f4a166b669">
         ${cards || '<div class="alert alert-info">No transformers found.</div>'}
       </div>`;
   }
@@ -164,18 +164,18 @@ const ViewTransportationLog = (() => {
       const status = log?.status || 'PENDING';
       const sfraNote = phMeta.sfra ? ' · SFRA check may be required' : '';
       return `
-        <div class="card" style="padding:.75rem 1rem;display:flex;gap:1rem;align-items:flex-start">
-          <div style="flex-shrink:0;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        <div class="card csp-style-b8658a5072">
+          <div data-csp-style="flex-shrink:0;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
             background:${status==='COMPLETED'?'#10b981':status==='IN_PROGRESS'?'#f59e0b':'var(--gray-200)'};
             color:${status==='COMPLETED'||status==='IN_PROGRESS'?'#fff':'var(--gray-400)'};font-weight:700;font-size:.875rem">
             ${phMeta.seq||'?'}
           </div>
-          <div style="flex:1;min-width:0">
-            <div style="font-weight:600;color:var(--gray-800)">${phMeta.label||phase}</div>
-            ${log ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${_fmtDT(log.eventDate)} · ${log.performedBy||''}</div>` : ''}
-            ${phMeta.sfra ? '<div style="font-size:.75rem;color:#f59e0b;margin-top:.15rem">⚠ SFRA comparison required at this transition</div>' : ''}
+          <div class="csp-style-59eddc679e">
+            <div class="csp-style-7e02baa4f7">${phMeta.label||phase}</div>
+            ${log ? `<div class="csp-style-655ee4488d">${_fmtDT(log.eventDate)} · ${log.performedBy||''}</div>` : ''}
+            ${phMeta.sfra ? '<div class="csp-style-bb576ee716">⚠ SFRA comparison required at this transition</div>' : ''}
           </div>
-          <div style="flex-shrink:0;display:flex;gap:.5rem;align-items:center">
+          <div class="csp-style-345c705fde">
             <span class="badge ${STATUS_MAP[status]||'badge-default'}">${status.replace('_',' ')}</span>
             ${canEdit ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')">
               ${log ? 'Edit' : '+ Log'}
@@ -211,7 +211,7 @@ const ViewTransportationLog = (() => {
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Transportation Log</h1>
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${(tx.totalWeightKg ?? tx.weightKg) ? ((tx.totalWeightKg ?? tx.weightKg)/1000).toFixed(1)+' t' : 'weight not set'}</p>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <div class="csp-style-48591d9c7d">
           <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/transportationlog')">← All</button>
           ${canEdit && !transportType ? `<button class="btn btn-primary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')">Configure Transport</button>` : ''}
           ${canEdit && transportType ? `<button class="btn btn-secondary" data-csp-onclick="ViewTransportationLog.openTransitReading('${tx.id}')">+ Transit Reading</button>` : ''}
@@ -219,28 +219,28 @@ const ViewTransportationLog = (() => {
       </div>
 
       <!-- Status strip -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:.875rem;font-weight:700;color:var(--gray-800)">${typeMeta ? typeMeta.icon + ' ' + typeMeta.label.split(' — ')[0] : '—'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Transport Type</div>
+      <div class="csp-style-dfa522ddf2">
+        <div class="card csp-style-e584ed7894">
+          <div class="csp-style-8f960010ee">${typeMeta ? typeMeta.icon + ' ' + typeMeta.label.split(' — ')[0] : '—'}</div>
+          <div class="csp-style-bc4e39aebc">Transport Type</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1.2rem;font-weight:700;color:${preLoad?.status==='COMPLETED'?'#10b981':'#94a3b8'}">${preLoad?.status==='COMPLETED'?'Done':'Pending'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Pre-Loading Checks</div>
+        <div class="card csp-style-e584ed7894">
+          <div data-csp-style="font-size:1.2rem;font-weight:700;color:${preLoad?.status==='COMPLETED'?'#10b981':'#94a3b8'}">${preLoad?.status==='COMPLETED'?'Done':'Pending'}</div>
+          <div class="csp-style-bc4e39aebc">Pre-Loading Checks</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:.875rem;font-weight:700;color:${atDest?.status==='COMPLETED'?'#10b981':'#94a3b8'}">${atDest?.status==='COMPLETED'?_fmtDate(atDest.eventDate):'Not arrived'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Site Arrival</div>
+        <div class="card csp-style-e584ed7894">
+          <div data-csp-style="font-size:.875rem;font-weight:700;color:${atDest?.status==='COMPLETED'?'#10b981':'#94a3b8'}">${atDest?.status==='COMPLETED'?_fmtDate(atDest.eventDate):'Not arrived'}</div>
+          <div class="csp-style-bc4e39aebc">Site Arrival</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:.875rem;font-weight:700;color:${shockRemoved?'#10b981':'#94a3b8'}">${shockRemoved?_fmtDate(shockRemoved):'Pending'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Shock Recorder Removed</div>
+        <div class="card csp-style-e584ed7894">
+          <div data-csp-style="font-size:.875rem;font-weight:700;color:${shockRemoved?'#10b981':'#94a3b8'}">${shockRemoved?_fmtDate(shockRemoved):'Pending'}</div>
+          <div class="csp-style-bc4e39aebc">Shock Recorder Removed</div>
         </div>
       </div>
 
       <!-- Shock recorder alert -->
       ${preLoad?.shockRecorderSerial ? `
-        <div class="alert" style="background:#fffbeb;border-color:#fde68a;color:#92400e;margin-bottom:1rem;font-size:.8125rem">
+        <div class="alert csp-style-4584175798">
           📊 Shock recorder <strong>${preLoad.shockRecorderSerial}</strong> (${preLoad.shockRecorderMake||'make unknown'}) —
           Started: ${_fmtDT(preLoad.shockRecorderStartedAt) || '—'} |
           ${shockRemoved ? `Removed: ${_fmtDT(shockRemoved)} — to be sent to OEM for analysis` : 'Still on unit — remove after placement on foundation and send to OEM'}
@@ -248,15 +248,15 @@ const ViewTransportationLog = (() => {
 
       <!-- Phase timeline -->
       ${transportType ? `
-        <div style="margin-bottom:1.5rem">
+        <div class="csp-style-561f378bf0">
           <div class="form-section-title">Transport Phases</div>
-          <div style="display:grid;gap:.5rem;margin-top:.5rem">${timeline}</div>
+          <div class="csp-style-9e0d37b579">${timeline}</div>
         </div>` : '<div class="alert alert-info">Log the pre-loading phase first to configure the transport type.</div>'}
 
       <!-- In-transit readings -->
       ${transitLogs.length ? `
-        <div class="card" style="overflow:auto;margin-top:1rem">
-          <div style="padding:.75rem 1rem;font-weight:600;color:var(--gray-700);border-bottom:1px solid var(--gray-200)">In-Transit Pressure &amp; Condition Readings</div>
+        <div class="card csp-style-baba2a07b8">
+          <div class="csp-style-21db3e41b1">In-Transit Pressure &amp; Condition Readings</div>
           <table class="data-table">
             <thead><tr><th>Date/Time</th><th>Location</th><th>Tank Pressure</th><th>Dew Pt</th><th>Ambient</th><th>Recorded By</th><th></th></tr></thead>
             <tbody>${transitRows}</tbody>
@@ -316,7 +316,7 @@ const ViewTransportationLog = (() => {
       <div class="form-section-title">Event Details</div>
       <div class="form-row">
         <div class="form-group"><label for="tl-tx">Transformer *</label><select id="tl-tx">${txOpts}</select></div>
-        <div class="form-group"><label>Phase</label><input type="text" value="${_phaseLabel(phase)}" readonly style="background:var(--gray-50)" / aria-label="Phase"></div>
+        <div class="form-group"><label>Phase</label><input class="csp-style-85caad1aac" type="text" value="${_phaseLabel(phase)}" readonly / aria-label="Phase"></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label for="tl-dt">Date &amp; Time *</label><input type="datetime-local" id="tl-dt" value="${existing?.eventDate?.slice(0,16)||nowDT}" required /></div>
@@ -364,7 +364,7 @@ const ViewTransportationLog = (() => {
         </div>
 
         <div class="form-section-title">Shock Recorder Details</div>
-        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        <p class="csp-style-3f317733c4">
           Shock recorder must be mounted, reset and started before loading. After placement at final destination,
           switch off and return to OEM for analysis. Procedure: refer OEM instructions.
         </p>
@@ -395,9 +395,9 @@ const ViewTransportationLog = (() => {
           </div>
         </div>
 
-        <div id="tl-sfra-section" style="${isMultimodal||isAir?'':'display:none'}">
+        <div id="tl-sfra-section" data-csp-style="${isMultimodal||isAir?'':'display:none'}">
           <div class="form-section-title">SFRA at Factory (Baseline — Multimodal/Air)</div>
-          <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+          <p class="csp-style-3f317733c4">
             For multimodal and air transport, SFRA should be conducted at the factory before dispatch as a baseline.
             This is then compared at each major transit leg transition and at final destination.
           </p>
@@ -419,7 +419,7 @@ const ViewTransportationLog = (() => {
     if (['PRE_LOADING','LEG_SHIP_LOADING','LEG_PORT_UNLOADING','LEG_ROAD_TO_RAIL','LEG_AIRPORT_TO_SITE','AT_DESTINATION'].includes(phase)) {
       html += `
         <div class="form-section-title">CFT-IR Values &amp; Insulation Check</div>
-        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        <p class="csp-style-3f317733c4">
           CFT-IR values measured at ambient temperature (temperature-sensitive). Reference values are factory test results.
           If IR values are unsatisfactory, the transformer must not be unloaded / proceed to next stage.
         </p>
@@ -449,7 +449,7 @@ const ViewTransportationLog = (() => {
     if (['PRE_LOADING','LEG_SHIP_LOADING','LEG_PORT_UNLOADING'].includes(phase)) {
       html += `
         <div class="form-section-title">Dry Air Pressurization &amp; Leakage Test</div>
-        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        <p class="csp-style-3f317733c4">
           Pressurize with dry air. Check for 24 hours. Measure dew point at pressurization and again after 24 hours.
           If there is a drop in pressure, locate and plug leakage and re-check for 24 hours before loading.
         </p>
@@ -481,7 +481,7 @@ const ViewTransportationLog = (() => {
     if (phase === 'IN_TRANSIT' || phase === 'LEG_AT_SEA' || phase === 'LEG_RAIL' || phase === 'LEG_AIR') {
       html += `
         <div class="form-section-title">Transit Condition Reading</div>
-        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        <p class="csp-style-3f317733c4">
           Pressure is temperature-sensitive — record ambient temperature alongside pressure.
           Report transmitted to OEM. Any pressure drop must be investigated immediately.
         </p>
@@ -533,7 +533,7 @@ const ViewTransportationLog = (() => {
     if (sfraPhase) {
       html += `
         <div class="form-section-title">⚠️ SFRA Check at This Transition</div>
-        <p style="font-size:.8125rem;color:#92400e;background:#fffbeb;padding:.5rem .75rem;border-radius:6px;margin-bottom:.75rem">
+        <p class="csp-style-cc8f8ebbdc">
           Customer specification may require SFRA at each major leg transition. Results are compared with factory baseline
           to validate no winding deformation occurred during that transport leg.
         </p>
@@ -560,7 +560,7 @@ const ViewTransportationLog = (() => {
     if (phase === 'AT_DESTINATION') {
       html += `
         <div class="form-section-title">Arrival at Site — Pre-Unloading Checks</div>
-        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        <p class="csp-style-3f317733c4">
           Check shock recorder status before unloading. If shock levels exceeded, do not unload — contact OEM.
           Check tank pressure and CFT-IR before deciding to unload.
         </p>
@@ -611,7 +611,7 @@ const ViewTransportationLog = (() => {
           </div>
         </div>
         <div class="form-section-title">Shock Recorder Removal</div>
-        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+        <p class="csp-style-3f317733c4">
           Switch off shock recorder after placing on foundation plinth. Send to OEM for analysis.
           Note: In India, unloading is manual and prone to shocks — the unloading itself may trigger the recorder.
         </p>
@@ -649,7 +649,7 @@ const ViewTransportationLog = (() => {
           </div>
           <div class="form-group"><label for="tl-levelness">Rail Levelness (mm)</label><input type="number" id="tl-levelness" value="${existing?.railLevelnessMm??''}" step="0.1" /></div>
         </div>
-        <p style="font-size:.8125rem;color:#92400e;background:#fffbeb;padding:.5rem .75rem;border-radius:6px">
+        <p class="csp-style-2988c16156">
           ⚠️ Any physical damage, missing/stolen items must be reported within 7 days of receipt at site.
           After 7 days it is considered site damage. Photographs mandatory.
         </p>`;
@@ -664,7 +664,7 @@ const ViewTransportationLog = (() => {
           <textarea id="tl-notes" rows="3" placeholder="Any anomalies, delays, special observations…">${existing?.notes||''}</textarea>
         </div>
       </div>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
+      <div class="csp-style-f1a7f8467d">
         <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewTransportationLog._save('${existing?.id||''}','${phase}')">
           ${existing?.id ? 'Update' : 'Save'} Entry

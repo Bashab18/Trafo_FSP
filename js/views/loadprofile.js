@@ -5,7 +5,7 @@
  * Table: `loadReadings`
  */
 
-const ViewLoadProfile = (() => {
+const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
 
   const PERIOD_TYPES = ['HOURLY', 'DAILY', 'WEEKLY'];
 
@@ -105,13 +105,13 @@ const ViewLoadProfile = (() => {
           return `<tr>
             <td>
               <strong>${tx.tagNumber || tx.serialNumber || tx.id}</strong>
-              ${tx.kvPrimary ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${tx.kvPrimary} kV · ${tx.mvaRating || '?'} MVA</div>` : ''}
+              ${tx.kvPrimary ? `<div class="csp-style-2e62f17f77">${tx.kvPrimary} kV · ${tx.mvaRating || '?'} MVA</div>` : ''}
             </td>
-            <td style="font-size:.82rem;color:var(--color-text-muted)">${latest ? fmtDateTime(latest.recordedAt) : '—'}</td>
-            <td style="text-align:right">${latest ? `<span style="color:${loadZoneColor(Number(latest.loadPercent))};">${Number(latest.loadPercent || 0).toFixed(1)}%</span>` : '—'}</td>
-            <td style="text-align:right;color:#ef4444;font-weight:600">${peak}%</td>
-            <td style="text-align:right">${avg}%</td>
-            <td style="text-align:right">${txRx.length}</td>
+            <td class="csp-style-7165d4467e">${latest ? fmtDateTime(latest.recordedAt) : '—'}</td>
+            <td class="csp-style-54c2afb7ba">${latest ? `<span data-csp-style="color:${loadZoneColor(Number(latest.loadPercent))};">${Number(latest.loadPercent || 0).toFixed(1)}%</span>` : '—'}</td>
+            <td class="csp-style-4f75cfac6e">${peak}%</td>
+            <td class="csp-style-54c2afb7ba">${avg}%</td>
+            <td class="csp-style-54c2afb7ba">${txRx.length}</td>
             <td>
               <button class="btn btn-sm btn-primary" data-csp-onclick="ViewLoadProfile.render('${tx.id}')">View Profile</button>
             </td>
@@ -125,16 +125,16 @@ const ViewLoadProfile = (() => {
           <div class="page-sub">Select a transformer to view its load data and charts</div>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Transformer</th>
               <th>Latest Reading</th>
-              <th style="text-align:right">Current Load%</th>
-              <th style="text-align:right">Peak Load%</th>
-              <th style="text-align:right">Avg Load%</th>
-              <th style="text-align:right">Readings</th>
+              <th class="csp-style-54c2afb7ba">Current Load%</th>
+              <th class="csp-style-54c2afb7ba">Peak Load%</th>
+              <th class="csp-style-54c2afb7ba">Avg Load%</th>
+              <th class="csp-style-54c2afb7ba">Readings</th>
               <th></th>
             </tr></thead>
             <tbody>${rows}</tbody>
@@ -165,52 +165,52 @@ const ViewLoadProfile = (() => {
           <div class="page-title">${tx.tagNumber || tx.serialNumber || tx.id} — Load Profile</div>
           <div class="page-sub">${tx.kvPrimary ? tx.kvPrimary + ' kV · ' : ''}${tx.mvaRating ? tx.mvaRating + ' MVA rated · ' : ''}${readings.length} readings</div>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <div class="csp-style-48591d9c7d">
           ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add Reading</button>` : ''}
           <button class="btn btn-outline" data-csp-onclick="ViewLoadProfile._exportReport('${tx.id}')">Export Report</button>
           <button class="btn btn-outline" data-csp-onclick="ViewLoadProfile.render()">← All Transformers</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Peak Load</div>
-          <div style="font-size:1.4rem;font-weight:700;color:${loadZoneColor(ana.peak)}">${ana.peak.toFixed(1)}%</div>
+      <div class="csp-style-cc608c0a23">
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Peak Load</div>
+          <div data-csp-style="font-size:1.4rem;font-weight:700;color:${loadZoneColor(ana.peak)}">${ana.peak.toFixed(1)}%</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Avg Load</div>
-          <div style="font-size:1.4rem;font-weight:700">${ana.avg.toFixed(1)}%</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Avg Load</div>
+          <div class="csp-style-0a1b87f531">${ana.avg.toFixed(1)}%</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Load Factor</div>
-          <div style="font-size:1.4rem;font-weight:700">${(ana.loadFactor * 100).toFixed(1)}%</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Load Factor</div>
+          <div class="csp-style-0a1b87f531">${(ana.loadFactor * 100).toFixed(1)}%</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem;${ana.above90 > 0 ? 'border-color:#ef4444' : ''}">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Times &gt;90%</div>
-          <div style="font-size:1.4rem;font-weight:700;color:${ana.above90 > 0 ? '#ef4444' : 'inherit'}">${ana.above90}</div>
+        <div class="card" data-csp-style="padding:.75rem 1rem;${ana.above90 > 0 ? 'border-color:#ef4444' : ''}">
+          <div class="csp-style-2e62f17f77">Times &gt;90%</div>
+          <div data-csp-style="font-size:1.4rem;font-weight:700;color:${ana.above90 > 0 ? '#ef4444' : 'inherit'}">${ana.above90}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Total Readings</div>
-          <div style="font-size:1.4rem;font-weight:700">${readings.length}</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Total Readings</div>
+          <div class="csp-style-0a1b87f531">${readings.length}</div>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:1rem">
-          <div style="font-weight:600;margin-bottom:.75rem">Daily Load Trend (Last 24 Readings)</div>
+      <div class="csp-style-653915df7c">
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-450a57f14f">Daily Load Trend (Last 24 Readings)</div>
           ${_renderBarChart(readings, tx)}
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-weight:600;margin-bottom:.75rem">Load Duration Curve</div>
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-450a57f14f">Load Duration Curve</div>
           ${_renderLoadDurationCurve(readings)}
         </div>
       </div>
 
-      <div class="card" style="padding:1rem;margin-bottom:1.25rem">
-        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.75rem">
+      <div class="card csp-style-827fa529e6">
+        <div class="csp-style-474d4f2b44">
           <strong>Filter Readings</strong>
-          <label style="font-size:.85rem">From: <input type="date" class="form-control" style="display:inline;width:auto" value="${_dateFrom}" data-csp-onchange="ViewLoadProfile._setDateFrom(this.value)"></label>
-          <label style="font-size:.85rem">To: <input type="date" class="form-control" style="display:inline;width:auto" value="${_dateTo}" data-csp-onchange="ViewLoadProfile._setDateTo(this.value)"></label>
+          <label class="csp-style-9bcd21d223">From: <input type="date" class="form-control csp-style-0d4b6ef870" value="${_dateFrom}" data-csp-onchange="ViewLoadProfile._setDateFrom(this.value)"></label>
+          <label class="csp-style-9bcd21d223">To: <input type="date" class="form-control csp-style-0d4b6ef870" value="${_dateTo}" data-csp-onchange="ViewLoadProfile._setDateTo(this.value)"></label>
           ${(_dateFrom || _dateTo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewLoadProfile._clearDates()">Clear</button>` : ''}
         </div>
       </div>
@@ -222,7 +222,7 @@ const ViewLoadProfile = (() => {
   /* ── Daily bar chart (SVG) ───────────────────────────────────────────── */
   function _renderBarChart(readings, tx) {
     const slice = readings.slice(0, 24).reverse();
-    if (!slice.length) return `<div style="text-align:center;color:var(--color-text-muted);padding:2rem">No readings to display.</div>`;
+    if (!slice.length) return `<div class="csp-style-f67fc73537">No readings to display.</div>`;
 
     const W = 480, H = 160, PAD = { t: 10, r: 10, b: 32, l: 36 };
     const chartW = W - PAD.l - PAD.r;
@@ -257,7 +257,7 @@ const ViewLoadProfile = (() => {
     // 90% danger line
     const y90 = PAD.t + chartH - (90 / maxPct) * chartH;
 
-    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:160px">
+    return `<svg class="csp-style-de439a6443" viewBox="0 0 ${W} ${H}">
       ${grids}
       <line x1="${PAD.l}" y1="${y90.toFixed(1)}" x2="${W - PAD.r}" y2="${y90.toFixed(1)}" stroke="#ef4444" stroke-width="1" stroke-dasharray="4,3" opacity="0.6"/>
       <text x="${(W - PAD.r + 2).toFixed(1)}" y="${(y90 + 3).toFixed(1)}" font-size="8" fill="#ef4444">90%</text>
@@ -268,7 +268,7 @@ const ViewLoadProfile = (() => {
 
   /* ── Load duration curve (SVG area chart) ────────────────────────────── */
   function _renderLoadDurationCurve(readings) {
-    if (!readings.length) return `<div style="text-align:center;color:var(--color-text-muted);padding:2rem">No readings to display.</div>`;
+    if (!readings.length) return `<div class="csp-style-f67fc73537">No readings to display.</div>`;
 
     const W = 480, H = 160, PAD = { t: 10, r: 16, b: 32, l: 36 };
     const chartW = W - PAD.l - PAD.r;
@@ -308,7 +308,7 @@ const ViewLoadProfile = (() => {
 
     const y90 = PAD.t + chartH - (90 / maxPct) * chartH;
 
-    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:160px">
+    return `<svg class="csp-style-de439a6443" viewBox="0 0 ${W} ${H}">
       ${grids}
       <polygon points="${polyPts}" fill="#3b82f620" stroke="none"/>
       <polyline points="${pts.join(' ')}" fill="none" stroke="#3b82f6" stroke-width="2"/>
@@ -322,23 +322,23 @@ const ViewLoadProfile = (() => {
   function _renderReadingsTable(readings, tx, canEdit, canDelete) {
     const rows = readings.length === 0
       ? `<tr><td colspan="12"><div class="empty-state"><p>No readings recorded${_dateFrom || _dateTo ? ' for the selected date range' : ''}.</p>
-           ${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add First Reading</button>` : ''}
+           ${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add First Reading</button>` : ''}
          </div></td></tr>`
       : readings.map(r => {
           const pct   = Number(r.loadPercent) || 0;
           const color = loadZoneColor(pct);
           return `<tr>
-            <td style="font-size:.82rem">${fmtDateTime(r.recordedAt)}</td>
-            <td style="font-size:.78rem;color:var(--color-text-muted)">${r.periodType || '—'}</td>
-            <td style="text-align:right">${r.mw != null ? Number(r.mw).toFixed(2) : '—'}</td>
-            <td style="text-align:right">${r.mvar != null ? Number(r.mvar).toFixed(2) : '—'}</td>
-            <td style="text-align:right">${r.mva != null ? Number(r.mva).toFixed(2) : '—'}</td>
-            <td style="text-align:right">${r.powerFactor != null ? Number(r.powerFactor).toFixed(3) : '—'}</td>
-            <td style="text-align:right;font-weight:600;color:${color}">${pct.toFixed(1)}%</td>
-            <td style="text-align:right;font-size:.82rem">${r.hvVoltageKv != null ? Number(r.hvVoltageKv).toFixed(2) : '—'}</td>
-            <td style="text-align:right;font-size:.82rem">${r.hvCurrentA != null ? Number(r.hvCurrentA).toFixed(0) : '—'}</td>
-            <td style="text-align:right;font-size:.82rem">${r.oilTempC != null ? Number(r.oilTempC).toFixed(1) + '°C' : '—'}</td>
-            <td style="text-align:right;font-size:.82rem">${r.windingTempC != null ? Number(r.windingTempC).toFixed(1) + '°C' : '—'}</td>
+            <td class="csp-style-1fe8667280">${fmtDateTime(r.recordedAt)}</td>
+            <td class="csp-style-bf74c10e48">${r.periodType || '—'}</td>
+            <td class="csp-style-54c2afb7ba">${r.mw != null ? Number(r.mw).toFixed(2) : '—'}</td>
+            <td class="csp-style-54c2afb7ba">${r.mvar != null ? Number(r.mvar).toFixed(2) : '—'}</td>
+            <td class="csp-style-54c2afb7ba">${r.mva != null ? Number(r.mva).toFixed(2) : '—'}</td>
+            <td class="csp-style-54c2afb7ba">${r.powerFactor != null ? Number(r.powerFactor).toFixed(3) : '—'}</td>
+            <td data-csp-style="text-align:right;font-weight:600;color:${color}">${pct.toFixed(1)}%</td>
+            <td class="csp-style-752c50f381">${r.hvVoltageKv != null ? Number(r.hvVoltageKv).toFixed(2) : '—'}</td>
+            <td class="csp-style-752c50f381">${r.hvCurrentA != null ? Number(r.hvCurrentA).toFixed(0) : '—'}</td>
+            <td class="csp-style-752c50f381">${r.oilTempC != null ? Number(r.oilTempC).toFixed(1) + '°C' : '—'}</td>
+            <td class="csp-style-752c50f381">${r.windingTempC != null ? Number(r.windingTempC).toFixed(1) + '°C' : '—'}</td>
             <td>
               ${canDelete ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" data-csp-onclick="ViewLoadProfile.deleteReading('${r.id}')">✕</button>` : ''}
             </td>
@@ -346,20 +346,20 @@ const ViewLoadProfile = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Recorded At</th><th>Period</th>
-              <th style="text-align:right">MW</th>
-              <th style="text-align:right">MVAR</th>
-              <th style="text-align:right">MVA</th>
-              <th style="text-align:right">PF</th>
-              <th style="text-align:right">Load%</th>
-              <th style="text-align:right">HV kV</th>
-              <th style="text-align:right">HV A</th>
-              <th style="text-align:right">Oil°C</th>
-              <th style="text-align:right">Wdg°C</th>
+              <th class="csp-style-54c2afb7ba">MW</th>
+              <th class="csp-style-54c2afb7ba">MVAR</th>
+              <th class="csp-style-54c2afb7ba">MVA</th>
+              <th class="csp-style-54c2afb7ba">PF</th>
+              <th class="csp-style-54c2afb7ba">Load%</th>
+              <th class="csp-style-54c2afb7ba">HV kV</th>
+              <th class="csp-style-54c2afb7ba">HV A</th>
+              <th class="csp-style-54c2afb7ba">Oil°C</th>
+              <th class="csp-style-54c2afb7ba">Wdg°C</th>
               <th></th>
             </tr></thead>
             <tbody>${rows}</tbody>
@@ -381,7 +381,7 @@ const ViewLoadProfile = (() => {
     const ratedMva   = tx.mvaRating || '';
 
     Modal.open(`Add Reading — ${tx.tagNumber || tx.serialNumber || tx.id}`, `
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
+      <div class="csp-style-d151051492">
         <div class="form-group">
           <label for="lr-date" class="form-label">Recorded At *</label>
           <input id="lr-date" class="form-control" type="datetime-local" value="${localNow}">
@@ -391,7 +391,7 @@ const ViewLoadProfile = (() => {
           <select id="lr-period" class="form-control">${periodOpts}</select>
         </div>
         <div class="form-group">
-          <label for="lr-rated" class="form-label">Rated MVA <small style="color:var(--color-text-muted)">(for load%)</small></label>
+          <label for="lr-rated" class="form-label">Rated MVA <small class="csp-style-e5242a0e2c">(for load%)</small></label>
           <input id="lr-rated" class="form-control" type="number" min="0" step="0.01" value="${ratedMva}" placeholder="${ratedMva || 'e.g. 31.5'}">
         </div>
 
@@ -404,19 +404,19 @@ const ViewLoadProfile = (() => {
           <input id="lr-mvar" class="form-control" type="number" step="0.001" placeholder="0.000" data-csp-oninput="ViewLoadProfile._calcLive()">
         </div>
         <div class="form-group">
-          <label for="lr-mva" class="form-label">MVA <small style="color:#10b981">(auto)</small></label>
-          <input id="lr-mva" class="form-control" type="number" step="0.001" placeholder="—" readonly style="background:var(--color-bg-secondary)">
+          <label for="lr-mva" class="form-label">MVA <small class="csp-style-acd97a46d0">(auto)</small></label>
+          <input id="lr-mva" class="form-control csp-style-337e589d79" type="number" step="0.001" placeholder="—" readonly>
         </div>
 
         <div class="form-group">
-          <label for="lr-pf" class="form-label">Power Factor <small style="color:#10b981">(auto)</small></label>
-          <input id="lr-pf" class="form-control" type="number" step="0.001" placeholder="—" readonly style="background:var(--color-bg-secondary)">
+          <label for="lr-pf" class="form-label">Power Factor <small class="csp-style-acd97a46d0">(auto)</small></label>
+          <input id="lr-pf" class="form-control csp-style-337e589d79" type="number" step="0.001" placeholder="—" readonly>
         </div>
-        <div class="form-group" style="grid-column:2/4">
-          <label for="lr-loadpct" class="form-label">Load% <small style="color:#10b981">(auto)</small></label>
-          <div style="display:flex;align-items:center;gap:.75rem">
-            <input id="lr-loadpct" class="form-control" type="number" step="0.01" placeholder="—" readonly style="background:var(--color-bg-secondary)">
-            <div id="lr-loadzone" style="font-weight:700;font-size:1rem;min-width:60px"></div>
+        <div class="form-group csp-style-4256e12c80">
+          <label for="lr-loadpct" class="form-label">Load% <small class="csp-style-acd97a46d0">(auto)</small></label>
+          <div class="csp-style-bbbcfba83d">
+            <input id="lr-loadpct" class="form-control csp-style-337e589d79" type="number" step="0.01" placeholder="—" readonly>
+            <div class="csp-style-260b12ea32" id="lr-loadzone"></div>
           </div>
         </div>
 
@@ -448,12 +448,12 @@ const ViewLoadProfile = (() => {
           <label for="lr-wdg" class="form-label">Winding Temp (°C)</label>
           <input id="lr-wdg" class="form-control" type="number" step="0.1" placeholder="e.g. 75">
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="lr-notes" class="form-label">Notes</label>
           <textarea id="lr-notes" class="form-control" rows="2" placeholder="Any remarks or observations…"></textarea>
         </div>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+      <div class="csp-style-762966ae72">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewLoadProfile.createReading('${txId}')">Save Reading</button>
       </div>

@@ -12,7 +12,7 @@
  *         result, ambientTempC, humidity, notes, createdAt, updatedAt
  */
 
-const ViewNoiseVib = (() => {
+const ViewNoiseVib = globalThis.ViewNoiseVib = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -178,7 +178,7 @@ const ViewNoiseVib = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -198,24 +198,24 @@ const ViewNoiseVib = (() => {
                   const last   = recs[0] || null;
                   const worst  = _worstResult(recs.map(r => r.result).filter(Boolean));
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewNoiseVib.render('${t.id}')">${t.tagNumber}</td>
-                    <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
+                    <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${recs.length > 0
                         ? `<span class="font-medium">${recs.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:right;font-size:.9rem">
+                    <td class="csp-style-67fdd51967">
                       ${maxDb != null
-                        ? `<strong>${maxDb}</strong> <span style="color:var(--color-text-muted);font-size:.78rem">dB(A)</span>`
-                        : '<span style="color:var(--color-text-muted)">—</span>'}
+                        ? `<strong>${maxDb}</strong> <span class="csp-style-2fa3932962">dB(A)</span>`
+                        : '<span class="csp-style-e5242a0e2c">—</span>'}
                     </td>
-                    <td style="font-size:.85rem">${last ? _fmtDate(last.measurementDate) : '<span style="color:var(--color-text-muted)">Never</span>'}</td>
-                    <td>${worst ? _resultBadge(worst) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                    <td class="csp-style-9bcd21d223">${last ? _fmtDate(last.measurementDate) : '<span class="csp-style-e5242a0e2c">Never</span>'}</td>
+                    <td>${worst ? _resultBadge(worst) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                      <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline" data-csp-onclick="ViewNoiseVib.render('${t.id}')">View</button>
                         <button class="btn btn-sm btn-primary" data-csp-onclick="ViewNoiseVib.openAddModal('${t.id}')">+ Measure</button>
                       </div>
@@ -276,26 +276,26 @@ const ViewNoiseVib = (() => {
       </div>
 
       <!-- KPI bar -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-primary)">${recs.length}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Total Measurements</div>
+      <div class="csp-style-c47046c73e">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-f23931c491">${recs.length}</div>
+          <div class="csp-style-a9bfe6ffca">Total Measurements</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-primary)">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-f23931c491">
             ${maxDb != null ? maxDb : '—'}
           </div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Max Sound Level dB(A)</div>
+          <div class="csp-style-a9bfe6ffca">Max Sound Level dB(A)</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-primary)">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-f23931c491">
             ${avgFullLoad != null ? avgFullLoad : '—'}
           </div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Avg @ 100% Load dB(A)</div>
+          <div class="csp-style-a9bfe6ffca">Avg @ 100% Load dB(A)</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:${failCount > 0 ? 'var(--color-danger)' : 'var(--color-text-muted)'}">${failCount}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">FAIL Count</div>
+        <div class="card csp-style-860db85bee">
+          <div data-csp-style="font-size:1.75rem;font-weight:700;color:${failCount > 0 ? 'var(--color-danger)' : 'var(--color-text-muted)'}">${failCount}</div>
+          <div class="csp-style-a9bfe6ffca">FAIL Count</div>
         </div>
       </div>
 
@@ -306,18 +306,18 @@ const ViewNoiseVib = (() => {
       ${Object.keys(byType).length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state">
              <p>No measurements recorded for this transformer yet.</p>
-             <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewNoiseVib.openAddModal('${t.id}')">+ Record First Measurement</button>
+             <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewNoiseVib.openAddModal('${t.id}')">+ Record First Measurement</button>
            </div></div></div>`
         : Object.keys(byType).map(mt => {
             const typeRecs = byType[mt];
             return `
-              <div class="card" style="margin-bottom:1.25rem">
+              <div class="card csp-style-3ffdc92604">
                 <div class="card-header">
                   <h3>${MEASUREMENT_TYPE_ICONS[mt] || ''} ${mt === 'OTHER' ? 'Other / unspecified' : (mt || '').replace(/_/g, ' ')}
-                    <span style="font-weight:400;font-size:.85rem;color:var(--color-text-muted);margin-left:.4rem">(${typeRecs.length} record${typeRecs.length !== 1 ? 's' : ''})</span>
+                    <span class="csp-style-46a940f10a">(${typeRecs.length} record${typeRecs.length !== 1 ? 's' : ''})</span>
                   </h3>
                 </div>
-                <div style="overflow-x:auto">
+                <div class="csp-style-0ddf068bfb">
                   <table class="data-table">
                     <thead><tr>
                       <th>Code</th><th>Date</th><th>Location</th>
@@ -328,22 +328,22 @@ const ViewNoiseVib = (() => {
                     </tr></thead>
                     <tbody>
                       ${typeRecs.map(r => `<tr>
-                        <td class="font-mono" style="font-size:.82rem">${r.recCode || '—'}</td>
-                        <td style="font-size:.85rem;white-space:nowrap">${_fmtDate(r.measurementDate)}</td>
-                        <td style="font-size:.82rem;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.location || ''}">${r.location || '—'}</td>
+                        <td class="font-mono csp-style-1fe8667280">${r.recCode || '—'}</td>
+                        <td class="csp-style-c96b3499cc">${_fmtDate(r.measurementDate)}</td>
+                        <td class="csp-style-7861868ef4" title="${r.location || ''}">${r.location || '—'}</td>
                         <td>
-                          <span style="display:inline-block;padding:.15rem .45rem;border-radius:4px;font-size:.8rem;font-weight:600;background:${LOAD_CONDITION_COLOURS[r.loadCondition] || '#eee'};color:${['NO_LOAD','25_PCT'].includes(r.loadCondition) ? '#333' : '#fff'}">
+                          <span data-csp-style="display:inline-block;padding:.15rem .45rem;border-radius:4px;font-size:.8rem;font-weight:600;background:${LOAD_CONDITION_COLOURS[r.loadCondition] || '#eee'};color:${['NO_LOAD','25_PCT'].includes(r.loadCondition) ? '#333' : '#fff'}">
                             ${r.loadCondition ? (LOAD_CONDITION_LABELS[r.loadCondition] || r.loadCondition) : '—'}
                           </span>
                         </td>
-                        <td style="text-align:right">${r.valueDb != null ? r.valueDb : '—'}</td>
-                        <td style="text-align:right">${r.backgroundNoiseDb != null ? r.backgroundNoiseDb : '—'}</td>
-                        <td style="text-align:right;font-weight:600">${r.correctedValueDb != null ? r.correctedValueDb : '—'}</td>
-                        <td style="text-align:right">${r.limitDb != null ? r.limitDb : '—'}</td>
+                        <td class="csp-style-54c2afb7ba">${r.valueDb != null ? r.valueDb : '—'}</td>
+                        <td class="csp-style-54c2afb7ba">${r.backgroundNoiseDb != null ? r.backgroundNoiseDb : '—'}</td>
+                        <td class="csp-style-f3535dcd0c">${r.correctedValueDb != null ? r.correctedValueDb : '—'}</td>
+                        <td class="csp-style-54c2afb7ba">${r.limitDb != null ? r.limitDb : '—'}</td>
                         <td>${_resultBadge(r.result)}</td>
-                        <td style="font-size:.85rem">${_userName(r.measuredById)}</td>
+                        <td class="csp-style-9bcd21d223">${_userName(r.measuredById)}</td>
                         <td>
-                          <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                          <div class="csp-style-7555b7c290">
                             ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewNoiseVib.deleteRecord('${r.id}')">Delete</button>` : ''}
                           </div>
                         </td>
@@ -448,7 +448,7 @@ const ViewNoiseVib = (() => {
           transform="rotate(-90, 10, ${(padT + chartH / 2).toFixed(1)})">dB(A)</text>`;
 
     const svg = `
-      <svg width="${svgW}" height="${svgH}" xmlns="http://www.w3.org/2000/svg" style="display:block">
+      <svg class="csp-style-2a1b75c911" width="${svgW}" height="${svgH}" xmlns="http://www.w3.org/2000/svg">
         ${gridLines}
         ${yAxisLabel}
         <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + chartH}"
@@ -461,11 +461,11 @@ const ViewNoiseVib = (() => {
       </svg>`;
 
     return `
-      <div class="card" style="margin-bottom:1.25rem">
+      <div class="card csp-style-3ffdc92604">
         <div class="card-header"><h3>Sound Level by Load Condition (Average)</h3></div>
-        <div class="card-body" style="overflow-x:auto;padding:.75rem 1rem">
+        <div class="card-body csp-style-07abbcbed5">
           ${svg}
-          ${limitLine != null ? `<div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.4rem">
+          ${limitLine != null ? `<div class="csp-style-a3bb65e02e">
             — — Limit line at ${limitLine} dB (most common contractual limit across records)
           </div>` : ''}
         </div>
@@ -484,7 +484,7 @@ const ViewNoiseVib = (() => {
     Modal.open(`New Measurement — ${t.tagNumber}`, `
       <form id="nvr-add-form">
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="nvr-date" class="form-label">Measurement Date *</label>
             <input id="nvr-date" class="form-control" type="date" required value="${_today()}">
@@ -498,7 +498,7 @@ const ViewNoiseVib = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="nvr-type" class="form-label">Measurement Type *</label>
             <select id="nvr-type" class="form-control" required>
@@ -521,7 +521,7 @@ const ViewNoiseVib = (() => {
                  placeholder="e.g. HV Side, 1m from tank wall">
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="nvr-value" class="form-label">Measured Value (dB) *</label>
             <input id="nvr-value" class="form-control" type="number" step="0.1" required
@@ -543,9 +543,9 @@ const ViewNoiseVib = (() => {
         </div>
 
         <!-- IEC 60076-10 correction display -->
-        <div id="nvr-correction" style="min-height:28px;margin-bottom:.75rem"></div>
+        <div class="csp-style-18fdbc7e40" id="nvr-correction"></div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="nvr-temp" class="form-label">Ambient Temp (°C)</label>
             <input id="nvr-temp" class="form-control" type="number" step="0.1" placeholder="e.g. 35.0">
@@ -570,7 +570,7 @@ const ViewNoiseVib = (() => {
           </select>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+        <div class="csp-style-10b611db3c">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Measurement</button>
         </div>
@@ -605,7 +605,7 @@ const ViewNoiseVib = (() => {
       const corr = _applyBgCorrection(value, bg);
       if (corr) {
         if (corr.warning) {
-          div.innerHTML = `<div class="alert alert-warning" style="padding:.4rem .75rem;font-size:.83rem">
+          div.innerHTML = `<div class="alert alert-warning csp-style-d4a5a74a87">
             ⚠ ${corr.warning}
           </div>`;
           return;
@@ -624,12 +624,12 @@ const ViewNoiseVib = (() => {
       const result = _deriveResult(correctedValue, limit);
       if (result) {
         const resultColour = result === 'PASS' ? 'var(--color-success)' : result === 'FAIL' ? 'var(--color-danger)' : 'var(--color-warning)';
-        resultHtml = ` &nbsp;·&nbsp; vs limit ${limit} dB &rarr; <strong style="color:${resultColour}">${result}</strong>`;
+        resultHtml = ` &nbsp;·&nbsp; vs limit ${limit} dB &rarr; <strong data-csp-style="color:${resultColour}">${result}</strong>`;
       }
     }
 
     if (correctionHtml || resultHtml) {
-      div.innerHTML = `<div class="alert alert-info" style="padding:.4rem .75rem;font-size:.83rem">
+      div.innerHTML = `<div class="alert alert-info csp-style-d4a5a74a87">
         ${correctionHtml}${resultHtml}
       </div>`;
     } else {
@@ -741,9 +741,9 @@ const ViewNoiseVib = (() => {
     const summaryRows = summaryByLoad.map(s => `
       <tr>
         <td>${LOAD_CONDITION_LABELS[s.lc]}</td>
-        <td style="text-align:right">${s.count}</td>
-        <td style="text-align:right">${s.avg}</td>
-        <td style="text-align:right">${s.max}</td>
+        <td class="csp-style-54c2afb7ba">${s.count}</td>
+        <td class="csp-style-54c2afb7ba">${s.avg}</td>
+        <td class="csp-style-54c2afb7ba">${s.max}</td>
         <td>${s.worst || '—'}</td>
       </tr>`).join('');
 
@@ -754,10 +754,10 @@ const ViewNoiseVib = (() => {
         <td>${(r.measurementType || '').replace(/_/g, ' ')}</td>
         <td>${r.loadCondition ? (LOAD_CONDITION_LABELS[r.loadCondition] || r.loadCondition) : '—'}</td>
         <td>${r.location || '—'}</td>
-        <td style="text-align:right">${r.valueDb != null ? r.valueDb : '—'}</td>
-        <td style="text-align:right">${r.backgroundNoiseDb != null ? r.backgroundNoiseDb : '—'}</td>
-        <td style="text-align:right">${r.correctedValueDb != null ? r.correctedValueDb : '—'}</td>
-        <td style="text-align:right">${r.limitDb != null ? r.limitDb : '—'}</td>
+        <td class="csp-style-54c2afb7ba">${r.valueDb != null ? r.valueDb : '—'}</td>
+        <td class="csp-style-54c2afb7ba">${r.backgroundNoiseDb != null ? r.backgroundNoiseDb : '—'}</td>
+        <td class="csp-style-54c2afb7ba">${r.correctedValueDb != null ? r.correctedValueDb : '—'}</td>
+        <td class="csp-style-54c2afb7ba">${r.limitDb != null ? r.limitDb : '—'}</td>
         <td><strong>${r.result || '—'}</strong></td>
         <td>${_userName(r.measuredById)}</td>
       </tr>`).join('');
@@ -786,7 +786,7 @@ const ViewNoiseVib = (() => {
 </head>
 <body>
   <h1>Noise &amp; Vibration Measurement Report</h1>
-  <p style="color:#555;margin-bottom:8px">Generated: ${new Date().toLocaleString('en-IN')} &nbsp;·&nbsp; Standard: IEC 60076-10</p>
+  <p class="csp-style-e55d42ffbb">Generated: ${new Date().toLocaleString('en-IN')} &nbsp;·&nbsp; Standard: IEC 60076-10</p>
 
   <h2>Transformer Nameplate</h2>
   <div class="nameplate">
@@ -801,14 +801,14 @@ const ViewNoiseVib = (() => {
     ? `<table>
         <thead><tr>
           <th>Load Condition</th>
-          <th style="text-align:right">Records</th>
-          <th style="text-align:right">Avg dB(A)</th>
-          <th style="text-align:right">Max dB(A)</th>
+          <th class="csp-style-54c2afb7ba">Records</th>
+          <th class="csp-style-54c2afb7ba">Avg dB(A)</th>
+          <th class="csp-style-54c2afb7ba">Max dB(A)</th>
           <th>Worst Result</th>
         </tr></thead>
         <tbody>${summaryRows}</tbody>
       </table>`
-    : '<p style="color:#888">No measurement records found.</p>'}
+    : '<p class="csp-style-8b490eb614">No measurement records found.</p>'}
 
   ${total > 0 ? `
   <h2>Full Measurement Records</h2>
@@ -816,10 +816,10 @@ const ViewNoiseVib = (() => {
     <thead>
       <tr>
         <th>Code</th><th>Date</th><th>Type</th><th>Load</th><th>Location</th>
-        <th style="text-align:right">Measured (dB)</th>
-        <th style="text-align:right">Bg. Noise (dB)</th>
-        <th style="text-align:right">Corrected (dB)</th>
-        <th style="text-align:right">Limit (dB)</th>
+        <th class="csp-style-54c2afb7ba">Measured (dB)</th>
+        <th class="csp-style-54c2afb7ba">Bg. Noise (dB)</th>
+        <th class="csp-style-54c2afb7ba">Corrected (dB)</th>
+        <th class="csp-style-54c2afb7ba">Limit (dB)</th>
         <th>Result</th><th>Measured By</th>
       </tr>
     </thead>

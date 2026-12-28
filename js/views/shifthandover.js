@@ -12,7 +12,7 @@
  *         manpowerCount, notes, status, acknowledgedAt, createdAt, updatedAt
  */
 
-const ViewShiftHandover = (() => {
+const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
 
   const SHIFT_TYPES = ['DAY', 'NIGHT', 'GENERAL'];
 
@@ -94,9 +94,9 @@ const ViewShiftHandover = (() => {
 
   function section(label, value) {
     if (!value) return '';
-    return `<div style="margin-bottom:1rem">
-      <div style="font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.3rem">${label}</div>
-      <div style="white-space:pre-wrap; font-size:.9rem; line-height:1.6; background:var(--color-bg-alt); border-radius:6px; padding:.65rem .85rem; border:1px solid var(--color-border-light)">${value}</div>
+    return `<div class="csp-style-363cdaa22c">
+      <div class="csp-style-6489488e98">${label}</div>
+      <div class="csp-style-f9e147cccf">${value}</div>
     </div>`;
   }
 
@@ -123,14 +123,14 @@ const ViewShiftHandover = (() => {
 
       ${projects.length === 0
         ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-        : `<div class="card" style="padding:0; overflow-x:auto">
+        : `<div class="card csp-style-811b697b85">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th>
                 <th>Client</th>
                 <th>Status</th>
-                <th style="text-align:center">Handovers</th>
-                <th style="text-align:center">Pending ACK</th>
+                <th class="csp-style-91a87015f4">Handovers</th>
+                <th class="csp-style-91a87015f4">Pending ACK</th>
                 <th>Latest Handover</th>
                 <th>Actions</th>
               </tr></thead>
@@ -141,21 +141,21 @@ const ViewShiftHandover = (() => {
                   const latest  = hlist.length > 0 ? fmtDate(hlist[0].shiftDate) : '—';
                   return `<tr>
                     <td>
-                      <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
+                      <div class="csp-style-1e5fd36772"
                            data-csp-onclick="ViewShiftHandover.render('${p.id}')">${p.projectCode}</div>
-                      <div style="font-size:.8rem; color:var(--color-text-muted)">${p.title}</div>
+                      <div class="csp-style-9bddc2db7a">${p.title}</div>
                     </td>
-                    <td style="font-size:.85rem">${p.clientName || '—'}</td>
+                    <td class="csp-style-9bcd21d223">${p.clientName || '—'}</td>
                     <td>${statusBadge(p.status)}</td>
-                    <td style="text-align:center; font-weight:600">${hlist.length}</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-0ee3f89e5b">${hlist.length}</td>
+                    <td class="csp-style-91a87015f4">
                       ${pending > 0
                         ? `<span class="badge badge-warning">${pending}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="font-size:.85rem">${latest}</td>
+                    <td class="csp-style-9bcd21d223">${latest}</td>
                     <td>
-                      <div style="display:flex; gap:.4rem">
+                      <div class="csp-style-ea2b78113f">
                         <button class="btn btn-sm btn-outline" data-csp-onclick="ViewShiftHandover.render('${p.id}')">Open →</button>
                         <button class="btn btn-sm btn-primary" data-csp-onclick="ViewShiftHandover.openAddModal('${p.id}')">+ Handover</button>
                       </div>
@@ -188,7 +188,7 @@ const ViewShiftHandover = (() => {
           <div class="page-title">Shift Handovers — ${project.projectCode}</div>
           <div class="page-sub">${project.title}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
         </div>
-        <div style="display:flex; gap:.5rem">
+        <div class="csp-style-dd5596e165">
           <button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.render()">← All Projects</button>
           <button class="btn btn-primary" data-csp-onclick="ViewShiftHandover.openAddModal('${projectId}')">+ New Handover</button>
         </div>
@@ -197,32 +197,32 @@ const ViewShiftHandover = (() => {
       ${handovers.length === 0
         ? `<div class="empty-state">
              <p>No shift handovers recorded for this project yet.</p>
-             <button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewShiftHandover.openAddModal('${projectId}')">+ Create First Handover</button>
+             <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewShiftHandover.openAddModal('${projectId}')">+ Create First Handover</button>
            </div>`
-        : `<div style="display:flex; flex-direction:column; gap:1rem">
+        : `<div class="csp-style-875c5d4f57">
              ${handovers.map(h => {
                const isDraft      = h.status === 'DRAFT';
                const isHandedOver = h.status === 'HANDED_OVER';
                const shiftIcon    = SHIFT_ICONS[h.shiftType] || '';
-               return `<div class="card" style="padding:1.25rem; border-left:4px solid ${h.safetyStatus === 'HAZARD_PRESENT' ? 'var(--color-danger)' : h.safetyStatus === 'CAUTION' ? 'var(--color-warning)' : 'var(--color-success)'}">
-                 <div style="display:flex; flex-wrap:wrap; align-items:flex-start; gap:1rem; justify-content:space-between">
-                   <div style="flex:1; min-width:200px">
-                     <div style="display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:.4rem">
-                       <span style="font-size:1.25rem">${shiftIcon}</span>
-                       <span class="font-mono" style="font-size:.82rem; color:var(--color-text-muted)">${h.handoverCode || '—'}</span>
-                       <span style="font-weight:700; font-size:1rem">${fmtDate(h.shiftDate)}</span>
+               return `<div class="card" data-csp-style="padding:1.25rem; border-left:4px solid ${h.safetyStatus === 'HAZARD_PRESENT' ? 'var(--color-danger)' : h.safetyStatus === 'CAUTION' ? 'var(--color-warning)' : 'var(--color-success)'}">
+                 <div class="csp-style-6fb81704d2">
+                   <div class="csp-style-eeb8c10b07">
+                     <div class="csp-style-0da0f77a02">
+                       <span class="csp-style-450d310501">${shiftIcon}</span>
+                       <span class="font-mono csp-style-bddea8f8d1">${h.handoverCode || '—'}</span>
+                       <span class="csp-style-6c6ece5e79">${fmtDate(h.shiftDate)}</span>
                        <span class="badge badge-outline">${h.shiftType}</span>
                        ${safetyBadge(h.safetyStatus)}
                        ${statusBadge(h.status)}
                      </div>
-                     <div style="display:flex; gap:1.25rem; flex-wrap:wrap; font-size:.85rem; color:var(--color-text-muted)">
-                       <span>Handing Over: <strong style="color:inherit">${userName(h.handingOverById)}</strong></span>
-                       ${h.takingOverById ? `<span>Taking Over: <strong style="color:inherit">${userName(h.takingOverById)}</strong></span>` : ''}
+                     <div class="csp-style-e54c03f6f3">
+                       <span>Handing Over: <strong class="csp-style-1c9c449e0e">${userName(h.handingOverById)}</strong></span>
+                       ${h.takingOverById ? `<span>Taking Over: <strong class="csp-style-1c9c449e0e">${userName(h.takingOverById)}</strong></span>` : ''}
                        ${h.manpowerCount != null ? `<span>👷 ${h.manpowerCount} workers</span>` : ''}
-                       ${h.incidentsOccurred ? `<span class="badge badge-danger" style="font-size:.75rem">⚠ Incident Recorded</span>` : ''}
+                       ${h.incidentsOccurred ? `<span class="badge badge-danger csp-style-0da13144de">⚠ Incident Recorded</span>` : ''}
                      </div>
                    </div>
-                   <div style="display:flex; gap:.4rem; flex-wrap:wrap; align-items:flex-start">
+                   <div class="csp-style-1f22dcfea4">
                      <button class="btn btn-sm btn-outline" data-csp-onclick="ViewShiftHandover.renderDetail('${h.id}')">View</button>
                      ${isDraft ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewShiftHandover.openEditModal('${h.id}')">Edit</button>` : ''}
                      ${isDraft ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewShiftHandover.handOver('${h.id}')">Hand Over</button>` : ''}
@@ -258,7 +258,7 @@ const ViewShiftHandover = (() => {
           <div class="page-title">${SHIFT_ICONS[h.shiftType] || ''} ${h.handoverCode || '—'} —${fmtDate(h.shiftDate)}</div>
           <div class="page-sub">${project ? project.projectCode + ' · ' + project.title : h.projectId}${wo ? ' · WO: ' + wo.workOrderCode : ''}</div>
         </div>
-        <div style="display:flex; gap:.5rem; flex-wrap:wrap">
+        <div class="csp-style-e3065d76ff">
           <button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.render('${h.projectId}')">← Back</button>
           <button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.printHandover('${h.id}')">🖨 Print</button>
           ${h.status === 'DRAFT' ? `<button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.openEditModal('${h.id}')">Edit</button>` : ''}
@@ -267,68 +267,68 @@ const ViewShiftHandover = (() => {
         </div>
       </div>
 
-      <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin-bottom:1.25rem">
+      <div class="csp-style-f71b4817d8">
         ${statusBadge(h.status)}
         ${safetyBadge(h.safetyStatus)}
         <span class="badge badge-outline">${SHIFT_ICONS[h.shiftType] || ''} ${h.shiftType}</span>
-        ${h.acknowledgedAt ? `<span style="font-size:.82rem; color:var(--color-text-muted)">Acknowledged ${fmtDateTime(h.acknowledgedAt)}</span>` : ''}
+        ${h.acknowledgedAt ? `<span class="csp-style-bddea8f8d1">Acknowledged ${fmtDateTime(h.acknowledgedAt)}</span>` : ''}
         ${h.incidentsOccurred ? `<span class="badge badge-danger">⚠ Incident Recorded</span>` : ''}
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1.6fr; gap:1.25rem; align-items:start">
+      <div class="csp-style-b9d22c4a7a">
 
         <!-- Left: KPI cards -->
-        <div style="display:flex; flex-direction:column; gap:1rem">
+        <div class="csp-style-875c5d4f57">
 
-          <div class="card" style="padding:1.25rem">
-            <div style="font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.75rem">Shift Information</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem; font-size:.9rem">
+          <div class="card csp-style-a88071cf58">
+            <div class="csp-style-2d9acf363d">Shift Information</div>
+            <div class="csp-style-101686131f">
               <div>
-                <div style="color:var(--color-text-muted); font-size:.78rem; margin-bottom:.2rem">Shift Type</div>
-                <div style="font-weight:600">${SHIFT_ICONS[h.shiftType] || ''} ${h.shiftType}</div>
+                <div class="csp-style-9b85ff3b82">Shift Type</div>
+                <div class="csp-style-eed0f8fb89">${SHIFT_ICONS[h.shiftType] || ''} ${h.shiftType}</div>
               </div>
               <div>
-                <div style="color:var(--color-text-muted); font-size:.78rem; margin-bottom:.2rem">Shift Date</div>
-                <div style="font-weight:600">${fmtDate(h.shiftDate)}</div>
+                <div class="csp-style-9b85ff3b82">Shift Date</div>
+                <div class="csp-style-eed0f8fb89">${fmtDate(h.shiftDate)}</div>
               </div>
               <div>
-                <div style="color:var(--color-text-muted); font-size:.78rem; margin-bottom:.2rem">Handing Over</div>
-                <div style="font-weight:600">${userName(h.handingOverById)}</div>
+                <div class="csp-style-9b85ff3b82">Handing Over</div>
+                <div class="csp-style-eed0f8fb89">${userName(h.handingOverById)}</div>
               </div>
               <div>
-                <div style="color:var(--color-text-muted); font-size:.78rem; margin-bottom:.2rem">Taking Over</div>
-                <div style="font-weight:600">${h.takingOverById ? userName(h.takingOverById) : `<span style="color:var(--color-text-muted)">Not yet assigned</span>`}</div>
+                <div class="csp-style-9b85ff3b82">Taking Over</div>
+                <div class="csp-style-eed0f8fb89">${h.takingOverById ? userName(h.takingOverById) : `<span class="csp-style-e5242a0e2c">Not yet assigned</span>`}</div>
               </div>
             </div>
           </div>
 
-          <div class="card" style="padding:1.25rem">
-            <div style="font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.75rem">Site Status</div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem; font-size:.9rem">
+          <div class="card csp-style-a88071cf58">
+            <div class="csp-style-2d9acf363d">Site Status</div>
+            <div class="csp-style-101686131f">
               <div>
-                <div style="color:var(--color-text-muted); font-size:.78rem; margin-bottom:.2rem">Manpower</div>
-                <div style="font-weight:600">${h.manpowerCount != null ? h.manpowerCount + ' workers' : '—'}</div>
+                <div class="csp-style-9b85ff3b82">Manpower</div>
+                <div class="csp-style-eed0f8fb89">${h.manpowerCount != null ? h.manpowerCount + ' workers' : '—'}</div>
               </div>
               <div>
-                <div style="color:var(--color-text-muted); font-size:.78rem; margin-bottom:.2rem">Safety Status</div>
+                <div class="csp-style-9b85ff3b82">Safety Status</div>
                 <div>${safetyBadge(h.safetyStatus)}</div>
               </div>
-              <div style="grid-column:span 2">
-                <div style="color:var(--color-text-muted); font-size:.78rem; margin-bottom:.2rem">Incident Occurred</div>
-                <div style="font-weight:600; color:${h.incidentsOccurred ? 'var(--color-danger)' : 'var(--color-success)'}">${h.incidentsOccurred ? '⚠ Yes — see details below' : 'No incidents'}</div>
+              <div class="csp-style-94a5b4629f">
+                <div class="csp-style-9b85ff3b82">Incident Occurred</div>
+                <div data-csp-style="font-weight:600; color:${h.incidentsOccurred ? 'var(--color-danger)' : 'var(--color-success)'}">${h.incidentsOccurred ? '⚠ Yes — see details below' : 'No incidents'}</div>
               </div>
             </div>
           </div>
 
-          ${h.weatherSummary ? `<div class="card" style="padding:1.25rem">
-            <div style="font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.5rem">Weather Summary</div>
-            <div style="font-size:.9rem; line-height:1.6">${h.weatherSummary}</div>
+          ${h.weatherSummary ? `<div class="card csp-style-a88071cf58">
+            <div class="csp-style-3ecb95ed5b">Weather Summary</div>
+            <div class="csp-style-b93b0c46b4">${h.weatherSummary}</div>
           </div>` : ''}
 
         </div>
 
         <!-- Right: narrative sections -->
-        <div class="card" style="padding:1.25rem">
+        <div class="card csp-style-a88071cf58">
           ${section('Work Completed This Shift', h.workCompleted)}
           ${section('Work In Progress', h.workInProgress)}
           ${section('Outstanding Work for Next Shift', h.outstandingWork)}
@@ -336,13 +336,13 @@ const ViewShiftHandover = (() => {
           ${section('Equipment Status', h.equipmentStatus)}
           ${section('Materials Used', h.materialsUsed)}
           ${h.incidentsOccurred && h.incidentDetails ? `
-            <div style="margin-bottom:1rem; padding:.75rem; border-radius:6px; background:rgba(239,68,68,0.07); border:1px solid var(--color-danger)">
-              <div style="font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-danger); margin-bottom:.4rem">⚠ Incident Details</div>
-              <div style="white-space:pre-wrap; font-size:.9rem; line-height:1.6">${h.incidentDetails}</div>
+            <div class="csp-style-58f2d42a62">
+              <div class="csp-style-f77598197b">⚠ Incident Details</div>
+              <div class="csp-style-6a6f0dc553">${h.incidentDetails}</div>
             </div>` : ''}
           ${section('Additional Notes', h.notes)}
           ${!h.workCompleted && !h.workInProgress && !h.outstandingWork && !h.isolationsInPlace && !h.equipmentStatus && !h.materialsUsed && !h.notes
-            ? `<div style="color:var(--color-text-muted); font-size:.9rem; text-align:center; padding:1rem 0">No narrative fields recorded.</div>`
+            ? `<div class="csp-style-3903f1c4d7">No narrative fields recorded.</div>`
             : ''}
         </div>
 
@@ -368,7 +368,7 @@ const ViewShiftHandover = (() => {
     Modal.open(`New Shift Handover — ${project.projectCode}`, `
       <form id="sho-add-form" data-csp-onsubmit="event.preventDefault(); ViewShiftHandover.createHandover('${projectId}')">
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="sho-shift-type" class="form-label">Shift Type *</label>
             <select id="sho-shift-type" class="form-control" required>${shiftTypeOptions}</select>
@@ -379,7 +379,7 @@ const ViewShiftHandover = (() => {
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="sho-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-handing-over" class="form-control" required>
@@ -401,7 +401,7 @@ const ViewShiftHandover = (() => {
           <select id="sho-wo" class="form-control">${woOptions(projectId, null)}</select>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="sho-safety" class="form-label">Safety Status *</label>
             <select id="sho-safety" class="form-control" required>${safetyOptions}</select>
@@ -448,14 +448,14 @@ const ViewShiftHandover = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label" style="display:flex; align-items:center; gap:.5rem; cursor:pointer">
+          <label class="form-label csp-style-45de365fb1">
             <input id="sho-incidents" type="checkbox" data-csp-onchange="document.getElementById('sho-incident-details-wrap').style.display=this.checked?'block':'none'">
             Incidents occurred this shift
           </label>
         </div>
 
-        <div id="sho-incident-details-wrap" style="display:none">
-          <div class="alert alert-danger" style="margin-bottom:.75rem; padding:.6rem .9rem; font-size:.85rem">
+        <div class="csp-style-6b99de8b69" id="sho-incident-details-wrap">
+          <div class="alert alert-danger csp-style-0007a4b3d5">
             <strong>⚠ Incident recorded.</strong> Provide full details below. A separate incident report should also be raised.
           </div>
           <div class="form-group">
@@ -469,7 +469,7 @@ const ViewShiftHandover = (() => {
           <textarea id="sho-notes" class="form-control" rows="2" placeholder="Any other information for the incoming team…"></textarea>
         </div>
 
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
+        <div class="csp-style-93cad0d4e3">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Handover</button>
         </div>
@@ -562,7 +562,7 @@ const ViewShiftHandover = (() => {
     Modal.open(`Edit Handover — ${h.handoverCode}`, `
       <form id="sho-edit-form" data-csp-onsubmit="event.preventDefault(); ViewShiftHandover.updateHandover('${handoverId}')">
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="sho-e-shift-type" class="form-label">Shift Type *</label>
             <select id="sho-e-shift-type" class="form-control" required>${shiftTypeOptions}</select>
@@ -573,7 +573,7 @@ const ViewShiftHandover = (() => {
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="sho-e-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-e-handing-over" class="form-control" required>
@@ -595,7 +595,7 @@ const ViewShiftHandover = (() => {
           <select id="sho-e-wo" class="form-control">${woOptions(h.projectId, h.workOrderId)}</select>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="sho-e-safety" class="form-label">Safety Status *</label>
             <select id="sho-e-safety" class="form-control" required>${safetyOptions}</select>
@@ -637,15 +637,15 @@ const ViewShiftHandover = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label" style="display:flex; align-items:center; gap:.5rem; cursor:pointer">
+          <label class="form-label csp-style-45de365fb1">
             <input id="sho-e-incidents" type="checkbox" ${h.incidentsOccurred ? 'checked' : ''}
               data-csp-onchange="document.getElementById('sho-e-incident-wrap').style.display=this.checked?'block':'none'">
             Incidents occurred this shift
           </label>
         </div>
 
-        <div id="sho-e-incident-wrap" style="display:${h.incidentsOccurred ? 'block' : 'none'}">
-          <div class="alert alert-danger" style="margin-bottom:.75rem; padding:.6rem .9rem; font-size:.85rem">
+        <div id="sho-e-incident-wrap" data-csp-style="display:${h.incidentsOccurred ? 'block' : 'none'}">
+          <div class="alert alert-danger csp-style-0007a4b3d5">
             <strong>⚠ Incident recorded.</strong> Provide full details below.
           </div>
           <div class="form-group">
@@ -659,7 +659,7 @@ const ViewShiftHandover = (() => {
           <textarea id="sho-e-notes" class="form-control" rows="2">${h.notes || ''}</textarea>
         </div>
 
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
+        <div class="csp-style-93cad0d4e3">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
@@ -810,15 +810,15 @@ const ViewShiftHandover = (() => {
     <div>
       <h1>Shift Handover Certificate</h1>
       <div class="sub">${project ? project.projectCode + ' — ' + project.title : h.projectId}${project && project.substationName ? ' · ' + project.substationName : ''}</div>
-      <div style="display:flex; gap:8px; align-items:center">
+      <div class="csp-style-29ba4b0e5c">
         <span class="badge badge-${h.status.toLowerCase().replace('_','-')}">${h.status.replace('_',' ')}</span>
-        <strong style="font-size:13px">${h.handoverCode || '—'}</strong>
-        ${wo ? `<span style="font-size:12px; color:#555">WO: ${wo.workOrderCode}</span>` : ''}
+        <strong class="csp-style-5e0faad207">${h.handoverCode || '—'}</strong>
+        ${wo ? `<span class="csp-style-f1fbd3339b">WO: ${wo.workOrderCode}</span>` : ''}
       </div>
     </div>
-    <div style="text-align:right">
+    <div class="csp-style-54c2afb7ba">
       <div class="safety-badge">${String(h.safetyStatus || '—').replace('_',' ')}</div>
-      <div style="font-size:11px; color:#555; margin-top:6px">Safety Status</div>
+      <div class="csp-style-734986868e">Safety Status</div>
     </div>
   </div>
 
@@ -837,7 +837,7 @@ const ViewShiftHandover = (() => {
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Incidents</div>
-      <div class="kpi-value" style="color:${h.incidentsOccurred ? '#991b1b' : '#166534'}">${h.incidentsOccurred ? 'YES' : 'None'}</div>
+      <div class="kpi-value" data-csp-style="color:${h.incidentsOccurred ? '#991b1b' : '#166534'}">${h.incidentsOccurred ? 'YES' : 'None'}</div>
     </div>
   </div>
 
@@ -874,7 +874,7 @@ const ViewShiftHandover = (() => {
       Handing Over — ${fmtDate(h.shiftDate)}
     </div>
     <div class="sig-box">
-      ${h.takingOverById ? `<strong>${userName(h.takingOverById)}</strong><br>Taking Over — ${h.acknowledgedAt ? fmtDateTime(h.acknowledgedAt) : 'Not yet acknowledged'}` : '<em style="color:#888">Pending acknowledgement</em>'}
+      ${h.takingOverById ? `<strong>${userName(h.takingOverById)}</strong><br>Taking Over — ${h.acknowledgedAt ? fmtDateTime(h.acknowledgedAt) : 'Not yet acknowledged'}` : '<em class="csp-style-8b490eb614">Pending acknowledgement</em>'}
     </div>
   </div>
 

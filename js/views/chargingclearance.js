@@ -5,7 +5,7 @@
  * Source: Service Software Development Rev 1 spec.
  */
 
-const ViewChargingClearance = (() => {
+const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
 
   const CHECKLIST_ITEMS = [
     { key: 'tankChecksDone',       label: 'All tank checks completed and passed' },
@@ -113,25 +113,25 @@ const ViewChargingClearance = (() => {
       </div>
 
       <!-- KPI row -->
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.5rem">
+      <div class="csp-style-35fb81f812">
         <div class="stat-card">
           <div class="stat-label">Issued</div>
-          <div class="stat-value" style="color:#16a34a">${issued}</div>
+          <div class="stat-value csp-style-7238926958">${issued}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Pending / Draft</div>
-          <div class="stat-value" style="color:#d97706">${pending}</div>
+          <div class="stat-value csp-style-488b9b9757">${pending}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Revoked</div>
-          <div class="stat-value" style="color:#dc2626">${revoked}</div>
+          <div class="stat-value csp-style-2056554381">${revoked}</div>
         </div>
       </div>
 
       <!-- Filter bar -->
       <div class="filter-bar">
-        <input type="search" id="cc-search" placeholder="Search transformer or clearance number…"
-          data-csp-oninput="ViewChargingClearance.applyFilter()" style="min-width:220px">
+        <input class="csp-style-5af557a50a" type="search" id="cc-search" placeholder="Search transformer or clearance number…"
+          data-csp-oninput="ViewChargingClearance.applyFilter()">
         <select id="cc-filter-status" aria-label="Filter by status" data-csp-onchange="ViewChargingClearance.applyFilter()">
           <option value="">All Statuses</option>
           <option value="DRAFT">Draft</option>
@@ -141,8 +141,8 @@ const ViewChargingClearance = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div class="table-wrap" style="margin:0">
+      <div class="card csp-style-b9e7e46305">
+        <div class="table-wrap csp-style-1169661891">
           <table>
             <thead><tr>
               <th>Clearance #</th>
@@ -178,8 +178,8 @@ const ViewChargingClearance = (() => {
           <button class="btn btn-primary" data-csp-onclick="ViewChargingClearance.openAdd('${tid}')">+ New Clearance</button>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div class="table-wrap" style="margin:0">
+      <div class="card csp-style-b9e7e46305">
+        <div class="table-wrap csp-style-1169661891">
           <table>
             <thead><tr><th>Clearance #</th><th>Status</th><th>Checklist</th><th>Issued At</th><th>Issued By</th><th></th></tr></thead>
             <tbody>
@@ -232,7 +232,7 @@ const ViewChargingClearance = (() => {
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="csp-style-f1117a4a4f">
         <!-- Info -->
         <div class="card">
           <div class="card-header"><h3 class="card-title">Clearance Info</h3></div>
@@ -253,26 +253,26 @@ const ViewChargingClearance = (() => {
             <h3 class="card-title">Checklist Progress</h3>
             <span class="badge ${allPassed?'badge-green':'badge-yellow'}">${passed}/${CHECKLIST_ITEMS.length} passed</span>
           </div>
-          <div class="card-body" style="padding:.5rem 1rem">
+          <div class="card-body csp-style-894717e6bd">
             ${CHECKLIST_ITEMS.map(item => `
-              <div style="display:flex;align-items:center;gap:.6rem;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
-                <span style="color:${c[item.key]?'#16a34a':'#9ca3af'};font-size:1rem">${c[item.key]?'✓':'○'}</span>
-                <span style="font-size:.875rem;color:${c[item.key]?'var(--gray-900)':'var(--gray-500)'}">${item.label}</span>
+              <div class="csp-style-8533609f09">
+                <span data-csp-style="color:${c[item.key]?'#16a34a':'#9ca3af'};font-size:1rem">${c[item.key]?'✓':'○'}</span>
+                <span data-csp-style="font-size:.875rem;color:${c[item.key]?'var(--gray-900)':'var(--gray-500)'}">${item.label}</span>
               </div>`).join('')}
           </div>
         </div>
 
-        ${c.notes ? `<div class="card" style="grid-column:1/-1">
+        ${c.notes ? `<div class="card csp-style-068a8ddc17">
           <div class="card-header"><h3 class="card-title">Notes</h3></div>
-          <div class="card-body"><p style="margin:0;white-space:pre-wrap">${c.notes}</p></div>
+          <div class="card-body"><p class="csp-style-5fac2a3318">${c.notes}</p></div>
         </div>` : ''}
       </div>`);
   }
 
   function kv(label, val) {
-    return `<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
-      <span style="color:var(--gray-500);font-size:.875rem">${label}</span>
-      <span style="font-weight:500;font-size:.875rem">${val}</span>
+    return `<div class="csp-style-2a762785d8">
+      <span class="csp-style-3dd4e0791a">${label}</span>
+      <span class="csp-style-f8277db2d1">${val}</span>
     </div>`;
   }
 
@@ -287,7 +287,7 @@ const ViewChargingClearance = (() => {
     const woTid = transformerId || (Transformers.all()[0] || {}).id;
 
     Modal.open('New Charging Clearance', `
-      <form id="cc-form" data-csp-onsubmit="ViewChargingClearance.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <form class="csp-style-f1117a4a4f" id="cc-form" data-csp-onsubmit="ViewChargingClearance.save(event)">
         <div class="form-group">
           <label for="cc-clearanceNumber">Clearance Number</label>
           <input type="text" id="cc-clearanceNumber" value="${num}" placeholder="Auto-generated">
@@ -311,21 +311,21 @@ const ViewChargingClearance = (() => {
           </select>
         </div>
 
-        <div style="grid-column:1/-1"><div class="form-section-title">Prerequisite Checklist</div></div>
-        <div style="grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:.4rem">
+        <div class="csp-style-068a8ddc17"><div class="form-section-title">Prerequisite Checklist</div></div>
+        <div class="csp-style-329c49da30">
           ${CHECKLIST_ITEMS.map(item => `
-            <label style="display:flex;align-items:flex-start;gap:.5rem;font-weight:400;cursor:pointer;padding:.3rem .4rem;border-radius:.25rem;border:1px solid var(--gray-200)">
-              <input type="checkbox" id="cc-${item.key}" style="margin-top:2px;flex-shrink:0">
-              <span style="font-size:.8125rem">${item.label}</span>
+            <label class="csp-style-bdce9ffd2f">
+              <input class="csp-style-dca8810c93" type="checkbox" id="cc-${item.key}">
+              <span class="csp-style-d04bb165c0">${item.label}</span>
             </label>`).join('')}
         </div>
 
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="cc-notes">Notes</label>
           <textarea id="cc-notes" rows="3" placeholder="Additional notes or conditions…"></textarea>
         </div>
 
-        <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
+        <div class="csp-style-51c655c573">
           <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save</button>
         </div>
@@ -393,7 +393,7 @@ const ViewChargingClearance = (() => {
         <label for="revoke-reason">Reason *</label>
         <textarea id="revoke-reason" rows="3" required placeholder="e.g. Protection relay settings changed…"></textarea>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
+      <div class="csp-style-b28325de19">
         <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger"    data-csp-onclick="ViewChargingClearance._doRevoke('${id}')">Revoke</button>
       </div>`);
@@ -442,7 +442,7 @@ const ViewChargingClearance = (() => {
           <td>${c.issuedAt ? Fmt.datetime(c.issuedAt) : '—'}</td>
           <td>${_who(c.issuedBy)}</td>
           <td><span class="badge ${passed===CHECKLIST_ITEMS.length?'badge-green':'badge-yellow'}">${passed}/${CHECKLIST_ITEMS.length}</span></td>
-          <td style="white-space:nowrap">
+          <td class="csp-style-86abdab991">
             <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewChargingClearance.renderDetail('${c.id}')">View</button>
             ${c.status !== 'ISSUED' && c.status !== 'REVOKED' ? `<button class="btn btn-xs btn-secondary" data-csp-onclick="ViewChargingClearance.openEdit('${c.id}')">Edit</button>` : ''}
             ${_canDeleteRole() && !_isFinal(c) ? `<button class="btn btn-xs btn-danger" data-csp-onclick="ViewChargingClearance.confirmDelete('${c.id}')">Del</button>` : ''}
@@ -461,7 +461,7 @@ const ViewChargingClearance = (() => {
     if (!_deleteAllowed(c)) return;
     Modal.open('Confirm Delete', `
       <p>Delete charging clearance <strong>${c.clearanceNumber || id}</strong>?</p>
-      <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
+      <div class="csp-style-b28325de19">
         <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger"    data-csp-onclick="ViewChargingClearance._doDelete('${id}')">Delete</button>
       </div>`);

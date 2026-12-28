@@ -3,7 +3,7 @@
  * Accessible by: ADMIN (full CRUD) and SERVICE_MANAGER (view + My Access)
  */
 
-const ViewUsers = (() => {
+const ViewUsers = globalThis.ViewUsers = (() => {
 
   const ROLES = [
     'ADMIN','SERVICE_MANAGER','PLANT_HEAD','MANUFACTURER_ENGINEER','QA_INSPECTOR',
@@ -93,7 +93,7 @@ const ViewUsers = (() => {
       </div>
 
       <!-- Tab navigation -->
-      <div style="display:flex;gap:0;border-bottom:2px solid var(--slate-200);margin-bottom:1.5rem">
+      <div class="csp-style-2b5cb17926">
         ${[
           ['users',       'Users',               `${iconPerson()} Users`],
           ['permissions', 'Roles & Permissions',  '🔐 Roles & Permissions'],
@@ -101,7 +101,7 @@ const ViewUsers = (() => {
         ].map(([id, , lbl]) => `
           <button data-csp-onclick="ViewUsers.switchTab('${id}')"
             id="tab-${id}"
-            style="padding:.6rem 1.2rem;border:none;background:none;cursor:pointer;font-size:.875rem;font-weight:600;
+            data-csp-style="padding:.6rem 1.2rem;border:none;background:none;cursor:pointer;font-size:.875rem;font-weight:600;
                    border-bottom:2px solid ${_activeTab===id ? 'var(--indigo-600)' : 'transparent'};
                    color:${_activeTab===id ? 'var(--indigo-600)' : 'var(--slate-500)'};
                    margin-bottom:-2px;transition:color .15s">
@@ -211,9 +211,9 @@ const ViewUsers = (() => {
     Modal.open('Manage access', `<p>${esc(user.display_name)} · ${esc(user.email)}</p>
       <label for="live-user-role" class="form-label">Primary role</label>
       <select id="live-user-role" class="form-control">${roles.map(r => `<option value="${r}" ${user.role === r ? 'selected' : ''}>${esc(r.replaceAll('_', ' '))}</option>`).join('')}</select>
-      <p class="text-sm" style="margin:.75rem 0">Grant another role for as long as needed. Uncheck it later to revoke it.</p>
-      <div id="live-extra-roles">${roles.map(r => `<label style="display:inline-flex;align-items:center;gap:.35rem;margin:.25rem .75rem .25rem 0"><input type="checkbox" value="${r}" ${(user.extra_roles || []).includes(r) ? 'checked' : ''}> ${esc(r.replaceAll('_', ' '))}</label>`).join('')}</div>
-      <div id="live-role-preview" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1rem 0;max-height:35vh;overflow:auto"></div>
+      <p class="text-sm csp-style-aa3d7e606e">Grant another role for as long as needed. Uncheck it later to revoke it.</p>
+      <div id="live-extra-roles">${roles.map(r => `<label class="csp-style-39a7f07a38"><input type="checkbox" value="${r}" ${(user.extra_roles || []).includes(r) ? 'checked' : ''}> ${esc(r.replaceAll('_', ' '))}</label>`).join('')}</div>
+      <div class="csp-style-d163b1e445" id="live-role-preview"></div>
       <p class="text-sm">Saving signs this person out. Updated access applies at their next sign-in.</p>
       <button id="save-live-role" class="btn btn-primary">Save access</button>`, 'lg');
     const primary = document.getElementById('live-user-role');
@@ -226,7 +226,7 @@ const ViewUsers = (() => {
       const denied = permissions.filter(p => !granted.includes(p));
       const grouped = (items, isGranted) => PERM_GROUPS.map(group => {
         const entries = items.filter(p => group.perms.includes(p.key));
-        return entries.length ? `<div><strong>${esc(group.group)}</strong><div style="display:flex;flex-wrap:wrap;gap:.25rem;margin:.35rem 0 .8rem">${entries.map(p => `<span class="badge" style="${isGranted ? 'background:#dcfce7;color:#166534' : 'background:#f1f5f9;color:#64748b'}">${isGranted ? '✓ ' : '— '}${esc(p.label)}</span>`).join('')}</div></div>` : '';
+        return entries.length ? `<div><strong>${esc(group.group)}</strong><div class="csp-style-1fecb392d9">${entries.map(p => `<span class="badge" data-csp-style="${isGranted ? 'background:#dcfce7;color:#166534' : 'background:#f1f5f9;color:#64748b'}">${isGranted ? '✓ ' : '— '}${esc(p.label)}</span>`).join('')}</div></div>` : '';
       }).join('');
       document.getElementById('live-role-preview').innerHTML = `<div><strong>✓ Can access (${granted.length})</strong>${grouped(granted, true)}</div><div><strong>— Not accessible (${denied.length})</strong>${grouped(denied, false)}</div>`;
     }
@@ -261,20 +261,20 @@ const ViewUsers = (() => {
       const initials = u.fullName.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase();
       return `<tr>
         <td>
-          <div style="display:flex;align-items:center;gap:.625rem">
-            <div class="avatar avatar-sm" style="background:${rm.color};color:#fff;flex-shrink:0">
+          <div class="csp-style-ca3a13f3fd">
+            <div class="avatar avatar-sm" data-csp-style="background:${rm.color};color:#fff;flex-shrink:0">
               ${initials}
             </div>
             <div>
-              <div style="font-weight:600;font-size:.875rem">${u.fullName}
-                ${u.id === me.id ? `<span class="badge badge-blue" style="font-size:.6rem;margin-left:.25rem">You</span>` : ''}
+              <div class="csp-style-3c8d2aa8b7">${u.fullName}
+                ${u.id === me.id ? `<span class="badge badge-blue csp-style-3fd13ab8c3">You</span>` : ''}
               </div>
-              <div style="font-size:.75rem;color:var(--slate-500)">${u.email} &middot; ${u.employeeCode}</div>
+              <div class="csp-style-4d4e1cfdca">${u.email} &middot; ${u.employeeCode}</div>
             </div>
           </div>
         </td>
         <td>
-          <span style="display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .6rem;border-radius:9999px;
+          <span data-csp-style="display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .6rem;border-radius:9999px;
                        background:${rm.bg};color:${rm.color};font-size:.75rem;font-weight:600;white-space:nowrap">
             ${rm.label}
           </span>
@@ -282,13 +282,13 @@ const ViewUsers = (() => {
         <td class="text-sm">${u.department || '—'}</td>
         <td>
           ${u.competencyLevel
-            ? `<span class="badge" style="background:var(--slate-100);color:var(--slate-600)">${u.competencyLevel}</span>`
-            : '<span style="color:var(--slate-300)">—</span>'}
+            ? `<span class="badge csp-style-8d589a2524">${u.competencyLevel}</span>`
+            : '<span class="csp-style-6b575d8b6c">—</span>'}
         </td>
         <td>${u.isActive
               ? '<span class="badge badge-green">Active</span>'
               : '<span class="badge badge-red">Inactive</span>'}</td>
-        <td class="text-sm" style="color:var(--slate-500)">${u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : 'Never'}</td>
+        <td class="text-sm csp-style-3a31fa1dca">${u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : 'Never'}</td>
         <td>
           <div class="table-action-cell">
             <button class="btn btn-secondary btn-sm" title="View permissions"
@@ -331,10 +331,8 @@ const ViewUsers = (() => {
 
     const groupHtml = PERM_GROUPS.map(({ group, perms }) => `
       <tr>
-        <td colspan="${ROLES.length + 1}"
-          style="background:var(--slate-100);font-weight:700;font-size:.75rem;
-                 text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);
-                 padding:.5rem .875rem;border-top:2px solid var(--slate-200)">
+        <td class="csp-style-961e08bfb9" colspan="${ROLES.length + 1}"
+         >
           ${group}
         </td>
       </tr>
@@ -342,21 +340,19 @@ const ViewUsers = (() => {
         const pd = permMap[pkey];
         if (!pd) return '';
         return `<tr>
-          <td style="padding:.5rem .875rem;font-size:.8125rem;color:var(--slate-700);max-width:220px">
+          <td class="csp-style-08c2b6881c">
             ${pd.label}
           </td>
           ${ROLES.map(r => {
             const has = pd.roles.includes(r);
             const rm  = ROLE_META[r] || {};
-            return `<td style="text-align:center;padding:.4rem">
+            return `<td class="csp-style-2c087453ac">
               ${has
                 ? `<span title="${rm.label||r} can ${pd.label}"
-                     style="display:inline-block;width:20px;height:20px;border-radius:50%;
+                     data-csp-style="display:inline-block;width:20px;height:20px;border-radius:50%;
                             background:${rm.color||'var(--gray-500)'};color:#fff;font-size:.65rem;
                             line-height:20px;text-align:center;font-weight:700">✓</span>`
-                : `<span style="display:inline-block;width:20px;height:20px;border-radius:50%;
-                              background:var(--slate-100);color:var(--slate-300);font-size:.7rem;
-                              line-height:20px;text-align:center">—</span>`}
+                : `<span class="csp-style-fd15b66228">—</span>`}
             </td>`;
           }).join('')}
         </tr>`;
@@ -364,30 +360,30 @@ const ViewUsers = (() => {
     `).join('');
 
     return `
-      <div style="margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between">
+      <div class="csp-style-18729cb93a">
         <div>
-          <div style="font-weight:700;font-size:1rem;color:var(--slate-800)">Permission Matrix</div>
-          <div style="font-size:.8125rem;color:var(--slate-500)">What each role can do across all platform modules</div>
+          <div class="csp-style-2ac55f023d">Permission Matrix</div>
+          <div class="csp-style-90d2d0eb05">What each role can do across all platform modules</div>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <div class="csp-style-48591d9c7d">
           ${ROLES.map(r => {
             const rm = ROLE_META[r] || { label: r, color: 'var(--gray-500)', bg: 'var(--gray-100)' };
-            return `<span style="padding:.2rem .6rem;border-radius:9999px;background:${rm.bg};
+            return `<span data-csp-style="padding:.2rem .6rem;border-radius:9999px;background:${rm.bg};
                                  color:${rm.color};font-size:.7rem;font-weight:600">${rm.label}</span>`;
           }).join('')}
         </div>
       </div>
 
-      <div style="overflow-x:auto;border-radius:.5rem;border:1px solid var(--slate-200)">
-        <table style="width:100%;border-collapse:collapse;font-size:.8125rem">
+      <div class="csp-style-ca4a26d547">
+        <table class="csp-style-796deaa00c">
           <thead>
-            <tr style="background:var(--slate-800)">
-              <th style="padding:.6rem .875rem;text-align:left;color:var(--slate-300);font-weight:600;min-width:200px">
+            <tr class="csp-style-86a6435d0d">
+              <th class="csp-style-ed33e1ece5">
                 Permission
               </th>
               ${ROLES.map(r => {
                 const rm = ROLE_META[r] || {};
-                return `<th style="padding:.6rem .5rem;text-align:center;color:${rm.color||'#fff'};
+                return `<th data-csp-style="padding:.6rem .5rem;text-align:center;color:${rm.color||'#fff'};
                                    font-size:.7rem;font-weight:700;min-width:62px;
                                    background:${rm.bg ? rm.bg.replace(')',',0.15)').replace('rgb','rgba') : 'var(--slate-700)'}">
                   ${colLabels[r] || r}
@@ -395,15 +391,14 @@ const ViewUsers = (() => {
               }).join('')}
             </tr>
           </thead>
-          <tbody style="background:#fff">
+          <tbody class="csp-style-2a77131443">
             ${groupHtml}
           </tbody>
         </table>
       </div>
 
-      <div style="margin-top:1.25rem;padding:1rem 1.25rem;background:var(--slate-50);
-                  border:1px solid var(--slate-200);border-radius:.5rem;font-size:.8rem;color:var(--slate-500)">
-        <strong style="color:var(--slate-700)">Note:</strong>
+      <div class="csp-style-2f1362293e">
+        <strong class="csp-style-e71c1b583c">Note:</strong>
         Route guards enforce these permissions at the router level — a user cannot navigate to a
         restricted page by manually typing a URL. Sidebar items are also filtered to show only
         accessible modules for each role.
@@ -426,14 +421,12 @@ const ViewUsers = (() => {
       const grantedInGroup = perms.filter(k => myPerms.includes(k));
       if (grantedInGroup.length === 0) return '';
       return `
-        <div style="margin-bottom:1.25rem">
-          <div style="font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;
-                      color:var(--slate-500);margin-bottom:.5rem">${group}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+        <div class="csp-style-3ffdc92604">
+          <div class="csp-style-84e35f3e5b">${group}</div>
+          <div class="csp-style-9ffc031a03">
             ${grantedInGroup.map(k => {
               const pd = allPerms.find(p => p.key === k);
-              return `<span style="padding:.3rem .7rem;background:var(--green-50);color:var(--green-700);
-                                   border:1px solid var(--green-200);border-radius:.375rem;font-size:.8rem;font-weight:500">
+              return `<span class="csp-style-57aecdc3d2">
                 ✓ ${pd ? pd.label : k}
               </span>`;
             }).join('')}
@@ -446,14 +439,12 @@ const ViewUsers = (() => {
       const denied = perms.filter(k => !myPerms.includes(k));
       if (denied.length === 0) return '';
       return `
-        <div style="margin-bottom:1.25rem">
-          <div style="font-weight:700;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;
-                      color:var(--slate-500);margin-bottom:.5rem">${group}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+        <div class="csp-style-3ffdc92604">
+          <div class="csp-style-84e35f3e5b">${group}</div>
+          <div class="csp-style-9ffc031a03">
             ${denied.map(k => {
               const pd = allPerms.find(p => p.key === k);
-              return `<span style="padding:.3rem .7rem;background:var(--slate-50);color:var(--slate-500);
-                                   border:1px solid var(--slate-200);border-radius:.375rem;font-size:.8rem">
+              return `<span class="csp-style-d78b3e1290">
                 — ${pd ? pd.label : k}
               </span>`;
             }).join('')}
@@ -464,46 +455,43 @@ const ViewUsers = (() => {
 
     return `
       <!-- Profile card -->
-      <div style="display:flex;align-items:center;gap:1.25rem;padding:1.25rem 1.5rem;
-                  background:#fff;border:1px solid var(--slate-200);border-radius:.75rem;
-                  margin-bottom:1.5rem">
-        <div class="avatar avatar-xl" style="background:${rm.color};color:#fff;flex-shrink:0">
+      <div class="csp-style-b9d9c522fc">
+        <div class="avatar avatar-xl" data-csp-style="background:${rm.color};color:#fff;flex-shrink:0">
           ${(me?.fullName||'').split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase()}
         </div>
         <div>
-          <div style="font-weight:700;font-size:1.125rem;color:var(--slate-800)">${me?.fullName}</div>
-          <div style="font-size:.8125rem;color:var(--slate-500)">${me?.email} · ${me?.employeeCode}</div>
-          <div style="margin-top:.4rem;display:flex;gap:.5rem;flex-wrap:wrap">
-            <span style="padding:.22rem .6rem;border-radius:9999px;background:${rm.bg};
+          <div class="csp-style-2e678daace">${me?.fullName}</div>
+          <div class="csp-style-90d2d0eb05">${me?.email} · ${me?.employeeCode}</div>
+          <div class="csp-style-f2ca0a5af9">
+            <span data-csp-style="padding:.22rem .6rem;border-radius:9999px;background:${rm.bg};
                          color:${rm.color};font-size:.75rem;font-weight:700">${rm.label}</span>
-            ${me?.department ? `<span class="badge" style="background:var(--slate-100);color:var(--slate-600)">${me.department}</span>` : ''}
-            ${me?.competencyLevel ? `<span class="badge" style="background:var(--slate-100);color:var(--slate-600)">Competency ${me.competencyLevel}</span>` : ''}
+            ${me?.department ? `<span class="badge csp-style-8d589a2524">${me.department}</span>` : ''}
+            ${me?.competencyLevel ? `<span class="badge csp-style-8d589a2524">Competency ${me.competencyLevel}</span>` : ''}
           </div>
         </div>
-        <div style="margin-left:auto;text-align:right">
-          <div style="font-size:.75rem;color:var(--slate-500)">Permissions granted</div>
-          <div style="font-size:2rem;font-weight:800;color:${rm.color}">${myPermsL.length}</div>
-          <div style="font-size:.7rem;color:var(--slate-500)">of ${allPerms.length} total</div>
+        <div class="csp-style-02eaf374e9">
+          <div class="csp-style-4d4e1cfdca">Permissions granted</div>
+          <div data-csp-style="font-size:2rem;font-weight:800;color:${rm.color}">${myPermsL.length}</div>
+          <div class="csp-style-7e66ed6993">of ${allPerms.length} total</div>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+      <div class="csp-style-abd76dfaf8">
         <!-- Granted -->
         <div>
-          <h3 style="font-size:.9375rem;font-weight:700;color:var(--slate-800);margin:0 0 1rem">
+          <h3 class="csp-style-7ef72f7eb0">
             ✓ What you can access (${myPermsL.length})
           </h3>
-          ${grantedHtml || '<p style="color:var(--slate-500);font-size:.875rem">No permissions granted.</p>'}
+          ${grantedHtml || '<p class="csp-style-194333e2c5">No permissions granted.</p>'}
         </div>
         <!-- Denied -->
         <div>
-          <h3 style="font-size:.9375rem;font-weight:700;color:var(--slate-500);margin:0 0 1rem">
+          <h3 class="csp-style-9c7da49fed">
             — Not accessible (${allPerms.length - myPermsL.length})
           </h3>
-          ${deniedGroups || '<p style="color:var(--slate-500);font-size:.875rem">Full access granted.</p>'}
-          <div style="margin-top:1.25rem;padding:.875rem 1rem;background:var(--slate-50);
-                      border-radius:.5rem;border:1px solid var(--slate-200)">
-            <p style="font-size:.8rem;color:var(--slate-500);margin:0">
+          ${deniedGroups || '<p class="csp-style-194333e2c5">Full access granted.</p>'}
+          <div class="csp-style-6a30d843ca">
+            <p class="csp-style-ec6760d7c5">
               Need access to a restricted module? Contact your system administrator
               to update your role assignment.
             </p>
@@ -527,45 +515,40 @@ const ViewUsers = (() => {
     const initials = u.fullName.split(' ').map(n=>n[0]).slice(0,2).join('').toUpperCase();
 
     Modal.open(`Permissions — ${u.fullName}`, `
-      <div style="display:flex;align-items:center;gap:.875rem;margin-bottom:1.25rem;
-                  padding:.875rem 1rem;background:var(--slate-50);border-radius:.5rem">
-        <div class="avatar" style="background:${rm.color};color:#fff">
+      <div class="csp-style-87d8fdaf1f">
+        <div class="avatar" data-csp-style="background:${rm.color};color:#fff">
           ${initials}
         </div>
         <div>
-          <div style="font-weight:600">${u.fullName}</div>
-          <div style="font-size:.8rem;color:var(--slate-500)">${u.email}</div>
+          <div class="csp-style-eed0f8fb89">${u.fullName}</div>
+          <div class="csp-style-937bbd8779">${u.email}</div>
         </div>
-        <span style="margin-left:auto;padding:.22rem .6rem;border-radius:9999px;
+        <span data-csp-style="margin-left:auto;padding:.22rem .6rem;border-radius:9999px;
                      background:${rm.bg};color:${rm.color};font-size:.75rem;font-weight:700">
           ${rm.label}
         </span>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="csp-style-f1117a4a4f">
         <div>
-          <div style="font-size:.75rem;font-weight:700;color:var(--green-700);text-transform:uppercase;
-                      letter-spacing:.05em;margin-bottom:.5rem">Granted (${granted.length})</div>
-          <div style="display:flex;flex-direction:column;gap:.3rem;max-height:260px;overflow-y:auto">
+          <div class="csp-style-41e14da0c7">Granted (${granted.length})</div>
+          <div class="csp-style-b86613098a">
             ${granted.map(p => `
-              <div style="padding:.3rem .6rem;background:var(--green-50);border:1px solid var(--green-100);
-                          border-radius:.375rem;font-size:.78rem;color:var(--green-800)">✓ ${p.label}</div>
+              <div class="csp-style-d416815e65">✓ ${p.label}</div>
             `).join('')}
           </div>
         </div>
         <div>
-          <div style="font-size:.75rem;font-weight:700;color:var(--slate-500);text-transform:uppercase;
-                      letter-spacing:.05em;margin-bottom:.5rem">Restricted (${denied.length})</div>
-          <div style="display:flex;flex-direction:column;gap:.3rem;max-height:260px;overflow-y:auto">
+          <div class="csp-style-6e799e37ec">Restricted (${denied.length})</div>
+          <div class="csp-style-b86613098a">
             ${denied.map(p => `
-              <div style="padding:.3rem .6rem;background:var(--slate-50);border:1px solid var(--slate-200);
-                          border-radius:.375rem;font-size:.78rem;color:var(--slate-500)">— ${p.label}</div>
+              <div class="csp-style-3fe0212dc5">— ${p.label}</div>
             `).join('')}
           </div>
         </div>
       </div>
 
-      <div style="margin-top:1.25rem;display:flex;justify-content:flex-end;gap:.5rem">
+      <div class="csp-style-969a51edc6">
         ${Auth.canDo('manageUsers') && u.id !== Auth.currentUser()?.id
           ? `<button class="btn btn-secondary" data-csp-onclick="Modal.close();ViewUsers.openEdit('${u.id}')">Edit Role</button>` : ''}
         <button class="btn btn-primary" data-csp-onclick="Modal.close()">Close</button>
@@ -644,13 +627,12 @@ const ViewUsers = (() => {
     const granted = allPerms.filter(p => p.roles.includes(role));
     const rm = ROLE_META[role] || { label: role, color: 'var(--gray-500)', bg: 'var(--gray-100)' };
     pre.innerHTML = `
-      <div style="font-size:.75rem;font-weight:600;color:var(--slate-600);margin-bottom:.4rem">
-        <span style="padding:.15rem .5rem;border-radius:9999px;background:${rm.bg};color:${rm.color};font-size:.7rem">${rm.label}</span>
+      <div class="csp-style-df50daf33b">
+        <span data-csp-style="padding:.15rem .5rem;border-radius:9999px;background:${rm.bg};color:${rm.color};font-size:.7rem">${rm.label}</span>
         grants ${granted.length} permission(s):
       </div>
-      <div style="display:flex;flex-wrap:wrap;gap:.3rem">
-        ${granted.map(p => `<span style="padding:.15rem .45rem;background:var(--indigo-50);color:var(--indigo-700);
-                                         border-radius:.25rem;font-size:.7rem">${p.label}</span>`).join('')}
+      <div class="csp-style-ce33629baf">
+        ${granted.map(p => `<span class="csp-style-bfd3590307">${p.label}</span>`).join('')}
       </div>
     `;
     // Show/hide assigned transformer field when role is CUSTOMER_REP
@@ -725,16 +707,15 @@ const ViewUsers = (() => {
           </select>
         </div>
         <!-- Live permissions preview -->
-        <div id="role-perm-preview"
-             style="margin-top:.25rem;padding:.625rem .75rem;background:var(--slate-50);
-                    border:1px solid var(--slate-200);border-radius:.375rem;min-height:52px">
+        <div class="csp-style-3e7eb89777" id="role-perm-preview"
+            >
         </div>
 
         <!-- Customer Rep: Assigned Transformer (conditional) -->
         <div id="u-assigned-transformer-wrap"
-             style="margin-top:.75rem;display:${v.role==='CUSTOMER_REP'?'block':'none'}">
+             data-csp-style="margin-top:.75rem;display:${v.role==='CUSTOMER_REP'?'block':'none'}">
           <div class="form-group">
-            <label for="u-assigned-transformer">Assigned Transformer <span style="color:var(--red-500)">*</span></label>
+            <label for="u-assigned-transformer">Assigned Transformer <span class="csp-style-90a75d96a0">*</span></label>
             <select name="assignedTransformerId" id="u-assigned-transformer">
               <option value="">— Select transformer —</option>
               ${[...DB.all('transformers')].sort((a,b)=>String(a.tagNumber||a.serialNumber||'').localeCompare(String(b.tagNumber||b.serialNumber||''))).map(t => {
@@ -745,13 +726,13 @@ const ViewUsers = (() => {
                 return `<option value="${t.id}" ${v.assignedTransformerId===t.id?'selected':''}>${label}</option>`;
               }).join('')}
             </select>
-            <div style="font-size:.75rem;color:var(--slate-500);margin-top:.3rem">
+            <div class="csp-style-1e0ee1c8f3">
               Customer Reps are scoped to one transformer — they will only see data for this unit across all modules.
             </div>
           </div>
         </div>
 
-        <div class="form-group" style="margin-top:.75rem">
+        <div class="form-group csp-style-8c40c9a553">
           <label for="u-password">${u ? 'New Password (leave blank to keep)' : 'Password *'}</label>
           <input id="u-password" name="password" type="password"
                  ${u ? '' : 'required'} minlength="${MIN_PASSWORD_LENGTH}" placeholder="••••••••" autocomplete="new-password">

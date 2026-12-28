@@ -11,7 +11,7 @@
  *  - Trend line vs the previous record of the same type in this work order
  */
 
-const ViewTestRecords = (() => {
+const ViewTestRecords = globalThis.ViewTestRecords = (() => {
 
   /* dir: HIGHER = measured must be ≥ limit · LOWER = measured must be ≤ limit */
   const TEST_META = {
@@ -145,8 +145,8 @@ const ViewTestRecords = (() => {
     if (box) {
       if (verdict) {
         const color = verdict === 'PASS' ? 'var(--green-600)' : verdict === 'FAIL' ? 'var(--red-600)' : '#b45309';
-        box.innerHTML = `Suggested result: <strong style="color:${color}">${verdict}</strong>` +
-          ` <span style="color:var(--gray-500)">(${meta.dir === 'HIGHER' ? '≥' : '≤'} limit, ±5 % marginal band${type === 'IR' ? ', 20 °C-corrected' : ''})</span>`;
+        box.innerHTML = `Suggested result: <strong data-csp-style="color:${color}">${verdict}</strong>` +
+          ` <span class="csp-style-eee182bf80">(${meta.dir === 'HIGHER' ? '≥' : '≤'} limit, ±5 % marginal band${type === 'IR' ? ', 20 °C-corrected' : ''})</span>`;
         box.style.display = '';
         if (sel && !sel.dataset.touched) sel.value = verdict;
       } else box.style.display = 'none';
@@ -193,15 +193,14 @@ const ViewTestRecords = (() => {
           </div>
         </div>
 
-        <div id="tr-trend" style="display:none;font-size:.78rem;color:var(--gray-500);background:var(--gray-50);
-             border:1px solid var(--gray-200);border-radius:6px;padding:.45rem .6rem;margin-bottom:.75rem"></div>
+        <div class="csp-style-b83b4a451e" id="tr-trend"></div>
 
         <div class="form-row-3">
           <div class="form-group">
             <label for="testrecords-measuredValue-3">Measured Value</label>
             <input name="measuredValue" type="number" step="any" placeholder="e.g. 74"
                    data-csp-oninput="ViewTestRecords._recalc()" id="testrecords-measuredValue-3">
-            <div id="tr-corrected" class="form-hint" style="display:none;color:var(--brand-600);font-weight:600"></div>
+            <div id="tr-corrected" class="form-hint csp-style-671b6f1300"></div>
           </div>
           <div class="form-group">
             <label for="testrecords-standardLimit-4">Acceptance Limit</label>
@@ -214,7 +213,7 @@ const ViewTestRecords = (() => {
           </div>
         </div>
 
-        <div id="tr-ir-helpers" style="display:none">
+        <div class="csp-style-6b99de8b69" id="tr-ir-helpers">
           <div class="form-row">
             <div class="form-group">
               <label for="testrecords-oilTempC-6">Oil / Winding Temp (°C)</label>
@@ -225,13 +224,12 @@ const ViewTestRecords = (() => {
               <label for="testrecords-ir10min-7">IR at 10 min (same unit)</label>
               <input name="ir10min" type="number" step="any" placeholder="for PI (measured value = 1-min IR)"
                      data-csp-oninput="ViewTestRecords._recalc()" id="testrecords-ir10min-7">
-              <div id="tr-pi" class="form-hint" style="display:none;color:var(--brand-600);font-weight:600"></div>
+              <div id="tr-pi" class="form-hint csp-style-671b6f1300"></div>
             </div>
           </div>
         </div>
 
-        <div id="tr-verdict" style="display:none;font-size:.82rem;background:var(--gray-50);border:1px solid var(--gray-200);
-             border-radius:6px;padding:.5rem .65rem;margin-bottom:.75rem"></div>
+        <div class="csp-style-c9b6f1148d" id="tr-verdict"></div>
 
         <div class="form-group">
           <label for="testrecords-resultStatus-8">Result *</label>
@@ -245,7 +243,7 @@ const ViewTestRecords = (() => {
           <textarea name="rawData" placeholder='{"readings":[74,72], "standard":"IEC 60156"}' id="testrecords-rawData-9"></textarea>
         </div>
 
-        <div class="form-section-title" style="font-size:.75rem;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;font-weight:600;padding:.25rem 0">Instrument &amp; Conditions</div>
+        <div class="form-section-title csp-style-7adb8fbe54">Instrument &amp; Conditions</div>
         <div class="form-row">
           <div class="form-group">
             <label for="testrecords-testInstrument-10">Test Instrument</label>
@@ -253,14 +251,14 @@ const ViewTestRecords = (() => {
           </div>
           <div class="form-group">
             <label for="testrecords-instrumentSerial-11">Instrument Serial No.</label>
-            <input name="instrumentSerial" placeholder="e.g. UK/MIT/1025-001" style="font-family:monospace" id="testrecords-instrumentSerial-11">
+            <input class="csp-style-72126da263" name="instrumentSerial" placeholder="e.g. UK/MIT/1025-001" id="testrecords-instrumentSerial-11">
           </div>
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="testrecords-calibrationDate-12">Calibration Date</label>
             <input name="calibrationDate" type="date" data-csp-oninput="ViewTestRecords._recalc()" id="testrecords-calibrationDate-12">
-            <div id="tr-calib-warn" class="form-hint" style="display:none;color:var(--red-600);font-weight:600">
+            <div id="tr-calib-warn" class="form-hint csp-style-c4546a36d2">
               ⚠ Calibration older than 12 months at test date — result may be challenged.
             </div>
           </div>
@@ -293,9 +291,9 @@ const ViewTestRecords = (() => {
             <input name="standardRef" placeholder="preset per type" data-csp-oninput="this.dataset.touched=1" id="testrecords-standardRef-18">
           </div>
         </div>
-        <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
-          <input type="checkbox" name="retestRequired" id="retest-cb" style="width:auto">
-          <label for="retest-cb" style="margin:0;cursor:pointer;font-weight:normal">Retest Required</label>
+        <div class="form-group csp-style-615b9ada2b">
+          <input class="csp-style-30e741d98e" type="checkbox" name="retestRequired" id="retest-cb">
+          <label class="csp-style-8569ecfdf4" for="retest-cb">Retest Required</label>
         </div>
         <div class="form-group">
           <label for="testrecords-testNotes-19">Additional Notes</label>

@@ -11,7 +11,7 @@
  * Table: commissioningChecklists
  */
 
-const ViewCommissioningChecklist = (() => {
+const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() => {
 
   /* ── Checklist sections & items ─────────────────────────────────────── */
   const SECTIONS = [
@@ -195,19 +195,19 @@ const ViewCommissioningChecklist = (() => {
       const pct = latest ? _completionPct(latest) : 0;
       const barColor = pct === 100 ? '#10b981' : pct > 50 ? '#f59e0b' : '#6366f1';
       return `
-        <div class="card card-hover" data-csp-onclick="Router.navigate('/commissioningchecklist/${tx.id}')" style="cursor:pointer">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/commissioningchecklist/${tx.id}')">
+          <div class="csp-style-4c81210574">
             <div>
-              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
+              <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
+              <div class="csp-style-7d84d0698a">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:1.1rem;font-weight:700;color:${barColor}">${pct}%</div>
-              <div style="font-size:.75rem;color:var(--gray-500)">${txChecklists.length} checklist${txChecklists.length!==1?'s':''}</div>
+            <div class="csp-style-1d6bcfa923">
+              <div data-csp-style="font-size:1.1rem;font-weight:700;color:${barColor}">${pct}%</div>
+              <div class="csp-style-bc4e39aebc">${txChecklists.length} checklist${txChecklists.length!==1?'s':''}</div>
             </div>
           </div>
-          <div style="margin-top:.75rem;background:var(--gray-100);border-radius:4px;height:6px;overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${barColor};transition:width .4s"></div>
+          <div class="csp-style-61f6345af8">
+            <div data-csp-style="height:100%;width:${pct}%;background:${barColor};transition:width .4s"></div>
           </div>
         </div>`;
     }).join('');
@@ -219,7 +219,7 @@ const ViewCommissioningChecklist = (() => {
           <p class="page-subtitle">Post oil filling · Alarm/relay checks · Pre-charging clearance</p>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+      <div class="csp-style-f4a166b669">
         ${cards || '<div class="alert alert-info">No transformers found.</div>'}
       </div>`;
   }
@@ -251,35 +251,35 @@ const ViewCommissioningChecklist = (() => {
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Commissioning Checklist</h1>
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <div class="csp-style-48591d9c7d">
           <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/commissioningchecklist')">← All</button>
           <button class="btn btn-primary" data-csp-onclick="ViewCommissioningChecklist.openChecklist('${tx.id}')">+ New Checklist</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
-        <div class="card" style="text-align:center;padding:.75rem">
-          <div style="font-size:1.5rem;font-weight:700;color:${pct===100?'#10b981':'#f59e0b'}">${pct}%</div>
-          <div style="font-size:.78rem;color:var(--gray-500)">Latest Completion</div>
+      <div class="csp-style-dfa522ddf2">
+        <div class="card csp-style-eea125e9de">
+          <div data-csp-style="font-size:1.5rem;font-weight:700;color:${pct===100?'#10b981':'#f59e0b'}">${pct}%</div>
+          <div class="csp-style-eea74cebbe">Latest Completion</div>
         </div>
-        <div class="card" style="text-align:center;padding:.75rem">
-          <div style="font-size:1.5rem;font-weight:700;color:#6366f1">${checklists.length}</div>
-          <div style="font-size:.78rem;color:var(--gray-500)">Checklists</div>
+        <div class="card csp-style-eea125e9de">
+          <div class="csp-style-1b31cf602f">${checklists.length}</div>
+          <div class="csp-style-eea74cebbe">Checklists</div>
         </div>
-        <div class="card" style="text-align:center;padding:.75rem">
-          <div style="font-size:1.5rem;font-weight:700;color:#10b981">${SECTIONS.reduce((a,s)=>a+s.items.length,0)}</div>
-          <div style="font-size:.78rem;color:var(--gray-500)">Total Items</div>
+        <div class="card csp-style-eea125e9de">
+          <div class="csp-style-190d36c145">${SECTIONS.reduce((a,s)=>a+s.items.length,0)}</div>
+          <div class="csp-style-eea74cebbe">Total Items</div>
         </div>
-        <div class="card" style="text-align:center;padding:.75rem">
-          <div style="font-size:1.5rem;font-weight:700;color:#6366f1">${SECTIONS.length}</div>
-          <div style="font-size:.78rem;color:var(--gray-500)">Sections</div>
+        <div class="card csp-style-eea125e9de">
+          <div class="csp-style-1b31cf602f">${SECTIONS.length}</div>
+          <div class="csp-style-eea74cebbe">Sections</div>
         </div>
       </div>
 
-      <div class="card" style="overflow-x:auto">
+      <div class="card csp-style-0ddf068bfb">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Completion</th><th>Completed By</th><th>Reviewed By</th><th></th></tr></thead>
-          <tbody>${tableRows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-500)">No checklists yet</td></tr>'}</tbody>
+          <tbody>${tableRows || '<tr><td class="csp-style-4d9d7cc0a0" colspan="5">No checklists yet</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -296,22 +296,22 @@ const ViewCommissioningChecklist = (() => {
       `<option value="${o.value}">${o.label}</option>`).join('');
 
     const sectionsHtml = SECTIONS.map(sec => `
-      <div style="margin-bottom:2rem">
-        <div class="form-section-title" style="margin-bottom:1rem">${sec.label}</div>
-        <div style="display:grid;gap:.4rem">
+      <div class="csp-style-c0c75bd042">
+        <div class="form-section-title csp-style-363cdaa22c">${sec.label}</div>
+        <div class="csp-style-7e7c156e06">
           ${sec.items.map((item, idx) => {
             const curStatus = checks[item.id] || 'PENDING';
             const curRemark = checks[`${item.id}_remark`] || '';
             const statusCls = STATUS_OPTIONS.find(o => o.value === curStatus)?.cls || 'badge-warning';
             return `
-              <div class="cc-item" id="cc-wrap-${item.id}" style="display:flex;align-items:flex-start;gap:.75rem;padding:.6rem .75rem;background:var(--gray-50);border-radius:6px;border:1px solid var(--gray-200)">
-                <div style="width:22px;text-align:center;font-size:.8125rem;color:var(--gray-500);flex-shrink:0;padding-top:.1rem">${idx+1}</div>
-                <div style="flex:1;min-width:0">
-                  <div style="font-size:.875rem;color:var(--gray-800);margin-bottom:.3rem">${esc(item.label)}</div>
-                  <input type="text" id="cc-remark-${item.id}" value="${esc(curRemark)}" placeholder="Remarks (optional)" style="font-size:.78rem;padding:.25rem .5rem;width:100%;max-width:400px" />
+              <div class="cc-item csp-style-6f0048fe93" id="cc-wrap-${item.id}">
+                <div class="csp-style-57c348cd32">${idx+1}</div>
+                <div class="csp-style-59eddc679e">
+                  <div class="csp-style-450a6549be">${esc(item.label)}</div>
+                  <input class="csp-style-12ac6b432c" type="text" id="cc-remark-${item.id}" value="${esc(curRemark)}" placeholder="Remarks (optional)" />
                 </div>
-                <select id="cc-status-${item.id}" class="cc-status-sel" data-csp-onchange="ViewCommissioningChecklist._onStatusChange('${item.id}',this.value)"
-                  style="flex-shrink:0;font-size:.8125rem;padding:.25rem .4rem;min-width:90px">
+                <select id="cc-status-${item.id}" class="cc-status-sel csp-style-9482a35f02" data-csp-onchange="ViewCommissioningChecklist._onStatusChange('${item.id}',this.value)"
+                 >
                   ${STATUS_OPTIONS.map(o => `<option value="${o.value}" ${o.value===curStatus?'selected':''}>${o.label}</option>`).join('')}
                 </select>
               </div>`;
@@ -383,9 +383,9 @@ const ViewCommissioningChecklist = (() => {
         </div>
       </div>
 
-      <div style="margin-top:1.5rem">${sectionsHtml}</div>
+      <div class="csp-style-fc511f0ce0">${sectionsHtml}</div>
 
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
+      <div class="csp-style-f1a7f8467d">
         <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         ${locked ? '' : `<button class="btn btn-warning" data-csp-onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},false)">Save Draft</button>
         <button class="btn btn-primary" data-csp-onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},true)">Save & Finalise</button>`}

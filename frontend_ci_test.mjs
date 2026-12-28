@@ -36,6 +36,9 @@ if (!html.includes("connect-src 'self' https://transformer-fsp-api.onrender.com"
 if (/<script>/.test(html) || /(?<![.\w-])on(?:click|change|submit|input|mouseenter|mouseleave|mousemove)\s*=/.test(source)) throw new Error('Inline scripts or event handlers remain');
 const csp = html.match(/Content-Security-Policy" content="([^"]+)/)?.[1] || '';
 if (/script-src[^;]*'unsafe-inline'/.test(csp) || /script-src[^;]*'unsafe-eval'/.test(csp)) throw new Error('Script CSP still permits inline code or eval');
+if (/style-src[^;]*'unsafe-inline'/.test(csp) || !csp.includes("style-src-attr 'none'")) throw new Error('Style CSP still permits inline attributes');
+if (/\sstyle\s*=\s*"/i.test(source)) throw new Error('Inline style attributes remain in frontend source');
+if (!html.includes('styles.csp.css')) throw new Error('Extracted CSP stylesheet is missing');
 if (!source.includes('js/csp-event-delegation.js')) throw new Error('CSP event delegation asset is missing');
 if (!source.includes('js/xss-sanitizer.js') || !source.includes('sanitizeMarkup')) throw new Error('Central XSS sink sanitizer is missing');
 if (html.includes('admin@tfsp.com') || html.includes('hq@tfsp.com') || html.includes('eng@tfsp.com')) throw new Error('Browser demo credentials remain published');

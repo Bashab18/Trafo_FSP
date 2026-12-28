@@ -12,7 +12,7 @@
  *   installationDate, notes, createdAt, updatedAt
  */
 
-const ViewSubstation = (() => {
+const ViewSubstation = globalThis.ViewSubstation = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -137,7 +137,7 @@ const ViewSubstation = (() => {
 
   function _buildSingleLineDiagram(bays) {
     if (bays.length === 0) {
-      return `<div style="color:var(--color-text-muted);font-size:.85rem;padding:1rem">
+      return `<div class="csp-style-1955140acb">
         No bays registered. Add bays to generate diagram.
       </div>`;
     }
@@ -284,8 +284,8 @@ const ViewSubstation = (() => {
     `).join('');
 
     return `
-      <svg viewBox="0 0 ${svgW} ${SVG_H}" width="${svgW}" height="${SVG_H}"
-        style="max-width:100%;overflow:visible;display:block">
+      <svg class="csp-style-50e9cbf6d9" viewBox="0 0 ${svgW} ${SVG_H}" width="${svgW}" height="${SVG_H}"
+       >
         <!-- Background -->
         <rect width="${svgW}" height="${SVG_H}" fill="var(--color-bg-secondary)" rx="6"/>
         ${elements}
@@ -309,33 +309,32 @@ const ViewSubstation = (() => {
     });
     const other = total - energized - deenergized;
     return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
-        gap:.75rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:.9rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-text)">${total}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Total Equipment</div>
+      <div class="csp-style-fe007c36d1">
+        <div class="card csp-style-5c6860ae02">
+          <div class="csp-style-8e17883fbd">${total}</div>
+          <div class="csp-style-8afb2c84c8">Total Equipment</div>
         </div>
-        <div class="card" style="padding:.9rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-success)">${energized}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Energized</div>
+        <div class="card csp-style-5c6860ae02">
+          <div class="csp-style-46833262ac">${energized}</div>
+          <div class="csp-style-8afb2c84c8">Energized</div>
         </div>
-        <div class="card" style="padding:.9rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-text-muted)">${deenergized}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">De-Energized</div>
+        <div class="card csp-style-5c6860ae02">
+          <div class="csp-style-1f9b0b9805">${deenergized}</div>
+          <div class="csp-style-8afb2c84c8">De-Energized</div>
         </div>
-        <div class="card" style="padding:.9rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-warning)">${other}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Other Status</div>
+        <div class="card csp-style-5c6860ae02">
+          <div class="csp-style-34eea4a20d">${other}</div>
+          <div class="csp-style-8afb2c84c8">Other Status</div>
         </div>
-        <div class="card" style="padding:.9rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-success)">
+        <div class="card csp-style-5c6860ae02">
+          <div class="csp-style-46833262ac">
             ${bays.filter(b => b.status === 'ENERGIZED').length}
           </div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Energized Bays</div>
+          <div class="csp-style-8afb2c84c8">Energized Bays</div>
         </div>
-        <div class="card" style="padding:.9rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-primary)">${bays.length}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Total Bays</div>
+        <div class="card csp-style-5c6860ae02">
+          <div class="csp-style-b9e8532f5d">${bays.length}</div>
+          <div class="csp-style-8afb2c84c8">Total Bays</div>
         </div>
       </div>
     `;
@@ -346,38 +345,36 @@ const ViewSubstation = (() => {
   function _buildEquipmentRegister(bays) {
     if (bays.length === 0) return '';
     return `
-      <div class="card" style="margin-bottom:1.5rem">
+      <div class="card csp-style-561f378bf0">
         <div class="card-header"><h3>Equipment Register</h3></div>
-        <div class="card-body" style="padding:0">
+        <div class="card-body csp-style-41d7d7e25b">
           ${bays.map(b => {
             const equip = _parseEquipment(b);
             const eRows = equip.length === 0
-              ? '<tr><td colspan="5" style="text-align:center;color:var(--color-text-muted);font-size:.82rem">No equipment listed</td></tr>'
+              ? '<tr><td class="csp-style-a6b5bd791a" colspan="5">No equipment listed</td></tr>'
               : equip.map(e => `
                 <tr>
-                  <td class="font-mono" style="font-size:.8rem">${e.tag || '—'}</td>
-                  <td style="font-size:.82rem">${EQUIP_LABELS[e.type] || e.type || '—'}</td>
-                  <td style="font-size:.82rem">${e.make || '—'}</td>
-                  <td style="font-size:.82rem">${e.rating || '—'}</td>
+                  <td class="font-mono csp-style-a726b01e4d">${e.tag || '—'}</td>
+                  <td class="csp-style-1fe8667280">${EQUIP_LABELS[e.type] || e.type || '—'}</td>
+                  <td class="csp-style-1fe8667280">${e.make || '—'}</td>
+                  <td class="csp-style-1fe8667280">${e.rating || '—'}</td>
                   <td>${_statusBadge(e.status || '')}</td>
                 </tr>
               `).join('');
             return `
-              <details style="border-bottom:1px solid var(--color-border)">
-                <summary style="padding:.8rem 1rem;cursor:pointer;display:flex;
-                  align-items:center;gap:.75rem;list-style:none;user-select:none;
-                  background:var(--color-bg-secondary)">
-                  <span style="font-weight:600">${b.bayId}</span>
-                  <span style="color:var(--color-text-muted);font-size:.85rem">
+              <details class="csp-style-09fffb5594">
+                <summary class="csp-style-15ae1489f7">
+                  <span class="csp-style-eed0f8fb89">${b.bayId}</span>
+                  <span class="csp-style-98638e6a11">
                     ${b.bayName || BAY_TYPE_LABELS[b.bayType] || b.bayType}
                   </span>
                   ${_statusBadge(b.status)}
-                  <span style="margin-left:auto;font-size:.78rem;color:var(--color-text-muted)">
+                  <span class="csp-style-0d5b477759">
                     ${equip.length} item${equip.length !== 1 ? 's' : ''}
                   </span>
                 </summary>
-                <div style="overflow-x:auto">
-                  <table class="data-table" style="margin:0">
+                <div class="csp-style-0ddf068bfb">
+                  <table class="data-table csp-style-1169661891">
                     <thead><tr>
                       <th>Tag</th><th>Type</th><th>Make</th><th>Rating</th><th>Status</th>
                     </tr></thead>
@@ -422,7 +419,7 @@ const ViewSubstation = (() => {
         ? `<div class="card"><div class="card-body">
             <div class="empty-state"><p>No projects found. Create a project first.</p></div>
            </div></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th>
@@ -443,34 +440,34 @@ const ViewSubstation = (() => {
                   const latest     = bays.sort((a, b) =>
                     (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0] || null;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewSubstation.render('${p.id}')">${(p.title || p.projectCode || "Project")}</td>
-                    <td class="font-mono" style="font-size:.82rem">${p.projectCode || '—'}</td>
-                    <td style="text-align:center">
+                    <td class="font-mono csp-style-1fe8667280">${p.projectCode || '—'}</td>
+                    <td class="csp-style-91a87015f4">
                       ${bays.length > 0
                         ? `<span class="font-medium">${bays.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${energized > 0
                         ? `<span class="badge badge-success">${energized}</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${underConst > 0
                         ? `<span class="badge badge-warning">${underConst}</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${planned > 0
                         ? `<span class="badge badge-info">${planned}</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="font-size:.85rem">
-                      ${latest ? _fmtDate(latest.updatedAt) : '<span style="color:var(--color-text-muted)">—</span>'}
+                    <td class="csp-style-9bcd21d223">
+                      ${latest ? _fmtDate(latest.updatedAt) : '<span class="csp-style-e5242a0e2c">—</span>'}
                     </td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                      <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline"
                           data-csp-onclick="ViewSubstation.render('${p.id}')">View</button>
                         <button class="btn btn-sm btn-primary"
@@ -515,28 +512,28 @@ const ViewSubstation = (() => {
       ${_buildEquipmentSummary(bays)}
 
       <!-- Single-line diagram -->
-      <div class="card" style="margin-bottom:1.5rem">
+      <div class="card csp-style-561f378bf0">
         <div class="card-header">
           <h3>Single-Line Diagram</h3>
-          <span style="font-size:.8rem;color:var(--color-text-muted)">Schematic — not to scale</span>
+          <span class="csp-style-1f055d24db">Schematic — not to scale</span>
         </div>
-        <div class="card-body" style="padding:1rem;overflow-x:auto">
+        <div class="card-body csp-style-3c409baa37">
           ${_buildSingleLineDiagram(bays)}
         </div>
       </div>
 
       <!-- Bay list table -->
-      <div class="card" style="margin-bottom:1.5rem">
+      <div class="card csp-style-561f378bf0">
         <div class="card-header"><h3>Bay List (${bays.length})</h3></div>
         ${bays.length === 0
           ? `<div class="card-body">
               <div class="empty-state">
                 <p>No bays registered for this project yet.</p>
-                <button class="btn btn-primary" style="margin-top:1rem"
+                <button class="btn btn-primary csp-style-2239d6d55d"
                   data-csp-onclick="ViewSubstation.openAddModal('${p.id}')">+ Add First Bay</button>
               </div>
              </div>`
-          : `<div style="overflow-x:auto">
+          : `<div class="csp-style-0ddf068bfb">
               <table class="data-table">
                 <thead><tr>
                   <th>Bay Code</th><th>Name</th><th>Type</th>
@@ -551,24 +548,24 @@ const ViewSubstation = (() => {
                     return `<tr>
                       <td class="font-mono font-medium">${b.bayId}</td>
                       <td>${b.bayName || '—'}</td>
-                      <td style="font-size:.82rem">${BAY_TYPE_LABELS[b.bayType] || b.bayType}</td>
-                      <td style="text-align:center">${b.voltageLevel_kV != null ? b.voltageLevel_kV : '—'}</td>
-                      <td style="font-size:.8rem">${(b.busbarSystem || '').replace(/_/g, ' ')}</td>
+                      <td class="csp-style-1fe8667280">${BAY_TYPE_LABELS[b.bayType] || b.bayType}</td>
+                      <td class="csp-style-91a87015f4">${b.voltageLevel_kV != null ? b.voltageLevel_kV : '—'}</td>
+                      <td class="csp-style-a726b01e4d">${(b.busbarSystem || '').replace(/_/g, ' ')}</td>
                       <td>${_statusBadge(b.status)}</td>
-                      <td style="font-size:.82rem">
+                      <td class="csp-style-1fe8667280">
                         ${linked
-                          ? `<a href="#" data-csp-onclick="Router.navigate('/projects/${linked.projectId}/transformers/${linked.id}');return false"
-                               style="color:var(--color-primary)">${linked.tagNumber}</a>`
-                          : '<span style="color:var(--color-text-muted)">—</span>'}
+                          ? `<a class="csp-style-1e83a9d81d" href="#" data-csp-onclick="Router.navigate('/projects/${linked.projectId}/transformers/${linked.id}');return false"
+                              >${linked.tagNumber}</a>`
+                          : '<span class="csp-style-e5242a0e2c">—</span>'}
                       </td>
-                      <td style="text-align:center">
+                      <td class="csp-style-91a87015f4">
                         ${equip.length > 0
                           ? `<span class="badge badge-outline">${equip.length}</span>`
-                          : `<span style="color:var(--color-text-muted)">0</span>`}
+                          : `<span class="csp-style-e5242a0e2c">0</span>`}
                       </td>
-                      <td style="font-size:.85rem">${_fmtDate(b.installationDate)}</td>
+                      <td class="csp-style-9bcd21d223">${_fmtDate(b.installationDate)}</td>
                       <td>
-                        <div style="display:flex;gap:.35rem;flex-wrap:wrap">
+                        <div class="csp-style-3345829959">
                           <button class="btn btn-sm btn-outline"
                             data-csp-onclick="ViewSubstation.openEditModal('${b.id}')">Edit</button>
                           ${isAdmin
@@ -592,9 +589,9 @@ const ViewSubstation = (() => {
 
   function _equipmentRowHtml(e, idx) {
     return `
-      <tr id="eq-row-${idx}" style="font-size:.82rem">
-        <td><input type="text" name="eq_tag_${idx}" value="${e.tag || ''}"
-          placeholder="e.g. CB-01" style="width:90px"></td>
+      <tr class="csp-style-1fe8667280" id="eq-row-${idx}">
+        <td><input class="csp-style-581be415aa" type="text" name="eq_tag_${idx}" value="${e.tag || ''}"
+          placeholder="e.g. CB-01"></td>
         <td>
           <select name="eq_type_${idx}">
             ${EQUIPMENT_TYPES.map(t =>
@@ -602,10 +599,10 @@ const ViewSubstation = (() => {
             ).join('')}
           </select>
         </td>
-        <td><input type="text" name="eq_make_${idx}" value="${e.make || ''}"
-          placeholder="e.g. ABB" style="width:90px"></td>
-        <td><input type="text" name="eq_rating_${idx}" value="${e.rating || ''}"
-          placeholder="e.g. 245kV" style="width:90px"></td>
+        <td><input class="csp-style-581be415aa" type="text" name="eq_make_${idx}" value="${e.make || ''}"
+          placeholder="e.g. ABB"></td>
+        <td><input class="csp-style-581be415aa" type="text" name="eq_rating_${idx}" value="${e.rating || ''}"
+          placeholder="e.g. 245kV"></td>
         <td>
           <select name="eq_status_${idx}">
             ${['ENERGIZED','DE_ENERGIZED','UNDER_CONSTRUCTION','PLANNED','DECOMMISSIONED'].map(s =>
@@ -629,14 +626,14 @@ const ViewSubstation = (() => {
     tr.id     = `eq-row-${idx}`;
     tr.style.fontSize = '.82rem';
     tr.innerHTML = `
-      <td><input type="text" name="eq_tag_${idx}" placeholder="e.g. CB-01" style="width:90px"></td>
+      <td><input class="csp-style-581be415aa" type="text" name="eq_tag_${idx}" placeholder="e.g. CB-01"></td>
       <td>
         <select name="eq_type_${idx}">
           ${EQUIPMENT_TYPES.map(t => `<option value="${t}">${EQUIP_LABELS[t]}</option>`).join('')}
         </select>
       </td>
-      <td><input type="text" name="eq_make_${idx}" placeholder="e.g. ABB" style="width:90px"></td>
-      <td><input type="text" name="eq_rating_${idx}" placeholder="e.g. 245kV" style="width:90px"></td>
+      <td><input class="csp-style-581be415aa" type="text" name="eq_make_${idx}" placeholder="e.g. ABB"></td>
+      <td><input class="csp-style-581be415aa" type="text" name="eq_rating_${idx}" placeholder="e.g. 245kV"></td>
       <td>
         <select name="eq_status_${idx}">
           <option>PLANNED</option>
@@ -674,7 +671,7 @@ const ViewSubstation = (() => {
   function _bayFormHtml(bay, projectId, transformers) {
     const equip = bay ? _parseEquipment(bay) : [];
     return `
-      <form id="sub-bay-form" style="max-height:78vh;overflow-y:auto;padding-right:.5rem">
+      <form class="csp-style-87f8513957" id="sub-bay-form">
         <div class="form-row">
           <div class="form-group">
             <label for="substation-bayName-1">Bay Name *</label>
@@ -741,15 +738,14 @@ const ViewSubstation = (() => {
             placeholder="Protection, earthing, metering details…" id="substation-notes-8">${bay ? bay.notes || '' : ''}</textarea>
         </div>
 
-        <hr style="margin:1rem 0;border-color:var(--color-border)">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
-          <span style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);
-            text-transform:uppercase;letter-spacing:.05em">Equipment List</span>
+        <hr class="csp-style-be9af60f7b">
+        <div class="csp-style-ef150f7245">
+          <span class="csp-style-913e82693d">Equipment List</span>
           <button type="button" class="btn btn-sm btn-outline"
             data-csp-onclick="ViewSubstation._addEquipmentRow()">+ Add Equipment</button>
         </div>
-        <div style="overflow-x:auto">
-          <table class="data-table" style="min-width:500px">
+        <div class="csp-style-0ddf068bfb">
+          <table class="data-table csp-style-04ffae98db">
             <thead><tr>
               <th>Tag</th><th>Type</th><th>Make</th><th>Rating</th><th>Status</th><th></th>
             </tr></thead>
@@ -759,7 +755,7 @@ const ViewSubstation = (() => {
           </table>
         </div>
 
-        <div class="form-actions" style="margin-top:1rem">
+        <div class="form-actions csp-style-2239d6d55d">
           <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">
             ${bay ? 'Save Changes' : 'Add Bay'}
@@ -889,26 +885,26 @@ const ViewSubstation = (() => {
           <td>${_fmtDate(b.installationDate)}</td>
         </tr>
         ${equip.length > 0 ? `
-        <tr style="background:#fafafa">
-          <td colspan="9" style="padding:4px 12px 8px 24px">
-            <table style="width:100%;border-collapse:collapse;font-size:8.5pt">
+        <tr class="csp-style-98e919ff6d">
+          <td class="csp-style-0d08a47bda" colspan="9">
+            <table class="csp-style-7f42493594">
               <thead>
-                <tr style="background:#f0f0f0">
-                  <th style="padding:2px 6px;border:1px solid #ddd">Tag</th>
-                  <th style="padding:2px 6px;border:1px solid #ddd">Type</th>
-                  <th style="padding:2px 6px;border:1px solid #ddd">Make</th>
-                  <th style="padding:2px 6px;border:1px solid #ddd">Rating</th>
-                  <th style="padding:2px 6px;border:1px solid #ddd">Status</th>
+                <tr class="csp-style-21dd861468">
+                  <th class="csp-style-ab45a90338">Tag</th>
+                  <th class="csp-style-ab45a90338">Type</th>
+                  <th class="csp-style-ab45a90338">Make</th>
+                  <th class="csp-style-ab45a90338">Rating</th>
+                  <th class="csp-style-ab45a90338">Status</th>
                 </tr>
               </thead>
               <tbody>
                 ${equip.map(e => `
                   <tr>
-                    <td style="padding:2px 6px;border:1px solid #ddd">${e.tag || '—'}</td>
-                    <td style="padding:2px 6px;border:1px solid #ddd">${EQUIP_LABELS[e.type] || e.type || '—'}</td>
-                    <td style="padding:2px 6px;border:1px solid #ddd">${e.make || '—'}</td>
-                    <td style="padding:2px 6px;border:1px solid #ddd">${e.rating || '—'}</td>
-                    <td style="padding:2px 6px;border:1px solid #ddd">${(e.status || '').replace(/_/g,' ')}</td>
+                    <td class="csp-style-ab45a90338">${e.tag || '—'}</td>
+                    <td class="csp-style-ab45a90338">${EQUIP_LABELS[e.type] || e.type || '—'}</td>
+                    <td class="csp-style-ab45a90338">${e.make || '—'}</td>
+                    <td class="csp-style-ab45a90338">${e.rating || '—'}</td>
+                    <td class="csp-style-ab45a90338">${(e.status || '').replace(/_/g,' ')}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -955,7 +951,7 @@ const ViewSubstation = (() => {
             <th>Bay Code</th><th>Name</th><th>Type</th><th>Voltage</th>
             <th>Busbar</th><th>Status</th><th>Transformer</th><th>Equip.</th><th>Install Date</th>
           </tr></thead>
-          <tbody>${bayRows || '<tr><td colspan="9" style="text-align:center">No bays registered</td></tr>'}</tbody>
+          <tbody>${bayRows || '<tr><td class="csp-style-91a87015f4" colspan="9">No bays registered</td></tr>'}</tbody>
         </table>
         <div class="footer">
           Printed from Transformer FSP · ${new Date().toISOString().slice(0,19).replace('T',' ')}

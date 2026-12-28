@@ -12,7 +12,7 @@
  *         (JSON), recommendation, riskLevel, computedById, createdAt, updatedAt
  */
 
-const ViewHealthIndex = (() => {
+const ViewHealthIndex = globalThis.ViewHealthIndex = (() => {
 
   /* ── Risk level meta ─────────────────────────────────────────────────── */
   const RISK_META = {
@@ -192,7 +192,7 @@ const ViewHealthIndex = (() => {
     const pathD = `M ${cx - r},${cy} A ${r},${r} 0 0,1 ${cx + r},${cy}`;
 
     return `
-      <svg width="200" height="110" viewBox="0 0 200 110" style="display:block;margin:0 auto;overflow:visible">
+      <svg class="csp-style-870e8ea039" width="200" height="110" viewBox="0 0 200 110">
         <!-- Grey background arc -->
         <path d="${pathD}"
               fill="none"
@@ -234,7 +234,7 @@ const ViewHealthIndex = (() => {
   function buildSparkline(snapshots) {
     const data = snapshots.slice(0, 5).reverse(); // oldest-first for L→R
     if (data.length < 2) {
-      return `<div style="font-size:.82rem;color:var(--color-text-muted);padding:.5rem 0">Not enough data for trend (need ≥ 2 assessments)</div>`;
+      return `<div class="csp-style-610408d822">Not enough data for trend (need ≥ 2 assessments)</div>`;
     }
 
     const W = 180, H = 40;
@@ -256,7 +256,7 @@ const ViewHealthIndex = (() => {
     }).join('');
 
     return `
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible">
+      <svg class="csp-style-16956e845f" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
         <polyline points="${points}" fill="none" stroke="var(--color-primary)" stroke-width="1.8"
           stroke-linejoin="round" stroke-linecap="round"/>
         ${dots}
@@ -268,25 +268,25 @@ const ViewHealthIndex = (() => {
     const pct = max > 0 ? (score / max) * 100 : 0;
     const color = pct >= 80 ? 'var(--color-success)' : pct >= 50 ? '#f59e0b' : 'var(--color-danger)';
     return `
-      <div style="display:flex;align-items:center;gap:.5rem">
-        <div style="flex:1;height:8px;background:var(--color-border);border-radius:4px;overflow:hidden">
-          <div style="width:${pct.toFixed(1)}%;height:100%;background:${color};border-radius:4px"></div>
+      <div class="csp-style-615b9ada2b">
+        <div class="csp-style-4d61488c70">
+          <div data-csp-style="width:${pct.toFixed(1)}%;height:100%;background:${color};border-radius:4px"></div>
         </div>
-        <span style="font-size:.78rem;color:var(--color-text-muted);min-width:3rem;text-align:right">${score} / ${max}</span>
+        <span class="csp-style-3395a73bcd">${score} / ${max}</span>
       </div>`;
   }
 
   /* ── Mini health bar (for fleet overview) ────────────────────────────── */
   function miniHealthBar(score) {
-    if (score == null) return `<span style="color:var(--color-text-muted)">—</span>`;
+    if (score == null) return `<span class="csp-style-e5242a0e2c">—</span>`;
     const m = riskMeta(riskFromScore(score));
     const pct = Math.max(0, Math.min(score, 100));
     return `
-      <div style="display:flex;align-items:center;gap:.5rem">
-        <div style="width:80px;height:7px;background:var(--color-border);border-radius:4px;overflow:hidden;flex-shrink:0">
-          <div style="width:${pct}%;height:100%;background:${m.color};border-radius:4px"></div>
+      <div class="csp-style-615b9ada2b">
+        <div class="csp-style-c921232886">
+          <div data-csp-style="width:${pct}%;height:100%;background:${m.color};border-radius:4px"></div>
         </div>
-        <span style="font-size:.8rem;font-weight:600;color:${m.color}">${score}</span>
+        <span data-csp-style="font-size:.8rem;font-weight:600;color:${m.color}">${score}</span>
       </div>`;
   }
 
@@ -309,7 +309,7 @@ const ViewHealthIndex = (() => {
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
         <table class="data-table">
           <thead>
             <tr>
@@ -328,19 +328,19 @@ const ViewHealthIndex = (() => {
               : transformers.map(t => {
                   const snap = latestSnapshot(t.id);
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewHealthIndex.render('${t.id}')">${t.tagNumber}</td>
-                    <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
+                    <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td style="min-width:140px">
-                      ${snap ? miniHealthBar(snap.computedScore) : `<span style="color:var(--color-text-muted);font-size:.82rem">No assessment</span>`}
+                    <td class="csp-style-4592c743a5">
+                      ${snap ? miniHealthBar(snap.computedScore) : `<span class="csp-style-e0a2d3ff66">No assessment</span>`}
                     </td>
                     <td>
-                      ${snap ? riskBadge(snap.riskLevel) : `<span style="color:var(--color-text-muted)">—</span>`}
+                      ${snap ? riskBadge(snap.riskLevel) : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="font-size:.85rem">${snap ? fmtD(snap.snapshotDate) : `<span style="color:var(--color-text-muted)">—</span>`}</td>
+                    <td class="csp-style-9bcd21d223">${snap ? fmtD(snap.snapshotDate) : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                      <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline" data-csp-onclick="ViewHealthIndex.render('${t.id}')">View</button>
                         <button class="btn btn-sm btn-primary" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ Assess</button>
                       </div>
@@ -371,9 +371,9 @@ const ViewHealthIndex = (() => {
       ? Object.entries(latest.scoreBreakdown || {}).map(([key, comp]) => {
           const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
           return `<tr>
-            <td style="font-size:.88rem">${label}</td>
-            <td style="font-size:.85rem;color:var(--color-text-muted)">${comp.details || '—'}</td>
-            <td style="min-width:160px">${scoreBar(comp.score, comp.weight)}</td>
+            <td class="csp-style-fc17ced091">${label}</td>
+            <td class="csp-style-e5bf63b2af">${comp.details || '—'}</td>
+            <td class="csp-style-94253f99ba">${scoreBar(comp.score, comp.weight)}</td>
           </tr>`;
         }).join('')
       : '';
@@ -394,21 +394,21 @@ const ViewHealthIndex = (() => {
 
       ${latest ? `
       <!-- Gauge + summary row -->
-      <div style="display:grid;grid-template-columns:220px 1fr;gap:1.25rem;margin-bottom:1.25rem;align-items:start">
-        <div class="card" style="padding:1.25rem;text-align:center">
+      <div class="csp-style-64de9b9dbc">
+        <div class="card csp-style-27190c0a1d">
           ${buildGauge(latest.computedScore, latest.riskLevel)}
-          <div style="margin-top:.75rem;font-size:.78rem;color:var(--color-text-muted)">
+          <div class="csp-style-4620f73763">
             Last assessed ${fmtD(latest.snapshotDate)}
           </div>
         </div>
-        <div class="card" style="padding:1.25rem">
-          <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem">Score Breakdown</div>
-          <table style="width:100%;border-collapse:collapse">
+        <div class="card csp-style-a88071cf58">
+          <div class="csp-style-f5a9c9033d">Score Breakdown</div>
+          <table class="csp-style-a55f31db10">
             <thead>
               <tr>
-                <th style="text-align:left;font-size:.78rem;color:var(--color-text-muted);padding-bottom:.4rem;font-weight:500">Component</th>
-                <th style="text-align:left;font-size:.78rem;color:var(--color-text-muted);padding-bottom:.4rem;font-weight:500">Source Value</th>
-                <th style="text-align:left;font-size:.78rem;color:var(--color-text-muted);padding-bottom:.4rem;font-weight:500">Score</th>
+                <th class="csp-style-d788bdffd7">Component</th>
+                <th class="csp-style-d788bdffd7">Source Value</th>
+                <th class="csp-style-d788bdffd7">Score</th>
               </tr>
             </thead>
             <tbody>${breakdownTableRows}</tbody>
@@ -418,52 +418,52 @@ const ViewHealthIndex = (() => {
 
       <!-- Recommendation -->
       ${latest.recommendation ? `
-      <div class="alert alert-info" style="margin-bottom:1.25rem">
+      <div class="alert alert-info csp-style-3ffdc92604">
         <strong>Recommendation:</strong> ${esc(latest.recommendation)}
       </div>` : ''}
 
       <!-- Latest values used -->
-      <div class="card" style="margin-bottom:1.25rem">
-        <div class="card-header" style="padding:.85rem 1rem"><h3 style="font-size:.9rem;margin:0">Latest Diagnostic Values Used</h3></div>
-        <div class="card-body" style="padding:.85rem 1rem">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem">
+      <div class="card csp-style-3ffdc92604">
+        <div class="card-header csp-style-db95389bae"><h3 class="csp-style-42f8c5f3a5">Latest Diagnostic Values Used</h3></div>
+        <div class="card-body csp-style-db95389bae">
+          <div class="csp-style-e9f9234b40">
             <div>
-              <div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">TDCG (DGA)</div>
-              <div style="font-weight:600;font-size:.95rem">${latestDg ? `${latestDg.tdcg} ppm` : '—'}</div>
+              <div class="csp-style-442f0b9095">TDCG (DGA)</div>
+              <div class="csp-style-a150e6c70b">${latestDg ? `${latestDg.tdcg} ppm` : '—'}</div>
             </div>
             <div>
-              <div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">BDV (Oil)</div>
-              <div style="font-weight:600;font-size:.95rem">${latestOil && latestOil.bdvKv != null ? `${latestOil.bdvKv} kV` : '—'}</div>
+              <div class="csp-style-442f0b9095">BDV (Oil)</div>
+              <div class="csp-style-a150e6c70b">${latestOil && latestOil.bdvKv != null ? `${latestOil.bdvKv} kV` : '—'}</div>
             </div>
             <div>
-              <div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Moisture (Oil)</div>
-              <div style="font-weight:600;font-size:.95rem">${latestOil && latestOil.moisturePpm != null ? `${latestOil.moisturePpm} ppm` : '—'}</div>
+              <div class="csp-style-442f0b9095">Moisture (Oil)</div>
+              <div class="csp-style-a150e6c70b">${latestOil && latestOil.moisturePpm != null ? `${latestOil.moisturePpm} ppm` : '—'}</div>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Trend sparkline -->
-      <div class="card" style="margin-bottom:1.25rem">
-        <div class="card-header" style="padding:.85rem 1rem"><h3 style="font-size:.9rem;margin:0">Score Trend (Last 5 Assessments)</h3></div>
-        <div class="card-body" style="padding:.85rem 1rem">
+      <div class="card csp-style-3ffdc92604">
+        <div class="card-header csp-style-db95389bae"><h3 class="csp-style-42f8c5f3a5">Score Trend (Last 5 Assessments)</h3></div>
+        <div class="card-body csp-style-db95389bae">
           ${buildSparkline(snapshots)}
         </div>
       </div>
       ` : `
       <div class="empty-state">
         <p>No health assessments recorded for this transformer yet.</p>
-        <button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
+        <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
       </div>
       `}
 
       <!-- All snapshots history table -->
       ${snapshots.length > 0 ? `
       <div class="card">
-        <div class="card-header" style="padding:.85rem 1rem">
-          <h3 style="font-size:.9rem;margin:0">Assessment History (${snapshots.length})</h3>
+        <div class="card-header csp-style-db95389bae">
+          <h3 class="csp-style-42f8c5f3a5">Assessment History (${snapshots.length})</h3>
         </div>
-        <div style="overflow-x:auto">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead>
               <tr>
@@ -477,14 +477,14 @@ const ViewHealthIndex = (() => {
             <tbody>
               ${snapshots.map(s => `
                 <tr>
-                  <td style="font-size:.85rem">${fmtD(s.snapshotDate)}</td>
+                  <td class="csp-style-9bcd21d223">${fmtD(s.snapshotDate)}</td>
                   <td>
-                    <span style="font-weight:700;color:${riskMeta(s.riskLevel).color}">${s.computedScore}</span>
-                    <span style="font-size:.75rem;color:var(--color-text-muted)">&nbsp;/ 100</span>
+                    <span data-csp-style="font-weight:700;color:${riskMeta(s.riskLevel).color}">${s.computedScore}</span>
+                    <span class="csp-style-2e62f17f77">&nbsp;/ 100</span>
                   </td>
                   <td>${riskBadge(s.riskLevel)}</td>
-                  <td style="font-size:.83rem;max-width:260px;white-space:normal">
-                    ${s.recommendation ? esc(s.recommendation) : `<span style="color:var(--color-text-muted)">—</span>`}
+                  <td class="csp-style-fc1e12d6f8">
+                    ${s.recommendation ? esc(s.recommendation) : `<span class="csp-style-e5242a0e2c">—</span>`}
                   </td>
                   ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="ViewHealthIndex.deleteSnapshot('${s.id}','${t.id}')">Delete</button></td>` : ''}
                 </tr>`).join('')}
@@ -515,29 +515,29 @@ const ViewHealthIndex = (() => {
       <form id="hi-assess-form">
 
         <!-- Auto-computed section -->
-        <div style="background:var(--color-bg-alt);border:1px solid var(--color-border-light);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem">
-          <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem">Auto-Read from Diagnostic Data (Read-Only)</div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem">
+        <div class="csp-style-83c23bea72">
+          <div class="csp-style-57b10b1430">Auto-Read from Diagnostic Data (Read-Only)</div>
+          <div class="csp-style-fe344f0d44">
             <div>
-              <div style="font-size:.75rem;color:var(--color-text-muted)">DGA Score (25 pts)</div>
-              <div style="font-weight:700;font-size:1.1rem">${dgaComp.score}</div>
-              <div style="font-size:.72rem;color:var(--color-text-muted)">${dgaComp.details}</div>
+              <div class="csp-style-2e62f17f77">DGA Score (25 pts)</div>
+              <div class="csp-style-73c9ded2bc">${dgaComp.score}</div>
+              <div class="csp-style-e35f66f333">${dgaComp.details}</div>
             </div>
             <div>
-              <div style="font-size:.75rem;color:var(--color-text-muted)">BDV Score (20 pts)</div>
-              <div style="font-weight:700;font-size:1.1rem">${bdvComp.score}</div>
-              <div style="font-size:.72rem;color:var(--color-text-muted)">${bdvComp.details}</div>
+              <div class="csp-style-2e62f17f77">BDV Score (20 pts)</div>
+              <div class="csp-style-73c9ded2bc">${bdvComp.score}</div>
+              <div class="csp-style-e35f66f333">${bdvComp.details}</div>
             </div>
             <div>
-              <div style="font-size:.75rem;color:var(--color-text-muted)">Moisture Score (15 pts)</div>
-              <div style="font-weight:700;font-size:1.1rem">${moistComp.score}</div>
-              <div style="font-size:.72rem;color:var(--color-text-muted)">${moistComp.details}</div>
+              <div class="csp-style-2e62f17f77">Moisture Score (15 pts)</div>
+              <div class="csp-style-73c9ded2bc">${moistComp.score}</div>
+              <div class="csp-style-e35f66f333">${moistComp.details}</div>
             </div>
           </div>
         </div>
 
         <!-- Manual inputs -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="hi-ir" class="form-label">Insulation Resistance (GΩ) *</label>
             <input id="hi-ir" class="form-control" type="number" step="0.01" min="0" placeholder="e.g. 8.5" required
@@ -575,13 +575,13 @@ const ViewHealthIndex = (() => {
         </div>
 
         <!-- Live score preview -->
-        <div style="border:1px solid var(--color-border);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem;display:flex;align-items:center;gap:1rem">
-          <div style="font-size:.82rem;color:var(--color-text-muted)">Computed Score Preview</div>
-          <div style="font-size:1.6rem;font-weight:700" id="hi-preview">${initScore}</div>
-          <div style="font-size:.82rem;color:var(--color-text-muted)">/ 100</div>
+        <div class="csp-style-c90a469eda">
+          <div class="csp-style-7165d4467e">Computed Score Preview</div>
+          <div class="csp-style-f3632d78bc" id="hi-preview">${initScore}</div>
+          <div class="csp-style-7165d4467e">/ 100</div>
         </div>
 
-        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+        <div class="csp-style-762966ae72">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
         </div>

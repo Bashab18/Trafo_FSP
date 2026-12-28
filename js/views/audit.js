@@ -2,7 +2,7 @@
  * views/audit.js — Audit trail viewer
  */
 
-const ViewAudit = (() => {
+const ViewAudit = globalThis.ViewAudit = (() => {
 
   function render() {
     setBreadcrumb([{ label: 'Audit Trail' }]);
@@ -69,14 +69,14 @@ const ViewAudit = (() => {
       let detail = '';
       if (a.action === 'UPDATE' && a.newState) {
         const changed = Object.keys(a.newState || {}).filter(k => a.previousState && a.previousState[k] !== a.newState[k]);
-        detail = changed.slice(0,3).map(k => `<span style="font-size:.72rem;background:var(--blue-50);color:var(--blue-700);padding:.1rem .35rem;border-radius:4px">${esc(k)}</span>`).join(' ');
+        detail = changed.slice(0,3).map(k => `<span class="csp-style-9c8bc40d97">${esc(k)}</span>`).join(' ');
       }
       return `<tr>
-        <td class="text-sm text-gray-500" style="white-space:nowrap">${fmtDateTime(a.occurredAt)}</td>
+        <td class="text-sm text-gray-500 csp-style-86abdab991">${fmtDateTime(a.occurredAt)}</td>
         <td class="text-sm">${esc(actor ? actor.fullName : String(a.actorId || '').slice(0,8)+'…')}</td>
         <td>${badge(a.action)}</td>
         <td class="text-sm font-medium">${esc(a.entityType)}</td>
-        <td class="text-xs text-gray-400" style="font-family:monospace">${esc(String(a.entityId || '').slice(0,12))}…</td>
+        <td class="text-xs text-gray-400 csp-style-72126da263">${esc(String(a.entityId || '').slice(0,12))}…</td>
         <td>${detail}</td>
       </tr>`;
     }).join('');

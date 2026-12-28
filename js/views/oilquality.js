@@ -15,7 +15,7 @@
  *         createdBy, createdAt, updatedAt
  */
 
-const ViewOilQuality = (() => {
+const ViewOilQuality = globalThis.ViewOilQuality = (() => {
 
   /* ── Constants ───────────────────────────────────────────────────────── */
 
@@ -119,12 +119,12 @@ const ViewOilQuality = (() => {
           <span class="chip">${a.categoryLabel}</span>
         </div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;margin-bottom:.75rem">
+          <div class="csp-style-254f47886c">
             ${Object.values(a.params).map(p => `
-              <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.5rem;text-align:center">
-                <div style="font-size:.7rem;color:var(--gray-500)">${p.label}</div>
-                <div style="font-weight:700;color:${SC[p.status]}">${p.status}</div>
-                <div style="font-size:.7rem;color:var(--gray-500)">${p.value} ${p.unit} · ${p.limits}</div>
+              <div class="csp-style-369cf2a3fb">
+                <div class="csp-style-f905b54c54">${p.label}</div>
+                <div data-csp-style="font-weight:700;color:${SC[p.status]}">${p.status}</div>
+                <div class="csp-style-f905b54c54">${p.value} ${p.unit} · ${p.limits}</div>
               </div>`).join('')}
           </div>
           <div class="alert ${a.overall === 'POOR' ? 'alert-danger' : a.overall === 'FAIR' ? 'alert-warning' : 'alert-info'}">
@@ -222,54 +222,54 @@ const ViewOilQuality = (() => {
       </div>
 
       <!-- Stats -->
-      <div class="stats-row" style="display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700">${total}</div>
-          <div class="text-sm" style="color:var(--gray-500)">Total Reports</div>
+      <div class="stats-row csp-style-31f50f7de5">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-193ca8b767">${total}</div>
+          <div class="text-sm csp-style-eee182bf80">Total Reports</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center;border-left:3px solid var(--color-success)">
-          <div style="font-size:1.8rem;font-weight:700;color:var(--color-success)">${satisf}</div>
-          <div class="text-sm" style="color:var(--gray-500)">SATISFACTORY</div>
+        <div class="card csp-style-75366476fe">
+          <div class="csp-style-2bbd138add">${satisf}</div>
+          <div class="text-sm csp-style-eee182bf80">SATISFACTORY</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center;border-left:3px solid var(--amber-500)">
-          <div style="font-size:1.8rem;font-weight:700;color:var(--amber-500)">${monitor}</div>
-          <div class="text-sm" style="color:var(--gray-500)">MONITOR</div>
+        <div class="card csp-style-63c008962e">
+          <div class="csp-style-c54984841f">${monitor}</div>
+          <div class="text-sm csp-style-eee182bf80">MONITOR</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center;border-left:3px solid var(--color-danger)">
-          <div style="font-size:1.8rem;font-weight:700;color:var(--color-danger)">${action}</div>
-          <div class="text-sm" style="color:var(--gray-500)">ACTION REQUIRED</div>
+        <div class="card csp-style-fb6d0bc1a0">
+          <div class="csp-style-3f644d973b">${action}</div>
+          <div class="text-sm csp-style-eee182bf80">ACTION REQUIRED</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700">${thisMonth}</div>
-          <div class="text-sm" style="color:var(--gray-500)">This Month</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-193ca8b767">${thisMonth}</div>
+          <div class="text-sm csp-style-eee182bf80">This Month</div>
         </div>
       </div>
 
       <!-- Filters -->
-      <div class="filter-bar" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end">
-        <div class="form-group" style="margin:0;min-width:180px">
-          <label for="oq-tf-filter" style="font-size:.78rem">Transformer</label>
+      <div class="filter-bar csp-style-7f2e200ecc">
+        <div class="form-group csp-style-e873c51be7">
+          <label class="csp-style-f63147b2ed" for="oq-tf-filter">Transformer</label>
           <select id="oq-tf-filter" data-csp-onchange="ViewOilQuality.applyFilters()">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${filterTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
         </div>
-        <div class="form-group" style="margin:0;min-width:160px">
-          <label for="oq-result-filter" style="font-size:.78rem">Overall Result</label>
+        <div class="form-group csp-style-ee8e482c82">
+          <label class="csp-style-f63147b2ed" for="oq-result-filter">Overall Result</label>
           <select id="oq-result-filter" data-csp-onchange="ViewOilQuality.applyFilters()">
             <option value="">All Results</option>
             ${OVERALL_RESULTS.map(r => `<option value="${r}" ${filterResult===r?'selected':''}>${r}</option>`).join('')}
           </select>
         </div>
-        <div class="form-group" style="margin:0">
-          <label for="oq-from-filter" style="font-size:.78rem">Date From</label>
+        <div class="form-group csp-style-1169661891">
+          <label class="csp-style-f63147b2ed" for="oq-from-filter">Date From</label>
           <input type="date" id="oq-from-filter" value="${filterFrom}" data-csp-onchange="ViewOilQuality.applyFilters()">
         </div>
-        <div class="form-group" style="margin:0">
-          <label for="oq-to-filter" style="font-size:.78rem">Date To</label>
+        <div class="form-group csp-style-1169661891">
+          <label class="csp-style-f63147b2ed" for="oq-to-filter">Date To</label>
           <input type="date" id="oq-to-filter" value="${filterTo}" data-csp-onchange="ViewOilQuality.applyFilters()">
         </div>
-        <button class="btn btn-sm" data-csp-onclick="ViewOilQuality.clearFilters()" style="margin-bottom:2px">Clear</button>
+        <button class="btn btn-sm csp-style-227f2db21f" data-csp-onclick="ViewOilQuality.clearFilters()">Clear</button>
       </div>
 
       <!-- Table -->
@@ -384,7 +384,7 @@ const ViewOilQuality = (() => {
       </div>
 
       <!-- Overall banner -->
-      <div class="info-banner ${resultBannerClass(rec.overallResult)}" style="margin-bottom:1.5rem;font-size:1rem;font-weight:600">
+      <div class="info-banner ${resultBannerClass(rec.overallResult)} csp-style-017ce20e46">
         Overall Assessment: ${rec.overallResult || 'PENDING'}
         ${rec.overallResult === 'ACTION REQUIRED' ? ' — Immediate corrective action required per IEC 60422' : ''}
         ${rec.overallResult === 'MONITOR' ? ' — Increase sampling frequency and monitor closely' : ''}
@@ -407,7 +407,7 @@ const ViewOilQuality = (() => {
           <div class="table-wrap">
             <table class="table">
               <thead><tr>
-                <th style="width:220px">Parameter</th>
+                <th class="csp-style-0fac9183d5">Parameter</th>
                 <th>Measured Value</th>
                 <th>IEC 60296 (New Oil)</th>
                 <th>IEC 60422 (In-Service)</th>
@@ -451,7 +451,7 @@ const ViewOilQuality = (() => {
           <div class="table-wrap">
             <table class="table">
               <thead><tr>
-                <th style="width:220px">Parameter</th>
+                <th class="csp-style-0fac9183d5">Parameter</th>
                 <th>Measured Value</th>
                 <th>IEC 60296 (New Oil)</th>
                 <th>IEC 60422 (In-Service)</th>
@@ -474,7 +474,7 @@ const ViewOilQuality = (() => {
           <div class="table-wrap">
             <table class="table">
               <thead><tr>
-                <th style="width:220px">Parameter</th>
+                <th class="csp-style-0fac9183d5">Parameter</th>
                 <th>Measured Value</th>
                 <th>IEC 60296 (New Oil)</th>
                 <th>IEC 60422 (In-Service)</th>
@@ -495,8 +495,8 @@ const ViewOilQuality = (() => {
           <div class="card mt-3">
             <div class="card-header"><h3>Lab Observations & Recommendations</h3></div>
             <div class="card-body">
-              ${rec.labObservations ? `<div class="form-group"><div class="spec-label">Lab Observations</div><p style="margin-top:.4rem;font-size:.88rem;line-height:1.6">${rec.labObservations}</p></div>` : ''}
-              ${rec.recommendedAction ? `<div class="form-group mt-2"><div class="spec-label">Recommended Action</div><p style="margin-top:.4rem;font-size:.88rem;line-height:1.6">${rec.recommendedAction}</p></div>` : ''}
+              ${rec.labObservations ? `<div class="form-group"><div class="spec-label">Lab Observations</div><p class="csp-style-47336d8e93">${rec.labObservations}</p></div>` : ''}
+              ${rec.recommendedAction ? `<div class="form-group mt-2"><div class="spec-label">Recommended Action</div><p class="csp-style-47336d8e93">${rec.recommendedAction}</p></div>` : ''}
             </div>
           </div>` : ''}
       </div>
@@ -506,7 +506,7 @@ const ViewOilQuality = (() => {
         <div class="card mb-3">
           <div class="card-header"><h3>IEC 60422 Action Level Classification</h3></div>
           <div class="card-body">
-            <div class="info-banner" style="margin-bottom:1rem">
+            <div class="info-banner csp-style-363cdaa22c">
               IEC 60422 defines four action levels for mineral insulating oil in service transformers.
               The overall assessment is driven by the <strong>worst</strong> parameter result.
             </div>
@@ -515,22 +515,22 @@ const ViewOilQuality = (() => {
                 <th>Level</th><th>BDV (kV)</th><th>Water (ppm)</th><th>TAN (mgKOH/g)</th><th>IFT (mN/m)</th><th>Interpretation</th>
               </tr></thead>
               <tbody>
-                <tr style="background:var(--green-50)">
+                <tr class="csp-style-0adbb50500">
                   <td><span class="badge badge-gray">Level 0 (NEW)</span></td>
                   <td>≥ 70</td><td>≤ 30</td><td>≤ 0.01</td><td>≥ 40</td>
                   <td class="text-sm">New oil specification per IEC 60296</td>
                 </tr>
-                <tr style="background:var(--green-50)">
+                <tr class="csp-style-0adbb50500">
                   <td><span class="badge badge-green">Level 1 — SATISFACTORY</span></td>
                   <td>≥ 50</td><td>≤ 15</td><td>≤ 0.10</td><td>≥ 28</td>
                   <td class="text-sm">Oil in good condition. Continue routine sampling.</td>
                 </tr>
-                <tr style="background:var(--amber-50)">
+                <tr class="csp-style-e5d94ada98">
                   <td><span class="badge badge-yellow">Level 2 — MONITOR</span></td>
                   <td>40–50</td><td>15–25</td><td>0.10–0.30</td><td>22–28</td>
                   <td class="text-sm">Oil degrading. Increase sampling frequency. Plan reconditioning.</td>
                 </tr>
-                <tr style="background:var(--rose-50)">
+                <tr class="csp-style-271b5074b1">
                   <td><span class="badge badge-red">Level 3 — ACTION</span></td>
                   <td>&lt; 40</td><td>&gt; 25</td><td>&gt; 0.30</td><td>&lt; 22</td>
                   <td class="text-sm">Immediate action required. Recondition or replace oil. Consider transformer outage.</td>
@@ -551,8 +551,8 @@ const ViewOilQuality = (() => {
               ${_assessmentRow('IFT', rec.iftMnM, 'mN/m', 'ift', '≥ 28 (Sat) | 22–28 (Mon) | < 22 (Action)')}
               ${_assessmentRow('Furan (2-Furfural)', rec.furanUgL, 'μg/L', 'furan', '≤ 250 (Sat) | 250–1000 (Mon) | > 1000 (Action)')}
             </div>
-            <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
-              <span style="font-weight:600">Triggered Action Level: </span>${resultBadge(rec.overallResult)}
+            <div class="csp-style-1de06b7fce">
+              <span class="csp-style-eed0f8fb89">Triggered Action Level: </span>${resultBadge(rec.overallResult)}
             </div>
           </div>
         </div>
@@ -573,9 +573,9 @@ const ViewOilQuality = (() => {
                     <th>Overall</th>
                   </tr></thead>
                   <tbody>
-                    <tr style="background:var(--blue-50);font-weight:600">
+                    <tr class="csp-style-69762645bc">
                       <td>${fmtDate(rec.sampleDate)}</td>
-                      <td>${rec.reportNo || '—'} <span class="chip" style="font-size:.7rem">Current</span></td>
+                      <td>${rec.reportNo || '—'} <span class="chip csp-style-652db75ef3">Current</span></td>
                       <td>${rec.bdvAvgKv  ?? '—'}</td>
                       <td>${rec.waterPpm  ?? '—'}</td>
                       <td>${rec.tanMgkohG ?? '—'}</td>
@@ -608,10 +608,10 @@ const ViewOilQuality = (() => {
     const display = value != null && value !== '' ? `${value} ${unit}` : '—';
     return `
       <div class="spec-label">${label}</div>
-      <div class="spec-value" style="display:flex;align-items:center;gap:.5rem">
+      <div class="spec-value csp-style-615b9ada2b">
         <span>${display}</span>
         ${paramStatus(value, limitKey)}
-        <span class="text-sm" style="color:var(--gray-500);font-weight:400">${limitDesc}</span>
+        <span class="text-sm csp-style-5f84e18693">${limitDesc}</span>
       </div>`;
   }
 
@@ -642,7 +642,7 @@ const ViewOilQuality = (() => {
 
         <!-- Identification -->
         <div class="section-heading">Identification</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="oq-tf-select">Transformer *</label>
             <select name="transformerId" id="oq-tf-select" required data-csp-onchange="ViewOilQuality.loadWOs(this.value)">
@@ -682,8 +682,8 @@ const ViewOilQuality = (() => {
         </div>
 
         <!-- Physical Properties -->
-        <div class="section-heading" style="margin-top:1rem">Physical Properties</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">Physical Properties</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="oilquality-appearance-6">Appearance</label>
             <select name="appearance" id="oilquality-appearance-6">
@@ -696,85 +696,85 @@ const ViewOilQuality = (() => {
             <input name="colorASTM" type="text" placeholder="e.g. L0.5" id="oilquality-colorASTM-7">
           </div>
           <div class="form-group">
-            <label for="oilquality-densityKgM3-8">Density at 20°C (kg/m³) <span class="chip" style="font-size:.7rem">≤ 895</span></label>
+            <label for="oilquality-densityKgM3-8">Density at 20°C (kg/m³) <span class="chip csp-style-652db75ef3">≤ 895</span></label>
             <input name="densityKgM3" type="number" step="any" min="0" placeholder="e.g. 870" id="oilquality-densityKgM3-8">
           </div>
           <div class="form-group">
-            <label for="oilquality-viscosity40C-9">Kinematic Viscosity at 40°C (mm²/s) <span class="chip" style="font-size:.7rem">≤ 12</span></label>
+            <label for="oilquality-viscosity40C-9">Kinematic Viscosity at 40°C (mm²/s) <span class="chip csp-style-652db75ef3">≤ 12</span></label>
             <input name="viscosity40C" type="number" step="any" min="0" placeholder="e.g. 9.5" id="oilquality-viscosity40C-9">
           </div>
           <div class="form-group">
-            <label for="oilquality-viscosityM30C-10">Kinematic Viscosity at −30°C (mm²/s) <span class="chip" style="font-size:.7rem">≤ 1800</span></label>
+            <label for="oilquality-viscosityM30C-10">Kinematic Viscosity at −30°C (mm²/s) <span class="chip csp-style-652db75ef3">≤ 1800</span></label>
             <input name="viscosityM30C" type="number" step="any" min="0" placeholder="e.g. 1200" id="oilquality-viscosityM30C-10">
           </div>
           <div class="form-group">
-            <label for="oilquality-flashPointC-11">Flash Point PMCC (°C) <span class="chip" style="font-size:.7rem">≥ 135</span></label>
+            <label for="oilquality-flashPointC-11">Flash Point PMCC (°C) <span class="chip csp-style-652db75ef3">≥ 135</span></label>
             <input name="flashPointC" type="number" step="any" min="0" placeholder="e.g. 145" id="oilquality-flashPointC-11">
           </div>
           <div class="form-group">
-            <label for="oilquality-pourPointC-12">Pour Point (°C) <span class="chip" style="font-size:.7rem">≤ −30</span></label>
+            <label for="oilquality-pourPointC-12">Pour Point (°C) <span class="chip csp-style-652db75ef3">≤ −30</span></label>
             <input name="pourPointC" type="number" step="any" placeholder="e.g. -42" id="oilquality-pourPointC-12">
           </div>
         </div>
 
         <!-- Electrical Properties -->
-        <div class="section-heading" style="margin-top:1rem">Electrical Properties</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">Electrical Properties</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
-            <label for="oilquality-bdvAvgKv-13">BDV Average (kV) <span class="chip" style="font-size:.7rem">≥ 70 new / ≥ 50 in-svc</span></label>
+            <label for="oilquality-bdvAvgKv-13">BDV Average (kV) <span class="chip csp-style-652db75ef3">≥ 70 new / ≥ 50 in-svc</span></label>
             <input name="bdvAvgKv" type="number" step="any" min="0" placeholder="e.g. 65" data-csp-oninput="ViewOilQuality.liveStatus(this,'bdv')" id="oilquality-bdvAvgKv-13">
-            <div id="oq-live-bdv" style="margin-top:.3rem;font-size:.78rem"></div>
+            <div class="csp-style-f79b4620e8" id="oq-live-bdv"></div>
           </div>
           <div class="form-group">
-            <label for="oilquality-waterPpm-14">Water Content, Karl Fischer (mg/kg) <span class="chip" style="font-size:.7rem">≤ 15 ppm</span></label>
+            <label for="oilquality-waterPpm-14">Water Content, Karl Fischer (mg/kg) <span class="chip csp-style-652db75ef3">≤ 15 ppm</span></label>
             <input name="waterPpm" type="number" step="any" min="0" placeholder="e.g. 12" data-csp-oninput="ViewOilQuality.liveStatus(this,'water')" id="oilquality-waterPpm-14">
-            <div id="oq-live-water" style="margin-top:.3rem;font-size:.78rem"></div>
+            <div class="csp-style-f79b4620e8" id="oq-live-water"></div>
           </div>
           <div class="form-group">
-            <label for="oilquality-tanDelta90-15">Tan Delta at 90°C <span class="chip" style="font-size:.7rem">≤ 0.001 new / ≤ 0.05 alarm</span></label>
+            <label for="oilquality-tanDelta90-15">Tan Delta at 90°C <span class="chip csp-style-652db75ef3">≤ 0.001 new / ≤ 0.05 alarm</span></label>
             <input name="tanDelta90" type="number" step="any" min="0" placeholder="e.g. 0.002" id="oilquality-tanDelta90-15">
           </div>
         </div>
 
         <!-- Chemical Properties -->
-        <div class="section-heading" style="margin-top:1rem">Chemical Properties</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">Chemical Properties</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
-            <label for="oilquality-tanMgkohG-16">TAN / Acidity (mgKOH/g) <span class="chip" style="font-size:.7rem">≤ 0.01 new / ≤ 0.3 alarm</span></label>
+            <label for="oilquality-tanMgkohG-16">TAN / Acidity (mgKOH/g) <span class="chip csp-style-652db75ef3">≤ 0.01 new / ≤ 0.3 alarm</span></label>
             <input name="tanMgkohG" type="number" step="any" min="0" placeholder="e.g. 0.05" data-csp-oninput="ViewOilQuality.liveStatus(this,'tan')" id="oilquality-tanMgkohG-16">
-            <div id="oq-live-tan" style="margin-top:.3rem;font-size:.78rem"></div>
+            <div class="csp-style-f79b4620e8" id="oq-live-tan"></div>
           </div>
           <div class="form-group">
-            <label for="oilquality-iftMnM-17">IFT — Interfacial Tension (mN/m) <span class="chip" style="font-size:.7rem">≥ 22 alarm</span></label>
+            <label for="oilquality-iftMnM-17">IFT — Interfacial Tension (mN/m) <span class="chip csp-style-652db75ef3">≥ 22 alarm</span></label>
             <input name="iftMnM" type="number" step="any" min="0" placeholder="e.g. 35" data-csp-oninput="ViewOilQuality.liveStatus(this,'ift')" id="oilquality-iftMnM-17">
-            <div id="oq-live-ift" style="margin-top:.3rem;font-size:.78rem"></div>
+            <div class="csp-style-f79b4620e8" id="oq-live-ift"></div>
           </div>
           <div class="form-group">
-            <label for="oilquality-inhibitorPct-18">Inhibitor DBPC (% mass) <span class="chip" style="font-size:.7rem">≤ 0.3 new / ≤ 0.08</span></label>
+            <label for="oilquality-inhibitorPct-18">Inhibitor DBPC (% mass) <span class="chip csp-style-652db75ef3">≤ 0.3 new / ≤ 0.08</span></label>
             <input name="inhibitorPct" type="number" step="any" min="0" placeholder="e.g. 0.15" id="oilquality-inhibitorPct-18">
           </div>
           <div class="form-group">
-            <label for="oilquality-pcbMgkg-19">PCB Content (mg/kg) <span class="chip" style="font-size:.7rem">&lt; 2</span></label>
+            <label for="oilquality-pcbMgkg-19">PCB Content (mg/kg) <span class="chip csp-style-652db75ef3">&lt; 2</span></label>
             <input name="pcbMgkg" type="number" step="any" min="0" placeholder="e.g. 0.5" id="oilquality-pcbMgkg-19">
           </div>
           <div class="form-group">
-            <label for="oilquality-furanUgL-20">2-Furfural / Furan (μg/L) <span class="chip" style="font-size:.7rem">≤ 250 monitor / ≤ 1000 action</span></label>
+            <label for="oilquality-furanUgL-20">2-Furfural / Furan (μg/L) <span class="chip csp-style-652db75ef3">≤ 250 monitor / ≤ 1000 action</span></label>
             <input name="furanUgL" type="number" step="any" min="0" placeholder="e.g. 100" data-csp-oninput="ViewOilQuality.liveStatus(this,'furan')" id="oilquality-furanUgL-20">
-            <div id="oq-live-furan" style="margin-top:.3rem;font-size:.78rem"></div>
+            <div class="csp-style-f79b4620e8" id="oq-live-furan"></div>
           </div>
           <div class="form-group">
-            <label for="oilquality-oxidationStabH-21">Oxidation Stability TOST (h) <span class="chip" style="font-size:.7rem">≥ 500</span></label>
+            <label for="oilquality-oxidationStabH-21">Oxidation Stability TOST (h) <span class="chip csp-style-652db75ef3">≥ 500</span></label>
             <input name="oxidationStabH" type="number" step="any" min="0" placeholder="e.g. 600" id="oilquality-oxidationStabH-21">
           </div>
         </div>
 
         <!-- Overall preview -->
-        <div class="info-banner" id="oq-overall-preview" style="margin-top:1rem">
+        <div class="info-banner csp-style-2239d6d55d" id="oq-overall-preview">
           Overall result will be calculated automatically from key parameters.
         </div>
 
         <!-- Notes -->
-        <div class="section-heading" style="margin-top:1rem">Notes</div>
+        <div class="section-heading csp-style-2239d6d55d">Notes</div>
         <div class="form-group">
           <label for="oilquality-labObservations-22">Lab Observations</label>
           <textarea name="labObservations" rows="3" placeholder="Lab test observations, anomalies noted…" id="oilquality-labObservations-22"></textarea>
@@ -784,7 +784,7 @@ const ViewOilQuality = (() => {
           <textarea name="recommendedAction" rows="2" placeholder="Recommended corrective or preventive action…" id="oilquality-recommendedAction-23"></textarea>
         </div>
 
-        <div class="form-actions" style="margin-top:1.25rem">
+        <div class="form-actions csp-style-b700c0fc47">
           <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
@@ -809,7 +809,7 @@ const ViewOilQuality = (() => {
       else if (v > L.monitor) { msg = 'MONITOR'; color = 'var(--amber-500)'; }
       else               { msg = 'OK — within limit'; color = 'var(--color-success)'; }
     }
-    el.innerHTML = `<span style="color:${color};font-weight:600">${msg}</span>`;
+    el.innerHTML = `<span data-csp-style="color:${color};font-weight:600">${msg}</span>`;
     _updateOverallPreview();
   }
 

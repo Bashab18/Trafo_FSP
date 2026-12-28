@@ -6,7 +6,7 @@
  * Codes: FRA-001, FRA-002 …
  */
 
-const ViewFailureAnalysis = (() => {
+const ViewFailureAnalysis = globalThis.ViewFailureAnalysis = (() => {
 
   /* ── Constants ─────────────────────────────────────────────────────── */
   const FAILURE_MODES = [
@@ -82,11 +82,11 @@ const ViewFailureAnalysis = (() => {
       { label: 'Under Investigation',  value: invest, color: 'var(--color-warning)' },
       { label: 'Closed This Year',     value: closed, color: 'var(--color-success)' },
     ];
-    return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.25rem">
+    return `<div class="csp-style-0a26ae64f3">
       ${kpis.map(k => `
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.9rem;font-weight:700;color:${k.color}">${k.value}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">${k.label}</div>
+        <div class="card csp-style-860db85bee">
+          <div data-csp-style="font-size:1.9rem;font-weight:700;color:${k.color}">${k.value}</div>
+          <div class="csp-style-8afb2c84c8">${k.label}</div>
         </div>`).join('')}
     </div>`;
   }
@@ -103,7 +103,7 @@ const ViewFailureAnalysis = (() => {
       .filter(([, v]) => v > 0);
 
     if (top5.length === 0) {
-      return `<div style="font-size:.82rem;color:var(--color-text-muted);padding:.75rem 0">No data for Pareto chart yet.</div>`;
+      return `<div class="csp-style-2604bf47fa">No data for Pareto chart yet.</div>`;
     }
 
     const W = 420, H = 180, padL = 32, padB = 56, padR = 12, padT = 12;
@@ -140,7 +140,7 @@ const ViewFailureAnalysis = (() => {
     }).join('');
 
     return `
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="display:block;overflow:visible;max-width:100%">
+      <svg class="csp-style-90493a6cc1" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
         ${ticks}
         ${bars}
         <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + chartH}"
@@ -227,8 +227,8 @@ const ViewFailureAnalysis = (() => {
     }
 
     return `
-      <svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}"
-           style="display:block;max-width:100%;overflow:visible">
+      <svg class="csp-style-2668b10865" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}"
+          >
         <!-- Level labels -->
         <text x="4" y="32" font-size="8" fill="var(--color-text-muted)">FAILURE MODE</text>
         <text x="4" y="112" font-size="8" fill="var(--color-text-muted)">ROOT CAUSE</text>
@@ -289,22 +289,20 @@ const ViewFailureAnalysis = (() => {
       ${renderKPIs(reports)}
 
       <!-- Pareto + fleet table side-by-side where space allows -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;align-items:start">
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;
-                      letter-spacing:.05em;margin-bottom:.75rem">Pareto — Top Failure Modes</div>
+      <div class="csp-style-4c7530a4b6">
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-776bbca72c">Pareto — Top Failure Modes</div>
           ${buildParetoChart(reports)}
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;
-                      letter-spacing:.05em;margin-bottom:.75rem">Failure Mode Distribution</div>
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-776bbca72c">Failure Mode Distribution</div>
           ${buildModeTable(reports)}
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
-          <h3 style="font-size:.9rem;margin:0">Fleet Overview</h3>
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-e0e600b591">
+          <h3 class="csp-style-42f8c5f3a5">Fleet Overview</h3>
         </div>
         <table class="data-table">
           <thead>
@@ -321,13 +319,13 @@ const ViewFailureAnalysis = (() => {
                   const sev  = worstSev(t.id);
                   const last = lastDate(t.id);
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewFailureAnalysis.render('${t.id}')">${t.tagNumber}</td>
-                    <td style="font-size:.82rem;font-family:monospace">${t.serialNumber}</td>
+                    <td class="csp-style-2a49d3428e">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td><span style="font-weight:700">${cnt}</span></td>
-                    <td style="font-size:.85rem">${last ? fmtD(last) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                    <td>${sev ? severityBadge(sev) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                    <td><span class="csp-style-e3ec02ace9">${cnt}</span></td>
+                    <td class="csp-style-9bcd21d223">${last ? fmtD(last) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                    <td>${sev ? severityBadge(sev) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
                       <button class="btn btn-sm btn-outline" data-csp-onclick="ViewFailureAnalysis.render('${t.id}')">View</button>
                     </td>
@@ -344,19 +342,19 @@ const ViewFailureAnalysis = (() => {
     FAILURE_MODES.forEach(m => (counts[m] = 0));
     reports.forEach(r => { if (counts[r.failureMode] !== undefined) counts[r.failureMode]++; });
     const total = reports.length || 1;
-    return `<table style="width:100%;font-size:.82rem;border-collapse:collapse">
+    return `<table class="csp-style-8c665ee83a">
       ${FAILURE_MODES.filter(m => counts[m] > 0).map(m => {
         const pct = ((counts[m] / total) * 100).toFixed(0);
         return `<tr>
-          <td style="padding:.2rem .3rem;white-space:nowrap">${modeLabel_(m)}</td>
-          <td style="padding:.2rem .3rem;width:100%">
-            <div style="background:var(--color-border);border-radius:3px;height:8px;overflow:hidden">
-              <div style="width:${pct}%;height:100%;background:var(--color-primary);border-radius:3px"></div>
+          <td class="csp-style-00c3a85eb4">${modeLabel_(m)}</td>
+          <td class="csp-style-29b6b04baf">
+            <div class="csp-style-decd7ea7f8">
+              <div data-csp-style="width:${pct}%;height:100%;background:var(--color-primary);border-radius:3px"></div>
             </div>
           </td>
-          <td style="padding:.2rem .3rem;text-align:right;font-weight:600">${counts[m]}</td>
+          <td class="csp-style-3e60caf4da">${counts[m]}</td>
         </tr>`;
-      }).join('') || `<tr><td colspan="3" style="color:var(--color-text-muted);padding:.5rem">No data</td></tr>`}
+      }).join('') || `<tr><td class="csp-style-6b0a25a32b" colspan="3">No data</td></tr>`}
     </table>`;
   }
 
@@ -398,7 +396,7 @@ const ViewFailureAnalysis = (() => {
       ${renderKPIs(reports)}
 
       <!-- Filters -->
-      <div class="filter-bar" style="margin-bottom:1rem;display:flex;gap:.6rem;flex-wrap:wrap">
+      <div class="filter-bar csp-style-3097823c90">
         <select data-csp-onchange="ViewFailureAnalysis._setFilter('sev',this.value,'${t.id}')">
           <option value="">All Severities</option>
           ${SEVERITIES.map(s => `<option value="${s}" ${fSev===s?'selected':''}>${s}</option>`).join('')}
@@ -414,12 +412,12 @@ const ViewFailureAnalysis = (() => {
       </div>
 
       <!-- Reports list -->
-      <div class="card" style="padding:0;overflow-x:auto;margin-bottom:1.25rem">
-        <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center">
-          <h3 style="font-size:.9rem;margin:0">RCA Reports (${filtered.length})</h3>
+      <div class="card csp-style-c204946a3b">
+        <div class="csp-style-73ede9fa3f">
+          <h3 class="csp-style-42f8c5f3a5">RCA Reports (${filtered.length})</h3>
         </div>
         ${filtered.length === 0
-          ? `<div class="empty-state" style="padding:2rem"><p>No failure reports match the current filters.</p></div>`
+          ? `<div class="empty-state csp-style-42aa6d9c6f"><p>No failure reports match the current filters.</p></div>`
           : `<table class="data-table">
               <thead>
                 <tr>
@@ -431,14 +429,14 @@ const ViewFailureAnalysis = (() => {
                 ${filtered.map(r => {
                   const reporter = Users.all().find(u => u.id === r.reportedById);
                   return `<tr>
-                    <td class="font-medium" style="font-family:monospace;font-size:.82rem">${r.reportCode}</td>
-                    <td style="font-size:.85rem">${fmtD(r.failureDate)}</td>
-                    <td style="font-size:.82rem">${modeLabel_(r.failureMode)}</td>
+                    <td class="font-medium csp-style-036b5a8d57">${r.reportCode}</td>
+                    <td class="csp-style-9bcd21d223">${fmtD(r.failureDate)}</td>
+                    <td class="csp-style-1fe8667280">${modeLabel_(r.failureMode)}</td>
                     <td>${severityBadge(r.severity)}</td>
                     <td>${statusBadge(r.status)}</td>
-                    <td style="font-size:.82rem">${reporter ? reporter.fullName : '—'}</td>
+                    <td class="csp-style-1fe8667280">${reporter ? reporter.fullName : '—'}</td>
                     <td>
-                      <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                      <div class="csp-style-7555b7c290">
                         <button class="btn btn-sm btn-outline"
                           data-csp-onclick="ViewFailureAnalysis.viewReport('${r.id}')">View</button>
                         ${r.status !== 'CLOSED' || isAdmin ? `
@@ -461,9 +459,8 @@ const ViewFailureAnalysis = (() => {
 
       <!-- Pareto for this transformer -->
       ${reports.length >= 2 ? `
-      <div class="card" style="padding:1rem">
-        <div style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;
-                    letter-spacing:.05em;margin-bottom:.75rem">Failure Mode Pareto — ${t.tagNumber}</div>
+      <div class="card csp-style-ea111ff5eb">
+        <div class="csp-style-eb61022d3c">Failure Mode Pareto — ${t.tagNumber}</div>
         ${buildParetoChart(reports)}
       </div>` : ''}
     `);
@@ -478,54 +475,54 @@ const ViewFailureAnalysis = (() => {
     const closer   = Users.all().find(u => u.id === r.closedById);
 
     Modal.open(`${r.reportCode} — ${modeLabel_(r.failureMode)}`, `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem">
-        <div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Transformer</div>
-          <div style="font-weight:600">${t ? t.tagNumber : '—'}</div></div>
-        <div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Failure Date</div>
-          <div style="font-weight:600">${fmtD(r.failureDate)}</div></div>
-        <div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Severity</div>
+      <div class="csp-style-a64a0172fc">
+        <div><div class="csp-style-04a21bc82b">Transformer</div>
+          <div class="csp-style-eed0f8fb89">${t ? t.tagNumber : '—'}</div></div>
+        <div><div class="csp-style-04a21bc82b">Failure Date</div>
+          <div class="csp-style-eed0f8fb89">${fmtD(r.failureDate)}</div></div>
+        <div><div class="csp-style-04a21bc82b">Severity</div>
           <div>${severityBadge(r.severity)}</div></div>
-        <div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Status</div>
+        <div><div class="csp-style-04a21bc82b">Status</div>
           <div>${statusBadge(r.status)}</div></div>
-        <div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Reported By</div>
-          <div style="font-size:.85rem">${reporter ? reporter.fullName : '—'} on ${fmtD(r.reportedDate)}</div></div>
-        ${r.closedById ? `<div><div style="font-size:.72rem;color:var(--color-text-muted);text-transform:uppercase">Closed By</div>
-          <div style="font-size:.85rem">${closer ? closer.fullName : '—'} on ${fmtD(r.closedDate)}</div></div>` : ''}
+        <div><div class="csp-style-04a21bc82b">Reported By</div>
+          <div class="csp-style-9bcd21d223">${reporter ? reporter.fullName : '—'} on ${fmtD(r.reportedDate)}</div></div>
+        ${r.closedById ? `<div><div class="csp-style-04a21bc82b">Closed By</div>
+          <div class="csp-style-9bcd21d223">${closer ? closer.fullName : '—'} on ${fmtD(r.closedDate)}</div></div>` : ''}
       </div>
 
-      ${r.description ? `<div style="margin-bottom:.75rem">
-        <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;margin-bottom:.3rem">Description</div>
-        <div style="font-size:.88rem;line-height:1.5;background:var(--color-bg-alt);border-radius:6px;padding:.6rem .8rem">${r.description}</div>
+      ${r.description ? `<div class="csp-style-248fd4434b">
+        <div class="csp-style-54c77c91f1">Description</div>
+        <div class="csp-style-521d0e9112">${r.description}</div>
       </div>` : ''}
 
-      ${r.immediateAction ? `<div style="margin-bottom:.75rem">
-        <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;margin-bottom:.3rem">Immediate Action Taken</div>
-        <div style="font-size:.88rem;line-height:1.5;background:var(--color-bg-alt);border-radius:6px;padding:.6rem .8rem">${r.immediateAction}</div>
+      ${r.immediateAction ? `<div class="csp-style-248fd4434b">
+        <div class="csp-style-54c77c91f1">Immediate Action Taken</div>
+        <div class="csp-style-521d0e9112">${r.immediateAction}</div>
       </div>` : ''}
 
-      <div style="margin-bottom:.75rem">
-        <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;margin-bottom:.5rem">Fault Tree</div>
-        <div style="overflow-x:auto;background:var(--color-bg-alt);border-radius:8px;padding:.75rem">
+      <div class="csp-style-248fd4434b">
+        <div class="csp-style-f5435f43a0">Fault Tree</div>
+        <div class="csp-style-46cc528157">
           ${buildFaultTree(r)}
         </div>
       </div>
 
-      ${r.correctiveAction ? `<div style="margin-bottom:.75rem">
-        <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;margin-bottom:.3rem">Corrective Action</div>
-        <div style="font-size:.88rem;line-height:1.5;background:var(--color-bg-alt);border-radius:6px;padding:.6rem .8rem">${r.correctiveAction}</div>
+      ${r.correctiveAction ? `<div class="csp-style-248fd4434b">
+        <div class="csp-style-54c77c91f1">Corrective Action</div>
+        <div class="csp-style-521d0e9112">${r.correctiveAction}</div>
       </div>` : ''}
 
-      ${r.preventiveAction ? `<div style="margin-bottom:.75rem">
-        <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;margin-bottom:.3rem">Preventive Action</div>
-        <div style="font-size:.88rem;line-height:1.5;background:var(--color-bg-alt);border-radius:6px;padding:.6rem .8rem">${r.preventiveAction}</div>
+      ${r.preventiveAction ? `<div class="csp-style-248fd4434b">
+        <div class="csp-style-54c77c91f1">Preventive Action</div>
+        <div class="csp-style-521d0e9112">${r.preventiveAction}</div>
       </div>` : ''}
 
-      ${r.lessonsLearned ? `<div style="margin-bottom:.75rem">
-        <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;margin-bottom:.3rem">Lessons Learned</div>
-        <div style="font-size:.88rem;line-height:1.5;background:var(--color-bg-alt);border-radius:6px;padding:.6rem .8rem">${r.lessonsLearned}</div>
+      ${r.lessonsLearned ? `<div class="csp-style-248fd4434b">
+        <div class="csp-style-54c77c91f1">Lessons Learned</div>
+        <div class="csp-style-521d0e9112">${r.lessonsLearned}</div>
       </div>` : ''}
 
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+      <div class="csp-style-10b611db3c">
         <button class="btn btn-outline" data-csp-onclick="ViewFailureAnalysis.printReport('${r.id}')">Print A4</button>
         <button class="btn btn-primary" data-csp-onclick="Modal.close()">Close</button>
       </div>
@@ -540,17 +537,17 @@ const ViewFailureAnalysis = (() => {
 
     Modal.open('New RCA Report', `
       <form id="fra-form">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label class="form-label">Report Code</label>
-            <input class="form-control" value="${code}" disabled style="font-family:monospace" aria-label="Report Code">
+            <input class="form-control csp-style-72126da263" value="${code}" disabled aria-label="Report Code">
           </div>
           <div class="form-group">
             <label for="failureanalysis-reportedDate-1" class="form-label">Reported Date *</label>
             <input name="reportedDate" class="form-control" type="date" required max="${todayIso()}" value="${todayIso()}" id="failureanalysis-reportedDate-1">
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="failureanalysis-transformerId-2" class="form-label">Transformer *</label>
             <select name="transformerId" class="form-control" required id="failureanalysis-transformerId-2">
@@ -566,7 +563,7 @@ const ViewFailureAnalysis = (() => {
             </select>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="failureanalysis-failureDate-4" class="form-label">Failure Date *</label>
             <input name="failureDate" class="form-control" type="date" required max="${todayIso()}" value="${todayIso()}" id="failureanalysis-failureDate-4">
@@ -578,7 +575,7 @@ const ViewFailureAnalysis = (() => {
             </select>
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="failureanalysis-severity-6" class="form-label">Severity *</label>
             <select name="severity" class="form-control" required id="failureanalysis-severity-6">
@@ -613,7 +610,7 @@ const ViewFailureAnalysis = (() => {
           <input name="contributingFactors" class="form-control"
             placeholder="e.g. Moisture ingress, Overloading, Maintenance gap" id="failureanalysis-contributingFactors-11">
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="failureanalysis-correctiveAction-12" class="form-label">Corrective Action</label>
             <textarea name="correctiveAction" class="form-control" rows="2" id="failureanalysis-correctiveAction-12"></textarea>
@@ -627,7 +624,7 @@ const ViewFailureAnalysis = (() => {
           <label for="failureanalysis-lessonsLearned-14" class="form-label">Lessons Learned</label>
           <textarea name="lessonsLearned" class="form-control" rows="2" id="failureanalysis-lessonsLearned-14"></textarea>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.75rem">
+        <div class="csp-style-6aeab0d870">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
@@ -658,7 +655,7 @@ const ViewFailureAnalysis = (() => {
 
     Modal.open(`Edit RCA Report — ${esc(r.reportCode)}`, `
       <form id="fra-edit-form">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="fra-edit-reportedDate" class="form-label">Reported Date *</label>
             <input name="reportedDate" class="form-control" type="date" required max="${todayIso()}" value="${esc(r.reportedDate || '')}" id="fra-edit-reportedDate">
@@ -668,7 +665,7 @@ const ViewFailureAnalysis = (() => {
             <input name="failureDate" class="form-control" type="date" required max="${todayIso()}" value="${esc(r.failureDate || '')}" id="fra-edit-failureDate">
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="fra-edit-failureMode" class="form-label">Failure Mode *</label>
             <select name="failureMode" class="form-control" required id="fra-edit-failureMode">
@@ -698,7 +695,7 @@ const ViewFailureAnalysis = (() => {
           <label for="fra-edit-contributingFactors" class="form-label">Contributing Factors (comma-separated)</label>
           <input name="contributingFactors" class="form-control" value="${esc(factors)}" id="fra-edit-contributingFactors">
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="fra-edit-correctiveAction" class="form-label">Corrective Action</label>
             <textarea name="correctiveAction" class="form-control" rows="2" id="fra-edit-correctiveAction">${esc(r.correctiveAction || '')}</textarea>
@@ -712,7 +709,7 @@ const ViewFailureAnalysis = (() => {
           <label for="fra-edit-lessonsLearned" class="form-label">Lessons Learned</label>
           <textarea name="lessonsLearned" class="form-control" rows="2" id="fra-edit-lessonsLearned">${esc(r.lessonsLearned || '')}</textarea>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.75rem">
+        <div class="csp-style-6aeab0d870">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
@@ -873,10 +870,10 @@ const ViewFailureAnalysis = (() => {
       </style>
     </head><body>
       <h1>Failure Mode &amp; Root Cause Analysis Report</h1>
-      <div style="font-size:10pt;color:#555">Transformer FSP · Generated ${new Date().toLocaleString()}</div>
+      <div class="csp-style-587dd45efc">Transformer FSP · Generated ${new Date().toLocaleString()}</div>
 
       <div class="meta-grid">
-        <div class="meta-cell"><div class="meta-label">Report Code</div><div class="meta-value" style="font-family:monospace">${r.reportCode}</div></div>
+        <div class="meta-cell"><div class="meta-label">Report Code</div><div class="meta-value csp-style-72126da263">${r.reportCode}</div></div>
         <div class="meta-cell"><div class="meta-label">Transformer</div><div class="meta-value">${t ? t.tagNumber : '—'}</div></div>
         <div class="meta-cell"><div class="meta-label">Serial No.</div><div class="meta-value">${t ? t.serialNumber : '—'}</div></div>
         <div class="meta-cell"><div class="meta-label">Failure Date</div><div class="meta-value">${fmtD(r.failureDate)}</div></div>

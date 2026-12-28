@@ -4,7 +4,7 @@
  * Router registry for navigable destinations.
  */
 
-const CommandPalette = (() => {
+const CommandPalette = globalThis.CommandPalette = (() => {
   let open = false;
   let cursor = 0;
   let lastList = [];

@@ -11,7 +11,7 @@
  *         attachmentRef, createdAt, updatedAt
  */
 
-const ViewToolboxTalk = (() => {
+const ViewToolboxTalk = globalThis.ViewToolboxTalk = (() => {
 
   const CATEGORY_ICONS = {
     ELECTRICAL_SAFETY:    '⚡',
@@ -136,19 +136,19 @@ const ViewToolboxTalk = (() => {
     return list.map(t => {
       const attendeeCount = Array.isArray(t.attendees) ? t.attendees.length : 0;
       return `<tr>
-        <td><span class="font-mono" style="font-size:.82rem">${escHtml(t.tbtCode)}</span></td>
-        <td style="font-size:.85rem; white-space:nowrap">${fmtDate(t.talkDate)}</td>
-        <td style="max-width:240px">
-          <span style="font-size:.82rem; margin-right:.35rem">${CATEGORY_ICONS[t.topicCategory] || '📋'}</span>
-          <span style="font-weight:500; font-size:.9rem">${escHtml(t.topic)}</span>
+        <td><span class="font-mono csp-style-1fe8667280">${escHtml(t.tbtCode)}</span></td>
+        <td class="csp-style-c3af507876">${fmtDate(t.talkDate)}</td>
+        <td class="csp-style-a5d7a03c34">
+          <span class="csp-style-44327bae5a">${CATEGORY_ICONS[t.topicCategory] || '📋'}</span>
+          <span class="csp-style-5505ceadac">${escHtml(t.topic)}</span>
         </td>
-        <td style="font-size:.85rem">${escHtml(userName(t.conductedById))}</td>
-        <td style="font-size:.85rem">${t.duration ? t.duration + ' min' : '—'}</td>
-        <td style="text-align:center">
+        <td class="csp-style-9bcd21d223">${escHtml(userName(t.conductedById))}</td>
+        <td class="csp-style-9bcd21d223">${t.duration ? t.duration + ' min' : '—'}</td>
+        <td class="csp-style-91a87015f4">
           <span class="badge badge-info">${attendeeCount}</span>
         </td>
         <td>
-          <div style="display:flex; gap:.35rem; flex-wrap:wrap">
+          <div class="csp-style-cdd6c2c1ef">
             <button class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk.renderDetail('${t.id}')">View</button>
             <button class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk.printTBT('${t.id}')">🖨</button>
             ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewToolboxTalk.deleteTBT('${t.id}')">Delete</button>` : ''}
@@ -167,24 +167,24 @@ const ViewToolboxTalk = (() => {
     const totalAttendees = thisWeek.reduce((acc, t) =>
       acc + (Array.isArray(t.attendees) ? t.attendees.length : 0), 0);
 
-    return `<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:1rem; margin-bottom:1.5rem">
-      <div class="card" style="padding:1rem; text-align:center">
-        <div style="font-size:1.75rem; font-weight:700; color:var(--color-primary)">${list.length}</div>
-        <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Total TBTs</div>
+    return `<div class="csp-style-acfadffb25">
+      <div class="card csp-style-2bf30d0f0c">
+        <div class="csp-style-a6d0bfaff5">${list.length}</div>
+        <div class="csp-style-588cd7e8b0">Total TBTs</div>
       </div>
-      <div class="card" style="padding:1rem; text-align:center">
-        <div style="font-size:1.75rem; font-weight:700; color:var(--color-success)">${thisWeek.length}</div>
-        <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">This Week</div>
+      <div class="card csp-style-2bf30d0f0c">
+        <div class="csp-style-c85b38e2f6">${thisWeek.length}</div>
+        <div class="csp-style-588cd7e8b0">This Week</div>
       </div>
-      <div class="card" style="padding:1rem; text-align:center">
-        <div style="font-size:1.75rem; font-weight:700; color:var(--color-primary)">
+      <div class="card csp-style-2bf30d0f0c">
+        <div class="csp-style-a6d0bfaff5">
           ${list.reduce((acc, t) => acc + (Array.isArray(t.attendees) ? t.attendees.length : 0), 0)}
         </div>
-        <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Total Attendees</div>
+        <div class="csp-style-588cd7e8b0">Total Attendees</div>
       </div>
-      <div class="card" style="padding:1rem; text-align:center">
-        <div style="font-size:1.75rem; font-weight:700; color:var(--color-success)">${totalAttendees}</div>
-        <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Attendees This Week</div>
+      <div class="card csp-style-2bf30d0f0c">
+        <div class="csp-style-c85b38e2f6">${totalAttendees}</div>
+        <div class="csp-style-588cd7e8b0">Attendees This Week</div>
       </div>
     </div>`;
   }
@@ -215,17 +215,17 @@ const ViewToolboxTalk = (() => {
       const thisWeek = tbts.filter(t => t.talkDate >= ws);
       const totalAtt = tbts.reduce((acc, t) =>
         acc + (Array.isArray(t.attendees) ? t.attendees.length : 0), 0);
-      return `<tr style="cursor:pointer" data-csp-onclick="ViewToolboxTalk.render('${p.id}')">
-        <td><span class="font-mono" style="font-size:.82rem">${escHtml(p.projectCode || '—')}</span></td>
-        <td style="font-weight:500">${escHtml(p.title)}</td>
-        <td style="font-size:.85rem">${escHtml(p.clientName || '—')}</td>
-        <td style="text-align:center"><span class="badge badge-outline">${tbts.length}</span></td>
-        <td style="text-align:center">
+      return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="ViewToolboxTalk.render('${p.id}')">
+        <td><span class="font-mono csp-style-1fe8667280">${escHtml(p.projectCode || '—')}</span></td>
+        <td class="csp-style-02a2d333e2">${escHtml(p.title)}</td>
+        <td class="csp-style-9bcd21d223">${escHtml(p.clientName || '—')}</td>
+        <td class="csp-style-91a87015f4"><span class="badge badge-outline">${tbts.length}</span></td>
+        <td class="csp-style-91a87015f4">
           ${thisWeek.length > 0
             ? `<span class="badge badge-success">${thisWeek.length}</span>`
-            : `<span class="badge badge-outline" style="color:var(--color-text-muted)">0</span>`}
+            : `<span class="badge badge-outline csp-style-e5242a0e2c">0</span>`}
         </td>
-        <td style="text-align:center"><span class="badge badge-info">${totalAtt}</span></td>
+        <td class="csp-style-91a87015f4"><span class="badge badge-info">${totalAtt}</span></td>
         <td><button class="btn btn-sm btn-primary">View TBTs</button></td>
       </tr>`;
     }).join('');
@@ -237,16 +237,16 @@ const ViewToolboxTalk = (() => {
           <div class="page-sub">Daily safety briefings — select a project to view or add</div>
         </div>
       </div>
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead>
             <tr>
               <th>Code</th>
               <th>Project</th>
               <th>Client</th>
-              <th style="text-align:center">Total TBTs</th>
-              <th style="text-align:center">This Week</th>
-              <th style="text-align:center">Total Attendees</th>
+              <th class="csp-style-91a87015f4">Total TBTs</th>
+              <th class="csp-style-91a87015f4">This Week</th>
+              <th class="csp-style-91a87015f4">Total Attendees</th>
               <th></th>
             </tr>
           </thead>
@@ -282,7 +282,7 @@ const ViewToolboxTalk = (() => {
 
       ${renderWeekKPIs(projectId)}
 
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead>
             <tr>
@@ -291,7 +291,7 @@ const ViewToolboxTalk = (() => {
               <th>Topic</th>
               <th>Conducted By</th>
               <th>Duration</th>
-              <th style="text-align:center">Attendees</th>
+              <th class="csp-style-91a87015f4">Attendees</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -325,11 +325,11 @@ const ViewToolboxTalk = (() => {
 
     const attendees = normAttendees(tbt.attendees);
     const attendeeRows = attendees.length === 0
-      ? `<tr><td colspan="3"><div class="empty-state" style="padding:.75rem"><p style="margin:0;font-size:.85rem">No attendees recorded.</p></div></td></tr>`
+      ? `<tr><td colspan="3"><div class="empty-state csp-style-01e04aaf68"><p class="csp-style-a7e2152671">No attendees recorded.</p></div></td></tr>`
       : attendees.map((a, i) => `<tr>
-          <td style="text-align:center; font-size:.85rem">${i + 1}</td>
-          <td style="font-weight:500">${escHtml(a.name || '—')}</td>
-          <td style="font-size:.85rem">${escHtml(a.organisation || '—')}</td>
+          <td class="csp-style-966b074c25">${i + 1}</td>
+          <td class="csp-style-02a2d333e2">${escHtml(a.name || '—')}</td>
+          <td class="csp-style-9bcd21d223">${escHtml(a.organisation || '—')}</td>
           <td>
             ${a.signature === 'SIGNED'
               ? '<span class="badge badge-success">SIGNED</span>'
@@ -340,12 +340,12 @@ const ViewToolboxTalk = (() => {
     const keyPointLines = toLines(tbt.keyPoints).filter(Boolean);
     const keyPointsHtml = keyPointLines.length
       ? keyPointLines.map(l => `<li>${escHtml(l)}</li>`).join('')
-      : '<li style="color:var(--color-text-muted)">None recorded.</li>';
+      : '<li class="csp-style-e5242a0e2c">None recorded.</li>';
 
     const actionItemLines = toLines(tbt.actionItems).filter(Boolean);
     const actionItemsHtml = actionItemLines.length
       ? actionItemLines.map(l => `<li>${escHtml(l)}</li>`).join('')
-      : '<li style="color:var(--color-text-muted)">No action items.</li>';
+      : '<li class="csp-style-e5242a0e2c">No action items.</li>';
 
     renderMain(`
       <div class="page-header">
@@ -353,69 +353,69 @@ const ViewToolboxTalk = (() => {
           <div class="page-title">${escHtml(tbt.tbtCode)} — Toolbox Talk</div>
           <div class="page-sub">${fmtDate(tbt.talkDate)} · ${escHtml(tbt.location || '—')} · Conducted by ${escHtml(userName(tbt.conductedById))}</div>
         </div>
-        <div style="display:flex; gap:.5rem">
+        <div class="csp-style-dd5596e165">
           <button class="btn btn-outline" data-csp-onclick="ViewToolboxTalk.printTBT('${tbtId}')">🖨 Print Certificate</button>
           <button class="btn btn-outline" data-csp-onclick="ViewToolboxTalk.render('${tbt.projectId}')">← Back</button>
         </div>
       </div>
 
-      <div class="card" style="padding:1.25rem; margin-bottom:1.25rem">
-        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; margin-bottom:1rem">
+      <div class="card csp-style-6b5989617d">
+        <div class="csp-style-5ba58104bc">
           <div>
-            <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em">Code</div>
-            <div class="font-mono" style="font-weight:600">${escHtml(tbt.tbtCode)}</div>
+            <div class="csp-style-101af03546">Code</div>
+            <div class="font-mono csp-style-eed0f8fb89">${escHtml(tbt.tbtCode)}</div>
           </div>
           <div>
-            <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em">Date</div>
-            <div style="font-weight:500">${fmtDate(tbt.talkDate)}</div>
+            <div class="csp-style-101af03546">Date</div>
+            <div class="csp-style-02a2d333e2">${fmtDate(tbt.talkDate)}</div>
           </div>
           <div>
-            <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em">Location</div>
+            <div class="csp-style-101af03546">Location</div>
             <div>${escHtml(tbt.location || '—')}</div>
           </div>
           <div>
-            <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em">Duration</div>
+            <div class="csp-style-101af03546">Duration</div>
             <div>${tbt.duration ? tbt.duration + ' minutes' : '—'}</div>
           </div>
           <div>
-            <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em">Conducted By</div>
-            <div style="font-weight:500">${escHtml(userName(tbt.conductedById))}</div>
+            <div class="csp-style-101af03546">Conducted By</div>
+            <div class="csp-style-02a2d333e2">${escHtml(userName(tbt.conductedById))}</div>
           </div>
           <div>
-            <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em">Work Order</div>
+            <div class="csp-style-101af03546">Work Order</div>
             <div>${wo ? escHtml(wo.workOrderCode) : '—'}</div>
           </div>
         </div>
-        <div style="margin-bottom:.75rem">
-          <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:.35rem">Category</div>
+        <div class="csp-style-248fd4434b">
+          <div class="csp-style-759ec2dd6c">Category</div>
           ${categoryBadge(tbt.topicCategory)}
         </div>
         <div>
-          <div style="font-size:.75rem; color:var(--color-text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:.35rem">Topic</div>
-          <div style="font-weight:600; font-size:1rem">${escHtml(tbt.topic)}</div>
+          <div class="csp-style-759ec2dd6c">Topic</div>
+          <div class="csp-style-78c6e87289">${escHtml(tbt.topic)}</div>
         </div>
-        ${tbt.attachmentRef ? `<div style="margin-top:.75rem; font-size:.85rem; color:var(--color-text-muted)">Attachment ref: ${escHtml(tbt.attachmentRef)}</div>` : ''}
+        ${tbt.attachmentRef ? `<div class="csp-style-f341a7fa53">Attachment ref: ${escHtml(tbt.attachmentRef)}</div>` : ''}
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem">
-        <div class="card" style="padding:1.25rem">
-          <div style="font-weight:600; margin-bottom:.75rem">Key Points Covered</div>
-          <ul style="margin:0; padding-left:1.25rem; line-height:1.7">${keyPointsHtml}</ul>
+      <div class="csp-style-76f19848da">
+        <div class="card csp-style-a88071cf58">
+          <div class="csp-style-9c5b09354f">Key Points Covered</div>
+          <ul class="csp-style-76d535ed0b">${keyPointsHtml}</ul>
         </div>
-        <div class="card" style="padding:1.25rem">
-          <div style="font-weight:600; margin-bottom:.75rem">Action Items</div>
-          <ul style="margin:0; padding-left:1.25rem; line-height:1.7">${actionItemsHtml}</ul>
+        <div class="card csp-style-a88071cf58">
+          <div class="csp-style-9c5b09354f">Action Items</div>
+          <ul class="csp-style-76d535ed0b">${actionItemsHtml}</ul>
         </div>
       </div>
 
-      <div class="card" style="padding:0; overflow-x:auto">
-        <div style="padding:.75rem 1rem; border-bottom:1px solid var(--color-border); background:var(--color-bg-alt); font-weight:600">
+      <div class="card csp-style-811b697b85">
+        <div class="csp-style-05f08c7ae4">
           Attendees — ${attendees.length} person(s)
         </div>
         <table class="data-table">
           <thead>
             <tr>
-              <th style="text-align:center">#</th>
+              <th class="csp-style-91a87015f4">#</th>
               <th>Name</th>
               <th>Organisation</th>
               <th>Signature</th>
@@ -446,16 +446,12 @@ const ViewToolboxTalk = (() => {
       wos.map(w => `<option value="${w.id}">${escHtml(w.workOrderCode)}</option>`).join('');
 
     const chipHtml = TOPIC_SUGGESTIONS.map(s =>
-      `<span data-csp-onclick="ViewToolboxTalk._pickTopic(this)" style="
-        display:inline-block; cursor:pointer; border:1px solid var(--color-border);
-        border-radius:99px; padding:.2rem .65rem; font-size:.78rem; margin:.2rem;
-        background:var(--color-bg-alt); transition:background .15s;
-        user-select:none;">${escHtml(s)}</span>`
+      `<span class="csp-style-7902430b36" data-csp-onclick="ViewToolboxTalk._pickTopic(this)">${escHtml(s)}</span>`
     ).join('');
 
     Modal.open(`New Toolbox Talk — ${escHtml(project.projectCode || project.title)}`, `
       <form id="tbt-add-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="tbt-date" class="form-label">Talk Date *</label>
             <input id="tbt-date" class="form-control" type="date" value="${todayStr()}" required>
@@ -474,10 +470,10 @@ const ViewToolboxTalk = (() => {
         </div>
         <div class="form-group">
           <label class="form-label">Topic *</label>
-          <div style="margin-bottom:.4rem; line-height:1.8">${chipHtml}</div>
+          <div class="csp-style-de20831a10">${chipHtml}</div>
           <input id="tbt-topic" class="form-control" type="text" placeholder="Describe the talk topic" required>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="tbt-location" class="form-label">Location *</label>
             <input id="tbt-location" class="form-control" type="text" placeholder="e.g. Site gate / Main yard" required>
@@ -509,15 +505,15 @@ const ViewToolboxTalk = (() => {
 
         <div class="form-group">
           <label class="form-label">Attendees</label>
-          <div id="tbt-attendees-list" style="border:1px solid var(--color-border); border-radius:6px; padding:.5rem; min-height:3rem; margin-bottom:.5rem;"></div>
-          <div style="display:flex; gap:.5rem;">
-            <input id="tbt-att-name" class="form-control" placeholder="Full name" style="flex:1;"/>
-            <input id="tbt-att-org" class="form-control" placeholder="Organisation" style="flex:1;"/>
+          <div class="csp-style-2a1da1df2a" id="tbt-attendees-list"></div>
+          <div class="csp-style-0b44c8adb4">
+            <input id="tbt-att-name" class="form-control csp-style-7623f05545" placeholder="Full name"/>
+            <input id="tbt-att-org" class="form-control csp-style-7623f05545" placeholder="Organisation"/>
             <button type="button" class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk._addAttendee()">+ Add</button>
           </div>
         </div>
 
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
+        <div class="csp-style-93cad0d4e3">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Record Toolbox Talk</button>
         </div>
@@ -551,16 +547,16 @@ const ViewToolboxTalk = (() => {
     const container = document.getElementById('tbt-attendees-list');
     if (!container) return;
     if (_tempAttendees.length === 0) {
-      container.innerHTML = `<p style="margin:0; font-size:.82rem; color:var(--color-text-muted); padding:.25rem .25rem">No attendees added yet. Use the fields below to add.</p>`;
+      container.innerHTML = `<p class="csp-style-fec57b005e">No attendees added yet. Use the fields below to add.</p>`;
       return;
     }
     container.innerHTML = _tempAttendees.map((a, i) => `
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:.3rem .4rem; border-bottom:1px solid var(--color-border-light);">
-        <div style="font-size:.85rem">
-          <span style="font-weight:500">${escHtml(a.name)}</span>
-          ${a.organisation ? `<span style="color:var(--color-text-muted); margin-left:.4rem">${escHtml(a.organisation)}</span>` : ''}
+      <div class="csp-style-18ec9c752e">
+        <div class="csp-style-9bcd21d223">
+          <span class="csp-style-02a2d333e2">${escHtml(a.name)}</span>
+          ${a.organisation ? `<span class="csp-style-640c4f3f40">${escHtml(a.organisation)}</span>` : ''}
         </div>
-        <button type="button" class="btn btn-sm" style="color:var(--color-danger); border:none; background:none; cursor:pointer; font-size:.8rem; padding:.1rem .3rem" data-csp-onclick="ViewToolboxTalk._removeAttendee(${i})">✕</button>
+        <button type="button" class="btn btn-sm csp-style-9f23e6b60d" data-csp-onclick="ViewToolboxTalk._removeAttendee(${i})">✕</button>
       </div>`).join('');
   }
 
@@ -639,11 +635,11 @@ const ViewToolboxTalk = (() => {
     const tbt = DB.find('toolboxTalks', id);
     if (!tbt) return;
     Modal.open('Delete Toolbox Talk', `
-      <div class="alert alert-warning" style="margin-bottom:1rem">
+      <div class="alert alert-warning csp-style-363cdaa22c">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
       <p>Delete toolbox talk <strong>${escHtml(tbt.tbtCode)} — ${escHtml(tbt.topic)}</strong>?</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
+      <div class="csp-style-042a0f64b6">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" data-csp-onclick="ViewToolboxTalk._confirmDelete('${id}')">Delete</button>
       </div>
@@ -673,12 +669,12 @@ const ViewToolboxTalk = (() => {
     const attendees = normAttendees(tbt.attendees);
 
     const attendeeRows = attendees.length === 0
-      ? `<tr><td colspan="4" style="text-align:center;padding:10px;color:#888">No attendees recorded.</td></tr>`
+      ? `<tr><td class="csp-style-4f3c9feaf4" colspan="4">No attendees recorded.</td></tr>`
       : attendees.map((a, i) => `<tr>
-          <td style="text-align:center">${i + 1}</td>
+          <td class="csp-style-91a87015f4">${i + 1}</td>
           <td>${escHtml(a.name || '—')}</td>
           <td>${escHtml(a.organisation || '—')}</td>
-          <td style="width:120px">&nbsp;</td>
+          <td class="csp-style-465bfea3ed">&nbsp;</td>
         </tr>`).join('');
 
     const kpItems = toLines(tbt.keyPoints).filter(Boolean);
@@ -735,13 +731,13 @@ const ViewToolboxTalk = (() => {
     <div class="field"><div class="field-label">Project</div><div class="field-value">${escHtml(project ? (project.projectCode || project.title) : '—')}</div></div>
     <div class="field"><div class="field-label">Work Order</div><div class="field-value">${wo ? escHtml(wo.workOrderCode) : '—'}</div></div>
   </div>
-  <div class="field" style="margin-bottom:6px">
+  <div class="field csp-style-4e420aff3f">
     <div class="field-label">Category</div>
     <div class="field-value">${categoryLabel(tbt.topicCategory)}</div>
   </div>
   <div class="field">
     <div class="field-label">Topic</div>
-    <div class="field-value" style="font-size:12pt">${escHtml(tbt.topic)}</div>
+    <div class="field-value csp-style-dd6b4ccd61">${escHtml(tbt.topic)}</div>
   </div>
 
   <div class="section-title">Key Points Covered</div>
@@ -750,16 +746,16 @@ const ViewToolboxTalk = (() => {
   <div class="section-title">Action Items / Follow-up</div>
   <ul>${aiLines}</ul>
 
-  ${tbt.attachmentRef ? `<div style="margin-bottom:8px; font-size:8.5pt; color:#555">Attachment: ${escHtml(tbt.attachmentRef)}</div>` : ''}
+  ${tbt.attachmentRef ? `<div class="csp-style-28733912c2">Attachment: ${escHtml(tbt.attachmentRef)}</div>` : ''}
 
   <div class="section-title">Attendees — ${attendees.length} Person(s)</div>
   <table>
     <thead>
       <tr>
-        <th style="width:36px">#</th>
+        <th class="csp-style-3872989743">#</th>
         <th>Full Name</th>
         <th>Organisation</th>
-        <th style="width:130px">Signature</th>
+        <th class="csp-style-c6fffdfe96">Signature</th>
       </tr>
     </thead>
     <tbody>${attendeeRows}</tbody>
@@ -767,11 +763,11 @@ const ViewToolboxTalk = (() => {
 
   <div class="sig-block">
     <div>
-      <div style="height:36px"></div>
+      <div class="csp-style-903dd6eeb9"></div>
       <div class="sig-line">Conducted by: ${escHtml(conductor)}</div>
     </div>
     <div>
-      <div style="height:36px"></div>
+      <div class="csp-style-903dd6eeb9"></div>
       <div class="sig-line">Site Supervisor / Witness</div>
     </div>
   </div>

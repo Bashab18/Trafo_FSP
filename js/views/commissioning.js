@@ -2,7 +2,7 @@
  * views/commissioning.js — Commissioning Step detail + checklist
  */
 
-const ViewCommissioning = (() => {
+const ViewCommissioning = globalThis.ViewCommissioning = (() => {
 
   const STEP_STATUSES = ['PENDING','IN_PROGRESS','PASSED','FAILED','WAIVED','BLOCKED_BY_ENV'];
 
@@ -51,9 +51,9 @@ const ViewCommissioning = (() => {
             <div class="info-item"><div class="info-label">Started</div><div class="info-value">${fmtDateTime(step.startedAt)}</div></div>
             <div class="info-item"><div class="info-label">Completed</div><div class="info-value">${fmtDateTime(step.completedAt)}</div></div>
           </div>
-          <div style="margin-top:1rem">
+          <div class="csp-style-2239d6d55d">
             <div class="info-label">Description</div>
-            <div style="margin-top:.35rem;font-size:.88rem;line-height:1.55">${step.description}</div>
+            <div class="csp-style-29ec2649a6">${step.description}</div>
           </div>
           ${step.notes ? `<div class="alert alert-info mt-3">${step.notes}</div>` : ''}
         </div>
@@ -219,7 +219,7 @@ const ViewCommissioning = (() => {
           </div>
         </div>
         <div class="form-group">
-          <label><input type="checkbox" name="isMandatory" checked style="margin-right:.4rem">Mandatory step</label>
+          <label><input class="csp-style-42e4e7d18d" type="checkbox" name="isMandatory" checked>Mandatory step</label>
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
@@ -257,7 +257,7 @@ const ViewCommissioning = (() => {
             <input name="itemCode" required placeholder="CHK-001" id="commissioning-itemCode-7">
           </div>
           <div class="form-group">
-            <label><input type="checkbox" name="isBlocking" style="margin-right:.4rem">Blocking item</label>
+            <label><input class="csp-style-42e4e7d18d" type="checkbox" name="isBlocking">Blocking item</label>
           </div>
         </div>
         <div class="form-group">

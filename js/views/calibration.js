@@ -3,7 +3,7 @@
  * Tracks calibration validity for site instruments.
  */
 
-const ViewCalibration = (() => {
+const ViewCalibration = globalThis.ViewCalibration = (() => {
 
   const INSTRUMENT_TYPES = [
     'MULTIMETER', 'MEGGER', 'TTR_METER', 'BDV_TESTER',
@@ -69,26 +69,26 @@ const ViewCalibration = (() => {
     const oos      = instruments.filter(i => checkStatus(i) === 'OUT_OF_SERVICE').length;
 
     return `
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:1rem; margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:var(--color-primary)">${total}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Total Instruments</div>
+      <div class="csp-style-3dd2332562">
+        <div class="card csp-style-2bf30d0f0c">
+          <div class="csp-style-a6d0bfaff5">${total}</div>
+          <div class="csp-style-588cd7e8b0">Total Instruments</div>
         </div>
-        <div class="card" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:var(--color-success)">${valid}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Valid</div>
+        <div class="card csp-style-2bf30d0f0c">
+          <div class="csp-style-c85b38e2f6">${valid}</div>
+          <div class="csp-style-588cd7e8b0">Valid</div>
         </div>
-        <div class="card" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:#f59e0b">${dueSoon}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Due Soon</div>
+        <div class="card csp-style-2bf30d0f0c">
+          <div class="csp-style-2238a9d897">${dueSoon}</div>
+          <div class="csp-style-588cd7e8b0">Due Soon</div>
         </div>
-        <div class="card" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:var(--color-danger)">${overdue}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Overdue</div>
+        <div class="card csp-style-2bf30d0f0c">
+          <div class="csp-style-914bcccf04">${overdue}</div>
+          <div class="csp-style-588cd7e8b0">Overdue</div>
         </div>
-        <div class="card" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:var(--color-text-muted)">${oos}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Out of Service</div>
+        <div class="card csp-style-2bf30d0f0c">
+          <div class="csp-style-9e43480788">${oos}</div>
+          <div class="csp-style-588cd7e8b0">Out of Service</div>
         </div>
       </div>`;
   }
@@ -102,15 +102,15 @@ const ViewCalibration = (() => {
       const canDelete = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
       return `
         <tr ${rowStyle(inst)}>
-          <td><span class="font-mono" style="font-size:.82rem">${inst.instrumentCode}</span></td>
-          <td style="font-weight:500">${inst.name}</td>
-          <td><span class="badge badge-outline" style="font-size:.75rem">${(inst.instrumentType || '').replace(/_/g, ' ')}</span></td>
-          <td style="font-size:.85rem; color:var(--color-text-muted)">${inst.serialNumber || '—'}</td>
-          <td style="font-size:.85rem">${fmtD(inst.lastCalibratedAt)}</td>
-          <td style="font-size:.85rem">${fmtD(inst.calibrationDueDate)}</td>
+          <td><span class="font-mono csp-style-1fe8667280">${inst.instrumentCode}</span></td>
+          <td class="csp-style-02a2d333e2">${inst.name}</td>
+          <td><span class="badge badge-outline csp-style-0da13144de">${(inst.instrumentType || '').replace(/_/g, ' ')}</span></td>
+          <td class="csp-style-b7e1ac2bcf">${inst.serialNumber || '—'}</td>
+          <td class="csp-style-9bcd21d223">${fmtD(inst.lastCalibratedAt)}</td>
+          <td class="csp-style-9bcd21d223">${fmtD(inst.calibrationDueDate)}</td>
           <td>${statusBadge(inst)}</td>
           <td>
-            <div style="display:flex; gap:.4rem; flex-wrap:wrap">
+            <div class="csp-style-a72071ae38">
               <button class="btn btn-sm btn-outline" data-csp-onclick="ViewCalibration.openEditModal('${inst.id}')">Edit</button>
               ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewCalibration.deleteInstrument('${inst.id}')">Delete</button>` : ''}
             </div>
@@ -137,7 +137,7 @@ const ViewCalibration = (() => {
 
       ${renderKPIs(instruments)}
 
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead>
             <tr>
@@ -168,7 +168,7 @@ const ViewCalibration = (() => {
 
     return `
       <form id="cal-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="cal-name" class="form-label">Name *</label>
             <input id="cal-name" class="form-control" type="text" placeholder="e.g. Digital Multimeter #1" value="${v('name')}" required>
@@ -178,7 +178,7 @@ const ViewCalibration = (() => {
             <input id="cal-make" class="form-control" type="text" placeholder="e.g. Fluke" value="${v('make')}">
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="cal-model" class="form-label">Model</label>
             <input id="cal-model" class="form-control" type="text" placeholder="e.g. 87V" value="${v('model')}">
@@ -195,7 +195,7 @@ const ViewCalibration = (() => {
             ${typeOptions}
           </select>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="cal-last" class="form-label">Last Calibrated</label>
             <input id="cal-last" class="form-control" type="date" value="${v('lastCalibratedAt') ? v('lastCalibratedAt').slice(0, 10) : ''}">
@@ -211,7 +211,7 @@ const ViewCalibration = (() => {
         </div>
         <div class="form-group">
           <label class="form-label">
-            <input type="checkbox" id="cal-oos" ${isOOS ? 'checked' : ''} style="margin-right:.4rem">
+            <input class="csp-style-42e4e7d18d" type="checkbox" id="cal-oos" ${isOOS ? 'checked' : ''}>
             Mark as Out of Service
           </label>
         </div>
@@ -219,7 +219,7 @@ const ViewCalibration = (() => {
           <label for="cal-notes" class="form-label">Notes</label>
           <textarea id="cal-notes" class="form-control" rows="3" placeholder="Additional notes…">${v('notes')}</textarea>
         </div>
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
+        <div class="csp-style-93cad0d4e3">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Add Instrument'}</button>
         </div>
@@ -337,11 +337,11 @@ const ViewCalibration = (() => {
     const inst = DB.find('instruments', id);
     if (!inst) return;
     Modal.open('Delete Instrument', `
-      <div class="alert alert-danger" style="margin-bottom:1rem">
+      <div class="alert alert-danger csp-style-363cdaa22c">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
       <p>Delete instrument <strong>${inst.instrumentCode} — ${inst.name}</strong>?</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
+      <div class="csp-style-042a0f64b6">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" data-csp-onclick="ViewCalibration._confirmDelete('${id}')">Delete</button>
       </div>

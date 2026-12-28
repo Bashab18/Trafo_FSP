@@ -33,7 +33,7 @@ function toast(msg, type = 'default', duration = 3200) {
 }
 
 /* ── Modal ────────────────────────────────────────────────────────────── */
-const Modal = {
+const Modal = globalThis.Modal = {
   /** Set true by any input event inside the modal body (see wiring below). */
   _dirty: false,
 
@@ -104,8 +104,8 @@ const Modal = {
   confirmDanger(title, message, onConfirm, confirmLabel = 'Delete') {
     Modal._cb = onConfirm;
     Modal.open(title, `
-      <p style="margin:0 0 1.5rem;color:var(--gray-700);line-height:1.55">${esc(message)}</p>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end">
+      <p class="csp-style-96772088ef">${esc(message)}</p>
+      <div class="csp-style-1bbabd1ac3">
         <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" data-csp-onclick="Modal._runCb()">${esc(confirmLabel)}</button>
       </div>
@@ -406,7 +406,7 @@ const AdminSettings = (() => {
 })();
 
 /* ── Screen toggling ──────────────────────────────────────────────────── */
-const App = {
+const App = globalThis.App = {
   showLogin() {
     document.getElementById('login-screen').classList.remove('hidden');
     document.getElementById('app-shell').classList.add('hidden');
@@ -467,33 +467,33 @@ const App = {
     const permLabels = Auth.allPerms().find(p => p.key === perm);
     const permLabel  = permLabels ? permLabels.label : perm;
     const roleChips  = allowed.map(r =>
-      `<span class="badge" style="background:var(--indigo-100);color:var(--indigo-700);font-size:.75rem;padding:.25rem .6rem;border-radius:.375rem;font-weight:600">${roleLabels[r] || r}</span>`
+      `<span class="badge csp-style-49c32aa398">${roleLabels[r] || r}</span>`
     ).join(' ');
 
     renderMain(`
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:55vh;text-align:center;padding:3rem 1rem">
-        <div style="width:72px;height:72px;background:var(--red-50);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem">
+      <div class="csp-style-4e66830c3a">
+        <div class="csp-style-94eebaa0f4">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--red-500)" stroke-width="1.8">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
         </div>
-        <h2 style="font-size:1.5rem;font-weight:700;color:var(--slate-800);margin:0 0 .5rem">Access Restricted</h2>
-        <p style="color:var(--slate-500);margin:0 0 1.5rem;max-width:420px">
+        <h2 class="csp-style-6b20053aac">Access Restricted</h2>
+        <p class="csp-style-d3016c663e">
           Your current role — <strong>${roleLabels[me?.role] || me?.role || 'Unknown'}</strong> — does not have permission to access
           <strong>${permLabel}</strong>.
         </p>
-        <div style="background:var(--slate-50);border:1px solid var(--slate-200);border-radius:.75rem;padding:1.25rem 1.75rem;margin-bottom:2rem;max-width:480px">
-          <p style="font-size:.8rem;font-weight:600;color:var(--slate-500);text-transform:uppercase;letter-spacing:.05em;margin:0 0 .75rem">Roles that can access this section</p>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center">${roleChips}</div>
+        <div class="csp-style-be099df8f2">
+          <p class="csp-style-1bf7159b38">Roles that can access this section</p>
+          <div class="csp-style-b5990eaa84">${roleChips}</div>
         </div>
-        <div style="display:flex;gap:.75rem">
+        <div class="csp-style-958ce99303">
           <button class="btn btn-primary" data-csp-onclick="Router.navigate('/dashboard',true);Router.dispatch()">
             Go to Dashboard
           </button>
           <button class="btn btn-secondary" data-csp-onclick="history.back()">Go Back</button>
         </div>
-        <p style="margin-top:1.5rem;font-size:.8rem;color:var(--slate-500)">
+        <p class="csp-style-38af302c6a">
           Need access? Contact your system administrator to update your role.
         </p>
       </div>
@@ -589,9 +589,9 @@ const App = {
         // Themes re-declare --step-N (a light nav needs darker accents); the
         // literal stays as the fallback so the default theme is unaffected.
         const stepColor = meta ? `var(--step-${meta.step}, ${meta.color})` : '';
-        const colorAttr = meta ? ` style="--sec-color:${stepColor}"` : '';
+        const colorAttr = meta ? ` data-csp-style="--sec-color:${stepColor}"` : '';
         const badge = meta
-          ? `<span class="nav-step-badge" style="background:${stepColor}">${meta.step}</span>`
+          ? `<span class="nav-step-badge" data-csp-style="background:${stepColor}">${meta.step}</span>`
           : '';
         const divider = s.key === 'safety_permits' ? '<div class="nav-divider"></div>' : '';
         // Semantics: the toggle is a <button> and each destination a real
@@ -921,7 +921,7 @@ const Undo = (() => {
     el.className = 'toast toast-default toast-undo';
     el.innerHTML = `
       <em class="toast-icon-pill">↶</em>
-      <span style="flex:1">${msg}</span>
+      <span class="csp-style-97445a8d93">${msg}</span>
       <button class="undo-btn" type="button">Undo</button>
       <button class="undo-close" type="button" aria-label="Dismiss">✕</button>`;
     tc.appendChild(el);
@@ -959,16 +959,16 @@ function renderMain(html) {
 /* ── Loading skeleton helper ───────────────────────────────────────────── */
 function renderSkeleton(rows = 5, cols = 4) {
   const headerCols = Array.from({ length: cols }, () =>
-    `<th><div class="skeleton skeleton-text" style="width:${50 + Math.random()*40}%"></div></th>`
+    `<th><div class="skeleton skeleton-text" data-csp-style="width:${50 + Math.random()*40}%"></div></th>`
   ).join('');
   const bodyRows = Array.from({ length: rows }, () => {
     const cells = Array.from({ length: cols }, () =>
-      `<td><div class="skeleton skeleton-text" style="width:${40 + Math.random()*50}%"></div></td>`
+      `<td><div class="skeleton skeleton-text" data-csp-style="width:${40 + Math.random()*50}%"></div></td>`
     ).join('');
     return `<tr>${cells}</tr>`;
   }).join('');
   return `
-    <div class="page-header" style="margin-bottom:1.25rem">
+    <div class="page-header csp-style-3ffdc92604">
       <div><div class="skeleton skeleton-title"></div></div>
       <div class="skeleton skeleton-btn"></div>
     </div>

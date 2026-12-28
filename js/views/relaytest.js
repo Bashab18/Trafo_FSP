@@ -13,7 +13,7 @@
  *         witnessedById, createdAt, updatedAt
  */
 
-const ViewRelayTest = (() => {
+const ViewRelayTest = globalThis.ViewRelayTest = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -145,7 +145,7 @@ const ViewRelayTest = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -164,24 +164,24 @@ const ViewRelayTest = (() => {
                   const lastTest  = tests[0] || null;
                   const worst     = _worstResult(tests.map(r => r.overallResult).filter(Boolean));
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewRelayTest.render('${t.id}')">${t.tagNumber}</td>
-                    <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
+                    <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${tests.length > 0
                         ? `<span class="font-medium">${tests.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${failCount > 0
                         ? `<span class="badge badge-danger">${failCount}</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="font-size:.85rem">${lastTest ? _fmtDate(lastTest.testDate) : '<span style="color:var(--color-text-muted)">Never</span>'}</td>
-                    <td>${worst ? _resultBadge(worst) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                    <td class="csp-style-9bcd21d223">${lastTest ? _fmtDate(lastTest.testDate) : '<span class="csp-style-e5242a0e2c">Never</span>'}</td>
+                    <td>${worst ? _resultBadge(worst) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                      <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRelayTest.render('${t.id}')">View</button>
                         <button class="btn btn-sm btn-primary" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ New Test</button>
                       </div>
@@ -225,22 +225,22 @@ const ViewRelayTest = (() => {
       </div>
 
       <!-- KPI bar -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-primary)">${tests.length}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Total Tests</div>
+      <div class="csp-style-e2858e02b6">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-f23931c491">${tests.length}</div>
+          <div class="csp-style-a9bfe6ffca">Total Tests</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-success)">${passed}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Passed</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-273ea42bb9">${passed}</div>
+          <div class="csp-style-a9bfe6ffca">Passed</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-danger)">${failed}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Failed</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-08b5502542">${failed}</div>
+          <div class="csp-style-a9bfe6ffca">Failed</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-warning)">${condPass}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Conditional Pass</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-d64711b67c">${condPass}</div>
+          <div class="csp-style-a9bfe6ffca">Conditional Pass</div>
         </div>
       </div>
 
@@ -248,14 +248,14 @@ const ViewRelayTest = (() => {
       ${_buildRelayTypeSummary(tests)}
 
       <!-- Full records table -->
-      <div class="card" style="margin-top:1.5rem">
+      <div class="card csp-style-fc511f0ce0">
         <div class="card-header"><h3>Test Records (${tests.length})</h3></div>
         ${tests.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No relay tests recorded for this transformer yet.</p>
-               <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ Record First Test</button>
+               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ Record First Test</button>
              </div></div>`
-          : `<div style="overflow-x:auto">
+          : `<div class="csp-style-0ddf068bfb">
                <table class="data-table">
                  <thead><tr>
                    <th>Code</th><th>Date</th><th>Relay Type</th>
@@ -267,26 +267,26 @@ const ViewRelayTest = (() => {
                  <tbody>
                    ${tests.map(r => {
                      return `<tr>
-                       <td class="font-mono" style="font-size:.82rem">${r.testCode || '—'}</td>
-                       <td style="font-size:.85rem;white-space:nowrap">${_fmtDate(r.testDate)}</td>
-                       <td style="white-space:nowrap">
-                         <span style="margin-right:.3rem">${RELAY_TYPE_ICONS[r.relayType] || ''}</span>
-                         <span style="font-size:.82rem">${(r.relayType || '').replace(/_/g, ' ')}</span>
+                       <td class="font-mono csp-style-1fe8667280">${r.testCode || '—'}</td>
+                       <td class="csp-style-c96b3499cc">${_fmtDate(r.testDate)}</td>
+                       <td class="csp-style-86abdab991">
+                         <span class="csp-style-c53eff106c">${RELAY_TYPE_ICONS[r.relayType] || ''}</span>
+                         <span class="csp-style-1fe8667280">${(r.relayType || '').replace(/_/g, ' ')}</span>
                        </td>
-                       <td style="font-size:.82rem">${r.relayMake || '—'} ${r.relayModel ? '/ ' + r.relayModel : ''}</td>
-                       <td style="font-size:.82rem;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.protectedElement || ''}">${r.protectedElement || '—'}</td>
-                       <td style="font-size:.82rem">${(r.testMethod || '').replace(/_/g, ' ')}</td>
-                       <td style="text-align:right;font-size:.85rem">
+                       <td class="csp-style-1fe8667280">${r.relayMake || '—'} ${r.relayModel ? '/ ' + r.relayModel : ''}</td>
+                       <td class="csp-style-fbabbb2f00" title="${r.protectedElement || ''}">${r.protectedElement || '—'}</td>
+                       <td class="csp-style-1fe8667280">${(r.testMethod || '').replace(/_/g, ' ')}</td>
+                       <td class="csp-style-7d21c6a44b">
                          ${r.operatingTimeMs != null ? r.operatingTimeMs : '—'}
                          ${r.expectedOperatingTimeMs != null
-                           ? `<span style="color:var(--color-text-muted);font-size:.78rem"> / ${r.expectedOperatingTimeMs}</span>`
+                           ? `<span class="csp-style-2fa3932962"> / ${r.expectedOperatingTimeMs}</span>`
                            : ''}
                        </td>
                        <td>${_resultBadge(r.timingResult)}</td>
                        <td>${_resultBadge(r.overallResult)}</td>
-                       <td style="font-size:.85rem">${_userName(r.testedById)}</td>
+                       <td class="csp-style-9bcd21d223">${_userName(r.testedById)}</td>
                        <td>
-                         <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+                         <div class="csp-style-7555b7c290">
                            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRelayTest.openEditModal('${r.id}')">Edit</button>
                            ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRelayTest.deleteTest('${r.id}')">Delete</button>` : ''}
                          </div>
@@ -319,20 +319,20 @@ const ViewRelayTest = (() => {
       <div class="card">
         <div class="card-header"><h3>Summary by Relay Type</h3></div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.75rem">
+          <div class="csp-style-1c8b0fdc9d">
             ${entries.map(type => {
               const tRecs  = byType[type];
               const worst  = _worstResult(tRecs.map(r => r.overallResult).filter(Boolean));
               const last   = tRecs[0];
               return `
-                <div style="border:1px solid var(--color-border-light);border-radius:8px;padding:.75rem">
-                  <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem">
-                    <span style="font-size:1.1rem">${RELAY_TYPE_ICONS[type] || '🔧'}</span>
-                    <span style="font-weight:600;font-size:.82rem">${type.replace(/_/g, ' ')}</span>
+                <div class="csp-style-47f02db2f9">
+                  <div class="csp-style-34fd36b04a">
+                    <span class="csp-style-f15bdb61bd">${RELAY_TYPE_ICONS[type] || '🔧'}</span>
+                    <span class="csp-style-332cd9293d">${type.replace(/_/g, ' ')}</span>
                   </div>
-                  <div style="font-size:.8rem;color:var(--color-text-muted);margin-bottom:.35rem">${tRecs.length} test${tRecs.length !== 1 ? 's' : ''}</div>
-                  <div style="margin-bottom:.35rem">${worst ? _resultBadge(worst) : '<span style="color:var(--color-text-muted)">No result</span>'}</div>
-                  <div style="font-size:.78rem;color:var(--color-text-muted)">Last: ${_fmtDate(last.testDate)}</div>
+                  <div class="csp-style-cf26bba269">${tRecs.length} test${tRecs.length !== 1 ? 's' : ''}</div>
+                  <div class="csp-style-495e1c8674">${worst ? _resultBadge(worst) : '<span class="csp-style-e5242a0e2c">No result</span>'}</div>
+                  <div class="csp-style-bf74c10e48">Last: ${_fmtDate(last.testDate)}</div>
                 </div>`;
             }).join('')}
           </div>
@@ -352,7 +352,7 @@ const ViewRelayTest = (() => {
     Modal.open(`New Relay Test — ${t.tagNumber}`, `
       <form id="rly-add-form">
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-date" class="form-label">Test Date *</label>
             <input id="rly-date" class="form-control" type="date" required value="${_today()}">
@@ -366,7 +366,7 @@ const ViewRelayTest = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-type" class="form-label">Relay Type *</label>
             <select id="rly-type" class="form-control" required>
@@ -384,7 +384,7 @@ const ViewRelayTest = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="rly-make" class="form-label">Relay Make</label>
             <input id="rly-make" class="form-control" type="text" placeholder="e.g. Siemens, SEL, ABB">
@@ -404,9 +404,9 @@ const ViewRelayTest = (() => {
           <input id="rly-element" class="form-control" type="text" placeholder="e.g. 132kV HV Winding, LV Bushing">
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
-            <label class="form-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+            <label class="form-label csp-style-79731a164c">
               <input type="checkbox" id="rly-settings-verified">
               <span>Settings Verified</span>
             </label>
@@ -418,10 +418,10 @@ const ViewRelayTest = (() => {
         </div>
 
         <!-- Timing fields — shown only for SECONDARY_INJECTION / PRIMARY_INJECTION -->
-        <div id="rly-timing-section" style="display:none">
-          <div style="border-top:1px solid var(--color-border-light);margin:1rem 0;padding-top:1rem">
-            <div style="font-weight:600;font-size:.9rem;margin-bottom:.75rem;color:var(--color-primary)">Timing Measurements</div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem">
+        <div class="csp-style-6b99de8b69" id="rly-timing-section">
+          <div class="csp-style-eb68f06857">
+            <div class="csp-style-0b3dae6059">Timing Measurements</div>
+            <div class="csp-style-8e687d25df">
               <div class="form-group">
                 <label for="rly-pickup-i" class="form-label">Pickup Current (A)</label>
                 <input id="rly-pickup-i" class="form-control" type="number" step="0.001" placeholder="e.g. 1.200">
@@ -449,11 +449,11 @@ const ViewRelayTest = (() => {
               </div>
             </div>
             <!-- Deviation hint -->
-            <div id="rly-deviation-hint" style="margin-top:.5rem;min-height:28px"></div>
+            <div class="csp-style-24a4e12348" id="rly-deviation-hint"></div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-timing-result" class="form-label">Timing Result *</label>
             <select id="rly-timing-result" class="form-control" required>
@@ -481,7 +481,7 @@ const ViewRelayTest = (() => {
                     placeholder="Recommended corrective action, re-test intervals…"></textarea>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-witness" class="form-label">Witnessed By</label>
             <select id="rly-witness" class="form-control">
@@ -498,7 +498,7 @@ const ViewRelayTest = (() => {
           </div>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+        <div class="csp-style-10b611db3c">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test Record</button>
         </div>
@@ -543,11 +543,11 @@ const ViewRelayTest = (() => {
     const suggest = deviation > 5 ? 'FAIL' : 'PASS';
     const colour  = deviation > 5 ? 'var(--color-danger)' : 'var(--color-success)';
     hint.innerHTML = `
-      <div class="alert ${deviation > 5 ? 'alert-warning' : 'alert-info'}" style="padding:.45rem .75rem;font-size:.85rem">
+      <div class="alert ${deviation > 5 ? 'alert-warning' : 'alert-info'}" data-csp-style="padding:.45rem .75rem;font-size:.85rem">
         Timing deviation: <strong>${deviation.toFixed(1)}%</strong>
         ${deviation > 5
-          ? '(>5% tolerance) — <strong style="color:var(--color-danger)">Suggests FAIL</strong>'
-          : '(within 5% tolerance) — <strong style="color:var(--color-success)">Suggests PASS</strong>'}
+          ? '(>5% tolerance) — <strong class="csp-style-2cb6eb9ba8">Suggests FAIL</strong>'
+          : '(within 5% tolerance) — <strong class="csp-style-79c0b3543a">Suggests PASS</strong>'}
       </div>`;
 
     // Auto-suggest timing result select
@@ -625,7 +625,7 @@ const ViewRelayTest = (() => {
     Modal.open(`Edit Relay Test — ${r.testCode || r.id}`, `
       <form id="rly-edit-form">
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-e-date" class="form-label">Test Date *</label>
             <input id="rly-e-date" class="form-control" type="date" required value="${r.testDate || _today()}">
@@ -639,7 +639,7 @@ const ViewRelayTest = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-e-type" class="form-label">Relay Type *</label>
             <select id="rly-e-type" class="form-control" required>
@@ -657,7 +657,7 @@ const ViewRelayTest = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="rly-e-make" class="form-label">Relay Make</label>
             <input id="rly-e-make" class="form-control" type="text" value="${r.relayMake || ''}">
@@ -677,9 +677,9 @@ const ViewRelayTest = (() => {
           <input id="rly-e-element" class="form-control" type="text" value="${r.protectedElement || ''}">
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
-            <label class="form-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+            <label class="form-label csp-style-79731a164c">
               <input type="checkbox" id="rly-e-settings-verified" ${r.settingsVerified ? 'checked' : ''}>
               <span>Settings Verified</span>
             </label>
@@ -691,10 +691,10 @@ const ViewRelayTest = (() => {
         </div>
 
         <!-- Timing section -->
-        <div id="rly-e-timing-section" style="display:${isTimingMethod ? '' : 'none'}">
-          <div style="border-top:1px solid var(--color-border-light);margin:1rem 0;padding-top:1rem">
-            <div style="font-weight:600;font-size:.9rem;margin-bottom:.75rem;color:var(--color-primary)">Timing Measurements</div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem">
+        <div id="rly-e-timing-section" data-csp-style="display:${isTimingMethod ? '' : 'none'}">
+          <div class="csp-style-eb68f06857">
+            <div class="csp-style-0b3dae6059">Timing Measurements</div>
+            <div class="csp-style-8e687d25df">
               <div class="form-group">
                 <label for="rly-e-pickup-i" class="form-label">Pickup Current (A)</label>
                 <input id="rly-e-pickup-i" class="form-control" type="number" step="0.001" value="${r.pickupCurrentA != null ? r.pickupCurrentA : ''}">
@@ -718,11 +718,11 @@ const ViewRelayTest = (() => {
                 <input id="rly-e-reset-time" class="form-control" type="number" step="0.1" min="0" value="${r.resetTimeMs != null ? r.resetTimeMs : ''}">
               </div>
             </div>
-            <div id="rly-e-deviation-hint" style="margin-top:.5rem;min-height:28px"></div>
+            <div class="csp-style-24a4e12348" id="rly-e-deviation-hint"></div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-e-timing-result" class="form-label">Timing Result</label>
             <select id="rly-e-timing-result" class="form-control">
@@ -748,7 +748,7 @@ const ViewRelayTest = (() => {
           <textarea id="rly-e-recommendations" class="form-control" rows="2">${r.recommendations || ''}</textarea>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="rly-e-witness" class="form-label">Witnessed By</label>
             <select id="rly-e-witness" class="form-control">
@@ -765,7 +765,7 @@ const ViewRelayTest = (() => {
           </div>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+        <div class="csp-style-10b611db3c">
           <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
@@ -802,11 +802,11 @@ const ViewRelayTest = (() => {
 
     const suggest = deviation > 5 ? 'FAIL' : 'PASS';
     hint.innerHTML = `
-      <div class="alert ${deviation > 5 ? 'alert-warning' : 'alert-info'}" style="padding:.45rem .75rem;font-size:.85rem">
+      <div class="alert ${deviation > 5 ? 'alert-warning' : 'alert-info'}" data-csp-style="padding:.45rem .75rem;font-size:.85rem">
         Timing deviation: <strong>${deviation.toFixed(1)}%</strong>
         ${deviation > 5
-          ? '(>5% tolerance) — <strong style="color:var(--color-danger)">Suggests FAIL</strong>'
-          : '(within 5% tolerance) — <strong style="color:var(--color-success)">Suggests PASS</strong>'}
+          ? '(>5% tolerance) — <strong class="csp-style-2cb6eb9ba8">Suggests FAIL</strong>'
+          : '(within 5% tolerance) — <strong class="csp-style-79c0b3543a">Suggests PASS</strong>'}
       </div>`;
 
     const timingSelect = document.getElementById('rly-e-timing-result');
@@ -900,9 +900,9 @@ const ViewRelayTest = (() => {
           <td>${r.relayMake || '—'} ${r.relayModel ? '/ ' + r.relayModel : ''}</td>
           <td>${r.protectedElement || '—'}</td>
           <td>${(r.testMethod || '').replace(/_/g, ' ')}</td>
-          <td style="text-align:right">${r.operatingTimeMs != null ? r.operatingTimeMs : '—'}</td>
-          <td style="text-align:right">${r.expectedOperatingTimeMs != null ? r.expectedOperatingTimeMs : '—'}</td>
-          <td style="text-align:right">${deviation !== null ? deviation.toFixed(1) + '%' : '—'}</td>
+          <td class="csp-style-54c2afb7ba">${r.operatingTimeMs != null ? r.operatingTimeMs : '—'}</td>
+          <td class="csp-style-54c2afb7ba">${r.expectedOperatingTimeMs != null ? r.expectedOperatingTimeMs : '—'}</td>
+          <td class="csp-style-54c2afb7ba">${deviation !== null ? deviation.toFixed(1) + '%' : '—'}</td>
           <td>${r.timingResult || '—'}</td>
           <td><strong>${(r.overallResult || '').replace(/_/g, ' ')}</strong></td>
           <td>${_userName(r.testedById)}</td>
@@ -969,7 +969,7 @@ const ViewRelayTest = (() => {
 </head>
 <body>
   <h1>Protection Relay Test Dossier</h1>
-  <p style="color:#555;margin-bottom:8px">Generated: ${new Date().toLocaleString('en-IN')}</p>
+  <p class="csp-style-e55d42ffbb">Generated: ${new Date().toLocaleString('en-IN')}</p>
 
   <h2>Transformer Nameplate</h2>
   <div class="nameplate">
@@ -982,9 +982,9 @@ const ViewRelayTest = (() => {
   <h2>Test Summary</h2>
   <div class="kpis">
     <div class="kpi"><div class="kpi-val">${total}</div><div class="kpi-label">Total Tests</div></div>
-    <div class="kpi"><div class="kpi-val" style="color:#16a34a">${passed}</div><div class="kpi-label">Passed</div></div>
-    <div class="kpi"><div class="kpi-val" style="color:#dc2626">${failed}</div><div class="kpi-label">Failed</div></div>
-    <div class="kpi"><div class="kpi-val" style="color:#d97706">${condP}</div><div class="kpi-label">Conditional Pass</div></div>
+    <div class="kpi"><div class="kpi-val csp-style-7238926958">${passed}</div><div class="kpi-label">Passed</div></div>
+    <div class="kpi"><div class="kpi-val csp-style-2056554381">${failed}</div><div class="kpi-label">Failed</div></div>
+    <div class="kpi"><div class="kpi-val csp-style-488b9b9757">${condP}</div><div class="kpi-label">Conditional Pass</div></div>
   </div>
 
   ${total > 0 ? `
@@ -1003,7 +1003,7 @@ const ViewRelayTest = (() => {
 
   <h2>Individual Test Details</h2>
   ${detailSections}
-  ` : '<p style="color:#888">No test records found for this transformer.</p>'}
+  ` : '<p class="csp-style-8b490eb614">No test records found for this transformer.</p>'}
 
   <div class="footer">
     <span>Transformer: ${t.tagNumber} — ${t.serialNumber}</span>

@@ -2,7 +2,7 @@
  * views/dga.js — Dissolved Gas Analysis with Rogers Ratio & IEC Ratio methods
  */
 
-const ViewDGA = (() => {
+const ViewDGA = globalThis.ViewDGA = (() => {
 
   function render(transformerId) {
     setBreadcrumb([{ label: 'DGA Analysis' }]);
@@ -35,7 +35,7 @@ const ViewDGA = (() => {
         <div>
           <div class="page-title">DGA Analysis</div>
           <div class="page-sub">Dissolved Gas Analysis — Rogers Ratio &amp; IEC 60599 methods
-            ${isCustomerRep && selTransformer ? `<span class="badge badge-default" style="margin-left:.5rem">${selTransformer.tagNumber}</span>` : ''}
+            ${isCustomerRep && selTransformer ? `<span class="badge badge-default csp-style-10664d47b1">${selTransformer.tagNumber}</span>` : ''}
           </div>
         </div>
         <div class="page-actions">
@@ -94,7 +94,7 @@ const ViewDGA = (() => {
       <div class="card">
         <div class="card-header"><h3>TDCG Severity Reference (IEEE C57.104)</h3></div>
         <div class="card-body">
-          <div class="dga-grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="dga-grid csp-style-355b188f27">
             ${[
               { range:'≤ 720 ppm',   level:'NORMAL',      desc:'Normal ageing. Continue routine monitoring.' },
               { range:'721–1920 ppm',level:'MONITOR',    desc:'Increased gas generation. Increase sampling frequency.' },
@@ -130,13 +130,13 @@ const ViewDGA = (() => {
       </div>
 
       <!-- Gas values -->
-      <h4 style="font-size:.88rem;font-weight:600;margin-bottom:.5rem">Gas Concentrations (ppm)</h4>
-      <div class="dga-grid mb-4" style="grid-template-columns:repeat(5,1fr)">
+      <h4 class="csp-style-762867f5ee">Gas Concentrations (ppm)</h4>
+      <div class="dga-grid mb-4 csp-style-aafcd3ee44">
         ${[['H₂',r.h2],['CH₄',r.ch4],['C₂H₆',r.c2h6],['C₂H₄',r.c2h4],['C₂H₂',r.c2h2],
            ['CO',r.co],['CO₂',r.co2],['O₂',r.o2],['N₂',r.n2],['TDCG',r.tdcg]].map(([k,v]) =>
-          `<div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.5rem;text-align:center">
-            <div style="font-size:.7rem;color:var(--gray-500)">${k}</div>
-            <div style="font-weight:700">${v}</div>
+          `<div class="csp-style-369cf2a3fb">
+            <div class="csp-style-f905b54c54">${k}</div>
+            <div class="csp-style-e3ec02ace9">${v}</div>
           </div>`).join('')}
       </div>
 
@@ -163,13 +163,13 @@ const ViewDGA = (() => {
         const act = TransformerStandards.dgaAction(std.condition, rate);
         const CC = { 1: 'var(--green-600)', 2: '#b45309', 3: 'var(--orange-600)', 4: 'var(--red-600)' };
         return `
-      <h4 style="font-size:.88rem;font-weight:600;margin-bottom:.5rem">IEEE C57.104-2008 Condition Assessment</h4>
-      <div class="dga-grid mb-2" style="grid-template-columns:repeat(4,1fr)">
+      <h4 class="csp-style-762867f5ee">IEEE C57.104-2008 Condition Assessment</h4>
+      <div class="dga-grid mb-2 csp-style-355b188f27">
         ${Object.values(std.gases).map(gs => `
-          <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.4rem;text-align:center">
-            <div style="font-size:.7rem;color:var(--gray-500)">${gs.label}</div>
-            <div style="font-weight:700;color:${CC[gs.condition]}">Condition ${gs.condition}</div>
-            <div style="font-size:.7rem;color:var(--gray-500)">${gs.ppm} ppm</div>
+          <div class="csp-style-8a376663e5">
+            <div class="csp-style-f905b54c54">${gs.label}</div>
+            <div data-csp-style="font-weight:700;color:${CC[gs.condition]}">Condition ${gs.condition}</div>
+            <div class="csp-style-f905b54c54">${gs.ppm} ppm</div>
           </div>`).join('')}
       </div>
       <div class="alert ${std.condition >= 3 ? 'alert-danger' : std.condition === 2 ? 'alert-warning' : 'alert-info'} mb-4">
@@ -180,22 +180,22 @@ const ViewDGA = (() => {
       })()}
 
       <!-- Rogers Ratio -->
-      <h4 style="font-size:.88rem;font-weight:600;margin-bottom:.5rem">Rogers Ratio Method</h4>
+      <h4 class="csp-style-762867f5ee">Rogers Ratio Method</h4>
       <div class="info-grid mb-4">
         <div class="info-item"><div class="info-label">CH₄/H₂</div><div class="info-value">${rogers.r1.toFixed(2)}</div></div>
         <div class="info-item"><div class="info-label">C₂H₂/C₂H₄</div><div class="info-value">${rogers.r2.toFixed(2)}</div></div>
         <div class="info-item"><div class="info-label">C₂H₄/C₂H₆</div><div class="info-value">${rogers.r3.toFixed(2)}</div></div>
-        <div class="info-item"><div class="info-label">Fault Code</div><div class="info-value font-bold" style="color:var(--blue-600)">${rogers.faultCode}</div></div>
+        <div class="info-item"><div class="info-label">Fault Code</div><div class="info-value font-bold csp-style-45edc815fe">${rogers.faultCode}</div></div>
       </div>
       <div class="alert alert-warning mb-4">${rogers.interpretation}</div>
 
       <!-- IEC Ratio -->
-      <h4 style="font-size:.88rem;font-weight:600;margin-bottom:.5rem">IEC 60599 Ratio Method</h4>
+      <h4 class="csp-style-762867f5ee">IEC 60599 Ratio Method</h4>
       <div class="info-grid mb-4">
         <div class="info-item"><div class="info-label">C₂H₂/C₂H₄</div><div class="info-value">${iec.r1.toFixed(2)}</div></div>
         <div class="info-item"><div class="info-label">CH₄/H₂</div><div class="info-value">${iec.r2.toFixed(2)}</div></div>
         <div class="info-item"><div class="info-label">C₂H₄/C₂H₆</div><div class="info-value">${iec.r3.toFixed(2)}</div></div>
-        <div class="info-item"><div class="info-label">Fault Type</div><div class="info-value font-bold" style="color:var(--purple-600)">${iec.faultType}</div></div>
+        <div class="info-item"><div class="info-label">Fault Type</div><div class="info-value font-bold csp-style-9902bdb0d6">${iec.faultType}</div></div>
       </div>
       <div class="alert alert-info">${iec.interpretation}</div>
 
@@ -297,10 +297,10 @@ const ViewDGA = (() => {
     const color = FAULT_COLOR[faultType] || '#6b7280';
 
     return `
-    <div style="margin-top:1rem">
-      <h4 style="font-size:.88rem;font-weight:600;margin-bottom:.5rem">Duval Triangle (IEC 60599)</h4>
-      <div style="display:flex;align-items:flex-start;gap:1rem;flex-wrap:wrap">
-        <svg viewBox="0 0 400 420" width="280" style="flex-shrink:0;display:block">
+    <div class="csp-style-2239d6d55d">
+      <h4 class="csp-style-762867f5ee">Duval Triangle (IEC 60599)</h4>
+      <div class="csp-style-6310c45868">
+        <svg class="csp-style-6754cd1e0b" viewBox="0 0 400 420" width="280">
           <!-- Zone fills -->
           <polygon points="40,360 104,360 110.4,346.4 46.4,346.4"              fill="#dcfce7" stroke="#86efac" stroke-width=".5"/>
           <polygon points="104,360 200,360 220.8,315.8 124.8,315.8"            fill="#fef9c3" stroke="#fde047" stroke-width=".5"/>
@@ -329,16 +329,16 @@ const ViewDGA = (() => {
           <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5.5" fill="${color}" stroke="white" stroke-width="1.5"/>
           <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="none" stroke="${color}" stroke-width="1" opacity=".5"/>
         </svg>
-        <div style="flex:1;min-width:140px">
-          <div style="font-size:.78rem;color:var(--gray-500);margin-bottom:.5rem">Sample point falls in zone:</div>
-          <div style="display:inline-flex;align-items:center;gap:.4rem;background:${color}1a;
+        <div class="csp-style-aae0403196">
+          <div class="csp-style-6d79131449">Sample point falls in zone:</div>
+          <div data-csp-style="display:inline-flex;align-items:center;gap:.4rem;background:${color}1a;
             border:1.5px solid ${color};border-radius:var(--radius-full);
             padding:.3rem .75rem;margin-bottom:.75rem">
-            <div style="width:10px;height:10px;border-radius:50%;background:${color}"></div>
-            <span style="font-weight:700;color:${color};font-size:.9375rem">${faultType}</span>
+            <div data-csp-style="width:10px;height:10px;border-radius:50%;background:${color}"></div>
+            <span data-csp-style="font-weight:700;color:${color};font-size:.9375rem">${faultType}</span>
           </div>
-          <div style="font-size:.84375rem;font-weight:600;color:var(--gray-800);margin-bottom:.25rem">${FAULT_LABEL[faultType]}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Gas mix: CH₄ ${pch4.toFixed(1)}% · C₂H₄ ${pc2h4.toFixed(1)}% · C₂H₂ ${pc2h2.toFixed(1)}%</div>
+          <div class="csp-style-9419cbb0a5">${FAULT_LABEL[faultType]}</div>
+          <div class="csp-style-bc4e39aebc">Gas mix: CH₄ ${pch4.toFixed(1)}% · C₂H₄ ${pc2h4.toFixed(1)}% · C₂H₂ ${pc2h2.toFixed(1)}%</div>
         </div>
       </div>
     </div>`;
@@ -393,7 +393,7 @@ const ViewDGA = (() => {
           <label for="dga-sampleMethod-3">Sample Method</label>
           <select name="sampleMethod" id="dga-sampleMethod-3"><option>MANUAL</option><option>ONLINE</option></select>
         </div>
-        <div class="form-row-3" style="margin-bottom:.5rem">
+        <div class="form-row-3 csp-style-e9520ddd6e">
           <div class="form-group"><label for="dga-h2-4">H₂ (ppm) *</label><input name="h2" type="number" step="any" min="0" required value="0" id="dga-h2-4"></div>
           <div class="form-group"><label for="dga-ch4-5">CH₄ (ppm) *</label><input name="ch4" type="number" step="any" min="0" required value="0" id="dga-ch4-5"></div>
           <div class="form-group"><label for="dga-c2h6-6">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" min="0" value="0" id="dga-c2h6-6"></div>
@@ -408,7 +408,7 @@ const ViewDGA = (() => {
           <div class="form-group"><label for="dga-o2-11">O₂ (ppm)</label><input name="o2" type="number" step="any" min="0" value="0" id="dga-o2-11"></div>
           <div class="form-group"><label for="dga-n2-12">N₂ (ppm)</label><input name="n2" type="number" step="any" min="0" value="0" id="dga-n2-12"></div>
         </div>
-        <div class="form-section-title" style="margin-top:.75rem">Operating Conditions</div>
+        <div class="form-section-title csp-style-8c40c9a553">Operating Conditions</div>
         <div class="form-row-3">
           <div class="form-group"><label for="dga-oilTempC-13">Oil Temp (°C)</label><input name="oilTempC" type="number" step="any" placeholder="e.g. 65" id="dga-oilTempC-13"></div>
           <div class="form-group"><label for="dga-ambientTempC-14">Ambient Temp (°C)</label><input name="ambientTempC" type="number" step="any" placeholder="e.g. 32" id="dga-ambientTempC-14"></div>
@@ -421,7 +421,7 @@ const ViewDGA = (() => {
         </div>
         <div class="form-row">
           <div class="form-group"><label for="dga-lab-18">Laboratory Name</label><input name="lab" placeholder="e.g. CPCB Accredited Lab, Mumbai" id="dga-lab-18"></div>
-          <div class="form-group"><label for="dga-labReportNo-19">Lab Report No.</label><input name="labReportNo" placeholder="LAB-2025-0042" style="font-family:monospace" id="dga-labReportNo-19"></div>
+          <div class="form-group"><label for="dga-labReportNo-19">Lab Report No.</label><input class="csp-style-72126da263" name="labReportNo" placeholder="LAB-2025-0042" id="dga-labReportNo-19"></div>
         </div>
         <div class="form-group"><label for="dga-sampledByName-20">Sampled By (Name)</label><input name="sampledByName" placeholder="Name of technician who drew the sample" id="dga-sampledByName-20"></div>
         <div class="form-group"><label for="dga-notes-21">Notes / Observations</label><textarea name="notes" rows="2" placeholder="Visual observations, unusual conditions, equipment status…" id="dga-notes-21"></textarea></div>
@@ -492,7 +492,7 @@ const ViewDGA = (() => {
             <option ${r.sampleMethod==='ONLINE'?'selected':''}>ONLINE</option>
           </select>
         </div>
-        <div class="form-row-3" style="margin-bottom:.5rem">
+        <div class="form-row-3 csp-style-e9520ddd6e">
           <div class="form-group"><label for="dga-h2-25">H₂ (ppm)</label><input name="h2" type="number" step="any" min="0" value="${r.h2||0}" id="dga-h2-25"></div>
           <div class="form-group"><label for="dga-ch4-26">CH₄ (ppm)</label><input name="ch4" type="number" step="any" min="0" value="${r.ch4||0}" id="dga-ch4-26"></div>
           <div class="form-group"><label for="dga-c2h6-27">C₂H₆ (ppm)</label><input name="c2h6" type="number" step="any" min="0" value="${r.c2h6||0}" id="dga-c2h6-27"></div>
@@ -507,7 +507,7 @@ const ViewDGA = (() => {
           <div class="form-group"><label for="dga-o2-32">O₂ (ppm)</label><input name="o2" type="number" step="any" min="0" value="${r.o2||0}" id="dga-o2-32"></div>
           <div class="form-group"><label for="dga-n2-33">N₂ (ppm)</label><input name="n2" type="number" step="any" min="0" value="${r.n2||0}" id="dga-n2-33"></div>
         </div>
-        <div class="form-section-title" style="margin-top:.75rem">Operating Conditions</div>
+        <div class="form-section-title csp-style-8c40c9a553">Operating Conditions</div>
         <div class="form-row-3">
           <div class="form-group"><label for="dga-oilTempC-34">Oil Temp (°C)</label><input name="oilTempC" type="number" step="any" value="${r.oilTempC??''}" id="dga-oilTempC-34"></div>
           <div class="form-group"><label for="dga-ambientTempC-35">Ambient Temp (°C)</label><input name="ambientTempC" type="number" step="any" value="${r.ambientTempC??''}" id="dga-ambientTempC-35"></div>
@@ -520,7 +520,7 @@ const ViewDGA = (() => {
         </div>
         <div class="form-row">
           <div class="form-group"><label for="dga-lab-39">Laboratory Name</label><input name="lab" value="${r.lab||''}" id="dga-lab-39"></div>
-          <div class="form-group"><label for="dga-labReportNo-40">Lab Report No.</label><input name="labReportNo" style="font-family:monospace" value="${r.labReportNo||''}" id="dga-labReportNo-40"></div>
+          <div class="form-group"><label for="dga-labReportNo-40">Lab Report No.</label><input class="csp-style-72126da263" name="labReportNo" value="${r.labReportNo||''}" id="dga-labReportNo-40"></div>
         </div>
         <div class="form-group"><label for="dga-sampledByName-41">Sampled By (Name)</label><input name="sampledByName" value="${r.sampledByName||''}" id="dga-sampledByName-41"></div>
         <div class="form-group"><label for="dga-notes-42">Notes / Observations</label><textarea name="notes" rows="2" id="dga-notes-42">${r.notes||''}</textarea></div>

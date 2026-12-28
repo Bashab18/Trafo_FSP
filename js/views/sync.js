@@ -4,7 +4,7 @@
  * Offline mode remains local; connected mode pushes the outbox to the FastAPI service.
  */
 
-const ViewSync = (() => {
+const ViewSync = globalThis.ViewSync = (() => {
 
   const STATUS_COLOR = { PENDING: 'badge-warning', DONE: 'badge-success', FAILED: 'badge-danger', PROCESSING: 'badge-info' };
 
@@ -173,16 +173,16 @@ const ViewSync = (() => {
     const queue  = DB.all('actionQueue').slice().sort((a,b) => String(b.clientTimestamp || '').localeCompare(String(a.clientTimestamp || '')));
 
     return queue.length === 0
-      ? `<tr><td colspan="5" class="text-center text-muted" style="padding:2rem">No queued actions</td></tr>`
+      ? `<tr><td colspan="5" class="text-center text-muted csp-style-42aa6d9c6f">No queued actions</td></tr>`
       : queue.map(a => `
           <tr>
             <td><span class="badge badge-outline">${esc(a.type)}</span></td>
             <td>${esc(a.operation)}</td>
             <td><span class="badge ${STATUS_COLOR[a.status] || 'badge-outline'}">${a.status}</span></td>
-            <td class="text-muted" style="font-size:.75rem">${a.retryCount > 0 ? `Retried ${a.retryCount}×` : '—'}</td>
-            <td class="text-muted" style="font-size:.75rem">${new Date(a.clientTimestamp).toLocaleString('en-IN', {dateStyle:'short',timeStyle:'short'})}</td>
+            <td class="text-muted csp-style-0da13144de">${a.retryCount > 0 ? `Retried ${a.retryCount}×` : '—'}</td>
+            <td class="text-muted csp-style-0da13144de">${new Date(a.clientTimestamp).toLocaleString('en-IN', {dateStyle:'short',timeStyle:'short'})}</td>
           </tr>
-          ${a.errorMessage ? `<tr><td colspan="5" style="padding:.25rem 1rem .5rem; font-size:.75rem; color:var(--color-danger)">${esc(a.errorMessage)}</td></tr>` : ''}
+          ${a.errorMessage ? `<tr><td class="csp-style-b39f22065a" colspan="5">${esc(a.errorMessage)}</td></tr>` : ''}
         `).join('');
   }
 
@@ -197,7 +197,7 @@ const ViewSync = (() => {
           <h2 class="page-title">Offline Sync Queue</h2>
           <p class="page-sub">${lastSync ? `Last sync: ${new Date(lastSync).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}` : 'Never synced'}</p>
         </div>
-        <div style="display:flex; gap:.5rem">
+        <div class="csp-style-dd5596e165">
           ${s.failed > 0 ? `<button class="btn btn-outline" data-csp-onclick="ViewSync.retryFailed()">🔄 Retry Failed (${s.failed})</button>` : ''}
           ${s.done > 0   ? `<button class="btn btn-outline" data-csp-onclick="ViewSync.clearDone()">🗑 Clear Done (${s.done})</button>` : ''}
           <button class="btn btn-primary" id="sync-btn" data-csp-onclick="ViewSync.triggerSync()" ${(_syncing || s.pending === 0) ? 'disabled' : ''}>
@@ -206,20 +206,20 @@ const ViewSync = (() => {
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:1rem">
-        <h3 style="margin-top:0">Server synchronization</h3>
+      <div class="card csp-style-363cdaa22c">
+        <h3 class="csp-style-d462248a40">Server synchronization</h3>
         <p class="text-muted">Connect this browser to the FastAPI backend before pushing queued changes to PostgreSQL.</p>
-        <form id="sync-api-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem;align-items:end">
+        <form class="csp-style-9487a17636" id="sync-api-form">
           <div class="form-group"><label for="sync-api-url">API URL</label><input id="sync-api-url" type="url" placeholder="http://127.0.0.1:8001"></div>
           <div class="form-group"><label for="sync-api-email">API email</label><input id="sync-api-email" type="email" autocomplete="username" required></div>
           <div class="form-group"><label for="sync-api-password">API password</label><input id="sync-api-password" type="password" autocomplete="current-password" required></div>
           <button class="btn btn-primary" type="submit">Connect API</button>
           <button class="btn btn-outline" type="button" id="sync-api-disconnect">Disconnect</button>
         </form>
-        <div id="sync-api-status" class="text-muted" role="status" style="margin-top:.5rem"></div>
+        <div id="sync-api-status" class="text-muted csp-style-b310ca1dcf" role="status"></div>
       </div>
 
-      <div class="stats-row" style="margin-bottom:1rem">
+      <div class="stats-row csp-style-363cdaa22c">
         <div class="stat-card"><div class="stat-value">${s.total}</div><div class="stat-label">Total</div></div>
         <div class="stat-card"><div class="stat-value text-warning">${s.pending}</div><div class="stat-label">Pending</div></div>
         <div class="stat-card"><div class="stat-value">${s.processing}</div><div class="stat-label">Processing</div></div>
@@ -227,7 +227,7 @@ const ViewSync = (() => {
         <div class="stat-card"><div class="stat-value text-danger">${s.failed}</div><div class="stat-label">Failed</div></div>
       </div>
 
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead>
             <tr>
@@ -238,11 +238,11 @@ const ViewSync = (() => {
         </table>
       </div>
 
-      <div id="sync-progress" class="hidden" style="margin-top:1rem">
+      <div id="sync-progress" class="hidden csp-style-2239d6d55d">
         <div class="progress-bar-wrap">
-          <div id="sync-progress-bar" class="progress-bar" style="width:0%"></div>
+          <div id="sync-progress-bar" class="progress-bar csp-style-d2fba0f353"></div>
         </div>
-        <div id="sync-progress-text" class="text-muted" style="font-size:.8125rem; margin-top:.25rem; text-align:center"></div>
+        <div id="sync-progress-text" class="text-muted csp-style-d665b6a0c6"></div>
       </div>
     `);
     const urlInput = document.getElementById('sync-api-url');

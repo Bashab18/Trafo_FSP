@@ -2,7 +2,7 @@
  * views/contacts.js — Site Contact Directory (per-project contact book)
  */
 
-const ViewContacts = (() => {
+const ViewContacts = globalThis.ViewContacts = (() => {
 
   const ROLES = [
     'CLIENT_ENGINEER',
@@ -62,14 +62,14 @@ const ViewContacts = (() => {
 
     const cards = projects.length === 0
       ? `<div class="empty-state"><p>No projects found</p></div>`
-      : `<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem;">
+      : `<div class="csp-style-bb85568578">
           ${projects.map(p => {
             const count = contactsByProject(p.id).length;
-            return `<div class="card" style="padding:1.25rem; display:flex; flex-direction:column; gap:.75rem;">
+            return `<div class="card csp-style-29502a6f67">
               <div>
-                <div style="font-weight:700; font-size:.9375rem;">${p.title}</div>
-                <div style="font-size:.8125rem; color:var(--color-text-muted);">${p.clientName || '—'}</div>
-                <div style="font-size:.8125rem; color:var(--color-text-muted); margin-top:.25rem;">
+                <div class="csp-style-d433c2e6e1">${p.title}</div>
+                <div class="csp-style-728711384f">${p.clientName || '—'}</div>
+                <div class="csp-style-d8717c1a21">
                   <span class="badge badge-info">${p.projectCode}</span>
                   &nbsp;${count} contact${count !== 1 ? 's' : ''}
                 </div>
@@ -111,9 +111,9 @@ const ViewContacts = (() => {
 
     const grid = ordered.length === 0
       ? `<div class="empty-state"><p>No contacts yet for this project</p>
-           ${canWrite() ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewContacts.openAddModal('${projectId}')">+ Add First Contact</button>` : ''}
+           ${canWrite() ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewContacts.openAddModal('${projectId}')">+ Add First Contact</button>` : ''}
          </div>`
-      : `<div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem;">
+      : `<div class="csp-style-bb85568578">
           ${ordered.map(c => contactCardHtml(c)).join('')}
         </div>`;
 
@@ -123,7 +123,7 @@ const ViewContacts = (() => {
           <div class="page-title">${project.title}</div>
           <div class="page-sub">Site Contact Directory · ${all.length} contact${all.length !== 1 ? 's' : ''}</div>
         </div>
-        <div style="display:flex; gap:.5rem;">
+        <div class="csp-style-0b44c8adb4">
           <button class="btn btn-outline btn-sm" data-csp-onclick="ViewContacts.exportContacts('${projectId}')">Export / Email</button>
           ${canWrite() ? `<button class="btn btn-primary" data-csp-onclick="ViewContacts.openAddModal('${projectId}')">+ Add Contact</button>` : ''}
         </div>
@@ -136,34 +136,34 @@ const ViewContacts = (() => {
   function contactCardHtml(c) {
     const meta   = ROLE_META[contactRole(c)] || ROLE_META.OTHER;
     const emergBadge = c.isEmergencyContact
-      ? `<span class="badge badge-danger" style="font-size:.7rem;">🚨 Emergency</span>`
+      ? `<span class="badge badge-danger csp-style-bf17975318">🚨 Emergency</span>`
       : '';
 
     const phoneHtml = c.phone
-      ? `<div style="font-size:.8125rem;"><a href="tel:${c.phone}">${c.phone}</a></div>`
-      : `<div style="font-size:.8125rem; color:var(--color-text-muted);">No phone</div>`;
+      ? `<div class="csp-style-7962ce13f7"><a href="tel:${c.phone}">${c.phone}</a></div>`
+      : `<div class="csp-style-728711384f">No phone</div>`;
 
     const emailHtml = c.email
-      ? `<div style="font-size:.8125rem;"><a href="mailto:${c.email}">${c.email}</a></div>`
-      : `<div style="font-size:.8125rem; color:var(--color-text-muted);">No email</div>`;
+      ? `<div class="csp-style-7962ce13f7"><a href="mailto:${c.email}">${c.email}</a></div>`
+      : `<div class="csp-style-728711384f">No email</div>`;
 
     const orgHtml = c.organisation
-      ? `<div style="font-size:.8125rem;">${c.organisation}</div>`
+      ? `<div class="csp-style-7962ce13f7">${c.organisation}</div>`
       : '';
 
-    return `<div class="card" style="padding:1rem; display:flex; flex-direction:column; gap:.5rem;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+    return `<div class="card csp-style-406a1bc750">
+      <div class="csp-style-3395e2db3b">
         <div>
-          <div style="font-weight:700; font-size:.9375rem;">${esc(contactName(c))}</div>
-          <div style="font-size:.8125rem; color:var(--color-text-muted);">${meta.icon} ${meta.label}</div>
+          <div class="csp-style-d433c2e6e1">${esc(contactName(c))}</div>
+          <div class="csp-style-728711384f">${meta.icon} ${meta.label}</div>
         </div>
         ${emergBadge}
       </div>
       ${orgHtml}
       ${phoneHtml}
       ${emailHtml}
-      ${c.notes ? `<div style="font-size:.75rem; color:var(--color-text-muted); font-style:italic;">${c.notes}</div>` : ''}
-      ${canWrite() ? `<div style="display:flex; gap:.5rem; margin-top:.25rem;">
+      ${c.notes ? `<div class="csp-style-d393dd7480">${c.notes}</div>` : ''}
+      ${canWrite() ? `<div class="csp-style-74271ebe60">
         <button class="btn btn-outline btn-sm" data-csp-onclick="ViewContacts.openEditModal('${c.id}')">Edit</button>
         ${canDelete() ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewContacts.deleteContact('${c.id}')">Delete</button>` : ''}
       </div>` : ''}
@@ -268,9 +268,9 @@ const ViewContacts = (() => {
       </div>
 
       <div class="form-section-title">Emergency Contact</div>
-      <div class="form-group" style="display:flex; align-items:center; gap:.5rem;">
-        <input type="checkbox" id="c-emergency" ${v.isEmergencyContact ? 'checked' : ''} style="width:auto;" />
-        <label class="form-label" for="c-emergency" style="margin:0; cursor:pointer;">🚨 Mark as Emergency Contact</label>
+      <div class="form-group csp-style-687c5ec762">
+        <input class="csp-style-2f8e8ab1f2" type="checkbox" id="c-emergency" ${v.isEmergencyContact ? 'checked' : ''} />
+        <label class="form-label csp-style-eb2e87276b" for="c-emergency">🚨 Mark as Emergency Contact</label>
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -288,7 +288,7 @@ const ViewContacts = (() => {
         <label for="c-notes" class="form-label">Notes</label>
         <textarea id="c-notes" class="form-control" rows="2" placeholder="Additional notes, access requirements, expertise areas…">${v.notes || ''}</textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
+      <div class="csp-style-a515b617fa">
         <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button type="submit" class="btn btn-primary">${c ? 'Save Changes' : 'Add Contact'}</button>
       </div>
@@ -356,8 +356,8 @@ const ViewContacts = (() => {
     if (!c) { toast('Contact not found', 'danger'); return; }
     Modal.open('Delete Contact', `
       <p>Are you sure you want to delete <strong>${esc(contactName(c))}</strong>?</p>
-      <p style="font-size:.85rem; color:var(--color-text-muted); margin-top:.35rem;">This action cannot be undone.</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem;">
+      <p class="csp-style-5ca265cc6e">This action cannot be undone.</p>
+      <div class="csp-style-785c8aced2">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger" data-csp-onclick="ViewContacts._confirmDelete('${contactId}')">Delete</button>
       </div>
@@ -424,18 +424,18 @@ const ViewContacts = (() => {
     _emails = emails.join(',');
 
     Modal.open('Export Contacts', `
-      <p style="margin-bottom:1rem;">
+      <p class="csp-style-16884469a8">
         <strong>${contacts.length}</strong> contact${contacts.length !== 1 ? 's' : ''} ·
         <strong>${emails.length}</strong> with email address${emails.length !== 1 ? 'es' : ''}
       </p>
-      <div style="display:flex; flex-direction:column; gap:.65rem;">
+      <div class="csp-style-4903128cb0">
         ${mailto.length < 2048
           ? `<a href="${mailto}" class="btn btn-primary">📧 Open in Email Client (BCC all)</a>`
           : `<button class="btn btn-primary" data-csp-onclick="ViewContacts._copyEmails()">📋 Copy All Emails</button>`
         }
         <button class="btn btn-outline" data-csp-onclick="ViewContacts._printContacts()">🖨 Print Contact List</button>
       </div>
-      <div style="display:flex; justify-content:flex-end; margin-top:1rem;">
+      <div class="csp-style-1bc8a3f224">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Close</button>
       </div>
     `, 'sm');

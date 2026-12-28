@@ -2,7 +2,7 @@
  * views/dashboard.js — Modern dashboard overview
  */
 
-const ViewDashboard = (() => {
+const ViewDashboard = globalThis.ViewDashboard = (() => {
 
   /* ── Helpers ──────────────────────────────────────────────────────────── */
   function greeting() {
@@ -22,11 +22,11 @@ const ViewDashboard = (() => {
     const dash = Math.min(pct / 100, 1) * circ;
     const cx = size / 2, cy = size / 2;
     return `
-      <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+      <svg class="csp-style-b2d26bf531" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--gray-100)" stroke-width="${stroke}"/>
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+        <circle class="csp-style-e8b412413c" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
           stroke-dasharray="${dash} ${circ}" stroke-linecap="round"
-          style="transition:stroke-dasharray .6s cubic-bezier(.4,0,.2,1)"/>
+         />
       </svg>`;
   }
 
@@ -57,7 +57,7 @@ const ViewDashboard = (() => {
       APPLY_TEMPLATE: { icon: '⊞', bg: 'var(--yellow-100)', color: 'var(--yellow-600)' },
     };
     const m = map[action] || { icon: '●', bg: 'var(--gray-100)', color: 'var(--gray-500)' };
-    return `<div style="width:30px;height:30px;border-radius:50%;background:${m.bg};
+    return `<div data-csp-style="width:30px;height:30px;border-radius:50%;background:${m.bg};
       display:flex;align-items:center;justify-content:center;
       font-size:.75rem;color:${m.color};flex-shrink:0;font-weight:700;">${m.icon}</div>`;
   }
@@ -100,12 +100,12 @@ const ViewDashboard = (() => {
     // line threw inside a setTimeout — three empty rectangles and no explanation.
     if (typeof Chart === 'undefined') {
       const rows = (pairs) => pairs.map(([k, v]) =>
-        `<div style="display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0;border-bottom:1px solid var(--color-border)"><span>${k}</span><strong>${v}</strong></div>`).join('');
+        `<div class="csp-style-8d18ed2fba"><span>${k}</span><strong>${v}</strong></div>`).join('');
       const fill = (id, title, pairs) => {
         const c = document.getElementById(id);
         const wrap = c && c.parentElement;
-        if (wrap) wrap.innerHTML = `<div role="note" style="font-size:.8rem;color:var(--color-text-muted);padding:.25rem 0">
-          <div style="margin-bottom:.5rem">Chart unavailable — the chart library could not be loaded. Figures:</div>${rows(pairs)}</div>`;
+        if (wrap) wrap.innerHTML = `<div class="csp-style-39bfa11256" role="note">
+          <div class="csp-style-e9520ddd6e">Chart unavailable — the chart library could not be loaded. Figures:</div>${rows(pairs)}</div>`;
       };
       fill('chart-wo-donut',  'Work orders',  woStatuses.map(s => [s.replace(/_/g, ' '), woCounts[s]]));
       fill('chart-fleet-bar', 'Fleet',        tStatuses.map(s => [s.replace(/_/g, ' '), tCounts[s]]));
@@ -426,11 +426,11 @@ const ViewDashboard = (() => {
     </div>
 
     <!-- ── System Health ─────────────────────────────────────────────── -->
-    <div class="card" style="margin-bottom:1.25rem">
+    <div class="card csp-style-3ffdc92604">
       <div class="card-header">
         <h3>System Health</h3>
-        <div style="display:flex;gap:.5rem">
-          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/notifications')">🔔 ${unreadNotifs > 0 ? `<span class="badge badge-red" style="font-size:.65rem">${unreadNotifs}</span>` : 'Notifications'}</button>
+        <div class="csp-style-80cb878caf">
+          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/notifications')">🔔 ${unreadNotifs > 0 ? `<span class="badge badge-red csp-style-7171988908">${unreadNotifs}</span>` : 'Notifications'}</button>
           ${Auth.canDo('createWorkOrder') ? `<button class="btn btn-primary btn-sm" data-csp-onclick="Router.navigate('/workorders')">+ New Work Order</button>` : ''}
         </div>
       </div>
@@ -456,22 +456,22 @@ const ViewDashboard = (() => {
       const BAND_COLOR = { VERY_GOOD: 'var(--green-600)', GOOD: 'var(--lime-600)',
                            CAUTION: 'var(--amber-700)', POOR: 'var(--orange-600)', CRITICAL: 'var(--red-600)' };
       return `
-    <div class="card" style="margin-bottom:1.25rem">
+    <div class="card csp-style-3ffdc92604">
       <div class="card-header">
         <h3>Fleet Health Index</h3>
-        <span style="font-size:.72rem;color:var(--gray-500)">Computed from DGA (C57.104) · oil (IEC 60422) · tests · defects · age — worst first</span>
+        <span class="csp-style-b46507429f">Computed from DGA (C57.104) · oil (IEC 60422) · tests · defects · age — worst first</span>
       </div>
       <div class="card-body">
         ${scored.slice(0, 8).map(({ t, h }) => `
-          <div style="display:flex;align-items:center;gap:.75rem;padding:.4rem 0;border-bottom:1px solid var(--gray-100);cursor:pointer"
+          <div class="csp-style-27539af850"
                data-csp-onclick="Router.navigate('/healthindex/${t.id}')"
                title="${h.factors.map(f => `${f.label}: ${f.score} (${f.evidence})`).join(' · ')}">
-            <div style="min-width:110px;font-weight:600;font-size:.8rem">${t.tagNumber || t.serialNumber}</div>
-            <div style="flex:1;height:8px;background:var(--gray-100);border-radius:99px;overflow:hidden">
-              <div style="height:100%;width:${h.hi}%;background:${BAND_COLOR[h.band]};border-radius:99px"></div>
+            <div class="csp-style-081cc91423">${t.tagNumber || t.serialNumber}</div>
+            <div class="csp-style-f5e1fa8493">
+              <div data-csp-style="height:100%;width:${h.hi}%;background:${BAND_COLOR[h.band]};border-radius:99px"></div>
             </div>
-            <div style="min-width:34px;text-align:right;font-weight:800;font-size:.85rem;color:${BAND_COLOR[h.band]}">${h.hi}</div>
-            <div style="min-width:150px;font-size:.72rem;color:var(--gray-500)">${h.bandLabel.split(' — ')[0]} · ${h.confidence}% evidence</div>
+            <div data-csp-style="min-width:34px;text-align:right;font-weight:800;font-size:.85rem;color:${BAND_COLOR[h.band]}">${h.hi}</div>
+            <div class="csp-style-8d21f6c7c0">${h.bandLabel.split(' — ')[0]} · ${h.confidence}% evidence</div>
           </div>`).join('')}
       </div>
     </div>`;
@@ -479,65 +479,59 @@ const ViewDashboard = (() => {
 
     <!-- ── Overdue / Critical Action Items ─────────────────────────── -->
     ${(overdueWOList.length > 0 || expiredPTWList.length > 0 || critDefectList.length > 0) ? `
-    <div class="card" style="margin-bottom:1.25rem;border-color:var(--red-200);background:var(--red-50)">
-      <div class="card-header" style="border-bottom-color:var(--red-200)">
-        <h3 style="color:var(--red-700)">🚨 Action Required</h3>
-        <span style="font-size:.78rem;color:var(--red-600)">${overdueWOList.length + expiredPTWList.length + critDefectList.length} item${overdueWOList.length + expiredPTWList.length + critDefectList.length > 1 ? 's' : ''} need attention</span>
+    <div class="card csp-style-f6f1609c2d">
+      <div class="card-header csp-style-9cd9f3385b">
+        <h3 class="csp-style-4d78848b1e">🚨 Action Required</h3>
+        <span class="csp-style-6f641e46e2">${overdueWOList.length + expiredPTWList.length + critDefectList.length} item${overdueWOList.length + expiredPTWList.length + critDefectList.length > 1 ? 's' : ''} need attention</span>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem;padding:1rem 1.25rem">
+      <div class="csp-style-e8484b6576">
 
         ${overdueWOList.length > 0 ? `
         <div>
-          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red-700);margin-bottom:.5rem">⏰ Overdue Work Orders</div>
+          <div class="csp-style-c7aaed93a4">⏰ Overdue Work Orders</div>
           ${overdueWOList.map(w => {
             const t    = Transformers.find(w.transformerId);
             const days = Math.ceil((new Date() - new Date(w.dueDate)) / 86400000);
-            return `<div style="display:flex;align-items:center;justify-content:space-between;
-              padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
-              border-radius:6px;margin-bottom:.3rem;cursor:pointer"
+            return `<div class="csp-style-28e2295487"
               data-csp-onclick="Router.navigate('/workorders/${w.id}')">
               <div>
-                <span style="font-weight:700;font-size:.84375rem;color:var(--gray-800)">${w.workOrderCode}</span>
-                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t?.tagNumber||'—'}</span>
+                <span class="csp-style-55dad2bb9d">${w.workOrderCode}</span>
+                <span class="csp-style-7a8dfb674a">${t?.tagNumber||'—'}</span>
               </div>
-              <span class="badge badge-red" style="font-size:.68rem">${days}d overdue</span>
+              <span class="badge badge-red csp-style-229fef1faa">${days}d overdue</span>
             </div>`;
           }).join('')}
         </div>` : ''}
 
         ${critDefectList.length > 0 ? `
         <div>
-          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red-700);margin-bottom:.5rem">🔴 Critical Open Defects</div>
+          <div class="csp-style-c7aaed93a4">🔴 Critical Open Defects</div>
           ${critDefectList.map(d => {
             const wo = WorkOrders.find(d.workOrderId);
-            return `<div style="display:flex;align-items:center;justify-content:space-between;
-              padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
-              border-radius:6px;margin-bottom:.3rem;cursor:pointer"
+            return `<div class="csp-style-28e2295487"
               data-csp-onclick="Router.navigate('/defects/${d.workOrderId}')">
               <div>
-                <span class="font-medium text-sm font-mono" style="color:var(--gray-800)">${d.defectCode}</span>
-                <span style="font-size:.75rem;color:var(--gray-600);margin-left:.35rem">${(d.title||'').slice(0,30)}${d.title?.length>30?'…':''}</span>
+                <span class="font-medium text-sm font-mono csp-style-00597d53b3">${d.defectCode}</span>
+                <span class="csp-style-03bff6e467">${(d.title||'').slice(0,30)}${d.title?.length>30?'…':''}</span>
               </div>
-              <span class="badge badge-red" style="font-size:.68rem">CRITICAL</span>
+              <span class="badge badge-red csp-style-229fef1faa">CRITICAL</span>
             </div>`;
           }).join('')}
         </div>` : ''}
 
         ${expiredPTWList.length > 0 ? `
         <div>
-          <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--red-700);margin-bottom:.5rem">🦺 Expired Permits</div>
+          <div class="csp-style-c7aaed93a4">🦺 Expired Permits</div>
           ${expiredPTWList.map(p => {
             const wo = WorkOrders.find(p.workOrderId);
             const days = Math.ceil((new Date() - new Date(p.validTo)) / 86400000);
-            return `<div style="display:flex;align-items:center;justify-content:space-between;
-              padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
-              border-radius:6px;margin-bottom:.3rem;cursor:pointer"
+            return `<div class="csp-style-28e2295487"
               data-csp-onclick="Router.navigate('/ptw/${p.workOrderId}')">
               <div>
-                <span style="font-weight:700;font-size:.84375rem;color:var(--gray-800)">${p.permitNumber}</span>
-                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${wo?.workOrderCode||'—'}</span>
+                <span class="csp-style-55dad2bb9d">${p.permitNumber}</span>
+                <span class="csp-style-7a8dfb674a">${wo?.workOrderCode||'—'}</span>
               </div>
-              <span class="badge badge-red" style="font-size:.68rem">${days}d expired</span>
+              <span class="badge badge-red csp-style-229fef1faa">${days}d expired</span>
             </div>`;
           }).join('')}
         </div>` : ''}
@@ -563,13 +557,13 @@ const ViewDashboard = (() => {
 
     <!-- ── My Tasks ─────────────────────────────────────────────────── -->
     ${myTasks.length > 0 ? `
-    <div class="card" style="margin-bottom:1.25rem">
+    <div class="card csp-style-3ffdc92604">
       <div class="card-header">
         <h3>My Tasks</h3>
         <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/workorders')">View all →</button>
       </div>
-      <div style="overflow-x:auto">
-        <table class="data-table" style="margin:0">
+      <div class="csp-style-0ddf068bfb">
+        <table class="data-table csp-style-1169661891">
           <thead><tr>
             <th>Work Order</th><th>Type</th><th>Transformer</th><th>Due</th><th>Status</th>
           </tr></thead>
@@ -578,11 +572,11 @@ const ViewDashboard = (() => {
               const t   = Transformers.find(w.transformerId);
               const due = w.dueDate ? new Date(w.dueDate) : null;
               const overdue = due && due < new Date() && !['CLOSED','APPROVED'].includes(w.status);
-              return `<tr style="cursor:pointer" data-csp-onclick="Router.navigate('/workorders/${w.id}')">
-                <td><span style="font-weight:700;color:var(--brand-600)">${w.workOrderCode}</span></td>
-                <td style="font-size:.8rem">${(w.type||'—').replace(/_/g,' ')}</td>
-                <td style="font-size:.8rem;color:var(--gray-500)">${t ? t.tagNumber : '—'}</td>
-                <td style="font-size:.8rem;color:${overdue ? 'var(--red-600)' : 'var(--gray-600)'}">
+              return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/workorders/${w.id}')">
+                <td><span class="csp-style-183be776af">${w.workOrderCode}</span></td>
+                <td class="csp-style-a726b01e4d">${(w.type||'—').replace(/_/g,' ')}</td>
+                <td class="csp-style-e2f1e08b45">${t ? t.tagNumber : '—'}</td>
+                <td data-csp-style="font-size:.8rem;color:${overdue ? 'var(--red-600)' : 'var(--gray-600)'}">
                   ${due ? (overdue ? '⚠ ' : '') + Fmt.date(w.dueDate) : '—'}
                 </td>
                 <td>${badge(w.status)}</td>
@@ -595,26 +589,25 @@ const ViewDashboard = (() => {
 
     <!-- ── DGA Alerts + Upcoming Milestones ──────────────────────────── -->
     ${(dgaAlerts.length > 0 || upcomingMilestones.length > 0) ? `
-    <div style="display:grid;grid-template-columns:${dgaAlerts.length > 0 && upcomingMilestones.length > 0 ? '1fr 1fr' : '1fr'};gap:1.25rem;margin-bottom:1.25rem">
+    <div data-csp-style="display:grid;grid-template-columns:${dgaAlerts.length > 0 && upcomingMilestones.length > 0 ? '1fr 1fr' : '1fr'};gap:1.25rem;margin-bottom:1.25rem">
 
       ${dgaAlerts.length > 0 ? `
       <div class="card card-accent-red">
         <div class="card-header">
-          <h3 style="color:var(--red-700)">⚡ DGA Alerts</h3>
+          <h3 class="csp-style-4d78848b1e">⚡ DGA Alerts</h3>
           <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/dga')">View all →</button>
         </div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:.5rem;padding-top:.75rem">
+        <div class="card-body csp-style-71d80f3608">
           ${dgaAlerts.map(r => {
             const lvlColor = r.level >= 4 ? 'var(--red-600)' : r.level >= 3 ? 'var(--orange-600)' : 'var(--yellow-600)';
             const lvlLabel = r.level >= 4 ? 'CRITICAL' : r.level >= 3 ? 'HIGH' : 'ELEVATED';
-            return `<div style="display:flex;align-items:center;justify-content:space-between;padding:.5rem .625rem;
-              background:var(--red-50);border:1px solid var(--red-200);border-radius:var(--radius-md);cursor:pointer"
+            return `<div class="csp-style-01883fff9b"
               data-csp-onclick="Router.navigate('/dga/${r.transformerId}')">
               <div>
-                <div style="font-size:.84375rem;font-weight:700;color:var(--gray-800)">${r.transformer ? r.transformer.tagNumber : '—'}</div>
-                <div style="font-size:.75rem;color:var(--gray-500)">${Fmt.date(r.sampledAt)} · TDCG ${r.tdcg} ppm</div>
+                <div class="csp-style-c363df62d3">${r.transformer ? r.transformer.tagNumber : '—'}</div>
+                <div class="csp-style-bc4e39aebc">${Fmt.date(r.sampledAt)} · TDCG ${r.tdcg} ppm</div>
               </div>
-              <span class="badge" style="background:${lvlColor};color:#fff;font-size:.65rem">${lvlLabel}</span>
+              <span class="badge" data-csp-style="background:${lvlColor};color:#fff;font-size:.65rem">${lvlLabel}</span>
             </div>`;
           }).join('')}
         </div>
@@ -626,8 +619,8 @@ const ViewDashboard = (() => {
           <h3>🎯 Upcoming Milestones</h3>
           <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/milestones')">View all →</button>
         </div>
-        <div class="card-body" style="padding-top:.75rem">
-          <div class="timeline" style="--tl-gap:.625rem">
+        <div class="card-body csp-style-c1047f0251">
+          <div class="timeline csp-style-d975d0ad48">
             ${upcomingMilestones.map(m => {
               const due      = new Date(msDue(m));
               const today    = new Date();
@@ -636,9 +629,9 @@ const ViewDashboard = (() => {
               const isSoon   = daysLeft <= 2;
               return `<div class="timeline-item">
                 <div class="timeline-dot ${isToday ? 'active' : isSoon ? 'warning' : 'pending'}"></div>
-                <div class="timeline-body" style="padding-bottom:.5rem">
-                  <div style="font-size:.84375rem;font-weight:700;color:var(--gray-800)">${m.title || 'Milestone'}</div>
-                  <div style="font-size:.75rem;color:${isSoon ? 'var(--orange-600)' : 'var(--gray-400)'}">
+                <div class="timeline-body csp-style-7f7f903797">
+                  <div class="csp-style-c363df62d3">${m.title || 'Milestone'}</div>
+                  <div data-csp-style="font-size:.75rem;color:${isSoon ? 'var(--orange-600)' : 'var(--gray-400)'}">
                     ${isToday ? 'Due today' : `Due in ${daysLeft} day${daysLeft !== 1 ? 's' : ''}`} · ${Fmt.date(msDue(m))}
                   </div>
                 </div>
@@ -650,7 +643,7 @@ const ViewDashboard = (() => {
     </div>` : ''}
 
     <!-- ── Two column: WO breakdown + Commissioning progress ────────── -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem">
+    <div class="csp-style-0c60677c33">
 
       <!-- WO Status bars -->
       <div class="card">
@@ -658,13 +651,13 @@ const ViewDashboard = (() => {
           <h3>Work Order Status</h3>
           <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/workorders')">View all →</button>
         </div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:.5rem">
+        <div class="card-body csp-style-f512a73d10">
           <!-- Key operational highlights -->
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem;margin-bottom:.25rem">
+          <div class="csp-style-19e14cf977">
             ${[['ASSIGNED','Assigned','var(--blue-500)'],['IN_PROGRESS','In Progress','var(--brand-500)'],['PENDING_APPROVAL','Pending Approval','var(--yellow-600)']].map(([s,lbl,col]) => `
-            <div style="text-align:center;padding:.5rem .25rem;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;border-top:3px solid ${col}">
-              <div style="font-size:1.375rem;font-weight:800;color:var(--gray-900)">${woCounts[s]||0}</div>
-              <div style="font-size:.68rem;font-weight:600;color:var(--gray-500);text-transform:uppercase;letter-spacing:.03em">${lbl}</div>
+            <div data-csp-style="text-align:center;padding:.5rem .25rem;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;border-top:3px solid ${col}">
+              <div class="csp-style-5009fb7b91">${woCounts[s]||0}</div>
+              <div class="csp-style-cab9d391a8">${lbl}</div>
             </div>`).join('')}
           </div>
           <!-- Full status breakdown bars -->
@@ -673,12 +666,12 @@ const ViewDashboard = (() => {
             const pct = Math.round((cnt / woMax) * 100);
             return `
             <div>
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.2rem">
+              <div class="csp-style-a6f91ce2f1">
                 ${badge(s)}
-                <span style="font-size:.8125rem;font-weight:700;color:var(--gray-700)">${cnt}</span>
+                <span class="csp-style-a008f34e4f">${cnt}</span>
               </div>
-              <div class="progress-bar-wrap" style="height:5px">
-                <div class="progress-bar" style="width:${pct}%;background:${statusColor(s)}"></div>
+              <div class="progress-bar-wrap csp-style-925e0a30d3">
+                <div class="progress-bar" data-csp-style="width:${pct}%;background:${statusColor(s)}"></div>
               </div>
             </div>`;
           }).join('')}
@@ -689,24 +682,23 @@ const ViewDashboard = (() => {
       <div class="card">
         <div class="card-header"><h3>Commissioning Progress</h3></div>
         <div class="card-body">
-          <div style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1.25rem">
-            <div style="position:relative;flex-shrink:0">
+          <div class="csp-style-bf5f4e6e3b">
+            <div class="csp-style-7df50299c3">
               ${donut(stepPct, stepPct >= 80 ? 'var(--green-500)' : stepPct >= 50 ? 'var(--brand-500)' : 'var(--orange-500)', 72, 9)}
-              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-                font-size:.9375rem;font-weight:800;color:var(--gray-900);letter-spacing:-.03em">${stepPct}%</div>
+              <div class="csp-style-f22dacdb21">${stepPct}%</div>
             </div>
-            <div style="flex:1">
-              <div style="font-size:1.5rem;font-weight:800;color:var(--gray-900);letter-spacing:-.04em;line-height:1">${passedSteps}<span style="font-size:.9rem;font-weight:500;color:var(--gray-500)"> / ${steps.length}</span></div>
-              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.2rem">steps completed</div>
-              ${failedSteps > 0 ? `<div style="font-size:.78rem;color:var(--red-600);font-weight:600;margin-top:.35rem">⚠ ${failedSteps} step${failedSteps>1?'s':''} failed</div>` : ''}
+            <div class="csp-style-97445a8d93">
+              <div class="csp-style-05a0f67786">${passedSteps}<span class="csp-style-4f035aa259"> / ${steps.length}</span></div>
+              <div class="csp-style-6834cf54c6">steps completed</div>
+              ${failedSteps > 0 ? `<div class="csp-style-ba6d2c1988">⚠ ${failedSteps} step${failedSteps>1?'s':''} failed</div>` : ''}
             </div>
           </div>
-          <div style="display:flex;flex-direction:column;gap:.35rem">
+          <div class="csp-style-ed189e2cf6">
             ${['PENDING','IN_PROGRESS','PASSED','FAILED','WAIVED'].map(s => {
               const cnt = steps.filter(st => st.status === s).length;
-              return `<div style="display:flex;align-items:center;justify-content:space-between">
+              return `<div class="csp-style-69be375296">
                 ${badge(s)}
-                <span style="font-size:.8125rem;font-weight:600;color:var(--gray-700)">${cnt}</span>
+                <span class="csp-style-8718b5e9aa">${cnt}</span>
               </div>`;
             }).join('')}
           </div>
@@ -715,32 +707,30 @@ const ViewDashboard = (() => {
     </div>
 
     <!-- ── Transformer Fleet Status ──────────────────────────────────── -->
-    <div class="card" style="margin-bottom:1.25rem">
+    <div class="card csp-style-3ffdc92604">
       <div class="card-header">
         <h3>Transformer Fleet</h3>
         <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/transformers')">View all →</button>
       </div>
       <div class="card-body">
-        <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
+        <div class="csp-style-c6db3bc5f8">
           ${tStatuses.map(s => {
             const cnt = tCounts[s];
             if (!cnt) return '';
-            return `<div style="display:flex;align-items:center;gap:.4rem;background:var(--gray-50);
-              border:1px solid var(--gray-200);border-radius:var(--radius-full);
-              padding:.2rem .625rem .2rem .375rem">
-              <div style="width:8px;height:8px;border-radius:50%;background:${statusColor(s)};flex-shrink:0"></div>
-              <span style="font-size:.78rem;font-weight:600;color:var(--gray-600)">${s.replace(/_/g,' ')}</span>
-              <span style="font-size:.78rem;font-weight:800;color:var(--gray-800)">${cnt}</span>
+            return `<div class="csp-style-82bac33a35">
+              <div data-csp-style="width:8px;height:8px;border-radius:50%;background:${statusColor(s)};flex-shrink:0"></div>
+              <span class="csp-style-ad385149e7">${s.replace(/_/g,' ')}</span>
+              <span class="csp-style-71abb5f617">${cnt}</span>
             </div>`;
           }).join('')}
         </div>
         <!-- Fleet bar chart -->
-        <div style="display:flex;align-items:flex-end;gap:.375rem;height:48px">
+        <div class="csp-style-9913d97b75">
           ${tStatuses.map(s => {
             const cnt = tCounts[s];
             const pct = Math.round((cnt / tMax) * 100);
-            return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.2rem">
-              <div style="width:100%;border-radius:3px 3px 0 0;background:${statusColor(s)};
+            return `<div class="csp-style-2833704b46">
+              <div data-csp-style="width:100%;border-radius:3px 3px 0 0;background:${statusColor(s)};
                 height:${Math.max(pct * .44, cnt > 0 ? 4 : 0)}px;opacity:${cnt > 0 ? 1 : 0.2};
                 transition:height .5s cubic-bezier(.4,0,.2,1);min-height:${cnt>0?3:0}px"></div>
             </div>`;
@@ -751,7 +741,7 @@ const ViewDashboard = (() => {
 
     <!-- ── Warranty & Long-Storage Alerts ───────────────────────────── -->
     ${(warrantyAlerts.length > 0 || longStorageTransformers.length > 0) ? `
-    <div style="display:grid;grid-template-columns:${warrantyAlerts.length > 0 && longStorageTransformers.length > 0 ? '1fr 1fr' : '1fr'};gap:1.25rem;margin-bottom:1.25rem">
+    <div data-csp-style="display:grid;grid-template-columns:${warrantyAlerts.length > 0 && longStorageTransformers.length > 0 ? '1fr 1fr' : '1fr'};gap:1.25rem;margin-bottom:1.25rem">
 
       ${warrantyAlerts.length > 0 ? `
       <div class="card">
@@ -759,7 +749,7 @@ const ViewDashboard = (() => {
           <h3>🛡️ Warranty Status</h3>
           <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/warranty')">View all →</button>
         </div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:.4rem;padding-top:.75rem">
+        <div class="card-body csp-style-0837517fe8">
           ${warrantyAlerts.map(t => {
             const exp  = new Date(t.warrantyExpiryDate);
             const todayD = new Date();
@@ -768,15 +758,15 @@ const ViewDashboard = (() => {
             const isSoon    = !isExpired && daysLeft <= 30;
             const color     = isExpired ? 'var(--red-600)' : isSoon ? 'var(--orange-500)' : 'var(--yellow-600)';
             const label     = isExpired ? `Expired ${Math.abs(daysLeft)}d ago` : `Expires in ${daysLeft}d`;
-            return `<div style="display:flex;align-items:center;justify-content:space-between;
+            return `<div data-csp-style="display:flex;align-items:center;justify-content:space-between;
               padding:.4rem .6rem;background:var(--gray-50);border:1px solid var(--gray-200);
               border-left:3px solid ${color};border-radius:6px;cursor:pointer"
               data-csp-onclick="Router.navigate('/transformers/${t.id}')">
               <div>
-                <span style="font-weight:700;font-size:.84rem;color:var(--gray-800)">${t.tagNumber}</span>
-                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t.serialNumber||''}</span>
+                <span class="csp-style-c25ad24e3c">${t.tagNumber}</span>
+                <span class="csp-style-7a8dfb674a">${t.serialNumber||''}</span>
               </div>
-              <span style="font-size:.75rem;font-weight:600;color:${color}">${label}</span>
+              <span data-csp-style="font-size:.75rem;font-weight:600;color:${color}">${label}</span>
             </div>`;
           }).join('')}
         </div>
@@ -786,27 +776,27 @@ const ViewDashboard = (() => {
       <div class="card">
         <div class="card-header">
           <h3>⏳ Long-Duration Storage</h3>
-          <span style="font-size:.75rem;color:var(--gray-500)">&gt; 90 days at site</span>
+          <span class="csp-style-bc4e39aebc">&gt; 90 days at site</span>
         </div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:.4rem;padding-top:.75rem">
+        <div class="card-body csp-style-0837517fe8">
           ${longStorageTransformers.map(t => {
             const daysSince = Math.floor((nowMs - new Date(t.arrivalDate).getTime()) / 86400000);
             const color     = daysSince > 180 ? 'var(--red-600)' : daysSince > 120 ? 'var(--orange-500)' : 'var(--yellow-600)';
-            return `<div style="display:flex;align-items:center;justify-content:space-between;
+            return `<div data-csp-style="display:flex;align-items:center;justify-content:space-between;
               padding:.4rem .6rem;background:var(--amber-50);border:1px solid var(--amber-200);
               border-left:3px solid ${color};border-radius:6px;cursor:pointer"
               data-csp-onclick="Router.navigate('/transformers/${t.id}')">
               <div>
-                <span style="font-weight:700;font-size:.84rem;color:var(--gray-800)">${t.tagNumber}</span>
-                <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t.status?.replace(/_/g,' ')||''}</span>
+                <span class="csp-style-c25ad24e3c">${t.tagNumber}</span>
+                <span class="csp-style-7a8dfb674a">${t.status?.replace(/_/g,' ')||''}</span>
               </div>
-              <div style="text-align:right">
-                <div style="font-size:.78rem;font-weight:700;color:${color}">${daysSince} days</div>
-                <div style="font-size:.68rem;color:var(--gray-500)">since ${Fmt.date(t.arrivalDate)}</div>
+              <div class="csp-style-54c2afb7ba">
+                <div data-csp-style="font-size:.78rem;font-weight:700;color:${color}">${daysSince} days</div>
+                <div class="csp-style-ca111d950b">since ${Fmt.date(t.arrivalDate)}</div>
               </div>
             </div>`;
           }).join('')}
-          <div style="font-size:.75rem;color:var(--gray-500);padding:.2rem .2rem 0;margin-top:.15rem">
+          <div class="csp-style-fe58b1b70f">
             Consider N₂/dry-air pressure checks &amp; moisture monitoring for stored units.
           </div>
         </div>
@@ -816,12 +806,12 @@ const ViewDashboard = (() => {
 
     <!-- ── Project Summary ──────────────────────────────────────────── -->
     ${projects.length > 0 ? `
-    <div class="card" style="margin-bottom:1.25rem">
+    <div class="card csp-style-3ffdc92604">
       <div class="card-header">
         <h3>Project Progress Summary</h3>
         <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/reports')">Full Report →</button>
       </div>
-      <div class="card-body" style="display:flex;flex-direction:column;gap:.65rem;padding-top:.875rem">
+      <div class="card-body csp-style-3d6deee0dc">
         ${projects.slice(0,6).map(p => {
           const pTrans = transformers.filter(t => t.projectId === p.id);
           const pWOs   = workOrders.filter(w => pTrans.some(t => t.id === w.transformerId));
@@ -830,26 +820,26 @@ const ViewDashboard = (() => {
           const prog   = pSteps.length > 0 ? Math.round((pPass / pSteps.length) * 100) : 0;
           const pColor = prog === 100 ? 'var(--green-500)' : prog >= 60 ? 'var(--brand-500)' : prog >= 30 ? 'var(--orange-500)' : 'var(--gray-400)';
           return `
-          <div style="cursor:pointer" data-csp-onclick="Router.navigate('/projects/${p.id}')">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.2rem">
-              <div style="display:flex;align-items:center;gap:.5rem">
+          <div class="csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/projects/${p.id}')">
+            <div class="csp-style-a6f91ce2f1">
+              <div class="csp-style-615b9ada2b">
                 ${badge(p.status)}
-                <span style="font-size:.84375rem;font-weight:600;color:var(--gray-800)">${p.title}</span>
-                <span style="font-size:.75rem;color:var(--gray-500)">${p.clientName}</span>
+                <span class="csp-style-bbe8ffa0cc">${p.title}</span>
+                <span class="csp-style-bc4e39aebc">${p.clientName}</span>
               </div>
-              <span style="font-size:.8125rem;font-weight:700;color:${pColor}">${prog}%</span>
+              <span data-csp-style="font-size:.8125rem;font-weight:700;color:${pColor}">${prog}%</span>
             </div>
-            <div style="height:5px;background:var(--gray-100);border-radius:99px;overflow:hidden">
-              <div style="height:100%;background:${pColor};border-radius:99px;width:${prog}%;transition:width .5s"></div>
+            <div class="csp-style-d6d9620c5e">
+              <div data-csp-style="height:100%;background:${pColor};border-radius:99px;width:${prog}%;transition:width .5s"></div>
             </div>
-            <div style="font-size:.71875rem;color:var(--gray-500);margin-top:.15rem">${pPass} / ${pSteps.length} steps · ${pTrans.length} transformers</div>
+            <div class="csp-style-bc65e282f9">${pPass} / ${pSteps.length} steps · ${pTrans.length} transformers</div>
           </div>`;
         }).join('')}
       </div>
     </div>` : ''}
 
     <!-- ── Two column: Active WOs + Recent Activity ───────────────────── -->
-    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:1.25rem">
+    <div class="csp-style-9b8ac31ecd">
 
       <!-- Active Work Orders -->
       <div class="card">
@@ -857,9 +847,9 @@ const ViewDashboard = (() => {
           <h3>Active Work Orders</h3>
           <span class="count-badge info">${activeWO}</span>
         </div>
-        <div class="card-body" style="display:flex;flex-direction:column;gap:.625rem;padding-top:.875rem">
+        <div class="card-body csp-style-baa87dcf54">
           ${recentWOs.length === 0
-            ? `<div class="empty-state" style="padding:1.5rem"><p>No active work orders</p></div>`
+            ? `<div class="empty-state csp-style-0c936fa08a"><p>No active work orders</p></div>`
             : recentWOs.map(w => {
                 const t = Transformers.find(w.transformerId);
                 const p = Projects.find(w.projectId);
@@ -867,20 +857,19 @@ const ViewDashboard = (() => {
                 const woPassed   = stepsForWO.filter(s => s.status === 'PASSED').length;
                 const woTotal    = stepsForWO.length || 1;
                 const woPct      = Math.round(woPassed / woTotal * 100);
-                return `<div style="padding:.75rem;background:var(--gray-50);border:1px solid var(--gray-200);
-                  border-radius:var(--radius-md);cursor:pointer;transition:all .15s"
+                return `<div class="csp-style-472fbba55d"
                   data-csp-onclick="Router.navigate('/workorders/${w.id}')"
                   data-csp-onmouseenter="this.style.background='var(--brand-50)';this.style.borderColor='var(--brand-200)'"
                   data-csp-onmouseleave="this.style.background='var(--gray-50)';this.style.borderColor='var(--gray-200)'">
-                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem">
-                    <span style="font-size:.8125rem;font-weight:700;color:var(--gray-800)">${w.workOrderCode}</span>
+                  <div class="csp-style-1f5d88767e">
+                    <span class="csp-style-7aea7f1d4f">${w.workOrderCode}</span>
                     ${badge(w.status)}
                   </div>
-                  <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:.5rem">${t ? t.tagNumber : '—'} · ${p ? p.projectCode : '—'}</div>
-                  <div class="progress-bar-wrap" style="height:4px">
-                    <div class="progress-bar" style="width:${woPct}%"></div>
+                  <div class="csp-style-36f350d2f4">${t ? t.tagNumber : '—'} · ${p ? p.projectCode : '—'}</div>
+                  <div class="progress-bar-wrap csp-style-1d906989f2">
+                    <div class="progress-bar" data-csp-style="width:${woPct}%"></div>
                   </div>
-                  <div style="font-size:.71875rem;color:var(--gray-500);margin-top:.25rem">${woPassed}/${woTotal} steps</div>
+                  <div class="csp-style-720cedf60a">${woPassed}/${woTotal} steps</div>
                 </div>`;
               }).join('')}
         </div>
@@ -892,26 +881,26 @@ const ViewDashboard = (() => {
           <h3>Recent Activity</h3>
           <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/audit')">View all →</button>
         </div>
-        <div style="padding:.625rem 1.25rem;display:flex;flex-direction:column;gap:0">
+        <div class="csp-style-e4c44b26aa">
           ${recentAudit.length === 0
-            ? `<div class="empty-state" style="padding:1.5rem"><p>No activity yet</p></div>`
+            ? `<div class="empty-state csp-style-0c936fa08a"><p>No activity yet</p></div>`
             : recentAudit.map((a, i) => {
                 const actor = Users.find(a.actorId);
                 const isLast = i === recentAudit.length - 1;
                 return `
-                <div style="display:flex;gap:.75rem;padding:.625rem 0;
+                <div data-csp-style="display:flex;gap:.75rem;padding:.625rem 0;
                   ${!isLast ? 'border-bottom:1px solid var(--gray-100)' : ''}">
-                  <div style="display:flex;flex-direction:column;align-items:center;gap:0;flex-shrink:0">
+                  <div class="csp-style-821e78de3b">
                     ${activityIcon(a.action, a.entityType)}
-                    ${!isLast ? `<div style="width:1px;flex:1;background:var(--gray-100);margin-top:3px;min-height:8px"></div>` : ''}
+                    ${!isLast ? `<div class="csp-style-ea28018190"></div>` : ''}
                   </div>
-                  <div style="flex:1;min-width:0;padding-bottom:${!isLast ? '.25rem' : '0'}">
-                    <div style="font-size:.84375rem;color:var(--gray-800);font-weight:500;line-height:1.3">
-                      <span style="font-weight:700">${actor ? actor.fullName.split(' ')[0] : 'System'}</span>
-                      <span style="color:var(--gray-500)"> ${a.action.toLowerCase().replace(/_/g,' ')} </span>
-                      <span style="color:var(--gray-700)">${a.entityType}</span>
+                  <div data-csp-style="flex:1;min-width:0;padding-bottom:${!isLast ? '.25rem' : '0'}">
+                    <div class="csp-style-4f0241631d">
+                      <span class="csp-style-e3ec02ace9">${actor ? actor.fullName.split(' ')[0] : 'System'}</span>
+                      <span class="csp-style-eee182bf80"> ${a.action.toLowerCase().replace(/_/g,' ')} </span>
+                      <span class="csp-style-3a065eb2bc">${a.entityType}</span>
                     </div>
-                    <div style="font-size:.71875rem;color:var(--gray-500);margin-top:.15rem">${fmtDateTime(a.occurredAt)}</div>
+                    <div class="csp-style-bc65e282f9">${fmtDateTime(a.occurredAt)}</div>
                   </div>
                 </div>`;
               }).join('')}
@@ -928,12 +917,12 @@ const ViewDashboard = (() => {
   function healthItem(label, count, status, href) {
     const dotClass = status === 'danger' ? 'danger' : status === 'warn' ? 'warn' : 'ok';
     const valColor = status === 'danger' ? 'var(--red-600)' : status === 'warn' ? 'var(--yellow-600)' : 'var(--green-600)';
-    return `<div class="health-item" style="cursor:pointer" data-csp-onclick="Router.navigate('${href}')"
+    return `<div class="health-item csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('${href}')"
       data-csp-onmouseenter="this.style.borderColor='var(--brand-300)'"
       data-csp-onmouseleave="this.style.borderColor='var(--color-border)'">
       <div class="health-dot ${dotClass}"></div>
       <span class="health-label">${label}</span>
-      <span class="health-value" style="color:${valColor}">${count}</span>
+      <span class="health-value" data-csp-style="color:${valColor}">${count}</span>
     </div>`;
   }
 
@@ -941,13 +930,13 @@ const ViewDashboard = (() => {
   function kpiCard(label, value, sub, pct, color, emoji) {
     return `
     <div class="dash-kpi-card">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.75rem">
-        <div style="font-size:1.5rem;line-height:1">${emoji}</div>
+      <div class="csp-style-5fd8aed553">
+        <div class="csp-style-d9359df25e">${emoji}</div>
         ${donut(pct, color, 44, 6)}
       </div>
-      <div style="font-size:2rem;font-weight:800;color:var(--gray-900);letter-spacing:-.05em;line-height:1">${value}</div>
-      <div style="font-size:.75rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;margin-top:.3rem">${label}</div>
-      <div style="font-size:.78125rem;color:var(--gray-500);margin-top:.2rem">${sub}</div>
+      <div class="csp-style-bfb8b47cd2">${value}</div>
+      <div class="csp-style-20b1bdc1dc">${label}</div>
+      <div class="csp-style-cebe54d512">${sub}</div>
     </div>`;
   }
 

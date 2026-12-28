@@ -10,7 +10,7 @@
  * Standards: IEC 60076-7, IEEE C57.91
  */
 
-const ViewLoadingGuide = (() => {
+const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
 
   /* ── IEC 60076-7 Thermal constants by cooling type ──────────────────── */
 
@@ -159,19 +159,19 @@ const ViewLoadingGuide = (() => {
       </div>
 
       <!-- Info banner -->
-      <div class="info-banner" style="margin-bottom:1.25rem">
+      <div class="info-banner csp-style-3ffdc92604">
         IEC 60076-7 normal insulation life: <strong>${NORMAL_LIFE_HRS.toLocaleString()} hours</strong> at 98°C hotspot (Clause 3).
         Reference hotspot temperature: <strong>98°C</strong>.
       </div>
 
       <!-- Saved calculations table -->
-      <div class="card" style="margin-bottom:1.5rem;overflow-x:auto">
-        <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);display:flex;justify-content:space-between;align-items:center">
-          <div style="font-weight:600;font-size:.9rem">Saved Calculations (${calcs.length})</div>
+      <div class="card csp-style-51c24293e9">
+        <div class="csp-style-8237339bf6">
+          <div class="csp-style-ed6db4dff7">Saved Calculations (${calcs.length})</div>
         </div>
         ${calcs.length === 0
-          ? `<div style="padding:2rem;text-align:center"><div class="empty-state"><p>No thermal calculations saved yet. Run a new calculation above.</p></div></div>`
-          : `<div style="overflow-x:auto">
+          ? `<div class="csp-style-bb36163196"><div class="empty-state"><p>No thermal calculations saved yet. Run a new calculation above.</p></div></div>`
+          : `<div class="csp-style-0ddf068bfb">
                <table class="table table-zebra">
                  <thead><tr>
                    <th>Date</th>
@@ -193,18 +193,18 @@ const ViewLoadingGuide = (() => {
                      const rs     = cr && Number.isFinite(cr.theta_h) && Number.isFinite(cr.V) && Number.isFinite(cr.LOL) ? cr : null;
                      const assess = assessmentText(rs ? rs.theta_h : 0);
                      return `<tr>
-                       <td style="white-space:nowrap;font-size:.85rem">${_fmtDate(c.calcDate)}</td>
-                       <td style="font-family:monospace;font-size:.82rem">${c.code || '—'}</td>
-                       <td style="font-weight:500">${tf ? tf.tagNumber : '—'}</td>
+                       <td class="csp-style-7b404b4179">${_fmtDate(c.calcDate)}</td>
+                       <td class="csp-style-036b5a8d57">${c.code || '—'}</td>
+                       <td class="csp-style-02a2d333e2">${tf ? tf.tagNumber : '—'}</td>
                        <td><span class="chip">${c.coolingType || '—'}</span></td>
-                       <td style="text-align:right">${c.K != null ? c.K.toFixed(2) : '—'}</td>
-                       <td style="text-align:right">${c.theta_a != null ? c.theta_a : '—'}</td>
-                       <td style="text-align:right;font-weight:700;color:${rs ? hotspotColor(rs.theta_h) : 'inherit'}">${rs ? rs.theta_h.toFixed(1) + '°C' : '—'}</td>
-                       <td style="text-align:right">${rs ? rs.V.toFixed(3) : '—'}</td>
-                       <td style="text-align:right">${rs ? rs.LOL.toFixed(3) : '—'}</td>
-                       <td><span class="badge ${rs ? assess.cls : 'badge-gray'}" style="font-size:.75rem">${rs ? (rs.theta_h < 98 ? 'Normal' : rs.theta_h < 120 ? 'Moderate' : 'High') : '—'}</span></td>
+                       <td class="csp-style-54c2afb7ba">${c.K != null ? c.K.toFixed(2) : '—'}</td>
+                       <td class="csp-style-54c2afb7ba">${c.theta_a != null ? c.theta_a : '—'}</td>
+                       <td data-csp-style="text-align:right;font-weight:700;color:${rs ? hotspotColor(rs.theta_h) : 'inherit'}">${rs ? rs.theta_h.toFixed(1) + '°C' : '—'}</td>
+                       <td class="csp-style-54c2afb7ba">${rs ? rs.V.toFixed(3) : '—'}</td>
+                       <td class="csp-style-54c2afb7ba">${rs ? rs.LOL.toFixed(3) : '—'}</td>
+                       <td><span class="badge ${rs ? assess.cls : 'badge-gray'} csp-style-0da13144de">${rs ? (rs.theta_h < 98 ? 'Normal' : rs.theta_h < 120 ? 'Moderate' : 'High') : '—'}</span></td>
                        <td>
-                         <div style="display:flex;gap:.3rem">
+                         <div class="csp-style-e81a0b93b6">
                            <button class="btn btn-sm" data-csp-onclick="ViewLoadingGuide.viewDetail('${c.id}')">Detail</button>
                            ${Auth.canDo('manageProjects') ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewLoadingGuide.deleteCalc('${c.id}')">Del</button>` : ''}
                          </div>
@@ -218,8 +218,8 @@ const ViewLoadingGuide = (() => {
 
       <!-- IEC 60076-7 Reference -->
       <div class="card">
-        <div style="padding:.75rem 1rem;border-bottom:1px solid var(--color-border);font-weight:600;font-size:.9rem">IEC 60076-7 Loading Capability Limits</div>
-        <div style="padding:1rem;overflow-x:auto">
+        <div class="csp-style-ec3c7d8adc">IEC 60076-7 Loading Capability Limits</div>
+        <div class="csp-style-3c409baa37">
           <table class="table">
             <thead><tr>
               <th>Loading Condition</th>
@@ -230,31 +230,31 @@ const ViewLoadingGuide = (() => {
             <tbody>
               <tr>
                 <td>Normal service (continuous)</td>
-                <td style="text-align:center"><span class="badge badge-green">98</span></td>
-                <td style="text-align:center">105</td>
-                <td style="text-align:center">1.0</td>
+                <td class="csp-style-91a87015f4"><span class="badge badge-green">98</span></td>
+                <td class="csp-style-91a87015f4">105</td>
+                <td class="csp-style-91a87015f4">1.0</td>
               </tr>
               <tr>
                 <td>Long-time emergency</td>
-                <td style="text-align:center"><span class="badge badge-yellow">120</span></td>
-                <td style="text-align:center">115</td>
-                <td style="text-align:center">1.5</td>
+                <td class="csp-style-91a87015f4"><span class="badge badge-yellow">120</span></td>
+                <td class="csp-style-91a87015f4">115</td>
+                <td class="csp-style-91a87015f4">1.5</td>
               </tr>
               <tr>
                 <td>Short-time emergency</td>
-                <td style="text-align:center"><span class="badge badge-red">140</span></td>
-                <td style="text-align:center">115</td>
-                <td style="text-align:center">1.8</td>
+                <td class="csp-style-91a87015f4"><span class="badge badge-red">140</span></td>
+                <td class="csp-style-91a87015f4">115</td>
+                <td class="csp-style-91a87015f4">1.8</td>
               </tr>
               <tr>
                 <td>Distribution transformers</td>
-                <td style="text-align:center"><span class="badge badge-red">140</span></td>
-                <td style="text-align:center">105</td>
-                <td style="text-align:center">—</td>
+                <td class="csp-style-91a87015f4"><span class="badge badge-red">140</span></td>
+                <td class="csp-style-91a87015f4">105</td>
+                <td class="csp-style-91a87015f4">—</td>
               </tr>
             </tbody>
           </table>
-          <div style="margin-top:.75rem;font-size:.82rem;color:var(--color-text-muted)">
+          <div class="csp-style-54611f486b">
             Normal insulation life: <strong>${NORMAL_LIFE_HRS.toLocaleString()} hours</strong> at 98°C hotspot — IEC 60076-7 Clause 3.
             Aging acceleration V = 2^((θ_h − 98)/6).
           </div>
@@ -275,7 +275,7 @@ const ViewLoadingGuide = (() => {
 
         <div class="section-heading">Transformer Data</div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="lg-transformer">Transformer *</label>
             <select id="lg-transformer" required data-csp-onchange="ViewLoadingGuide.onTransformerChange()">
@@ -289,7 +289,7 @@ const ViewLoadingGuide = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="lg-mva">MVA Rating</label>
             <input id="lg-mva" type="number" step="any" placeholder="Auto-filled" value="${p.mvaRating || ''}">
@@ -306,7 +306,7 @@ const ViewLoadingGuide = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="lg-dtor">Rated Top Oil Rise Δθ_or (°C)</label>
             <input id="lg-dtor" type="number" step="any" value="${p.deltaTheta_or || COOLING_DEFAULTS.ONAN.deltaTheta_or}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
@@ -321,24 +321,24 @@ const ViewLoadingGuide = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="lg-R">Loss Ratio R (load loss / no-load loss)</label>
             <input id="lg-R" type="number" step="any" value="${p.R || COOLING_DEFAULTS.ONAN.R}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
           </div>
           <div class="form-group">
-            <label for="lg-x" style="font-size:.78rem;color:var(--color-text-muted)">Exponents (auto by cooling)</label>
-            <div style="display:flex;gap:.5rem">
-              <input id="lg-x" type="number" step="any" value="${p.x || COOLING_DEFAULTS.ONAN.x}" placeholder="x" style="width:70px" data-csp-oninput="ViewLoadingGuide.liveCalc()">
-              <input id="lg-y" type="number" step="any" value="${p.y || COOLING_DEFAULTS.ONAN.y}" placeholder="y" style="width:70px" data-csp-oninput="ViewLoadingGuide.liveCalc()">
-              <span style="font-size:.75rem;color:var(--color-text-muted);align-self:center">x (top oil), y (winding)</span>
+            <label class="csp-style-bf74c10e48" for="lg-x">Exponents (auto by cooling)</label>
+            <div class="csp-style-80cb878caf">
+              <input class="csp-style-ec6626e1ed" id="lg-x" type="number" step="any" value="${p.x || COOLING_DEFAULTS.ONAN.x}" placeholder="x" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+              <input class="csp-style-ec6626e1ed" id="lg-y" type="number" step="any" value="${p.y || COOLING_DEFAULTS.ONAN.y}" placeholder="y" data-csp-oninput="ViewLoadingGuide.liveCalc()">
+              <span class="csp-style-ff156bbf67">x (top oil), y (winding)</span>
             </div>
           </div>
         </div>
 
-        <div class="section-heading" style="margin-top:.5rem">Operating Conditions</div>
+        <div class="section-heading csp-style-b310ca1dcf">Operating Conditions</div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="lg-theta-a">Ambient Temp θ_a (°C) *</label>
             <input id="lg-theta-a" type="number" step="any" required placeholder="e.g. 35" value="${p.theta_a || ''}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
@@ -353,17 +353,17 @@ const ViewLoadingGuide = (() => {
           </div>
         </div>
 
-        <div class="section-heading" style="margin-top:.5rem">Emergency Loading</div>
+        <div class="section-heading csp-style-b310ca1dcf">Emergency Loading</div>
 
         <div class="form-group">
-          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-weight:400">
+          <label class="csp-style-efd39d9f2c">
             <input type="checkbox" id="lg-emg-enable" ${p.emergencyEnabled?'checked':''} data-csp-onchange="ViewLoadingGuide.toggleEmergency()">
             <span>Enable Emergency Load Scenario</span>
           </label>
         </div>
 
-        <div id="lg-emg-panel" style="${p.emergencyEnabled ? '' : 'display:none'}">
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div id="lg-emg-panel" data-csp-style="${p.emergencyEnabled ? '' : 'display:none'}">
+          <div class="csp-style-02c5db5b66">
             <div class="form-group">
               <label for="lg-K-emg">Emergency K_emg (pu)</label>
               <input id="lg-K-emg" type="number" step="any" min="0" max="2" placeholder="e.g. 1.3" value="${p.K_emg || ''}" data-csp-oninput="ViewLoadingGuide.liveCalc()">
@@ -380,17 +380,17 @@ const ViewLoadingGuide = (() => {
         </div>
 
         <!-- Live results panel -->
-        <div id="lg-results-panel" style="margin-top:1rem;padding:1rem;border:1px solid var(--color-border);border-radius:8px;background:var(--color-bg-alt,#f9fafb)">
-          <div style="font-weight:600;font-size:.9rem;margin-bottom:.75rem">Results (IEC 60076-7) — Live</div>
-          <div id="lg-results-body" style="color:var(--color-text-muted);font-size:.875rem">Enter ambient temperature and load factor to see results.</div>
+        <div class="csp-style-6fcb30be2f" id="lg-results-panel">
+          <div class="csp-style-1cf95b6fb5">Results (IEC 60076-7) — Live</div>
+          <div class="csp-style-237d252d55" id="lg-results-body">Enter ambient temperature and load factor to see results.</div>
         </div>
 
-        <div class="form-group" style="margin-top:1rem">
+        <div class="form-group csp-style-2239d6d55d">
           <label for="lg-notes">Notes</label>
           <textarea id="lg-notes" rows="2" placeholder="Scenario description or additional notes…">${p.notes || ''}</textarea>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+        <div class="csp-style-10b611db3c">
           <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Calculation</button>
         </div>
@@ -497,50 +497,50 @@ const ViewLoadingGuide = (() => {
       const emg_color  = hotspotColor(res.emgHotspot);
       const maxOk      = !isNaN(maxHotspot) && res.emgHotspot <= maxHotspot;
       emgHtml = `
-        <div style="margin-top:.75rem;padding:.75rem;border:1px solid var(--color-border);border-radius:6px;background:rgba(220,38,38,.04)">
-          <div style="font-weight:600;font-size:.82rem;margin-bottom:.5rem;color:#dc2626">Emergency Loading Scenario</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.5rem;font-size:.875rem">
-            <div><span style="color:var(--color-text-muted)">Emergency Hotspot:</span>
-              <strong style="color:${emg_color};margin-left:.3rem">${res.emgHotspot.toFixed(1)} °C</strong>
-              ${!isNaN(maxHotspot) ? `<span style="font-size:.75rem;margin-left:.3rem;color:${maxOk?'#16a34a':'#dc2626'}">(limit ${maxHotspot}°C — ${maxOk?'OK':'EXCEEDED'})</span>` : ''}
+        <div class="csp-style-05e0db23a5">
+          <div class="csp-style-9d7cfb43af">Emergency Loading Scenario</div>
+          <div class="csp-style-de05ee5c08">
+            <div><span class="csp-style-e5242a0e2c">Emergency Hotspot:</span>
+              <strong data-csp-style="color:${emg_color};margin-left:.3rem">${res.emgHotspot.toFixed(1)} °C</strong>
+              ${!isNaN(maxHotspot) ? `<span data-csp-style="font-size:.75rem;margin-left:.3rem;color:${maxOk?'#16a34a':'#dc2626'}">(limit ${maxHotspot}°C — ${maxOk?'OK':'EXCEEDED'})</span>` : ''}
             </div>
-            <div><span style="color:var(--color-text-muted)">Emergency V factor:</span> <strong style="margin-left:.3rem">${res.emgV.toFixed(4)}</strong></div>
-            <div><span style="color:var(--color-text-muted)">Emergency LOL:</span> <strong style="margin-left:.3rem">${res.emgLOL.toFixed(4)} pu-hrs</strong></div>
-            <div><span style="color:var(--color-text-muted)">Total LOL (normal + emg):</span> <strong style="margin-left:.3rem">${res.totalLOL.toFixed(4)} pu-hrs</strong></div>
+            <div><span class="csp-style-e5242a0e2c">Emergency V factor:</span> <strong class="csp-style-914978bdeb">${res.emgV.toFixed(4)}</strong></div>
+            <div><span class="csp-style-e5242a0e2c">Emergency LOL:</span> <strong class="csp-style-914978bdeb">${res.emgLOL.toFixed(4)} pu-hrs</strong></div>
+            <div><span class="csp-style-e5242a0e2c">Total LOL (normal + emg):</span> <strong class="csp-style-914978bdeb">${res.totalLOL.toFixed(4)} pu-hrs</strong></div>
           </div>
         </div>`;
     }
 
     bodyEl.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.5rem;margin-bottom:.75rem">
-        <div style="padding:.6rem .75rem;border-radius:6px;background:#fff;border:1px solid var(--color-border)">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Top Oil Temp Rise</div>
-          <div style="font-size:1.2rem;font-weight:700;margin-top:.15rem">${res.topOilRise.toFixed(1)} °C</div>
+      <div class="csp-style-b4a3b96cc2">
+        <div class="csp-style-5836366bdb">
+          <div class="csp-style-2e62f17f77">Top Oil Temp Rise</div>
+          <div class="csp-style-02aa7c1bb1">${res.topOilRise.toFixed(1)} °C</div>
         </div>
-        <div style="padding:.6rem .75rem;border-radius:6px;background:#fff;border:1px solid var(--color-border)">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Top Oil Temperature</div>
-          <div style="font-size:1.2rem;font-weight:700;margin-top:.15rem">${res.theta_o.toFixed(1)} °C</div>
+        <div class="csp-style-5836366bdb">
+          <div class="csp-style-2e62f17f77">Top Oil Temperature</div>
+          <div class="csp-style-02aa7c1bb1">${res.theta_o.toFixed(1)} °C</div>
         </div>
-        <div style="padding:.6rem .75rem;border-radius:6px;background:#fff;border:1px solid var(--color-border)">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Hotspot Temperature</div>
-          <div style="font-size:1.2rem;font-weight:700;margin-top:.15rem;color:${hs_color}">${res.theta_h.toFixed(1)} °C</div>
+        <div class="csp-style-5836366bdb">
+          <div class="csp-style-2e62f17f77">Hotspot Temperature</div>
+          <div data-csp-style="font-size:1.2rem;font-weight:700;margin-top:.15rem;color:${hs_color}">${res.theta_h.toFixed(1)} °C</div>
         </div>
-        <div style="padding:.6rem .75rem;border-radius:6px;background:#fff;border:1px solid var(--color-border)">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Aging Acceleration V</div>
-          <div style="font-size:1.2rem;font-weight:700;margin-top:.15rem">${res.V.toFixed(4)}</div>
+        <div class="csp-style-5836366bdb">
+          <div class="csp-style-2e62f17f77">Aging Acceleration V</div>
+          <div class="csp-style-02aa7c1bb1">${res.V.toFixed(4)}</div>
         </div>
-        <div style="padding:.6rem .75rem;border-radius:6px;background:#fff;border:1px solid var(--color-border)">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Loss of Life (this period)</div>
-          <div style="font-size:1.2rem;font-weight:700;margin-top:.15rem">${res.LOL.toFixed(4)} pu-hrs</div>
+        <div class="csp-style-5836366bdb">
+          <div class="csp-style-2e62f17f77">Loss of Life (this period)</div>
+          <div class="csp-style-02aa7c1bb1">${res.LOL.toFixed(4)} pu-hrs</div>
         </div>
-        <div style="padding:.6rem .75rem;border-radius:6px;background:#fff;border:1px solid var(--color-border)">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Normal Insulation Life</div>
-          <div style="font-size:1rem;font-weight:600;margin-top:.15rem">${NORMAL_LIFE_HRS.toLocaleString()} hrs</div>
+        <div class="csp-style-5836366bdb">
+          <div class="csp-style-2e62f17f77">Normal Insulation Life</div>
+          <div class="csp-style-6242e6f3a6">${NORMAL_LIFE_HRS.toLocaleString()} hrs</div>
         </div>
       </div>
-      <div style="padding:.6rem .75rem;border-radius:6px;background:${res.theta_h < 98 ? 'rgba(22,163,74,.08)' : res.theta_h < 120 ? 'rgba(217,119,6,.08)' : 'rgba(220,38,38,.08)'};border:1px solid ${hs_color}">
-        <span style="font-weight:600;color:${hs_color}">Assessment:</span>
-        <span style="margin-left:.4rem;font-size:.875rem">${res.assess.text}</span>
+      <div data-csp-style="padding:.6rem .75rem;border-radius:6px;background:${res.theta_h < 98 ? 'rgba(22,163,74,.08)' : res.theta_h < 120 ? 'rgba(217,119,6,.08)' : 'rgba(220,38,38,.08)'};border:1px solid ${hs_color}">
+        <span data-csp-style="font-weight:600;color:${hs_color}">Assessment:</span>
+        <span class="csp-style-88714deb28">${res.assess.text}</span>
       </div>
       ${emgHtml}
     `;
@@ -654,10 +654,10 @@ const ViewLoadingGuide = (() => {
     const hs_col  = hotspotColor(r.theta_h || 0);
 
     Modal.open(`${c.code || 'Calculation'} — IEC 60076-7 Detail`, `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+      <div class="csp-style-59706ff32f">
         <div>
           <div class="section-heading">Transformer &amp; Conditions</div>
-          <div class="spec-grid" style="margin-top:.5rem">
+          <div class="spec-grid csp-style-b310ca1dcf">
             <div class="spec-label">Transformer</div>
             <div class="spec-value">${tf ? tf.tagNumber : '—'}</div>
             <div class="spec-label">Date</div>
@@ -676,7 +676,7 @@ const ViewLoadingGuide = (() => {
         </div>
         <div>
           <div class="section-heading">Model Parameters (IEC 60076-7)</div>
-          <div class="spec-grid" style="margin-top:.5rem">
+          <div class="spec-grid csp-style-b310ca1dcf">
             <div class="spec-label">Δθ_or (rated top oil rise)</div>
             <div class="spec-value">${c.deltaTheta_or != null ? c.deltaTheta_or + ' °C' : '—'}</div>
             <div class="spec-label">Δθ_hr (HS gradient)</div>
@@ -696,53 +696,53 @@ const ViewLoadingGuide = (() => {
       </div>
 
       <div class="section-heading">Results (IEC 60076-7)</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem;margin-top:.75rem">
-        <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Top Oil Temp Rise</div>
-          <div style="font-size:1.3rem;font-weight:700;margin-top:.2rem">${r.topOilRise != null ? r.topOilRise.toFixed(1) + ' °C' : '—'}</div>
-          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">Δθ_or × ((K²R+1)/(R+1))^x</div>
+      <div class="csp-style-a83c34fc91">
+        <div class="csp-style-4e57ae9e38">
+          <div class="csp-style-2e62f17f77">Top Oil Temp Rise</div>
+          <div class="csp-style-4ddd76c6bb">${r.topOilRise != null ? r.topOilRise.toFixed(1) + ' °C' : '—'}</div>
+          <div class="csp-style-15cf7bf609">Δθ_or × ((K²R+1)/(R+1))^x</div>
         </div>
-        <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Top Oil Temperature</div>
-          <div style="font-size:1.3rem;font-weight:700;margin-top:.2rem">${r.theta_o != null ? r.theta_o.toFixed(1) + ' °C' : '—'}</div>
-          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">θ_a + Δθ_or rise</div>
+        <div class="csp-style-4e57ae9e38">
+          <div class="csp-style-2e62f17f77">Top Oil Temperature</div>
+          <div class="csp-style-4ddd76c6bb">${r.theta_o != null ? r.theta_o.toFixed(1) + ' °C' : '—'}</div>
+          <div class="csp-style-15cf7bf609">θ_a + Δθ_or rise</div>
         </div>
-        <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem;border-color:${hs_col}">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Hotspot Temperature</div>
-          <div style="font-size:1.3rem;font-weight:700;margin-top:.2rem;color:${hs_col}">${r.theta_h != null ? r.theta_h.toFixed(1) + ' °C' : '—'}</div>
-          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">θ_o + H × Δθ_hr × K^y</div>
+        <div data-csp-style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem;border-color:${hs_col}">
+          <div class="csp-style-2e62f17f77">Hotspot Temperature</div>
+          <div data-csp-style="font-size:1.3rem;font-weight:700;margin-top:.2rem;color:${hs_col}">${r.theta_h != null ? r.theta_h.toFixed(1) + ' °C' : '—'}</div>
+          <div class="csp-style-15cf7bf609">θ_o + H × Δθ_hr × K^y</div>
         </div>
-        <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Aging Acceleration V</div>
-          <div style="font-size:1.3rem;font-weight:700;margin-top:.2rem">${r.V != null ? r.V.toFixed(4) : '—'}</div>
-          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">2^((θ_h − 98)/6)</div>
+        <div class="csp-style-4e57ae9e38">
+          <div class="csp-style-2e62f17f77">Aging Acceleration V</div>
+          <div class="csp-style-4ddd76c6bb">${r.V != null ? r.V.toFixed(4) : '—'}</div>
+          <div class="csp-style-15cf7bf609">2^((θ_h − 98)/6)</div>
         </div>
-        <div style="border:1px solid var(--color-border);border-radius:7px;padding:.75rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Loss of Life</div>
-          <div style="font-size:1.3rem;font-weight:700;margin-top:.2rem">${r.LOL != null ? r.LOL.toFixed(4) + ' pu-hrs' : '—'}</div>
-          <div style="font-size:.72rem;color:var(--color-text-muted);margin-top:.2rem">V × duration</div>
+        <div class="csp-style-4e57ae9e38">
+          <div class="csp-style-2e62f17f77">Loss of Life</div>
+          <div class="csp-style-4ddd76c6bb">${r.LOL != null ? r.LOL.toFixed(4) + ' pu-hrs' : '—'}</div>
+          <div class="csp-style-15cf7bf609">V × duration</div>
         </div>
       </div>
 
       ${c.emergencyEnabled && r.emgHotspot != null ? `
-        <div style="margin-top:1rem;padding:.75rem;border:1px solid #dc2626;border-radius:7px;background:rgba(220,38,38,.04)">
-          <div style="font-weight:600;font-size:.85rem;color:#dc2626;margin-bottom:.5rem">Emergency Loading — K=${c.K_emg} pu for ${c.hours_emg} hrs</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.5rem;font-size:.875rem">
-            <div><span style="color:var(--color-text-muted)">Emg. Hotspot:</span> <strong style="color:${hotspotColor(r.emgHotspot)}">${r.emgHotspot.toFixed(1)} °C</strong></div>
-            <div><span style="color:var(--color-text-muted)">Emg. V factor:</span> <strong>${r.emgV.toFixed(4)}</strong></div>
-            <div><span style="color:var(--color-text-muted)">Emg. LOL:</span> <strong>${r.emgLOL.toFixed(4)} pu-hrs</strong></div>
-            <div><span style="color:var(--color-text-muted)">Total LOL:</span> <strong>${r.totalLOL.toFixed(4)} pu-hrs</strong></div>
-            ${c.maxHotspot != null ? `<div><span style="color:var(--color-text-muted)">Max permitted:</span> <strong>${c.maxHotspot} °C — <span style="color:${r.emgHotspot <= c.maxHotspot ? '#16a34a' : '#dc2626'}">${r.emgHotspot <= c.maxHotspot ? 'OK' : 'EXCEEDED'}</span></strong></div>` : ''}
+        <div class="csp-style-2a2e822a65">
+          <div class="csp-style-c348a9eb3b">Emergency Loading — K=${c.K_emg} pu for ${c.hours_emg} hrs</div>
+          <div class="csp-style-ea967f5e71">
+            <div><span class="csp-style-e5242a0e2c">Emg. Hotspot:</span> <strong data-csp-style="color:${hotspotColor(r.emgHotspot)}">${r.emgHotspot.toFixed(1)} °C</strong></div>
+            <div><span class="csp-style-e5242a0e2c">Emg. V factor:</span> <strong>${r.emgV.toFixed(4)}</strong></div>
+            <div><span class="csp-style-e5242a0e2c">Emg. LOL:</span> <strong>${r.emgLOL.toFixed(4)} pu-hrs</strong></div>
+            <div><span class="csp-style-e5242a0e2c">Total LOL:</span> <strong>${r.totalLOL.toFixed(4)} pu-hrs</strong></div>
+            ${c.maxHotspot != null ? `<div><span class="csp-style-e5242a0e2c">Max permitted:</span> <strong>${c.maxHotspot} °C — <span data-csp-style="color:${r.emgHotspot <= c.maxHotspot ? '#16a34a' : '#dc2626'}">${r.emgHotspot <= c.maxHotspot ? 'OK' : 'EXCEEDED'}</span></strong></div>` : ''}
           </div>
         </div>
       ` : ''}
 
-      <div style="margin-top:1rem;padding:.75rem;border-radius:7px;background:${assess.color === '#16a34a' ? 'rgba(22,163,74,.07)' : assess.color === '#d97706' ? 'rgba(217,119,6,.07)' : 'rgba(220,38,38,.07)'};border:1px solid ${assess.color}">
-        <span style="font-weight:600;color:${assess.color}">Assessment:</span>
-        <span style="margin-left:.4rem">${r.assessment || assess.text}</span>
+      <div data-csp-style="margin-top:1rem;padding:.75rem;border-radius:7px;background:${assess.color === '#16a34a' ? 'rgba(22,163,74,.07)' : assess.color === '#d97706' ? 'rgba(217,119,6,.07)' : 'rgba(220,38,38,.07)'};border:1px solid ${assess.color}">
+        <span data-csp-style="font-weight:600;color:${assess.color}">Assessment:</span>
+        <span class="csp-style-d889c6da12">${r.assessment || assess.text}</span>
       </div>
 
-      ${c.notes ? `<div style="margin-top:.75rem;font-size:.875rem;color:var(--color-text-muted)"><strong>Notes:</strong> ${c.notes}</div>` : ''}
+      ${c.notes ? `<div class="csp-style-2227bed617"><strong>Notes:</strong> ${c.notes}</div>` : ''}
     `, 'xl');
   }
 

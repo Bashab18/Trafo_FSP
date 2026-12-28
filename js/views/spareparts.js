@@ -5,7 +5,7 @@
  * Tables: `spareParts`, `sparePartsTransactions`
  */
 
-const ViewSpareParts = (() => {
+const ViewSpareParts = globalThis.ViewSpareParts = (() => {
 
   const CATEGORIES = [
     'BUSHING', 'GASKET', 'COOLER', 'OLTC_PARTS', 'OIL',
@@ -116,42 +116,42 @@ const ViewSpareParts = (() => {
           <div class="page-title">Spare Parts Inventory</div>
           <div class="page-sub">
             ${transformer ? `Filtered for transformer: <strong>${transformer.tagNumber || transformer.serialNumber || transformer.id}</strong>` : 'Parts catalog, stock transactions, and low-stock alerts'}
-            ${_filterTransformerId ? `<button class="btn btn-sm btn-outline" style="margin-left:.5rem" data-csp-onclick="ViewSpareParts.render()">Clear Filter</button>` : ''}
+            ${_filterTransformerId ? `<button class="btn btn-sm btn-outline csp-style-10664d47b1" data-csp-onclick="ViewSpareParts.render()">Clear Filter</button>` : ''}
           </div>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <div class="csp-style-48591d9c7d">
           ${canManage ? `<button class="btn btn-outline" data-csp-onclick="ViewSpareParts.openTransactionModal()">+ Transaction</button>` : ''}
           ${canManage ? `<button class="btn btn-primary" data-csp-onclick="ViewSpareParts.openAddModal()">+ Add Part</button>` : ''}
           <button class="btn btn-outline" data-csp-onclick="window.print()">Print</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Total Parts</div>
-          <div style="font-size:1.5rem;font-weight:700">${parts.length}</div>
+      <div class="csp-style-ce588a0df2">
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Total Parts</div>
+          <div class="csp-style-d520173452">${parts.length}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem;${lowCount > 0 ? 'border-color:#ef4444' : ''}">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Low Stock</div>
-          <div style="font-size:1.5rem;font-weight:700;color:${lowCount > 0 ? '#ef4444' : 'inherit'}">${lowCount}</div>
+        <div class="card" data-csp-style="padding:.75rem 1rem;${lowCount > 0 ? 'border-color:#ef4444' : ''}">
+          <div class="csp-style-2e62f17f77">Low Stock</div>
+          <div data-csp-style="font-size:1.5rem;font-weight:700;color:${lowCount > 0 ? '#ef4444' : 'inherit'}">${lowCount}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Stock Value</div>
-          <div style="font-size:1.25rem;font-weight:700">${fmtINR(totalValue)}</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Stock Value</div>
+          <div class="csp-style-4d67667648">${fmtINR(totalValue)}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Txns This Month</div>
-          <div style="font-size:1.5rem;font-weight:700">${txMonthCount}</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Txns This Month</div>
+          <div class="csp-style-d520173452">${txMonthCount}</div>
         </div>
       </div>
 
-      <div style="display:flex;gap:0;border-bottom:2px solid var(--color-border);margin-bottom:1.25rem">
+      <div class="csp-style-2e663a95e3">
         ${['catalog','transactions','lowstock'].map(t => `
           <button data-csp-onclick="ViewSpareParts.switchTab('${t}')"
             id="sptab-${t}"
-            style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
+            data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                    border-bottom:${_activeTab === t ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
-            ${t === 'catalog' ? 'Parts Catalog' : t === 'transactions' ? 'Stock Transactions' : `Low Stock Alerts${lowCount > 0 ? ` <span style="background:#ef4444;color:#fff;border-radius:9999px;padding:0 .4rem;font-size:.7rem;margin-left:.25rem">${lowCount}</span>` : ''}`}
+            ${t === 'catalog' ? 'Parts Catalog' : t === 'transactions' ? 'Stock Transactions' : `Low Stock Alerts${lowCount > 0 ? ` <span class="csp-style-9785f9419a">${lowCount}</span>` : ''}`}
           </button>`).join('')}
       </div>
 
@@ -187,32 +187,32 @@ const ViewSpareParts = (() => {
   function _renderCatalog(parts, canManage) {
     const rows = parts.length === 0
       ? `<tr><td colspan="11"><div class="empty-state"><p>No spare parts found.</p>
-           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewSpareParts.openAddModal()">+ Add First Part</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewSpareParts.openAddModal()">+ Add First Part</button>` : ''}
          </div></td></tr>`
       : parts.map(p => {
           const low = isLowStock(p);
           const color = CATEGORY_COLORS[p.category] || '#6b7280';
           const compat = Array.isArray(p.transformerCompatibility) ? p.transformerCompatibility.length : 0;
-          return `<tr style="${low ? 'background:rgba(239,68,68,0.06)' : ''}">
-            <td class="font-mono" style="font-size:.78rem">${p.partCode || ''}</td>
+          return `<tr data-csp-style="${low ? 'background:rgba(239,68,68,0.06)' : ''}">
+            <td class="font-mono csp-style-f63147b2ed">${p.partCode || ''}</td>
             <td>
-              <span style="display:inline-block;background:${color}20;color:${color};border-radius:4px;padding:1px 6px;font-size:.72rem;margin-right:.3rem">${CATEGORY_ICONS[p.category] || '📋'} ${(p.category || '').replace(/_/g, ' ')}</span>
+              <span data-csp-style="display:inline-block;background:${color}20;color:${color};border-radius:4px;padding:1px 6px;font-size:.72rem;margin-right:.3rem">${CATEGORY_ICONS[p.category] || '📋'} ${(p.category || '').replace(/_/g, ' ')}</span>
               <strong>${p.name}</strong>
-              ${p.make ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${p.make}${p.partNumber ? ' · ' + p.partNumber : ''}</div>` : ''}
+              ${p.make ? `<div class="csp-style-2e62f17f77">${p.make}${p.partNumber ? ' · ' + p.partNumber : ''}</div>` : ''}
             </td>
-            <td style="text-align:right;font-weight:600;color:${low ? '#ef4444' : 'inherit'}">${Number(p.stockQty).toLocaleString()}</td>
-            <td style="text-align:right;color:var(--color-text-muted);font-size:.85rem">${Number(p.minStock).toLocaleString()}</td>
-            <td style="text-align:right;color:var(--color-text-muted);font-size:.85rem">${p.maxStock != null ? Number(p.maxStock).toLocaleString() : '—'}</td>
+            <td data-csp-style="text-align:right;font-weight:600;color:${low ? '#ef4444' : 'inherit'}">${Number(p.stockQty).toLocaleString()}</td>
+            <td class="csp-style-121a6fdd8d">${Number(p.minStock).toLocaleString()}</td>
+            <td class="csp-style-121a6fdd8d">${p.maxStock != null ? Number(p.maxStock).toLocaleString() : '—'}</td>
             <td>${low
-              ? `<span class="badge" style="background:#ef444420;color:#ef4444;border:1px solid #ef4444;font-size:.7rem">Low Stock</span>`
-              : `<span class="badge" style="background:#10b98120;color:#10b981;border:1px solid #10b981;font-size:.7rem">OK</span>`}
+              ? `<span class="badge csp-style-c6244afb32">Low Stock</span>`
+              : `<span class="badge csp-style-8d21c2c4df">OK</span>`}
             </td>
-            <td style="font-size:.82rem">${p.unit || ''}</td>
-            <td style="text-align:right;font-size:.85rem">${p.unitCost != null ? fmtINR(p.unitCost) : '—'}</td>
-            <td style="text-align:right;font-size:.82rem;font-weight:500">${p.unitCost != null ? fmtINR(stockValue(p)) : '—'}</td>
-            <td style="font-size:.8rem;color:var(--color-text-muted)">${p.location || '—'}</td>
+            <td class="csp-style-1fe8667280">${p.unit || ''}</td>
+            <td class="csp-style-7d21c6a44b">${p.unitCost != null ? fmtINR(p.unitCost) : '—'}</td>
+            <td class="csp-style-be383273b4">${p.unitCost != null ? fmtINR(stockValue(p)) : '—'}</td>
+            <td class="csp-style-1f055d24db">${p.location || '—'}</td>
             <td>
-              <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+              <div class="csp-style-7555b7c290">
                 ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','ISSUE')">Issue</button>` : ''}
                 ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Receipt</button>` : ''}
                 ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewSpareParts.openEditModal('${p.id}')">Edit</button>` : ''}
@@ -223,17 +223,17 @@ const ViewSpareParts = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Code</th><th>Part / Category</th>
-              <th style="text-align:right">Stock</th>
-              <th style="text-align:right">Min</th>
-              <th style="text-align:right">Max</th>
+              <th class="csp-style-54c2afb7ba">Stock</th>
+              <th class="csp-style-54c2afb7ba">Min</th>
+              <th class="csp-style-54c2afb7ba">Max</th>
               <th>Status</th><th>Unit</th>
-              <th style="text-align:right">Unit Cost</th>
-              <th style="text-align:right">Stock Value</th>
+              <th class="csp-style-54c2afb7ba">Unit Cost</th>
+              <th class="csp-style-54c2afb7ba">Stock Value</th>
               <th>Location</th>
               <th></th>
             </tr></thead>
@@ -258,29 +258,29 @@ const ViewSpareParts = (() => {
           const wo   = ['WorkOrder', 'WORK_ORDER'].includes(tx.referenceType) ? wos.find(w => w.id === tx.referenceId) : null;
           const col  = typeColors[tx.transactionType] || '#6b7280';
           return `<tr>
-            <td style="font-size:.8rem;color:var(--color-text-muted)">${fmtDate(tx.transactionDate)}</td>
+            <td class="csp-style-1f055d24db">${fmtDate(tx.transactionDate)}</td>
             <td>
-              <span style="display:inline-block;background:${col}20;color:${col};border-radius:4px;padding:1px 7px;font-size:.75rem;font-weight:600">${tx.transactionType}</span>
+              <span data-csp-style="display:inline-block;background:${col}20;color:${col};border-radius:4px;padding:1px 7px;font-size:.75rem;font-weight:600">${tx.transactionType}</span>
             </td>
             <td>
-              ${part ? `<strong>${part.name}</strong><div class="font-mono" style="font-size:.73rem;color:var(--color-text-muted)">${part.partCode || ''}</div>` : '—'}
+              ${part ? `<strong>${part.name}</strong><div class="font-mono csp-style-f9e17d1206">${part.partCode || ''}</div>` : '—'}
             </td>
-            <td style="text-align:right;font-weight:600">${tx.transactionType === 'ADJUSTMENT' && tx.newQty != null ? (Number(tx.quantity) > 0 ? '+' : '') : ''}${Number(tx.quantity).toLocaleString()} ${part ? part.unit : ''}</td>
-            <td style="font-size:.82rem">
-              ${tx.referenceType ? `<span style="color:var(--color-text-muted)">${tx.referenceType}:</span> ` : ''}
+            <td class="csp-style-f3535dcd0c">${tx.transactionType === 'ADJUSTMENT' && tx.newQty != null ? (Number(tx.quantity) > 0 ? '+' : '') : ''}${Number(tx.quantity).toLocaleString()} ${part ? part.unit : ''}</td>
+            <td class="csp-style-1fe8667280">
+              ${tx.referenceType ? `<span class="csp-style-e5242a0e2c">${tx.referenceType}:</span> ` : ''}
               ${wo ? wo.workOrderCode : (tx.referenceId || '—')}
             </td>
-            <td style="font-size:.8rem;max-width:160px;color:var(--color-text-muted)">${tx.notes || '—'}</td>
+            <td class="csp-style-9147505746">${tx.notes || '—'}</td>
           </tr>`;
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Date</th><th>Type</th><th>Part</th>
-              <th style="text-align:right">Qty</th>
+              <th class="csp-style-54c2afb7ba">Qty</th>
               <th>Reference</th><th>Notes</th>
             </tr></thead>
             <tbody>${rows}</tbody>
@@ -293,24 +293,24 @@ const ViewSpareParts = (() => {
   function _renderLowStock(parts, canManage) {
     const low = parts.filter(isLowStock);
     if (low.length === 0) {
-      return `<div class="card"><div class="empty-state" style="padding:2rem"><p style="color:#10b981;font-size:1.1rem;font-weight:600">All parts are adequately stocked.</p></div></div>`;
+      return `<div class="card"><div class="empty-state csp-style-42aa6d9c6f"><p class="csp-style-7f1a1dcbf2">All parts are adequately stocked.</p></div></div>`;
     }
 
     const rows = low.map(p => {
       const deficit = Number(p.minStock) - Number(p.stockQty);
       const toMax   = p.maxStock != null ? Math.max(0, Number(p.maxStock) - Number(p.stockQty)) : '—';
-      return `<tr style="background:rgba(239,68,68,0.06)">
-        <td class="font-mono" style="font-size:.78rem">${p.partCode || ''}</td>
+      return `<tr class="csp-style-3b40039c25">
+        <td class="font-mono csp-style-f63147b2ed">${p.partCode || ''}</td>
         <td>
           <strong>${p.name}</strong>
-          ${p.make ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${p.make}</div>` : ''}
+          ${p.make ? `<div class="csp-style-2e62f17f77">${p.make}</div>` : ''}
         </td>
-        <td style="color:${CATEGORY_COLORS[p.category] || '#6b7280'};font-size:.82rem">${CATEGORY_ICONS[p.category] || ''} ${(p.category || '').replace(/_/g, ' ')}</td>
-        <td style="text-align:right;color:#ef4444;font-weight:700">${Number(p.stockQty).toLocaleString()}</td>
-        <td style="text-align:right">${Number(p.minStock).toLocaleString()}</td>
-        <td style="text-align:right;color:#f59e0b;font-weight:600">${deficit > 0 ? deficit.toLocaleString() + ' short' : 'At minimum'}</td>
-        <td style="text-align:right;font-size:.85rem">${typeof toMax === 'number' ? toMax.toLocaleString() : toMax}</td>
-        <td style="font-size:.82rem">${p.location || '—'}</td>
+        <td data-csp-style="color:${CATEGORY_COLORS[p.category] || '#6b7280'};font-size:.82rem">${CATEGORY_ICONS[p.category] || ''} ${(p.category || '').replace(/_/g, ' ')}</td>
+        <td class="csp-style-bba58e08f1">${Number(p.stockQty).toLocaleString()}</td>
+        <td class="csp-style-54c2afb7ba">${Number(p.minStock).toLocaleString()}</td>
+        <td class="csp-style-7128309464">${deficit > 0 ? deficit.toLocaleString() + ' short' : 'At minimum'}</td>
+        <td class="csp-style-7d21c6a44b">${typeof toMax === 'number' ? toMax.toLocaleString() : toMax}</td>
+        <td class="csp-style-1fe8667280">${p.location || '—'}</td>
         <td>${p.lastRestockedDate ? fmtDate(p.lastRestockedDate) : '—'}</td>
         <td>
           ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Restock</button>` : ''}
@@ -319,19 +319,19 @@ const ViewSpareParts = (() => {
     }).join('');
 
     return `
-      <div class="card" style="padding:.75rem 1rem;border-color:#ef4444;margin-bottom:1rem">
-        <strong style="color:#ef4444">⚠️ ${low.length} part${low.length > 1 ? 's' : ''} at or below reorder level</strong>
-        <p style="font-size:.85rem;margin:.25rem 0 0;color:var(--color-text-muted)">Review and restock these items to prevent maintenance delays.</p>
+      <div class="card csp-style-04917f3b50">
+        <strong class="csp-style-b0eb59c131">⚠️ ${low.length} part${low.length > 1 ? 's' : ''} at or below reorder level</strong>
+        <p class="csp-style-4cc54b603c">Review and restock these items to prevent maintenance delays.</p>
       </div>
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Code</th><th>Part</th><th>Category</th>
-              <th style="text-align:right">Current</th>
-              <th style="text-align:right">Minimum</th>
-              <th style="text-align:right">Deficit</th>
-              <th style="text-align:right">To Max</th>
+              <th class="csp-style-54c2afb7ba">Current</th>
+              <th class="csp-style-54c2afb7ba">Minimum</th>
+              <th class="csp-style-54c2afb7ba">Deficit</th>
+              <th class="csp-style-54c2afb7ba">To Max</th>
               <th>Location</th><th>Last Restock</th><th></th>
             </tr></thead>
             <tbody>${rows}</tbody>
@@ -348,8 +348,8 @@ const ViewSpareParts = (() => {
     const txOpts   = Transformers.all().map(t => `<option value="${t.id}">${t.tagNumber || t.serialNumber || t.id}</option>`).join('');
 
     Modal.open('Add Spare Part', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div class="form-group" style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="sp-name" class="form-label">Part Name *</label>
           <input id="sp-name" class="form-control" placeholder="e.g. 33kV Bushing (1250A)">
         </div>
@@ -389,19 +389,19 @@ const ViewSpareParts = (() => {
           <label for="sp-loc" class="form-label">Location</label>
           <select id="sp-loc" class="form-control">${locOpts}</select>
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="sp-compat" class="form-label">Transformer Compatibility</label>
-          <select id="sp-compat" class="form-control" multiple style="height:90px">
+          <select id="sp-compat" class="form-control csp-style-c76b0baa0d" multiple>
             ${txOpts}
           </select>
-          <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">Hold Ctrl/Cmd to select multiple</div>
+          <div class="csp-style-20d7e20fe1">Hold Ctrl/Cmd to select multiple</div>
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="sp-notes" class="form-label">Notes</label>
           <textarea id="sp-notes" class="form-control" rows="2" placeholder="Storage instructions, supplier details, etc."></textarea>
         </div>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+      <div class="csp-style-762966ae72">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.createPart()">Add Part</button>
       </div>
@@ -474,8 +474,8 @@ const ViewSpareParts = (() => {
     const txOpts   = Transformers.all().map(t => `<option value="${t.id}" ${compat.includes(t.id) ? 'selected' : ''}>${t.tagNumber || t.serialNumber || t.id}</option>`).join('');
 
     Modal.open(`Edit: ${p.name}`, `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div class="form-group" style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="ep-name" class="form-label">Part Name *</label>
           <input id="ep-name" class="form-control" value="${p.name}">
         </div>
@@ -511,17 +511,17 @@ const ViewSpareParts = (() => {
           <label for="ep-loc" class="form-label">Location</label>
           <select id="ep-loc" class="form-control">${locOpts}</select>
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="ep-compat" class="form-label">Transformer Compatibility</label>
-          <select id="ep-compat" class="form-control" multiple style="height:90px">${txOpts}</select>
-          <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">Hold Ctrl/Cmd to select multiple</div>
+          <select id="ep-compat" class="form-control csp-style-c76b0baa0d" multiple>${txOpts}</select>
+          <div class="csp-style-20d7e20fe1">Hold Ctrl/Cmd to select multiple</div>
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="ep-notes" class="form-label">Notes</label>
           <textarea id="ep-notes" class="form-control" rows="2">${p.notes || ''}</textarea>
         </div>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+      <div class="csp-style-762966ae72">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.updatePart('${partId}')">Save Changes</button>
       </div>
@@ -589,11 +589,11 @@ const ViewSpareParts = (() => {
     _txRefOpts = { WorkOrder: woOpts, Project: projOpts };
 
     Modal.open('Stock Transaction', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div class="form-group" style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="tx-part" class="form-label">Part *</label>
           <select id="tx-part" class="form-control" data-csp-onchange="ViewSpareParts._txUpdateStock()">${partOpts}</select>
-          <div id="tx-stockinfo" style="font-size:.8rem;margin-top:.3rem;color:var(--color-text-muted)"></div>
+          <div class="csp-style-2c15437f0d" id="tx-stockinfo"></div>
         </div>
         <div class="form-group">
           <label for="tx-type" class="form-label">Transaction Type *</label>
@@ -615,16 +615,16 @@ const ViewSpareParts = (() => {
             <option value="Project">Project</option>
           </select>
         </div>
-        <div class="form-group" id="tx-ref-wrap" style="display:none">
+        <div class="form-group csp-style-6b99de8b69" id="tx-ref-wrap">
           <label for="tx-refid" class="form-label">Reference</label>
           <select id="tx-refid" class="form-control"></select>
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="tx-notes" class="form-label">Notes</label>
           <textarea id="tx-notes" class="form-control" rows="2" placeholder="Reason, supplier, voucher number, etc."></textarea>
         </div>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+      <div class="csp-style-762966ae72">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.createTransaction()">Record Transaction</button>
       </div>
@@ -639,7 +639,7 @@ const ViewSpareParts = (() => {
     if (!sel || !info) return;
     const p = DB.all('spareParts').find(x => x.id === sel.value);
     if (!p) { info.textContent = ''; return; }
-    info.innerHTML = `Current stock: <strong>${Number(p.stockQty).toLocaleString()} ${p.unit}</strong>${isLowStock(p) ? ' <span style="color:#ef4444">— Low Stock</span>' : ''}`;
+    info.innerHTML = `Current stock: <strong>${Number(p.stockQty).toLocaleString()} ${p.unit}</strong>${isLowStock(p) ? ' <span class="csp-style-b0eb59c131">— Low Stock</span>' : ''}`;
   }
 
   function _txToggleRef() {

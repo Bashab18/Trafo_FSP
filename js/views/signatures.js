@@ -3,7 +3,7 @@
  * Chain: Manufacturer Engineer → QA Inspector → Customer Rep → Third-Party Inspector
  */
 
-const ViewSignatures = (() => {
+const ViewSignatures = globalThis.ViewSignatures = (() => {
 
   const CHAIN_ROLES = [
     { role: 'MANUFACTURER_ENGINEER', label: 'Manufacturer Engineer', icon: '🔧' },
@@ -87,14 +87,14 @@ const ViewSignatures = (() => {
       </div>
 
       ${allDone ? `
-        <div class="card" style="border-color: var(--color-success); background: #f0fdf4;">
-          <div style="text-align:center; padding: 1rem 0;">
-            <div style="font-size: 2.5rem; margin-bottom: .5rem;">✅</div>
-            <div style="font-weight:700; color: var(--color-success); font-size: 1.1rem;">All signatures collected</div>
-            <div style="color: var(--color-text-muted); margin-top: .25rem; font-size: .875rem;">
+        <div class="card csp-style-ed274d750b">
+          <div class="csp-style-cca31025d7">
+            <div class="csp-style-13fa269638">✅</div>
+            <div class="csp-style-342dc52bca">All signatures collected</div>
+            <div class="csp-style-12e78fe27f">
               This commissioning report is fully signed and compliant.
             </div>
-            <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewSignatures.printReport('${woId}')">
+            <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="ViewSignatures.printReport('${woId}')">
               🖨 Print / Save as PDF
             </button>
           </div>
@@ -107,7 +107,7 @@ const ViewSignatures = (() => {
     setBreadcrumb([{ label: 'Signatures' }]);
     const wos = WorkOrders.all();
     const rows = wos.length === 0
-      ? `<tr><td colspan="4" class="text-center text-muted" style="padding:2rem">No work orders</td></tr>`
+      ? `<tr><td colspan="4" class="text-center text-muted csp-style-42aa6d9c6f">No work orders</td></tr>`
       : wos.map(w => {
           const sig = DB.filter('signatures', s => s.workOrderId === w.id)[0];
           const status = sig?.status ?? 'NOT STARTED';
@@ -121,7 +121,7 @@ const ViewSignatures = (() => {
 
     renderMain(`
       <div class="page-header"><h2 class="page-title">Signatures</h2></div>
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead><tr><th>Code</th><th>Type</th><th>Chain Status</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
@@ -146,13 +146,13 @@ const ViewSignatures = (() => {
       </div>
       <div class="form-group">
         <label class="form-label">Declaration</label>
-        <div class="alert alert-info" style="font-size:.8125rem; line-height:1.5;">
+        <div class="alert alert-info csp-style-67102e336d">
           I hereby confirm that the commissioning activities described in this report have been
           performed in accordance with IEC 60076 / IS 2026 standards and the results recorded are
           accurate to the best of my knowledge.
         </div>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
+      <div class="csp-style-93cad0d4e3">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewSignatures.confirmSign('${sigId}', ${stepIndex})">
           ✍ Confirm Signature
@@ -205,7 +205,7 @@ const ViewSignatures = (() => {
       <tr>
         <td>${s.stepCode}</td>
         <td>${s.title}</td>
-        <td style="color:${s.status==='PASSED'?'green':s.status==='FAILED'?'red':s.status==='WAIVED'?'#b45309':'gray'}">${s.status}</td>
+        <td data-csp-style="color:${s.status==='PASSED'?'green':s.status==='FAILED'?'red':s.status==='WAIVED'?'#b45309':'gray'}">${s.status}</td>
         <td>${s.completedAt ? fmtDate(s.completedAt) : '—'}</td>
         <td>${s.notes || '—'}</td>
       </tr>`).join('');

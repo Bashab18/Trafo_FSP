@@ -4,7 +4,7 @@
  * Source: Service Software Development Rev 1 spec.
  */
 
-const ViewAttendance = (() => {
+const ViewAttendance = globalThis.ViewAttendance = (() => {
 
   const ROLES_ON_SITE = [
     'Site Engineer', 'Senior Engineer', 'QA Inspector', 'Safety Officer',
@@ -64,10 +64,10 @@ const ViewAttendance = (() => {
       </div>
 
       <!-- Today summary -->
-      <div class="stats-grid" style="margin-bottom:1.5rem">
+      <div class="stats-grid csp-style-561f378bf0">
         <div class="stat-card">
           <div class="stat-label">On Site Now</div>
-          <div class="stat-value" style="color:#16a34a">${presentNow}</div>
+          <div class="stat-value csp-style-7238926958">${presentNow}</div>
           <div class="stat-sub">Checked in today, not yet out</div>
         </div>
         <div class="stat-card">
@@ -87,20 +87,20 @@ const ViewAttendance = (() => {
 
       <!-- Filter bar -->
       <div class="filter-bar">
-        <input type="search" id="att-search" placeholder="Search name, company…"
-          data-csp-oninput="ViewAttendance.applyFilter()" style="min-width:200px">
+        <input class="csp-style-47b618fc66" type="search" id="att-search" placeholder="Search name, company…"
+          data-csp-oninput="ViewAttendance.applyFilter()">
         <input type="date" id="att-date" value="${today}" data-csp-onchange="ViewAttendance.applyFilter()">
         <select id="att-role" data-csp-onchange="ViewAttendance.applyFilter()">
           <option value="">All Roles</option>
           ${ROLES_ON_SITE.map(r=>`<option value="${r}">${r}</option>`).join('')}
         </select>
-        <label style="display:flex;align-items:center;gap:.4rem;font-size:.875rem;cursor:pointer">
+        <label class="csp-style-05974a898d">
           <input type="checkbox" id="att-on-site" data-csp-onchange="ViewAttendance.applyFilter()"> On site only
         </label>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div class="table-wrap" style="margin:0">
+      <div class="card csp-style-b9e7e46305">
+        <div class="table-wrap csp-style-1169661891">
           <table>
             <thead><tr>
               <th>Date</th>
@@ -136,7 +136,7 @@ const ViewAttendance = (() => {
     const projects = DB.all('projects');
 
     Modal.open('Site Check-In', `
-      <form id="att-form" data-csp-onsubmit="ViewAttendance.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <form class="csp-style-f1117a4a4f" id="att-form" data-csp-onsubmit="ViewAttendance.save(event)">
         <div class="form-group">
           <label for="att-personName">Name *</label>
           <input type="text" id="att-personName" required placeholder="Full name">
@@ -174,11 +174,11 @@ const ViewAttendance = (() => {
           <label for="att-badgeNumber">Badge / ID Number</label>
           <input type="text" id="att-badgeNumber" placeholder="Site badge or ID">
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="att-notes">Notes / Purpose</label>
           <textarea id="att-notes" rows="2" placeholder="e.g. Attending relay test, safety induction…"></textarea>
         </div>
-        <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
+        <div class="csp-style-51c655c573">
           <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Check In</button>
         </div>
@@ -279,7 +279,7 @@ const ViewAttendance = (() => {
         <td>${r.checkOutTime||'—'}</td>
         <td>${r.hoursOnSite != null ? r.hoursOnSite + ' h' : '—'}</td>
         <td>${onSiteNow ? '<span class="badge badge-green">On Site</span>' : '<span class="badge badge-gray">Left</span>'}</td>
-        <td style="white-space:nowrap">
+        <td class="csp-style-86abdab991">
           ${onSiteNow ? `<button class="btn btn-xs btn-primary" data-csp-onclick="ViewAttendance.quickCheckout('${r.id}')">Check Out</button>` : ''}
           <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewAttendance.openEdit('${r.id}')">Edit</button>
           <button class="btn btn-xs btn-danger"    data-csp-onclick="ViewAttendance.confirmDelete('${r.id}')">Del</button>
@@ -301,7 +301,7 @@ const ViewAttendance = (() => {
     if (!r) return;
     Modal.open('Confirm Delete', `
       <p>Delete attendance record for <strong>${r.personName}</strong> on <strong>${Fmt.date(r.date)}</strong>?</p>
-      <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
+      <div class="csp-style-b28325de19">
         <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger"    data-csp-onclick="ViewAttendance._doDelete('${id}')">Delete</button>
       </div>`);

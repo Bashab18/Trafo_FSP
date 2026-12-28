@@ -4,7 +4,7 @@
  * Two tables: `siteEquipment` (equipment master) and `equipmentLog` (activity log).
  */
 
-const ViewEquipment = (() => {
+const ViewEquipment = globalThis.ViewEquipment = (() => {
 
   const CATEGORIES = [
     'TEST_INSTRUMENT', 'POWER_TOOL', 'HAND_TOOL',
@@ -105,40 +105,40 @@ const ViewEquipment = (() => {
           <div class="page-title">Site Equipment Registry</div>
           <div class="page-sub">Test instruments, tools, vehicles and safety gear</div>
         </div>
-        <div style="display:flex;gap:.5rem">
+        <div class="csp-style-80cb878caf">
           ${_activeTab === 'list' && canManage
             ? `<button class="btn btn-primary" data-csp-onclick="ViewEquipment.openAddModal()">+ Add Equipment</button>`
             : ''}
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Total</div>
-          <div style="font-size:1.5rem;font-weight:700">${total}</div>
+      <div class="csp-style-d6d75f3c05">
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Total</div>
+          <div class="csp-style-d520173452">${total}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem;${available > 0 ? 'border-color:#10b981' : ''}">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Available</div>
-          <div style="font-size:1.5rem;font-weight:700;color:#10b981">${available}</div>
+        <div class="card" data-csp-style="padding:.75rem 1rem;${available > 0 ? 'border-color:#10b981' : ''}">
+          <div class="csp-style-2e62f17f77">Available</div>
+          <div class="csp-style-190d36c145">${available}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">In Use</div>
-          <div style="font-size:1.5rem;font-weight:700;color:var(--color-primary)">${inUse}</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">In Use</div>
+          <div class="csp-style-515a6e4176">${inUse}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem;${maintenance > 0 ? 'border-color:#f59e0b' : ''}">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Maintenance</div>
-          <div style="font-size:1.5rem;font-weight:700;color:#f59e0b">${maintenance}</div>
+        <div class="card" data-csp-style="padding:.75rem 1rem;${maintenance > 0 ? 'border-color:#f59e0b' : ''}">
+          <div class="csp-style-2e62f17f77">Maintenance</div>
+          <div class="csp-style-2d5d142d00">${maintenance}</div>
         </div>
       </div>
 
-      <div style="display:flex;gap:0;border-bottom:2px solid var(--color-border);margin-bottom:1.25rem">
+      <div class="csp-style-2e663a95e3">
         <button data-csp-onclick="ViewEquipment.switchTab('list')"
-          style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
+          data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                  border-bottom:${_activeTab === 'list' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
           Equipment List
         </button>
         <button data-csp-onclick="ViewEquipment.switchTab('log')"
-          style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
+          data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                  border-bottom:${_activeTab === 'log' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
           Equipment Log
         </button>
@@ -174,36 +174,36 @@ const ViewEquipment = (() => {
   function renderListContent(equipment, canManage) {
     const rows = equipment.length === 0
       ? `<tr><td colspan="10"><div class="empty-state"><p>No equipment registered.</p>
-           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewEquipment.openAddModal()">+ Add First Equipment</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewEquipment.openAddModal()">+ Add First Equipment</button>` : ''}
          </div></td></tr>`
       : equipment.map(eq => {
           const calClass = calibrationClass(eq.calibrationDue);
           const calStyle = calClass === 'overdue' ? 'color:#ef4444;font-weight:600'
                          : calClass === 'due-soon' ? 'color:#f59e0b;font-weight:600'
                          : '';
-          const calIcon  = calClass === 'overdue' ? ' <span title="Calibration overdue" style="color:#ef4444">&#9888;</span>'
-                         : calClass === 'due-soon' ? ' <span title="Calibration due soon" style="color:#f59e0b">&#9888;</span>'
+          const calIcon  = calClass === 'overdue' ? ' <span class="csp-style-b0eb59c131" title="Calibration overdue">&#9888;</span>'
+                         : calClass === 'due-soon' ? ' <span class="csp-style-6a6a237e2c" title="Calibration due soon">&#9888;</span>'
                          : '';
           return `<tr>
-            <td class="font-mono" style="font-size:.8rem">${eq.equipCode}</td>
+            <td class="font-mono csp-style-a726b01e4d">${eq.equipCode}</td>
             <td>
               <strong>${eq.name}</strong>
-              ${eq.make || eq.model ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${[eq.make, eq.model].filter(Boolean).join(' / ')}</div>` : ''}
+              ${eq.make || eq.model ? `<div class="csp-style-2e62f17f77">${[eq.make, eq.model].filter(Boolean).join(' / ')}</div>` : ''}
             </td>
-            <td style="font-size:.8rem">${CATEGORY_LABELS[eq.category] || eq.category}</td>
-            <td style="font-size:.8rem;color:var(--color-text-muted)">${eq.serialNo || '—'}</td>
+            <td class="csp-style-a726b01e4d">${CATEGORY_LABELS[eq.category] || eq.category}</td>
+            <td class="csp-style-1f055d24db">${eq.serialNo || '—'}</td>
             <td>
-              <span class="badge ${STATUS_BADGE[eq.status] || 'badge-secondary'}" style="font-size:.7rem">
+              <span class="badge ${STATUS_BADGE[eq.status] || 'badge-secondary'} csp-style-652db75ef3">
                 ${eq.status.replace(/_/g, ' ')}
               </span>
             </td>
-            <td style="font-size:.8rem;${calStyle}">
+            <td data-csp-style="font-size:.8rem;${calStyle}">
               ${localFmtDate(eq.calibrationDue)}${calIcon}
             </td>
-            <td style="font-size:.8rem">${eq.operatorId ? userName(eq.operatorId) : '—'}</td>
-            <td style="font-size:.8rem">${eq.projectId ? projectName(eq.projectId) : '—'}</td>
+            <td class="csp-style-a726b01e4d">${eq.operatorId ? userName(eq.operatorId) : '—'}</td>
+            <td class="csp-style-a726b01e4d">${eq.projectId ? projectName(eq.projectId) : '—'}</td>
             <td>
-              <div style="display:flex;gap:.3rem;flex-wrap:wrap">
+              <div class="csp-style-7555b7c290">
                 ${canManage && eq.status === 'AVAILABLE'
                   ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewEquipment.openCheckoutModal('${eq.id}')">Check Out</button>`
                   : ''}
@@ -231,8 +231,8 @@ const ViewEquipment = (() => {
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Code</th><th>Equipment</th><th>Category</th><th>Serial No.</th>
@@ -260,23 +260,23 @@ const ViewEquipment = (() => {
             RETIRE:      'badge-secondary',
           }[entry.action] || 'badge-secondary';
           return `<tr>
-            <td style="font-size:.8rem;color:var(--color-text-muted)">${entry.timestamp ? entry.timestamp.slice(0, 16).replace('T', ' ') : '—'}</td>
+            <td class="csp-style-1f055d24db">${entry.timestamp ? entry.timestamp.slice(0, 16).replace('T', ' ') : '—'}</td>
             <td>
               ${eq
-                ? `<span class="font-mono" style="font-size:.8rem">${eq.equipCode}</span>
-                   <span style="margin-left:.4rem">${eq.name}</span>`
-                : `<span style="color:var(--color-text-muted)">—</span>`}
+                ? `<span class="font-mono csp-style-a726b01e4d">${eq.equipCode}</span>
+                   <span class="csp-style-d889c6da12">${eq.name}</span>`
+                : `<span class="csp-style-e5242a0e2c">—</span>`}
             </td>
-            <td><span class="badge ${actionBadge}" style="font-size:.7rem">${entry.action}</span></td>
-            <td style="font-size:.8rem">${userName(entry.byId)}</td>
-            <td style="font-size:.8rem">${entry.projectId ? projectName(entry.projectId) : '—'}</td>
-            <td style="font-size:.8rem;color:var(--color-text-muted);max-width:200px">${entry.notes || '—'}</td>
+            <td><span class="badge ${actionBadge} csp-style-652db75ef3">${entry.action}</span></td>
+            <td class="csp-style-a726b01e4d">${userName(entry.byId)}</td>
+            <td class="csp-style-a726b01e4d">${entry.projectId ? projectName(entry.projectId) : '—'}</td>
+            <td class="csp-style-2bd591c0b1">${entry.notes || '—'}</td>
           </tr>`;
         }).join('');
 
     return `
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Timestamp</th><th>Equipment</th><th>Action</th>
@@ -296,8 +296,8 @@ const ViewEquipment = (() => {
     ).join('');
 
     Modal.open('Add Equipment', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div class="form-group" style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="eq-name" class="form-label">Equipment Name *</label>
           <input id="eq-name" class="form-control" placeholder="e.g. Megger DLRO 10X Micro-ohmmeter">
         </div>
@@ -325,12 +325,12 @@ const ViewEquipment = (() => {
           <label for="eq-purchase" class="form-label">Purchase Date</label>
           <input id="eq-purchase" type="date" class="form-control">
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="eq-notes" class="form-label">Notes</label>
           <textarea id="eq-notes" class="form-control" rows="2" placeholder="Any additional details..."></textarea>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+      <div class="csp-style-10b611db3c">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewEquipment.saveEquipment()">Save Equipment</button>
       </div>
@@ -377,23 +377,23 @@ const ViewEquipment = (() => {
     ).join('');
 
     Modal.open(`Check Out — ${eq.equipCode}`, `
-      <p style="margin:0 0 1rem;font-size:.9rem;color:var(--color-text-muted)">
+      <p class="csp-style-ec52cb2616">
         <strong>${eq.name}</strong> (${CATEGORY_LABELS[eq.category] || eq.category})
       </p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div class="form-group" style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="co-project" class="form-label">Project *</label>
           <select id="co-project" class="form-control">
             <option value="">— Select Project —</option>
             ${projOptions}
           </select>
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="co-notes" class="form-label">Notes</label>
           <textarea id="co-notes" class="form-control" rows="2" placeholder="Reason / purpose..."></textarea>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+      <div class="csp-style-10b611db3c">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewEquipment.confirmCheckout('${eq.id}')">Confirm Check Out</button>
       </div>
@@ -463,7 +463,7 @@ const ViewEquipment = (() => {
     if (!eq) return;
 
     Modal.open(`Log Maintenance — ${eq.equipCode}`, `
-      <p style="margin:0 0 1rem;font-size:.9rem;color:var(--color-text-muted)">
+      <p class="csp-style-ec52cb2616">
         <strong>${eq.name}</strong>
       </p>
       <div class="form-group">
@@ -474,7 +474,7 @@ const ViewEquipment = (() => {
         <label for="maint-notes" class="form-label">Notes *</label>
         <textarea id="maint-notes" class="form-control" rows="3" placeholder="Describe maintenance performed..."></textarea>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
+      <div class="csp-style-10b611db3c">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-warning" data-csp-onclick="ViewEquipment.saveMaintenance('${eq.id}')">Log Maintenance</button>
       </div>

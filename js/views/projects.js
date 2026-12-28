@@ -2,7 +2,7 @@
  * views/projects.js — Project list & detail
  */
 
-const ViewProjects = (() => {
+const ViewProjects = globalThis.ViewProjects = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
   const STATUSES = ['DRAFT', 'PLANNING', 'ACTIVE', 'SUSPENDED', 'COMPLETED', 'CLOSED'];
@@ -126,7 +126,7 @@ const ViewProjects = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Projects
-            <span style="font-size:.875rem;font-weight:500;color:var(--gray-500);margin-left:.5rem">${total}</span>
+            <span class="csp-style-754c96c972">${total}</span>
           </div>
           <div class="page-sub">Field service projects across all sites</div>
         </div>
@@ -140,7 +140,7 @@ const ViewProjects = (() => {
       </div>
 
       <!-- Stat row -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
+      <div class="csp-style-e8d4b62ed0">
         ${statCard('Total', total, 'var(--gray-500)', '📁')}
         ${statCard('Active', active, 'var(--brand-500)', '▶')}
         ${statCard('Planning', planning, '#3b82f6', '◎')}
@@ -148,16 +148,16 @@ const ViewProjects = (() => {
       </div>
 
       <!-- Filter bar + view toggle -->
-      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem;flex-wrap:wrap">
-        <div class="filter-bar" style="flex:1;min-width:240px;margin:0">
-          <input type="search" id="proj-search" placeholder="Search code, title, client…"
-            data-csp-oninput="ViewProjects.applyFilter()" style="flex:1">
+      <div class="csp-style-cbb6c9c861">
+        <div class="filter-bar csp-style-dd21d53e8b">
+          <input class="csp-style-97445a8d93" type="search" id="proj-search" placeholder="Search code, title, client…"
+            data-csp-oninput="ViewProjects.applyFilter()">
           <select id="proj-status" data-csp-onchange="ViewProjects.applyFilter()">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option>${s}</option>`).join('')}
           </select>
         </div>
-        <div style="display:flex;gap:.25rem;flex-shrink:0">
+        <div class="csp-style-7fef302758">
           <button id="btn-view-grid" class="btn btn-sm ${_viewMode === 'grid' ? 'btn-primary' : 'btn-secondary'}"
             data-csp-onclick="ViewProjects.setView('grid')" title="Grid view">${iconGrid()}</button>
           <button id="btn-view-table" class="btn btn-sm ${_viewMode === 'table' ? 'btn-primary' : 'btn-secondary'}"
@@ -173,12 +173,12 @@ const ViewProjects = (() => {
 
   function statCard(label, value, color, icon) {
     return `
-      <div class="card" style="padding:1rem 1.25rem">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.375rem">
-          <span style="font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-500)">${label}</span>
-          <span style="font-size:1rem;opacity:.6">${icon}</span>
+      <div class="card csp-style-37bf25ade6">
+        <div class="csp-style-eb5fa8fcab">
+          <span class="csp-style-3cd3f1353e">${label}</span>
+          <span class="csp-style-7e842a0029">${icon}</span>
         </div>
-        <div style="font-size:1.875rem;font-weight:700;color:${color};line-height:1">${value}</div>
+        <div data-csp-style="font-size:1.875rem;font-weight:700;color:${color};line-height:1">${value}</div>
       </div>`;
   }
 
@@ -210,7 +210,7 @@ const ViewProjects = (() => {
       return;
     }
     el.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem">
+      <div class="csp-style-221b0c6b2a">
         ${list.map(p => projectCard(p)).join('')}
       </div>`;
   }
@@ -229,71 +229,67 @@ const ViewProjects = (() => {
       : p.status === 'CLOSED' ? 'card-accent-red'
       : '';
     return `
-      <div class="card card-interactive ${_cardAccent}" style="cursor:pointer;overflow:hidden"
+      <div class="card card-interactive ${_cardAccent} csp-style-0229899b22"
         data-csp-onclick="Router.navigate('/projects/${p.id}')">
 
         <!-- Accent bar -->
-        <div style="height:3px;background:${accent};margin:-0px"></div>
+        <div data-csp-style="height:3px;background:${accent};margin:-0px"></div>
 
-        <div style="padding:1rem 1.125rem .875rem">
+        <div class="csp-style-c10a066862">
           <!-- Top row: code + status badge -->
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;margin-bottom:.625rem">
-            <span style="font-family:monospace;font-size:.75rem;font-weight:700;color:var(--gray-500);
-              background:var(--gray-50);border:1px solid var(--gray-200);border-radius:4px;
-              padding:.1rem .45rem;letter-spacing:.03em">${esc(p.projectCode)}</span>
+          <div class="csp-style-e1b932539d">
+            <span class="csp-style-d334db4ddd">${esc(p.projectCode)}</span>
             ${badge(p.status)}
           </div>
 
           <!-- Title -->
-          <div style="font-size:.9375rem;font-weight:600;color:var(--gray-900);line-height:1.35;
-            margin-bottom:.5rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">
+          <div class="csp-style-f0ba8c069c">
             ${esc(p.title)}
           </div>
 
           <!-- Client / substation / state -->
-          <div style="display:flex;flex-direction:column;gap:.2rem;margin-bottom:.875rem">
-            <div style="display:flex;align-items:center;gap:.375rem;font-size:.8125rem;color:var(--gray-600)">
-              ${iconUser()} <span style="font-weight:500">${esc(p.clientName)}</span>
+          <div class="csp-style-bb47d889cf">
+            <div class="csp-style-332ad71fb6">
+              ${iconUser()} <span class="csp-style-02a2d333e2">${esc(p.clientName)}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:.375rem;font-size:.8125rem;color:var(--gray-500)">
+            <div class="csp-style-b43fc490a8">
               ${iconMapPin()} <span>${esc(p.substationName || '—')}${p.stateCode ? ` · <strong>${esc(p.stateCode)}</strong>` : ''}</span>
             </div>
           </div>
 
           <!-- Inline stats row -->
-          <div style="display:flex;gap:1rem;margin-bottom:.875rem">
-            <div style="display:flex;align-items:center;gap:.35rem;font-size:.8125rem;color:var(--gray-600)">
+          <div class="csp-style-e7f0cff40a">
+            <div class="csp-style-11139600c5">
               ${iconZap()}
-              <span><strong style="color:var(--gray-800)">${tCount}</strong> transformer${tCount !== 1 ? 's' : ''}</span>
+              <span><strong class="csp-style-00597d53b3">${tCount}</strong> transformer${tCount !== 1 ? 's' : ''}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:.35rem;font-size:.8125rem;color:var(--gray-600)">
+            <div class="csp-style-11139600c5">
               ${iconClipboard()}
-              <span><strong style="color:var(--gray-800)">${wos.length}</strong> WO${wos.length !== 1 ? 's' : ''}</span>
+              <span><strong class="csp-style-00597d53b3">${wos.length}</strong> WO${wos.length !== 1 ? 's' : ''}</span>
             </div>
           </div>
 
           <!-- Progress bar -->
-          <div style="margin-bottom:.875rem">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem">
-              <span style="font-size:.75rem;color:var(--gray-500)">Steps passed</span>
-              <span style="font-size:.75rem;font-weight:600;color:${prog.pct === 100 ? 'var(--green-600,#16a34a)' : 'var(--gray-700)'}">
+          <div class="csp-style-ea26caf7f8">
+            <div class="csp-style-8177e2d94f">
+              <span class="csp-style-bc4e39aebc">Steps passed</span>
+              <span data-csp-style="font-size:.75rem;font-weight:600;color:${prog.pct === 100 ? 'var(--green-600,#16a34a)' : 'var(--gray-700)'}">
                 ${prog.passed}/${prog.total} &nbsp;(${prog.pct}%)
               </span>
             </div>
-            <div class="progress-bar-wrap" style="height:5px">
-              <div class="progress-bar" style="width:${prog.pct}%;background:${prog.pct === 100 ? 'var(--green-500,#22c55e)' : accent}"></div>
+            <div class="progress-bar-wrap csp-style-925e0a30d3">
+              <div class="progress-bar" data-csp-style="width:${prog.pct}%;background:${prog.pct === 100 ? 'var(--green-500,#22c55e)' : accent}"></div>
             </div>
           </div>
 
           <!-- Footer: target date + manager -->
-          <div style="display:flex;align-items:center;justify-content:space-between;
-            padding-top:.75rem;border-top:1px solid var(--gray-100)">
-            <div style="display:flex;align-items:center;gap:.35rem;font-size:.8125rem;
+          <div class="csp-style-83004b66e1">
+            <div data-csp-style="display:flex;align-items:center;gap:.35rem;font-size:.8125rem;
               color:${over ? 'var(--red-600,#dc2626)' : 'var(--gray-500)'}">
               ${over ? iconAlertTriangle() : iconCalendar()}
               <span>${over ? '<strong>Overdue</strong> · ' : ''}${fmtDate(p.targetDate)}</span>
             </div>
-            <div style="display:flex;align-items:center;gap:.375rem;font-size:.8125rem;color:var(--gray-500)">
+            <div class="csp-style-b43fc490a8">
               <div class="avatar avatar-sm">
                 ${mgr ? mgr.fullName.split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase() : '?'}
               </div>
@@ -321,8 +317,8 @@ const ViewProjects = (() => {
             <th>Title</th>
             <th>Client</th>
             <th>Status</th>
-            <th style="text-align:center">Transformers</th>
-            <th style="text-align:center">WOs</th>
+            <th class="csp-style-91a87015f4">Transformers</th>
+            <th class="csp-style-91a87015f4">WOs</th>
             <th>Target Date</th>
             <th>Manager</th>
             <th>Actions</th>
@@ -336,27 +332,26 @@ const ViewProjects = (() => {
               return `
               <tr>
                 <td>
-                  <span style="font-family:monospace;font-size:.8125rem;font-weight:700;cursor:pointer;
-                    color:var(--brand-600)"
+                  <span class="csp-style-1badaecf24"
                 data-csp-onclick="Router.navigate('/projects/${p.id}')">${esc(p.projectCode)}</span>
                 </td>
                 <td>
-                  <span style="font-weight:500;cursor:pointer"
+                  <span class="csp-style-7ad836319f"
                     data-csp-onclick="Router.navigate('/projects/${p.id}')">${esc(p.title)}</span>
-                  <div style="font-size:.75rem;color:var(--gray-500)">${esc(p.substationName || '')}${p.stateCode ? ' · ' + esc(p.stateCode) : ''}</div>
+                  <div class="csp-style-bc4e39aebc">${esc(p.substationName || '')}${p.stateCode ? ' · ' + esc(p.stateCode) : ''}</div>
                 </td>
-                <td style="font-size:.875rem">${esc(p.clientName)}</td>
+                <td class="csp-style-097602c1e9">${esc(p.clientName)}</td>
                 <td>${badge(p.status)}</td>
-                <td style="text-align:center;font-size:.875rem;font-weight:600">${tCount}</td>
-                <td style="text-align:center;font-size:.875rem;font-weight:600">${wCount}</td>
+                <td class="csp-style-2804b072b1">${tCount}</td>
+                <td class="csp-style-2804b072b1">${wCount}</td>
                 <td>
-                  <span style="font-size:.875rem;display:flex;align-items:center;gap:.3rem;
+                  <span data-csp-style="font-size:.875rem;display:flex;align-items:center;gap:.3rem;
                     color:${over ? 'var(--red-600,#dc2626)' : 'var(--gray-700)'}">
                     ${over ? iconAlertTriangle() : ''}
                     ${fmtDate(p.targetDate)}
                   </span>
                 </td>
-                <td style="font-size:.875rem">${mgr ? esc(mgr.fullName) : '—'}</td>
+                <td class="csp-style-097602c1e9">${mgr ? esc(mgr.fullName) : '—'}</td>
                 <td>
                   <div class="table-action-cell">
                     <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/projects/${p.id}')">
@@ -406,17 +401,13 @@ const ViewProjects = (() => {
       <!-- Page header -->
       <div class="page-header">
         <div>
-          <div style="display:flex;align-items:center;gap:.625rem;margin-bottom:.25rem">
-            <span style="font-family:monospace;font-size:.875rem;font-weight:700;color:var(--gray-500);
-              background:var(--gray-100);border:1px solid var(--gray-200);border-radius:5px;
-              padding:.175rem .55rem">${esc(p.projectCode)}</span>
+          <div class="csp-style-1b9b002db0">
+            <span class="csp-style-d06201bb4a">${esc(p.projectCode)}</span>
             ${badge(p.status)}
-            ${over ? `<span style="display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;
-              font-weight:600;color:var(--red-600,#dc2626);background:#fef2f2;border:1px solid #fecaca;
-              border-radius:4px;padding:.175rem .55rem">${iconAlertTriangle()} Overdue</span>` : ''}
+            ${over ? `<span class="csp-style-dbae3401f1">${iconAlertTriangle()} Overdue</span>` : ''}
           </div>
-          <div class="page-title" style="margin-bottom:.25rem">${esc(p.title)}</div>
-          <div class="page-sub" style="display:flex;align-items:center;gap:.5rem">
+          <div class="page-title csp-style-b78fb8ab8b">${esc(p.title)}</div>
+          <div class="page-sub csp-style-615b9ada2b">
             ${iconUser()} ${esc(p.clientName)}
             &nbsp;·&nbsp;
             ${iconMapPin()} ${esc(p.substationName || '—')}${p.stateCode ? `, ${esc(p.stateCode)}` : ''}
@@ -432,7 +423,7 @@ const ViewProjects = (() => {
       </div>
 
       <!-- Stats row -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
+      <div class="csp-style-e8d4b62ed0">
         ${detailStatCard('Transformers', transformers.length, '#3b82f6', iconZap(), 'stat-brand')}
         ${detailStatCard('Work Orders', wos.length, 'var(--brand-500)', iconClipboard(), 'stat-brand')}
         ${detailStatCard('Steps Passed', prog.passed + ' / ' + prog.total, '#16a34a', '✓', 'stat-green')}
@@ -440,10 +431,10 @@ const ViewProjects = (() => {
       </div>
 
       <!-- Header info card -->
-      <div class="card" style="margin-bottom:1.25rem;overflow:hidden">
-        <div style="height:3px;background:${accent}"></div>
+      <div class="card csp-style-c4a00b28a5">
+        <div data-csp-style="height:3px;background:${accent}"></div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem">
+          <div class="csp-style-4ac012885c">
             ${infoItem('Client', esc(p.clientName))}
             ${infoItem('Substation', esc(p.substationName || '—'))}
             ${infoItem('State', esc(p.stateCode || '—'))}
@@ -457,7 +448,7 @@ const ViewProjects = (() => {
       </div>
 
       <!-- Tab navigation -->
-      <div style="display:flex;gap:0;border-bottom:2px solid var(--gray-200);margin-bottom:1.25rem">
+      <div class="csp-style-b58bfe5fc5">
         ${tabBtn('tab-transformers', 'Transformers', transformers.length, true)}
         ${tabBtn('tab-workorders',   'Work Orders',  wos.length,          false)}
         ${tabBtn('tab-timeline',     'Timeline',     null,                false)}
@@ -467,10 +458,10 @@ const ViewProjects = (() => {
       <div id="tab-transformers" class="tab-panel">
         ${renderTransformersTab(p, transformers, canManage)}
       </div>
-      <div id="tab-workorders" class="tab-panel" style="display:none">
+      <div id="tab-workorders" class="tab-panel csp-style-6b99de8b69">
         ${renderWorkOrdersTab(p, wos)}
       </div>
-      <div id="tab-timeline" class="tab-panel" style="display:none">
+      <div id="tab-timeline" class="tab-panel csp-style-6b99de8b69">
         ${renderTimelineTab(p, wos, prog)}
       </div>
     `);
@@ -478,21 +469,20 @@ const ViewProjects = (() => {
 
   function detailStatCard(label, value, color, icon, statCls) {
     return `
-      <div class="stat-card ${statCls || ''}" style="padding:1rem 1.25rem">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.375rem">
-          <span style="font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-500)">${label}</span>
-          <span style="color:${color};opacity:.7;font-size:1rem">${icon}</span>
+      <div class="stat-card ${statCls || ''} csp-style-37bf25ade6">
+        <div class="csp-style-eb5fa8fcab">
+          <span class="csp-style-3cd3f1353e">${label}</span>
+          <span data-csp-style="color:${color};opacity:.7;font-size:1rem">${icon}</span>
         </div>
-        <div style="font-size:1.625rem;font-weight:700;color:${color};line-height:1">${value}</div>
+        <div data-csp-style="font-size:1.625rem;font-weight:700;color:${color};line-height:1">${value}</div>
       </div>`;
   }
 
   function infoItem(label, value, color) {
     return `
       <div>
-        <div style="font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;
-          color:var(--gray-500);margin-bottom:.25rem">${label}</div>
-        <div style="font-size:.875rem;font-weight:500;color:${color || 'var(--gray-800)'};">${value}</div>
+        <div class="csp-style-0e1402abf0">${label}</div>
+        <div data-csp-style="font-size:.875rem;font-weight:500;color:${color || 'var(--gray-800)'};">${value}</div>
       </div>`;
   }
 
@@ -502,7 +492,7 @@ const ViewProjects = (() => {
       : '';
     return `
       <button id="tbtn-${id}" data-csp-onclick="ViewProjects._switchTab('${id}')"
-        style="padding:.625rem 1rem;font-size:.875rem;font-weight:600;border:none;background:transparent;cursor:pointer;
+        data-csp-style="padding:.625rem 1rem;font-size:.875rem;font-weight:600;border:none;background:transparent;cursor:pointer;
           border-bottom:2px solid ${active ? 'var(--brand-500)' : 'transparent'};
           color:${active ? 'var(--brand-600)' : 'var(--gray-500)'};
           margin-bottom:-2px;transition:color .15s,border-color .15s">
@@ -530,7 +520,7 @@ const ViewProjects = (() => {
       return emptyState('No transformers in this project', 'Add a transformer to get started.');
     }
     return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1rem">
+      <div class="csp-style-cdaa692f9f">
         ${transformers.map(t => transformerCard(t, p)).join('')}
       </div>`;
   }
@@ -538,22 +528,22 @@ const ViewProjects = (() => {
   function transformerCard(t, p) {
     const woCount = WorkOrders.byTransformer(t.id).length;
     return `
-      <div class="card" style="overflow:hidden">
-        <div style="height:2px;background:${statusAccentColor(t.status || 'PLANNING')}"></div>
-        <div style="padding:.875rem 1rem">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.5rem">
+      <div class="card csp-style-6982440012">
+        <div data-csp-style="height:2px;background:${statusAccentColor(t.status || 'PLANNING')}"></div>
+        <div class="csp-style-9ed593e823">
+          <div class="csp-style-2ddc9803a3">
             <div>
-              <div style="font-family:monospace;font-size:.8125rem;font-weight:700;color:var(--gray-700)">${esc(t.serialNumber || '—')}</div>
-              <div style="font-size:.75rem;color:var(--gray-500);margin-top:.1rem">${t.tagNumber ? 'Tag: ' + esc(t.tagNumber) : ''}</div>
+              <div class="csp-style-0e37118058">${esc(t.serialNumber || '—')}</div>
+              <div class="csp-style-a5af9ba76e">${t.tagNumber ? 'Tag: ' + esc(t.tagNumber) : ''}</div>
             </div>
             ${badge(t.status)}
           </div>
-          <div style="display:flex;gap:1.25rem;margin-bottom:.75rem">
-            ${t.mvaRating ? `<div style="font-size:.8125rem;color:var(--gray-600)"><strong style="color:var(--gray-800)">${t.mvaRating}</strong> MVA</div>` : ''}
-            ${t.kvPrimary ? `<div style="font-size:.8125rem;color:var(--gray-600)"><strong style="color:var(--gray-800)">${t.kvPrimary}/${t.kvSecondary || '?'}</strong> kV</div>` : ''}
-            <div style="font-size:.8125rem;color:var(--gray-600)"><strong style="color:var(--gray-800)">${woCount}</strong> WO${woCount !== 1 ? 's' : ''}</div>
+          <div class="csp-style-47a28f1e73">
+            ${t.mvaRating ? `<div class="csp-style-8a42a20d82"><strong class="csp-style-00597d53b3">${t.mvaRating}</strong> MVA</div>` : ''}
+            ${t.kvPrimary ? `<div class="csp-style-8a42a20d82"><strong class="csp-style-00597d53b3">${t.kvPrimary}/${t.kvSecondary || '?'}</strong> kV</div>` : ''}
+            <div class="csp-style-8a42a20d82"><strong class="csp-style-00597d53b3">${woCount}</strong> WO${woCount !== 1 ? 's' : ''}</div>
           </div>
-          <button class="btn btn-secondary btn-sm" style="width:100%;display:flex;align-items:center;justify-content:center;gap:.35rem"
+          <button class="btn btn-secondary btn-sm csp-style-b83d360380"
             data-csp-onclick="Router.navigate('/projects/${p.id}/transformers/${t.id}')">
             View Details ${iconArrow()}
           </button>
@@ -581,22 +571,21 @@ const ViewProjects = (() => {
               const done  = steps.filter(s => s.status === 'PASSED').length;
               const pct   = steps.length ? Math.round((done / steps.length) * 100) : 0;
               return `
-              <tr style="cursor:pointer" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
-                <td><span style="font-family:monospace;font-size:.8125rem;font-weight:700;
-                  color:var(--brand-600)">${wo.workOrderCode || wo.id.slice(0,8)}</span></td>
-                <td><span style="font-size:.8125rem">${wo.type || '—'}</span></td>
-                <td style="font-size:.875rem">${t ? t.serialNumber : '—'}</td>
+              <tr class="csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
+                <td><span class="csp-style-f9f9a335f0">${wo.workOrderCode || wo.id.slice(0,8)}</span></td>
+                <td><span class="csp-style-d04bb165c0">${wo.type || '—'}</span></td>
+                <td class="csp-style-097602c1e9">${t ? t.serialNumber : '—'}</td>
                 <td>${badge(wo.status)}</td>
-                <td style="min-width:100px">
-                  <div style="display:flex;align-items:center;gap:.5rem">
-                    <div class="progress-bar-wrap" style="flex:1;height:5px">
-                      <div class="progress-bar" style="width:${pct}%"></div>
+                <td class="csp-style-e79a03c842">
+                  <div class="csp-style-615b9ada2b">
+                    <div class="progress-bar-wrap csp-style-2d80c52863">
+                      <div class="progress-bar" data-csp-style="width:${pct}%"></div>
                     </div>
-                    <span style="font-size:.75rem;font-weight:600;color:var(--gray-600);white-space:nowrap">${done}/${steps.length}</span>
+                    <span class="csp-style-fd03e998f5">${done}/${steps.length}</span>
                   </div>
                 </td>
-                <td style="font-size:.875rem">${asgn ? asgn.fullName : '—'}</td>
-                <td style="font-size:.875rem">${wo.scheduledDate ? fmtDate(wo.scheduledDate) : '—'}</td>
+                <td class="csp-style-097602c1e9">${asgn ? asgn.fullName : '—'}</td>
+                <td class="csp-style-097602c1e9">${wo.scheduledDate ? fmtDate(wo.scheduledDate) : '—'}</td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -670,11 +659,11 @@ const ViewProjects = (() => {
       <div class="card">
         <div class="card-header">
           <h3>Project Timeline</h3>
-          <div style="display:flex;align-items:center;gap:.75rem">
-            <span style="font-size:.8125rem;color:var(--gray-500)">
+          <div class="csp-style-bbbcfba83d">
+            <span class="csp-style-83661f3539">
               ${fmtDate(startIso)} — ${fmtDate(endIso)}
             </span>
-            <span style="font-size:.8125rem;font-weight:600;
+            <span data-csp-style="font-size:.8125rem;font-weight:600;
               color:${isOver ? '#dc2626' : 'var(--gray-700)'}">
               ${timePct}% elapsed${isOver ? ' (overdue)' : ''}
             </span>
@@ -682,7 +671,7 @@ const ViewProjects = (() => {
         </div>
         <div class="card-body">
           <svg width="100%" viewBox="0 0 ${svgW} ${svgH}"
-            style="max-width:${svgW}px;display:block;margin:0 auto;overflow:visible">
+            data-csp-style="max-width:${svgW}px;display:block;margin:0 auto;overflow:visible">
 
             <!-- Track background -->
             <rect x="${padX}" y="${barY}" width="${barW}" height="${barH}"
@@ -710,20 +699,19 @@ const ViewProjects = (() => {
           </svg>
 
           <!-- Legend -->
-          <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-top:.75rem;padding-top:.75rem;
-            border-top:1px solid var(--gray-100);font-size:.8125rem;color:var(--gray-600)">
-            <div style="display:flex;align-items:center;gap:.375rem">
-              <div style="width:14px;height:6px;border-radius:2px;background:#3b82f6"></div> Steps progress
+          <div class="csp-style-43ae91c148">
+            <div class="csp-style-b283baaba3">
+              <div class="csp-style-50e8b0d166"></div> Steps progress
             </div>
-            <div style="display:flex;align-items:center;gap:.375rem">
-              <div style="width:14px;height:6px;border-radius:2px;background:#bfdbfe"></div> Time elapsed
+            <div class="csp-style-b283baaba3">
+              <div class="csp-style-0c050adb2e"></div> Time elapsed
             </div>
-            <div style="display:flex;align-items:center;gap:.375rem">
-              <div style="width:2px;height:14px;background:#2563eb;border-radius:1px"></div> Today
+            <div class="csp-style-b283baaba3">
+              <div class="csp-style-c0c3170f00"></div> Today
             </div>
-            <div style="display:flex;align-items:center;gap:.375rem">
-              <div style="width:10px;height:10px;border-radius:50%;background:white;border:2px solid #16a34a;position:relative">
-                <div style="width:5px;height:5px;background:#16a34a;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)"></div>
+            <div class="csp-style-b283baaba3">
+              <div class="csp-style-d7b8d77686">
+                <div class="csp-style-27728652f2"></div>
               </div> Milestone complete
             </div>
           </div>
@@ -731,10 +719,10 @@ const ViewProjects = (() => {
       </div>
 
       <!-- Progress detail -->
-      <div class="card" style="margin-top:1rem">
+      <div class="card csp-style-2239d6d55d">
         <div class="card-header"><h3>Completion Summary</h3></div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem">
+          <div class="csp-style-a6723c5f06">
             ${detailStatCard('Steps Passed', prog.passed, '#16a34a', '✓')}
             ${detailStatCard('Steps Total', prog.total, 'var(--gray-500)', '#')}
             ${detailStatCard('Overall Progress', prog.pct + '%', prog.pct >= 75 ? '#16a34a' : prog.pct >= 40 ? 'var(--brand-500)' : '#dc2626', '◎')}
@@ -747,9 +735,9 @@ const ViewProjects = (() => {
   function emptyState(title, sub) {
     return `
       <div class="empty-state">
-        <div style="font-size:2.5rem;margin-bottom:.75rem;opacity:.25">📁</div>
-        <p style="font-weight:600;color:var(--gray-600);margin:0 0 .25rem">${title}</p>
-        <p style="font-size:.875rem;color:var(--gray-500);margin:0">${sub}</p>
+        <div class="csp-style-319a4f23c1">📁</div>
+        <p class="csp-style-ff3956609c">${title}</p>
+        <p class="csp-style-3bfd16e902">${sub}</p>
       </div>`;
   }
 
@@ -831,11 +819,11 @@ const ViewProjects = (() => {
     return `
       <form id="proj-form">
         <div class="form-section-title">Project Identity</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
-            <label for="projects-projectCode-1">Project Code <span style="color:var(--red-500,#ef4444)">*</span></label>
-            <input name="projectCode" required value="${v.projectCode || ''}"
-              placeholder="PRJ-2025-001" style="font-family:monospace" id="projects-projectCode-1">
+            <label for="projects-projectCode-1">Project Code <span class="csp-style-11cc782e61">*</span></label>
+            <input class="csp-style-72126da263" name="projectCode" required value="${v.projectCode || ''}"
+              placeholder="PRJ-2025-001" id="projects-projectCode-1">
           </div>
           <div class="form-group">
             <label for="projects-status-2">Status</label>
@@ -851,7 +839,7 @@ const ViewProjects = (() => {
           </div>
         </div>
         <div class="form-group">
-          <label for="projects-title-4">Project Title <span style="color:var(--red-500,#ef4444)">*</span></label>
+          <label for="projects-title-4">Project Title <span class="csp-style-11cc782e61">*</span></label>
           <input name="title" required value="${v.title || ''}"
             placeholder="e.g. Nashik 220kV Substation Transformer Commissioning" id="projects-title-4">
         </div>
@@ -863,7 +851,7 @@ const ViewProjects = (() => {
         <div class="form-section-title">Client &amp; Site</div>
         <div class="form-row">
           <div class="form-group">
-            <label for="projects-clientName-6">Client Name <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-clientName-6">Client Name <span class="csp-style-11cc782e61">*</span></label>
             <input name="clientName" required value="${v.clientName || ''}" id="projects-clientName-6">
           </div>
           <div class="form-group">
@@ -873,7 +861,7 @@ const ViewProjects = (() => {
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="projects-substationName-8">Substation Name <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-substationName-8">Substation Name <span class="csp-style-11cc782e61">*</span></label>
             <input name="substationName" required value="${v.substationName || ''}" id="projects-substationName-8">
           </div>
           <div class="form-group">
@@ -883,11 +871,11 @@ const ViewProjects = (() => {
             </select>
           </div>
         </div>
-        <div class="form-row" style="grid-template-columns:120px 1fr 1fr">
+        <div class="form-row csp-style-93132b66c3">
           <div class="form-group">
             <label for="projects-stateCode-10">State Code</label>
-            <input name="stateCode" maxlength="3" value="${v.stateCode || ''}" placeholder="MH"
-              style="text-transform:uppercase" id="projects-stateCode-10">
+            <input class="csp-style-a484feb8c4" name="stateCode" maxlength="3" value="${v.stateCode || ''}" placeholder="MH"
+              id="projects-stateCode-10">
           </div>
           <div class="form-group">
             <label for="projects-region-11">Region</label>
@@ -912,9 +900,9 @@ const ViewProjects = (() => {
         </div>
 
         <div class="form-section-title">Schedule &amp; Finance</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
+        <div class="form-row csp-style-2d3d5b729e">
           <div class="form-group">
-            <label for="projects-contractedDate-15">Contracted Date <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-contractedDate-15">Contracted Date <span class="csp-style-11cc782e61">*</span></label>
             <input name="contractedDate" type="date" required
               value="${(v.contractedDate || '').slice(0, 10)}" id="projects-contractedDate-15">
           </div>
@@ -924,7 +912,7 @@ const ViewProjects = (() => {
               value="${(v.mobilisationDate || '').slice(0, 10)}" id="projects-mobilisationDate-16">
           </div>
           <div class="form-group">
-            <label for="projects-targetDate-17">Target Date <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-targetDate-17">Target Date <span class="csp-style-11cc782e61">*</span></label>
             <input name="targetDate" type="date" required
               value="${(v.targetDate || '').slice(0, 10)}" id="projects-targetDate-17">
           </div>
@@ -934,14 +922,14 @@ const ViewProjects = (() => {
               value="${(v.completionDate || '').slice(0, 10)}" id="projects-completionDate-18">
           </div>
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="projects-contractNumber-19">Contract Number</label>
-            <input name="contractNumber" value="${v.contractNumber || ''}" placeholder="CNT-2025-001" style="font-family:monospace" id="projects-contractNumber-19">
+            <input class="csp-style-72126da263" name="contractNumber" value="${v.contractNumber || ''}" placeholder="CNT-2025-001" id="projects-contractNumber-19">
           </div>
           <div class="form-group">
             <label for="projects-sapProjectId-20">SAP Project ID</label>
-            <input name="sapProjectId" value="${v.sapProjectId || ''}" placeholder="SAP-PROJ-001" style="font-family:monospace" id="projects-sapProjectId-20">
+            <input class="csp-style-72126da263" name="sapProjectId" value="${v.sapProjectId || ''}" placeholder="SAP-PROJ-001" id="projects-sapProjectId-20">
           </div>
           <div class="form-group">
             <label for="projects-budget-21">Budget (₹ Lakhs)</label>
@@ -952,7 +940,7 @@ const ViewProjects = (() => {
         <div class="form-section-title">Team</div>
         <div class="form-row">
           <div class="form-group">
-            <label for="projects-managerId-22">Project Manager <span style="color:var(--red-500,#ef4444)">*</span></label>
+            <label for="projects-managerId-22">Project Manager <span class="csp-style-11cc782e61">*</span></label>
             <select name="managerId" required id="projects-managerId-22">
               <option value="">— Select manager —</option>
               ${managers.map(m => `
@@ -974,7 +962,7 @@ const ViewProjects = (() => {
         </div>
 
         <div class="form-section-title">Additional Details</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="projects-scopeTransformerCount-24">Scope: No. of Transformers</label>
             <input name="scopeTransformerCount" type="number" min="1" value="${v.scopeTransformerCount || ''}" placeholder="e.g. 4" id="projects-scopeTransformerCount-24">

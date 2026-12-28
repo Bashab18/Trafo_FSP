@@ -4,7 +4,7 @@
  * new types: OVERDUE, DEFECT_CRITICAL, MATERIAL_LOW, CALIBRATION_DUE
  */
 
-const Notifications = (() => {
+const Notifications = globalThis.Notifications = (() => {
   const TYPES = {
     STEP_BLOCKED:       { icon: '🚧', color: 'var(--color-warning)',  label: 'Step Blocked'        },
     STEP_PASSED:        { icon: '✅', color: 'var(--color-success)',  label: 'Step Passed'         },
@@ -163,17 +163,17 @@ const Notifications = (() => {
     const totalUnread = all().filter(isNew).length;
 
     const rows = notifs.length === 0
-      ? `<div class="empty-state" style="padding:3rem"><p>No notifications${filterCat!=='ALL' ? ' in this category' : ''}</p></div>`
+      ? `<div class="empty-state csp-style-fbd1d035e6"><p>No notifications${filterCat!=='ALL' ? ' in this category' : ''}</p></div>`
       : notifs.map(n => {
           const meta = TYPES[n.type] || TYPES.INFO;
           const cat  = CAT_MAP[n.type] || 'SYSTEM';
           return `<div class="notif-item ${isNew(n) ? 'notif-unread' : ''}" data-csp-onclick="${n.link ? `Router.navigate('${n.link}')` : ''}">
-            <div class="notif-icon" style="color:${meta.color}">${meta.icon}</div>
+            <div class="notif-icon" data-csp-style="color:${meta.color}">${meta.icon}</div>
             <div class="notif-body">
-              <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
+              <div class="csp-style-33b62270c1">
                 <span class="notif-label">${meta.label}</span>
-                <span style="font-size:.7rem;background:var(--gray-100);color:var(--gray-500);padding:.1rem .4rem;border-radius:99px">${cat}</span>
-                ${isNew(n) ? '<span style="width:7px;height:7px;border-radius:50%;background:var(--blue-500);flex-shrink:0"></span>' : ''}
+                <span class="csp-style-cbd6d037e1">${cat}</span>
+                ${isNew(n) ? '<span class="csp-style-a31d7ea3b6"></span>' : ''}
               </div>
               <div class="notif-message">${n.message}</div>
               <div class="notif-time">${fmtDateTime(n.createdAt)}</div>
@@ -194,7 +194,7 @@ const Notifications = (() => {
           <h2 class="page-title">Notifications</h2>
           <p class="page-sub">${totalUnread > 0 ? `${totalUnread} unread` : 'All caught up'}</p>
         </div>
-        <div style="display:flex; gap:.5rem">
+        <div class="csp-style-dd5596e165">
           <button class="btn btn-outline" data-csp-onclick="Notifications.markAllRead(); ViewNotifications.refresh('${filterCat}')">✓ Mark All Read</button>
           <button class="btn btn-outline" data-csp-onclick="Notifications.clearAll(); ViewNotifications.refresh('${filterCat}')">🗑 Clear All</button>
           ${Auth.can(['ADMIN']) ? `<button class="btn btn-primary" data-csp-onclick="Notifications.add('INFO','Test notification ' + new Date().toLocaleTimeString(),'','',''); ViewNotifications.refresh('${filterCat}')">+ Test</button>` : ''}
@@ -202,7 +202,7 @@ const Notifications = (() => {
       </div>
 
       <!-- Category tabs -->
-      <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:1rem">
+      <div class="csp-style-86f659f4d6">
         ${['ALL',...CATEGORIES.filter(c=>c!=='ALL')].map(c => `
           <button class="btn btn-sm ${filterCat===c?'btn-primary':'btn-outline'}"
             data-csp-onclick="ViewNotifications.refresh('${c}')">
@@ -217,7 +217,7 @@ const Notifications = (() => {
   return { all, unread, add, markRead, markAllRead, deleteNotif, clearAll, seedFromState, updateBadge, renderPage, drawPage };
 })();
 
-const ViewNotifications = {
+const ViewNotifications = globalThis.ViewNotifications = {
   render()          { Notifications.seedFromState(); Notifications.renderPage(); },
   refresh(cat)      { Notifications.drawPage(cat || 'ALL'); },
 };

@@ -479,7 +479,7 @@ const Confirm = (() => {
 /* ══════════════════════════════════════════════════════════════════════════
    BULK ACTIONS — stateful row-selection for tables
    ══════════════════════════════════════════════════════════════════════════ */
-const BulkActions = (() => {
+const BulkActions = globalThis.BulkActions = (() => {
   const state = {}; // { [viewKey]: Set<string> }
 
   function getSet(viewKey) {
@@ -508,7 +508,7 @@ const BulkActions = (() => {
   function thCheckbox(viewKey, ids) {
     const s = getSet(viewKey);
     const allOn = ids.length > 0 && ids.every(id => s.has(id));
-    return `<th style="width:32px"><input type="checkbox" class="bulk-cb"
+    return `<th class="csp-style-82b9d861a5"><input type="checkbox" class="bulk-cb"
         ${allOn ? 'checked' : ''}
         data-csp-onclick="BulkActions.selectAll('${viewKey}', ${JSON.stringify(ids).replace(/"/g,'&quot;')})"></th>`;
   }
@@ -544,7 +544,7 @@ const BulkActions = (() => {
 /* ══════════════════════════════════════════════════════════════════════════
    FILTER CHIPS — stateful filter pills for table views
    ══════════════════════════════════════════════════════════════════════════ */
-const FilterChips = (() => {
+const FilterChips = globalThis.FilterChips = (() => {
   const PREFIX = 'tfsp_filter_';
   function get(viewKey)        { try { return JSON.parse(sessionStorage.getItem(PREFIX + viewKey) || '{}'); } catch { return {}; } }
   function set(viewKey, state) { sessionStorage.setItem(PREFIX + viewKey, JSON.stringify(state)); }
@@ -601,7 +601,7 @@ const FilterChips = (() => {
 /* ══════════════════════════════════════════════════════════════════════════
    PRINT — open current view in a print-friendly window
    ══════════════════════════════════════════════════════════════════════════ */
-const Print = (() => {
+const Print = globalThis.Print = (() => {
   /** Open the browser print dialog with the current main content. */
   function current(title) {
     document.body.classList.add('printing');

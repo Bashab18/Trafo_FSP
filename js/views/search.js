@@ -3,7 +3,7 @@
  * Features: grouped results · recent searches · quick links · keyboard nav · scoring
  */
 
-const GlobalSearch = (() => {
+const GlobalSearch = globalThis.GlobalSearch = (() => {
   let open  = false;
   let _debounceTimer = null;
   const RECENT_KEY  = 'tfsp_recent_searches';
@@ -33,7 +33,7 @@ const GlobalSearch = (() => {
     overlay.innerHTML = `
       <div class="search-box">
         <div class="search-input-wrap">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--gray-500);flex-shrink:0">
+          <svg class="csp-style-757905a349" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
           <input type="text" id="search-input" placeholder="Search projects, transformers, work orders…" autocomplete="off" spellcheck="false" />
@@ -235,14 +235,14 @@ const GlobalSearch = (() => {
         </div>`;
         html += recent.map(r => `
           <div class="search-result-item search-recent-item" data-href="" data-recent="${esc(r)}" tabindex="0">
-            <span class="search-result-icon" style="opacity:.5">🕐</span>
+            <span class="search-result-icon csp-style-4c4d78553a">🕐</span>
             <div class="search-result-body">
               <div class="search-result-label">${esc(r)}</div>
             </div>
           </div>`).join('');
       }
 
-      html += `<div class="search-section-header" style="margin-top:${recent.length?'.5rem':'0'}">Quick Links</div>`;
+      html += `<div class="search-section-header" data-csp-style="margin-top:${recent.length?'.5rem':'0'}">Quick Links</div>`;
       const quickLinks = [
         { icon:'📊', label:'Dashboard',    href:'/dashboard' },
         { icon:'🏗️', label:'Projects',     href:'/projects' },

@@ -5,7 +5,7 @@
  * Source: Service Software Development Rev 1 spec.
  */
 
-const ViewTandPInventory = (() => {
+const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
 
   /* R1 review (Section 07): T&P is grouped into three functional categories —
      mechanical (lifting & fixing), oil storage & processing, and electrical
@@ -114,36 +114,36 @@ const ViewTandPInventory = (() => {
       </div>
 
       ${expired.length > 0 ? `
-        <div class="alert alert-danger" style="margin-bottom:1rem">
+        <div class="alert alert-danger csp-style-363cdaa22c">
           <strong>⚠ Calibration Expired:</strong> ${expired.length} instrument${expired.length>1?'s':''} have expired calibration.
           Activities gated on calibration may be blocked until recalibrated.
-          <a href="#" data-csp-onclick="ViewTandPInventory.applyFilter(false,'EXPIRED');return false;" style="margin-left:.5rem;font-weight:600">View expired</a>
+          <a class="csp-style-256f1011c4" href="#" data-csp-onclick="ViewTandPInventory.applyFilter(false,'EXPIRED');return false;">View expired</a>
         </div>` : ''}
 
       <!-- Summary cards -->
-      <div class="stats-grid" style="margin-bottom:1.5rem">
+      <div class="stats-grid csp-style-561f378bf0">
         <div class="stat-card">
           <div class="stat-label">Total Items</div>
           <div class="stat-value">${all.length}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Available</div>
-          <div class="stat-value" style="color:#16a34a">${all.filter(i=>i.status==='AVAILABLE').length}</div>
+          <div class="stat-value csp-style-7238926958">${all.filter(i=>i.status==='AVAILABLE').length}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Calibration Expired</div>
-          <div class="stat-value" style="color:#dc2626">${expired.length}</div>
+          <div class="stat-value csp-style-2056554381">${expired.length}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Expiring Soon (30d)</div>
-          <div class="stat-value" style="color:#d97706">${expiringSoon.length}</div>
+          <div class="stat-value csp-style-488b9b9757">${expiringSoon.length}</div>
         </div>
       </div>
 
       <!-- Filter bar -->
       <div class="filter-bar">
-        <input type="search" id="tp-search" placeholder="Search item code, name, serial…"
-          data-csp-oninput="ViewTandPInventory.applyFilter()" style="min-width:220px">
+        <input class="csp-style-5af557a50a" type="search" id="tp-search" placeholder="Search item code, name, serial…"
+          data-csp-oninput="ViewTandPInventory.applyFilter()">
         <select id="tp-category" data-csp-onchange="ViewTandPInventory.applyFilter()">
           <option value="">All Categories</option>
           ${CATEGORIES.map(c=>`<option value="${c.value}">${c.label}</option>`).join('')}
@@ -159,8 +159,8 @@ const ViewTandPInventory = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div class="table-wrap" style="margin:0">
+      <div class="card csp-style-b9e7e46305">
+        <div class="table-wrap csp-style-1169661891">
           <table>
             <thead><tr>
               <th>Item Code</th>
@@ -193,7 +193,7 @@ const ViewTandPInventory = (() => {
       <div class="page-header">
         <div>
           <h2 class="page-title">${item.itemName}</h2>
-          <div class="page-sub">${item.itemCode || ''} · ${catLabel(item.category)} ${expired ? '· <span style="color:#dc2626;font-weight:700">CALIBRATION EXPIRED</span>' : ''}</div>
+          <div class="page-sub">${item.itemCode || ''} · ${catLabel(item.category)} ${expired ? '· <span class="csp-style-1c038f687b">CALIBRATION EXPIRED</span>' : ''}</div>
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" data-csp-onclick="ViewTandPInventory.openEdit('${id}')">Edit</button>
@@ -201,7 +201,7 @@ const ViewTandPInventory = (() => {
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div class="csp-style-f1117a4a4f">
         <div class="card">
           <div class="card-header"><h3 class="card-title">Item Details</h3></div>
           <div class="card-body">
@@ -229,24 +229,24 @@ const ViewTandPInventory = (() => {
           </div>
         </div>
 
-        ${item.notes ? `<div class="card" style="grid-column:1/-1">
+        ${item.notes ? `<div class="card csp-style-068a8ddc17">
           <div class="card-header"><h3 class="card-title">Notes</h3></div>
-          <div class="card-body"><p style="margin:0;white-space:pre-wrap">${item.notes}</p></div>
+          <div class="card-body"><p class="csp-style-5fac2a3318">${item.notes}</p></div>
         </div>` : ''}
       </div>`);
   }
 
   function kv(label, val) {
-    return `<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
-      <span style="color:var(--gray-500);font-size:.875rem">${label}</span>
-      <span style="font-weight:500;font-size:.875rem">${val}</span>
+    return `<div class="csp-style-2a762785d8">
+      <span class="csp-style-3dd4e0791a">${label}</span>
+      <span class="csp-style-f8277db2d1">${val}</span>
     </div>`;
   }
 
   /* ── Add / Edit modal ────────────────────────────────────────── */
   function openAdd() {
     Modal.open('Add T&P Item', `
-      <form id="tp-form" data-csp-onsubmit="ViewTandPInventory.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <form class="csp-style-f1117a4a4f" id="tp-form" data-csp-onsubmit="ViewTandPInventory.save(event)">
         <div class="form-group">
           <label for="tp-itemCode">Item Code</label>
           <input type="text" id="tp-itemCode" placeholder="e.g. MEAS-001">
@@ -270,7 +270,7 @@ const ViewTandPInventory = (() => {
                 ${CATEGORIES.filter(c => c.group === g.value).map(c=>`<option value="${c.value}">${c.label}</option>`).join('')}
               </optgroup>`).join('')}
           </select>
-          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">
+          <div class="csp-style-f46ae223d0">
             Grouped by function: mechanical (lifting &amp; fixing) · oil storage &amp; processing · electrical testing.
             Mainly used when the OEM is responsible for ETC completion and provides the complete T&amp;P for the project duration.
           </div>
@@ -302,14 +302,14 @@ const ViewTandPInventory = (() => {
           <input type="text" id="tp-assignedTo" placeholder="Engineer name">
         </div>
 
-        <div style="grid-column:1/-1">
-          <label style="display:flex;align-items:center;gap:.5rem;font-weight:600;cursor:pointer">
+        <div class="csp-style-068a8ddc17">
+          <label class="csp-style-7f381f4918">
             <input type="checkbox" id="tp-requiresCalibration" data-csp-onchange="ViewTandPInventory._toggleCalFields(this.checked)">
             Requires Calibration / Certification
           </label>
         </div>
 
-        <div id="tp-cal-fields" style="grid-column:1/-1;display:none;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-be8996cf41" id="tp-cal-fields">
           <div class="form-group">
             <label for="tp-calibrationAgency">Calibration Agency</label>
             <input type="text" id="tp-calibrationAgency">
@@ -328,12 +328,12 @@ const ViewTandPInventory = (() => {
           </div>
         </div>
 
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="tp-notes">Notes</label>
           <textarea id="tp-notes" rows="2" placeholder="Additional notes…"></textarea>
         </div>
 
-        <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
+        <div class="csp-style-51c655c573">
           <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Item</button>
         </div>
@@ -432,7 +432,7 @@ const ViewTandPInventory = (() => {
         <td>${calibrationStatus(item)}</td>
         <td>${item.location || '—'}</td>
         <td>${item.assignedTo || '—'}</td>
-        <td style="white-space:nowrap">
+        <td class="csp-style-86abdab991">
           <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewTandPInventory.renderDetail('${item.id}')">View</button>
           <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewTandPInventory.openEdit('${item.id}')">Edit</button>
           <button class="btn btn-xs btn-danger"    data-csp-onclick="ViewTandPInventory.confirmDelete('${item.id}')">Del</button>
@@ -448,7 +448,7 @@ const ViewTandPInventory = (() => {
     if (!item) return;
     Modal.open('Confirm Delete', `
       <p>Delete <strong>${item.itemName}</strong> (${item.itemCode || id})?</p>
-      <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
+      <div class="csp-style-b28325de19">
         <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger"    data-csp-onclick="ViewTandPInventory._doDelete('${id}')">Delete</button>
       </div>`);

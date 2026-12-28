@@ -11,7 +11,7 @@
  *         recordedAt, notes, labReference, createdAt, updatedAt
  */
 
-const ViewOilLog = (() => {
+const ViewOilLog = globalThis.ViewOilLog = (() => {
 
   const ENTRY_TYPES = ['OIL_RECEIPT', 'SAMPLE', 'FILTRATION', 'TOP_UP', 'DRAIN', 'REPLACEMENT'];
 
@@ -82,7 +82,7 @@ const ViewOilLog = (() => {
                   const latest   = samples[0] || null;
                   const quality  = latest && latest.bdvKv != null ? bdvQuality(latest.bdvKv) : null;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewOilLog.render('${t.id}')">${t.tagNumber}</td>
                     <td class="text-sm">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
@@ -90,17 +90,17 @@ const ViewOilLog = (() => {
                     <td class="font-medium">
                       ${latest && latest.bdvKv != null
                         ? `${latest.bdvKv} kV`
-                        : `<span style="color:var(--color-text-muted)">No data</span>`}
+                        : `<span class="csp-style-e5242a0e2c">No data</span>`}
                     </td>
                     <td>
                       ${quality
                         ? `<span class="badge ${quality.cls}">${quality.label}</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${entries.length > 0
                         ? `<span class="font-medium">${entries.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
                     <td>
                       <div class="table-action-cell">
@@ -163,9 +163,9 @@ const ViewOilLog = (() => {
       </div>
 
       <!-- KPI row -->
-      <div class="stats-row" style="margin-bottom:1.25rem">
+      <div class="stats-row csp-style-3ffdc92604">
         <div class="stat-card">
-          <div class="stat-value" style="${quality ? `color:${quality.color}` : ''}">
+          <div class="stat-value" data-csp-style="${quality ? `color:${quality.color}` : ''}">
             ${latest && latest.bdvKv != null ? `${latest.bdvKv} kV` : '—'}
           </div>
           <div class="stat-label">Latest BDV ${quality ? `(${quality.label})` : ''}</div>
@@ -214,36 +214,36 @@ const ViewOilLog = (() => {
                    const bq        = e.bdvKv != null ? bdvQuality(e.bdvKv) : null;
                    const isReceipt = e.entryType === 'OIL_RECEIPT';
                    return `<tr>
-                     <td style="white-space:nowrap">
-                       <span style="margin-right:.3rem">${ENTRY_ICONS[e.entryType] || ''}</span>
-                       <span class="badge badge-purple" style="font-size:.7rem">${e.entryType.replace(/_/g,' ')}</span>
+                     <td class="csp-style-86abdab991">
+                       <span class="csp-style-c53eff106c">${ENTRY_ICONS[e.entryType] || ''}</span>
+                       <span class="badge badge-purple csp-style-652db75ef3">${e.entryType.replace(/_/g,' ')}</span>
                      </td>
                      <td class="text-sm">${fmtDateTime(e.recordedAt)}</td>
                      <td>
                        ${e.bdvKv != null
-                         ? `<span class="font-medium" style="color:${bq ? bq.color : 'inherit'}">${e.bdvKv}</span> <span class="badge ${bq ? bq.cls : 'badge-gray'}" style="font-size:.65rem">${bq ? bq.label : ''}</span>`
-                         : `<span style="color:var(--color-text-muted)">—</span>`}
+                         ? `<span class="font-medium" data-csp-style="color:${bq ? bq.color : 'inherit'}">${e.bdvKv}</span> <span class="badge ${bq ? bq.cls : 'badge-gray'} csp-style-7171988908">${bq ? bq.label : ''}</span>`
+                         : `<span class="csp-style-e5242a0e2c">—</span>`}
                      </td>
-                     <td>${e.moisturePpm != null ? e.moisturePpm : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                     <td>${e.volumeLitres != null ? `${Number(e.volumeLitres).toLocaleString()} L` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                     <td style="font-size:.73rem">
+                     <td>${e.moisturePpm != null ? e.moisturePpm : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                     <td>${e.volumeLitres != null ? `${Number(e.volumeLitres).toLocaleString()} L` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                     <td class="csp-style-4a526fc8c9">
                        ${isReceipt ? `
                          <div><strong>${e.receptionMethod||'—'}</strong>${e.vehicleNumber ? ' · '+e.vehicleNumber : ''}</div>
                          ${e.drumsTankersCount ? `<div>${e.drumsTankersCount} unit(s)</div>` : ''}
-                         ${e.leakageCheck ? `<span class="badge ${e.leakageCheck==='PASS'?'badge-success':'badge-danger'}" style="font-size:.65rem">${e.leakageCheck}</span>` : ''}
-                         ${e.preDrainBdvKv != null ? `<div style="margin-top:.2rem">BDV: <strong>${e.preDrainBdvKv} kV</strong> · PPM: <strong>${e.preDrainMoisturePpm??'—'}</strong></div>` : ''}
+                         ${e.leakageCheck ? `<span class="badge ${e.leakageCheck==='PASS'?'badge-success':'badge-danger'} csp-style-7171988908">${e.leakageCheck}</span>` : ''}
+                         ${e.preDrainBdvKv != null ? `<div class="csp-style-d2d22acd5a">BDV: <strong>${e.preDrainBdvKv} kV</strong> · PPM: <strong>${e.preDrainMoisturePpm??'—'}</strong></div>` : ''}
                          ${(e.rcptAcidityMgKoh != null || e.rcptIfTension != null || e.rcptTanDelta != null) ? `
                            <div>
                              ${e.rcptAcidityMgKoh != null ? `Acid: <strong>${e.rcptAcidityMgKoh}</strong> ` : ''}
                              ${e.rcptIfTension != null ? `IFT: <strong>${e.rcptIfTension}</strong> ` : ''}
                              ${e.rcptTanDelta != null ? `Tan-δ: <strong>${e.rcptTanDelta}</strong>` : ''}
                            </div>` : ''}
-                       ` : `<span style="color:var(--color-text-muted)">—</span>`}
+                       ` : `<span class="csp-style-e5242a0e2c">—</span>`}
                      </td>
-                     <td>${e.ceaAcceptance ? `<span class="badge" style="background:${CEA_COLORS[e.ceaAcceptance]||'var(--gray-400)'};color:#fff;font-size:.68rem">${e.ceaAcceptance}</span>` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                     <td class="text-sm font-mono">${e.labReference || '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td>${e.ceaAcceptance ? `<span class="badge" data-csp-style="background:${CEA_COLORS[e.ceaAcceptance]||'var(--gray-400)'};color:#fff;font-size:.68rem">${e.ceaAcceptance}</span>` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                     <td class="text-sm font-mono">${e.labReference || '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td class="text-sm">${op ? op.fullName : '—'}</td>
-                     <td class="text-sm" style="max-width:130px;white-space:normal">${e.notes || '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td class="text-sm csp-style-4de4897ec0">${e.notes || '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      ${isAdmin ? `<td><button class="btn btn-danger btn-sm" data-csp-onclick="ViewOilLog.deleteEntry('${e.id}','${t.id}')">${iconTrash()}</button></td>` : ''}
                    </tr>`;
                  }).join('')}
@@ -261,7 +261,7 @@ const ViewOilLog = (() => {
       .reverse(); // oldest first for left-to-right
 
     if (data.length < 2) {
-      return `<div style="display:flex;align-items:center;justify-content:center;height:70px;color:var(--color-text-muted);font-size:.88rem">
+      return `<div class="csp-style-2cad0deb55">
         No data — fewer than 2 BDV samples recorded
       </div>`;
     }
@@ -297,8 +297,8 @@ const ViewOilLog = (() => {
       </circle>`;
     }).join('');
 
-    return `<div style="overflow-x:auto">
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:inherit;display:block">
+    return `<div class="csp-style-0ddf068bfb">
+      <svg class="csp-style-5970bc636a" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
         <!-- Background zones -->
         <rect x="${padL}" y="${padT}" width="${chartW}" height="${(yPt(60) - padT).toFixed(1)}"
               fill="rgba(34,197,94,.07)" />
@@ -368,7 +368,7 @@ const ViewOilLog = (() => {
 
         <!-- Oil Receipt fields (OIL_RECEIPT only) -->
         <div id="ol-receipt-fields" class="hidden">
-          <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.04em">Reception Details</div>
+          <div class="csp-style-051c913e10">Reception Details</div>
           <div class="form-row">
             <div class="form-group">
               <label for="ol-recv-method">Reception Method *</label>
@@ -407,8 +407,8 @@ const ViewOilLog = (() => {
               </select>
             </div>
           </div>
-          <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);margin:.75rem 0 .4rem;text-transform:uppercase;letter-spacing:.04em">Pre-Drain / Batch Quality Check</div>
-          <div style="font-size:.75rem;color:var(--slate-500);margin-bottom:.5rem;padding:.4rem .6rem;background:var(--slate-50);border-left:3px solid var(--slate-300);border-radius:.25rem">
+          <div class="csp-style-f9fa7c5dee">Pre-Drain / Batch Quality Check</div>
+          <div class="csp-style-243162e034">
             Parameters to test at site per IS 335 / IEC 60296: BDV, Moisture, Acidity, IFT, Tan-delta.
             No DGA interpretation for oil receipt — inference given only after first energisation.
           </div>
@@ -441,25 +441,25 @@ const ViewOilLog = (() => {
           </div>
 
           <!-- CEA drum sampling reference table -->
-          <details style="margin:.5rem 0 .75rem">
-            <summary style="font-size:.75rem;font-weight:600;color:var(--slate-600);cursor:pointer">
+          <details class="csp-style-49d8b4ae52">
+            <summary class="csp-style-30ed9ff587">
               📋 CEA Drum Sampling Criteria (click to expand)
             </summary>
-            <div style="margin-top:.5rem;overflow-x:auto">
-              <table style="width:100%;border-collapse:collapse;font-size:.75rem">
-                <thead><tr style="background:var(--slate-100)">
-                  <th style="padding:.3rem .5rem;border:1px solid var(--slate-200);text-align:left">Drums Delivered</th>
-                  <th style="padding:.3rem .5rem;border:1px solid var(--slate-200);text-align:center">Drums to Sample</th>
+            <div class="csp-style-819b1d3ac4">
+              <table class="csp-style-4062916265">
+                <thead><tr class="csp-style-ad2f2ea5ba">
+                  <th class="csp-style-ae18f334c3">Drums Delivered</th>
+                  <th class="csp-style-3daff9aebb">Drums to Sample</th>
                 </tr></thead>
                 <tbody>
                   ${[['2 – 5','2'],['6 – 20','3'],['21 – 50','4'],['51 – 100','7'],
                      ['101 – 200','10'],['201 – 400','15']].map(([r,c]) =>
-                    `<tr><td style="padding:.25rem .5rem;border:1px solid var(--slate-200)">${r}</td>
-                          <td style="padding:.25rem .5rem;border:1px solid var(--slate-200);text-align:center;font-weight:600">${c}</td></tr>`
+                    `<tr><td class="csp-style-816ffbb8a4">${r}</td>
+                          <td class="csp-style-6879761168">${c}</td></tr>`
                   ).join('')}
                 </tbody>
               </table>
-              <div style="font-size:.7rem;color:var(--slate-500);margin-top:.3rem">Source: CEA Manual — acceptance criteria for drums received within India</div>
+              <div class="csp-style-32b2856034">Source: CEA Manual — acceptance criteria for drums received within India</div>
             </div>
           </details>
 
@@ -486,7 +486,7 @@ const ViewOilLog = (() => {
 
         <!-- Sample fields (SAMPLE only) -->
         <div id="ol-sample-fields" class="hidden">
-          <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);margin-bottom:.5rem;text-transform:uppercase;letter-spacing:.04em">Oil Analysis Results</div>
+          <div class="csp-style-051c913e10">Oil Analysis Results</div>
           <div class="form-row">
             <div class="form-group">
               <label for="oillog-bdvKv-15">BDV (kV) — IS 1866</label>
@@ -706,7 +706,7 @@ const ViewOilLog = (() => {
   }
 
   // Expose type-change handler globally so the inline onchange attribute works
-  window.ViewOilLog = window.ViewOilLog || {};
+  globalThis.ViewOilLog = window.ViewOilLog || {};
 
   return {
     render,

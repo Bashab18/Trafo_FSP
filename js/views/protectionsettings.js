@@ -34,7 +34,7 @@
  *         notes, createdBy, createdAt, updatedAt
  */
 
-const ViewProtectionSettings = (() => {
+const ViewProtectionSettings = globalThis.ViewProtectionSettings = (() => {
 
   /* ── Constants ───────────────────────────────────────────────────────── */
 
@@ -63,13 +63,13 @@ const ViewProtectionSettings = (() => {
 
   /* ── ANSI function chip ──────────────────────────────────────────────── */
   function ansiChip(code) {
-    return `<span class="chip" style="font-family:monospace;font-weight:700;background:var(--blue-50,#eff6ff);color:var(--blue-700,#1d4ed8)">${code}</span>`;
+    return `<span class="chip csp-style-289687029b">${code}</span>`;
   }
 
   /* ── Spec row helper: two-column spec-grid table row ─────────────────── */
   function specRow(label, value) {
     return `<tr>
-      <td class="spec-label" style="width:50%">${label}</td>
+      <td class="spec-label csp-style-fd3867848e">${label}</td>
       <td class="spec-value">${value != null && value !== '' && value !== null ? value : '—'}</td>
     </tr>`;
   }
@@ -141,42 +141,42 @@ const ViewProtectionSettings = (() => {
       </div>
 
       <!-- Stats -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700">${total}</div>
-          <div class="text-sm" style="color:var(--gray-500)">Total Registers</div>
+      <div class="csp-style-e8d4b62ed0">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-193ca8b767">${total}</div>
+          <div class="text-sm csp-style-eee182bf80">Total Registers</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center;border-left:3px solid var(--color-success)">
-          <div style="font-size:1.8rem;font-weight:700;color:var(--color-success)">${approved}</div>
-          <div class="text-sm" style="color:var(--gray-500)">APPROVED</div>
+        <div class="card csp-style-75366476fe">
+          <div class="csp-style-2bbd138add">${approved}</div>
+          <div class="text-sm csp-style-eee182bf80">APPROVED</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center;border-left:3px solid #f59e0b">
-          <div style="font-size:1.8rem;font-weight:700;color:#f59e0b">${pending}</div>
-          <div class="text-sm" style="color:var(--gray-500)">PENDING REVIEW</div>
+        <div class="card csp-style-a6496770ab">
+          <div class="csp-style-32271bd839">${pending}</div>
+          <div class="text-sm csp-style-eee182bf80">PENDING REVIEW</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center;border-left:3px solid #a855f7">
-          <div style="font-size:1.8rem;font-weight:700;color:#a855f7">${supersed}</div>
-          <div class="text-sm" style="color:var(--gray-500)">SUPERSEDED</div>
+        <div class="card csp-style-4fa8679fd5">
+          <div class="csp-style-7adbf15fd0">${supersed}</div>
+          <div class="text-sm csp-style-eee182bf80">SUPERSEDED</div>
         </div>
       </div>
 
       <!-- Filters -->
-      <div class="filter-bar" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end">
-        <div class="form-group" style="margin:0;min-width:180px">
-          <label for="ps-tf-filter" style="font-size:.78rem">Transformer</label>
+      <div class="filter-bar csp-style-7f2e200ecc">
+        <div class="form-group csp-style-e873c51be7">
+          <label class="csp-style-f63147b2ed" for="ps-tf-filter">Transformer</label>
           <select id="ps-tf-filter" data-csp-onchange="ViewProtectionSettings.applyFilters()">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${filterTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
         </div>
-        <div class="form-group" style="margin:0;min-width:160px">
-          <label for="ps-status-filter" style="font-size:.78rem">Status</label>
+        <div class="form-group csp-style-ee8e482c82">
+          <label class="csp-style-f63147b2ed" for="ps-status-filter">Status</label>
           <select id="ps-status-filter" data-csp-onchange="ViewProtectionSettings.applyFilters()">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option value="${s}" ${filterStatus===s?'selected':''}>${s}</option>`).join('')}
           </select>
         </div>
-        <button class="btn btn-sm" data-csp-onclick="ViewProtectionSettings.clearFilters()" style="margin-bottom:2px">Clear</button>
+        <button class="btn btn-sm csp-style-227f2db21f" data-csp-onclick="ViewProtectionSettings.clearFilters()">Clear</button>
       </div>
 
       <!-- Table -->
@@ -223,7 +223,7 @@ const ViewProtectionSettings = (() => {
       <div class="card mt-4">
         <div class="card-header"><h3>IEC 60255 / IEC 60076-5 Quick Reference</h3></div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:1rem">
+          <div class="csp-style-c80b5f1321">
             <div class="info-banner">
               ${ansiChip('87T')} Differential: Response time &lt; 20 ms per IEC 60255-151.
               Typical I_diff_min = 0.20–0.30 pu, Slope 1 = 25–40%, Slope 2 = 60–80%.
@@ -234,7 +234,7 @@ const ViewProtectionSettings = (() => {
             </div>
             <div class="info-banner">
               ${ansiChip('50/51')} Overcurrent: IEC Standard Inverse:
-              <code style="font-size:.8rem">t = 0.14 × TMS / ((I/Is)^0.02 − 1)</code>
+              <code class="csp-style-a726b01e4d">t = 0.14 × TMS / ((I/Is)^0.02 − 1)</code>
             </div>
             <div class="info-banner">
               ${ansiChip('26/63')} Buchholz: Per IEC 60076-5, surge trip set at 0.9–1.5 m/s oil velocity.
@@ -313,7 +313,7 @@ const ViewProtectionSettings = (() => {
       </div>
 
       <!-- Status banner -->
-      <div class="info-banner ${statusBannerClass(rec.status)}" style="margin-bottom:1.5rem;font-size:1rem;font-weight:600">
+      <div class="info-banner ${statusBannerClass(rec.status)} csp-style-017ce20e46">
         Register Status: ${statusBadge(rec.status)}
         ${rec.status === 'APPROVED' ? ' — Settings approved for commissioning use.' : ''}
         ${rec.status === 'PENDING REVIEW' ? ' — Awaiting engineering review and approval.' : ''}
@@ -337,13 +337,13 @@ const ViewProtectionSettings = (() => {
             <h3>${ansiChip('87T')} Transformer Differential Protection</h3>
             <span class="chip">IEC 60255-151</span>
           </div>
-          <div class="info-banner" style="margin:.75rem .75rem 0">
+          <div class="info-banner csp-style-f096f33d35">
             IEC 60255-151: Differential protection response time &lt; 20 ms. Inrush restraint via 2nd harmonic blocking (typical 15–20%).
             High-set unrestrained element bypasses harmonic restraint for severe internal faults.
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow('CT Ratio — HV Side', rec.ctRatioHV)}
                 ${specRow('CT Ratio — LV Side', rec.ctRatioLV)}
@@ -371,13 +371,13 @@ const ViewProtectionSettings = (() => {
             <h3>${ansiChip('87REF')} / ${ansiChip('64')} Restricted Earth Fault Protection</h3>
             <span class="chip">IEC 60255-87</span>
           </div>
-          <div class="info-banner" style="margin:.75rem .75rem 0">
+          <div class="info-banner csp-style-f096f33d35">
             High-impedance REF: typical sensitivity 5–10% of CT rating. Stabilising resistance R_stab prevents
             maloperation for through-faults. Instantaneous or 20 ms time delay is typical.
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow('CT Ratio', rec.refCtRatio)}
                 ${specRow('Pickup Current (% of CT secondary) [typical 5–20%]', rec.refPickupPct != null ? rec.refPickupPct + '%' : null)}
@@ -395,14 +395,14 @@ const ViewProtectionSettings = (() => {
           <div class="card-header">
             <h3>${ansiChip('51')} / ${ansiChip('50')} Overcurrent Protection — HV Side</h3>
           </div>
-          <div class="info-banner" style="margin:.75rem .75rem 0">
+          <div class="info-banner csp-style-f096f33d35">
             IEC Standard Inverse: <code>t = 0.14 × TMS / ((I/Is)^0.02 − 1)</code> &nbsp;|&nbsp;
             Very Inverse: <code>t = 13.5 × TMS / ((I/Is) − 1)</code> &nbsp;|&nbsp;
             Extremely Inverse: <code>t = 80 × TMS / ((I/Is)² − 1)</code>
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow('CT Ratio — HV Side', rec.hvCtRatio)}
                 ${specRow('Phase OC Pickup Current Is (A)', rec.hvOcPickupA != null ? rec.hvOcPickupA + ' A' : null)}
@@ -421,7 +421,7 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow('CT Ratio — LV Side', rec.lvCtRatio)}
                 ${specRow('Phase OC Pickup Current Is (A)', rec.lvOcPickupA != null ? rec.lvOcPickupA + ' A' : null)}
@@ -444,7 +444,7 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow(ansiChip('26OTI') + ' Oil Temp Alarm (°C) [typical 85°C]', rec.otiAlarmC != null ? rec.otiAlarmC + '°C' : null)}
                 ${specRow(ansiChip('26OTI') + ' Oil Temp Trip (°C) [typical 95°C]', rec.otiTripC != null ? rec.otiTripC + '°C' : null)}
@@ -458,13 +458,13 @@ const ViewProtectionSettings = (() => {
           <div class="card-header">
             <h3>${ansiChip('26')} / ${ansiChip('63')} Buchholz Relay &amp; ${ansiChip('63PRD')} Pressure Relief Device</h3>
           </div>
-          <div class="info-banner" style="margin:.75rem .75rem 0">
+          <div class="info-banner csp-style-f096f33d35">
             Per IEC 60076-5: Buchholz surge trip velocity typically set at 0.9–1.5 m/s oil flow.
             Gas alarm detects minor faults and partial discharge.
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow(ansiChip('63') + ' Buchholz Gas Alarm Sensitivity', rec.buchholzGasSens)}
                 ${specRow(ansiChip('63') + ' Buchholz Surge Trip Velocity (m/s) [typical 0.9–1.5 m/s]', rec.buchholzSurgeMps != null ? rec.buchholzSurgeMps + ' m/s' : null)}
@@ -484,7 +484,7 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow(ansiChip('59') + ' Overvoltage Pickup (% Un)', rec.ov59PickupPct != null ? rec.ov59PickupPct + '% Un' : null)}
                 ${specRow(ansiChip('59') + ' Overvoltage Time Delay (s)', rec.ov59DelayS != null ? rec.ov59DelayS + ' s' : null)}
@@ -500,7 +500,7 @@ const ViewProtectionSettings = (() => {
           </div>
           <div class="table-wrap">
             <table class="table">
-              <thead><tr><th style="width:55%">Setting Parameter</th><th>Value</th></tr></thead>
+              <thead><tr><th class="csp-style-aa550ac6a0">Setting Parameter</th><th>Value</th></tr></thead>
               <tbody>
                 ${specRow(ansiChip('81O') + ' Over-frequency Pickup (Hz)', rec.of81oPickupHz != null ? rec.of81oPickupHz + ' Hz' : null)}
                 ${specRow(ansiChip('81O') + ' Over-frequency Time Delay (s)', rec.of81oDelayS != null ? rec.of81oDelayS + ' s' : null)}
@@ -517,7 +517,7 @@ const ViewProtectionSettings = (() => {
         <div class="card">
           <div class="card-header"><h3>Approval Trail</h3></div>
           <div class="card-body">
-            <div class="spec-grid" style="margin-bottom:1.25rem">
+            <div class="spec-grid csp-style-3ffdc92604">
               <div class="spec-label">Current Status</div>
               <div class="spec-value">${statusBadge(rec.status)}</div>
               <div class="spec-label">Revision Number</div>
@@ -525,21 +525,21 @@ const ViewProtectionSettings = (() => {
             </div>
 
             <!-- Timeline -->
-            <div style="border-left:3px solid var(--gray-200);padding-left:1.25rem;display:flex;flex-direction:column;gap:1.25rem">
+            <div class="csp-style-455bf20bb9">
               <div>
-                <div style="font-weight:600;font-size:.9rem">Prepared</div>
-                <div class="text-sm" style="color:var(--gray-600)">${userName(rec.preparedById)}</div>
-                <div class="text-sm" style="color:var(--gray-500)">${fmtDate(rec.datePrepared)}</div>
+                <div class="csp-style-ed6db4dff7">Prepared</div>
+                <div class="text-sm csp-style-31d6430e09">${userName(rec.preparedById)}</div>
+                <div class="text-sm csp-style-eee182bf80">${fmtDate(rec.datePrepared)}</div>
               </div>
               <div>
-                <div style="font-weight:600;font-size:.9rem">Reviewed</div>
-                <div class="text-sm" style="color:var(--gray-600)">${rec.reviewedById ? userName(rec.reviewedById) : 'Not yet reviewed'}</div>
-                <div class="text-sm" style="color:var(--gray-500)">${fmtDate(rec.reviewedDate)}</div>
+                <div class="csp-style-ed6db4dff7">Reviewed</div>
+                <div class="text-sm csp-style-31d6430e09">${rec.reviewedById ? userName(rec.reviewedById) : 'Not yet reviewed'}</div>
+                <div class="text-sm csp-style-eee182bf80">${fmtDate(rec.reviewedDate)}</div>
               </div>
               <div>
-                <div style="font-weight:600;font-size:.9rem">Approved</div>
-                <div class="text-sm" style="color:var(--gray-600)">${rec.approvedById ? userName(rec.approvedById) : 'Not yet approved'}</div>
-                <div class="text-sm" style="color:var(--gray-500)">${fmtDate(rec.approvedDate)}</div>
+                <div class="csp-style-ed6db4dff7">Approved</div>
+                <div class="text-sm csp-style-31d6430e09">${rec.approvedById ? userName(rec.approvedById) : 'Not yet approved'}</div>
+                <div class="text-sm csp-style-eee182bf80">${fmtDate(rec.approvedDate)}</div>
               </div>
             </div>
 
@@ -579,7 +579,7 @@ const ViewProtectionSettings = (() => {
 
         <!-- Common header -->
         <div class="section-heading">Register Header</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="protectionsettings-transformerId-1">Transformer *</label>
             <select name="transformerId" required data-csp-onchange="ViewProtectionSettings.loadWOs(this.value)" id="protectionsettings-transformerId-1">
@@ -638,8 +638,8 @@ const ViewProtectionSettings = (() => {
         </div>
 
         <!-- 87T Differential -->
-        <div class="section-heading" style="margin-top:1rem">${ansiChip('87T')} Transformer Differential Protection <span class="chip" style="font-size:.7rem">IEC 60255-151</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">${ansiChip('87T')} Transformer Differential Protection <span class="chip csp-style-652db75ef3">IEC 60255-151</span></div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="protectionsettings-ctRatioHV-11">CT Ratio — HV Side</label>
             <input name="ctRatioHV" type="text" placeholder="e.g. 600/1" id="protectionsettings-ctRatioHV-11">
@@ -657,15 +657,15 @@ const ViewProtectionSettings = (() => {
             <input name="iNomA" type="number" step="any" min="0" placeholder="e.g. 1.0" id="protectionsettings-iNomA-14">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-iDiffMinPct-15">Min Pickup I_diff_min (% I_nom) <span class="chip" style="font-size:.7rem">typical 20–30%</span></label>
+            <label for="protectionsettings-iDiffMinPct-15">Min Pickup I_diff_min (% I_nom) <span class="chip csp-style-652db75ef3">typical 20–30%</span></label>
             <input name="iDiffMinPct" type="number" step="any" min="0" placeholder="e.g. 20" id="protectionsettings-iDiffMinPct-15">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-slope1Pct-16">Slope 1 (%) <span class="chip" style="font-size:.7rem">typical 25–40%</span></label>
+            <label for="protectionsettings-slope1Pct-16">Slope 1 (%) <span class="chip csp-style-652db75ef3">typical 25–40%</span></label>
             <input name="slope1Pct" type="number" step="any" min="0" placeholder="e.g. 30" id="protectionsettings-slope1Pct-16">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-slope2Pct-17">Slope 2 (%) <span class="chip" style="font-size:.7rem">typical 60–80%</span></label>
+            <label for="protectionsettings-slope2Pct-17">Slope 2 (%) <span class="chip csp-style-652db75ef3">typical 60–80%</span></label>
             <input name="slope2Pct" type="number" step="any" min="0" placeholder="e.g. 70" id="protectionsettings-slope2Pct-17">
           </div>
           <div class="form-group">
@@ -677,36 +677,36 @@ const ViewProtectionSettings = (() => {
             <input name="ibp2Pu" type="number" step="any" min="0" placeholder="e.g. 2.5" id="protectionsettings-ibp2Pu-19">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-inrush2ndHarmPct-20">2nd Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 15–20%</span></label>
+            <label for="protectionsettings-inrush2ndHarmPct-20">2nd Harmonic Restraint (%) <span class="chip csp-style-652db75ef3">typical 15–20%</span></label>
             <input name="inrush2ndHarmPct" type="number" step="any" min="0" placeholder="e.g. 15" id="protectionsettings-inrush2ndHarmPct-20">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-inrush5thHarmPct-21">5th Harmonic Restraint (%) <span class="chip" style="font-size:.7rem">typical 35%</span></label>
+            <label for="protectionsettings-inrush5thHarmPct-21">5th Harmonic Restraint (%) <span class="chip csp-style-652db75ef3">typical 35%</span></label>
             <input name="inrush5thHarmPct" type="number" step="any" min="0" placeholder="e.g. 35" id="protectionsettings-inrush5thHarmPct-21">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-iDiffHsPu-22">High-set Pickup I_diff_hs (pu) <span class="chip" style="font-size:.7rem">typical 8–10 pu</span></label>
+            <label for="protectionsettings-iDiffHsPu-22">High-set Pickup I_diff_hs (pu) <span class="chip csp-style-652db75ef3">typical 8–10 pu</span></label>
             <input name="iDiffHsPu" type="number" step="any" min="0" placeholder="e.g. 8" id="protectionsettings-iDiffHsPu-22">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-tripTimeMs-23">Trip Time (ms) <span class="chip" style="font-size:.7rem">&lt; 20 ms</span></label>
+            <label for="protectionsettings-tripTimeMs-23">Trip Time (ms) <span class="chip csp-style-652db75ef3">&lt; 20 ms</span></label>
             <input name="tripTimeMs" type="number" step="any" min="0" placeholder="e.g. 15" id="protectionsettings-tripTimeMs-23">
           </div>
         </div>
 
         <!-- 87REF -->
-        <div class="section-heading" style="margin-top:1rem">${ansiChip('87REF')} / ${ansiChip('64')} Restricted Earth Fault</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">${ansiChip('87REF')} / ${ansiChip('64')} Restricted Earth Fault</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="protectionsettings-refCtRatio-24">CT Ratio</label>
             <input name="refCtRatio" type="text" placeholder="e.g. 200/1" id="protectionsettings-refCtRatio-24">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-refPickupPct-25">Pickup Current (% CT secondary) <span class="chip" style="font-size:.7rem">typical 5–20%</span></label>
+            <label for="protectionsettings-refPickupPct-25">Pickup Current (% CT secondary) <span class="chip csp-style-652db75ef3">typical 5–20%</span></label>
             <input name="refPickupPct" type="number" step="any" min="0" placeholder="e.g. 10" id="protectionsettings-refPickupPct-25">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-refDelayMs-26">Time Delay (ms) <span class="chip" style="font-size:.7rem">typically instantaneous or 20 ms</span></label>
+            <label for="protectionsettings-refDelayMs-26">Time Delay (ms) <span class="chip csp-style-652db75ef3">typically instantaneous or 20 ms</span></label>
             <input name="refDelayMs" type="number" step="any" min="0" placeholder="e.g. 0" id="protectionsettings-refDelayMs-26">
           </div>
           <div class="form-group">
@@ -716,8 +716,8 @@ const ViewProtectionSettings = (() => {
         </div>
 
         <!-- 50/51 HV -->
-        <div class="section-heading" style="margin-top:1rem">${ansiChip('50')}/${ansiChip('51')} Overcurrent — HV Side</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">${ansiChip('50')}/${ansiChip('51')} Overcurrent — HV Side</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="protectionsettings-hvCtRatio-28">CT Ratio — HV</label>
             <input name="hvCtRatio" type="text" placeholder="e.g. 600/1" id="protectionsettings-hvCtRatio-28">
@@ -755,8 +755,8 @@ const ViewProtectionSettings = (() => {
         </div>
 
         <!-- 50/51 LV -->
-        <div class="section-heading" style="margin-top:1rem">${ansiChip('50')}/${ansiChip('51')} Overcurrent — LV Side</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">${ansiChip('50')}/${ansiChip('51')} Overcurrent — LV Side</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="protectionsettings-lvCtRatio-35">CT Ratio — LV</label>
             <input name="lvCtRatio" type="text" placeholder="e.g. 3000/1" id="protectionsettings-lvCtRatio-35">
@@ -794,22 +794,22 @@ const ViewProtectionSettings = (() => {
         </div>
 
         <!-- Temperature / Alarms -->
-        <div class="section-heading" style="margin-top:1rem">${ansiChip('26WTI')} / ${ansiChip('26OTI')} Temperature &amp; Alarm Setpoints</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">${ansiChip('26WTI')} / ${ansiChip('26OTI')} Temperature &amp; Alarm Setpoints</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
-            <label for="protectionsettings-otiAlarmC-42">OTI Alarm (°C) <span class="chip" style="font-size:.7rem">typical 85°C</span></label>
+            <label for="protectionsettings-otiAlarmC-42">OTI Alarm (°C) <span class="chip csp-style-652db75ef3">typical 85°C</span></label>
             <input name="otiAlarmC" type="number" step="any" placeholder="85" id="protectionsettings-otiAlarmC-42">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-otiTripC-43">OTI Trip (°C) <span class="chip" style="font-size:.7rem">typical 95°C</span></label>
+            <label for="protectionsettings-otiTripC-43">OTI Trip (°C) <span class="chip csp-style-652db75ef3">typical 95°C</span></label>
             <input name="otiTripC" type="number" step="any" placeholder="95" id="protectionsettings-otiTripC-43">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-wtiAlarmC-44">WTI Alarm (°C) <span class="chip" style="font-size:.7rem">typical 100°C</span></label>
+            <label for="protectionsettings-wtiAlarmC-44">WTI Alarm (°C) <span class="chip csp-style-652db75ef3">typical 100°C</span></label>
             <input name="wtiAlarmC" type="number" step="any" placeholder="100" id="protectionsettings-wtiAlarmC-44">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-wtiTripC-45">WTI Trip (°C) <span class="chip" style="font-size:.7rem">typical 115°C</span></label>
+            <label for="protectionsettings-wtiTripC-45">WTI Trip (°C) <span class="chip csp-style-652db75ef3">typical 115°C</span></label>
             <input name="wtiTripC" type="number" step="any" placeholder="115" id="protectionsettings-wtiTripC-45">
           </div>
           <div class="form-group">
@@ -817,11 +817,11 @@ const ViewProtectionSettings = (() => {
             <input name="buchholzGasSens" type="text" placeholder="e.g. 50 cc gas accumulation" id="protectionsettings-buchholzGasSens-46">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-buchholzSurgeMps-47">Buchholz Surge Trip (m/s) <span class="chip" style="font-size:.7rem">typical 0.9–1.5 m/s</span></label>
+            <label for="protectionsettings-buchholzSurgeMps-47">Buchholz Surge Trip (m/s) <span class="chip csp-style-652db75ef3">typical 0.9–1.5 m/s</span></label>
             <input name="buchholzSurgeMps" type="number" step="any" min="0" placeholder="1.2" id="protectionsettings-buchholzSurgeMps-47">
           </div>
           <div class="form-group">
-            <label for="protectionsettings-prdTripKpa-48">PRD Trip Pressure (kPa) <span class="chip" style="font-size:.7rem">typical 50–80 kPa</span></label>
+            <label for="protectionsettings-prdTripKpa-48">PRD Trip Pressure (kPa) <span class="chip csp-style-652db75ef3">typical 50–80 kPa</span></label>
             <input name="prdTripKpa" type="number" step="any" min="0" placeholder="60" id="protectionsettings-prdTripKpa-48">
           </div>
           <div class="form-group">
@@ -831,8 +831,8 @@ const ViewProtectionSettings = (() => {
         </div>
 
         <!-- Voltage & Frequency -->
-        <div class="section-heading" style="margin-top:1rem">${ansiChip('59')} / ${ansiChip('27')} / ${ansiChip('81O')} / ${ansiChip('81U')} Voltage &amp; Frequency</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="section-heading csp-style-2239d6d55d">${ansiChip('59')} / ${ansiChip('27')} / ${ansiChip('81O')} / ${ansiChip('81U')} Voltage &amp; Frequency</div>
+        <div class="csp-style-a0e5339fa7">
           <div class="form-group">
             <label for="protectionsettings-ov59PickupPct-50">${ansiChip('59')} Overvoltage Pickup (% Un)</label>
             <input name="ov59PickupPct" type="number" step="any" min="0" placeholder="e.g. 110" id="protectionsettings-ov59PickupPct-50">
@@ -868,13 +868,13 @@ const ViewProtectionSettings = (() => {
         </div>
 
         <!-- Notes -->
-        <div class="section-heading" style="margin-top:1rem">Notes</div>
+        <div class="section-heading csp-style-2239d6d55d">Notes</div>
         <div class="form-group">
           <label for="protectionsettings-notes-58">Notes / Deviations from Standard</label>
           <textarea name="notes" rows="3" placeholder="Any deviations from typical settings, special conditions, coordination notes…" id="protectionsettings-notes-58"></textarea>
         </div>
 
-        <div class="form-actions" style="margin-top:1.25rem">
+        <div class="form-actions csp-style-b700c0fc47">
           <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Register</button>
         </div>

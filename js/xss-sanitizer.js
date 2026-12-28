@@ -21,6 +21,10 @@
           node.removeAttribute(attribute.name);
         }
       });
+      const dynamicStyle = node.getAttribute('data-csp-style');
+      if (dynamicStyle && !/expression\s*\(|url\s*\(\s*["']?\s*javascript:|@import/i.test(dynamicStyle)) {
+        node.style.cssText = dynamicStyle;
+      }
     });
     return innerHTML.get.call(template);
   }

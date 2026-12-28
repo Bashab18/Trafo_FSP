@@ -9,7 +9,7 @@
  * Table: cableTests
  */
 
-const ViewCableTests = (() => {
+const ViewCableTests = globalThis.ViewCableTests = (() => {
 
   /* ── Constants ───────────────────────────────────────────────────────── */
 
@@ -113,22 +113,22 @@ const ViewCableTests = (() => {
                   const fails   = tests.filter(t => t.result === 'FAIL').length;
                   const lastT   = tests[0] || null;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
+                    <td class="font-medium csp-style-d760798ee1"
                         data-csp-onclick="ViewCableTests.render('${tr.id}')">${tr.tagNumber}</td>
                     <td class="text-sm">${tr.serialNumber}</td>
                     <td>${tr.kvPrimary != null ? tr.kvPrimary + ' kV' : '—'}</td>
                     <td>${tr.mvaRating} MVA</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${tests.length > 0
                         ? `<span class="font-medium">${tests.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${fails > 0
                         ? `<span class="badge badge-danger">${fails} FAIL</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td class="text-sm">${lastT ? fmtDate(lastT.testDate) : '<span style="color:var(--color-text-muted)">None</span>'}</td>
+                    <td class="text-sm">${lastT ? fmtDate(lastT.testDate) : '<span class="csp-style-e5242a0e2c">None</span>'}</td>
                     <td>
                       <div class="table-action-cell">
                         <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewCableTests.render('${tr.id}')">${iconEye()} View</button>
@@ -175,21 +175,21 @@ const ViewCableTests = (() => {
       </div>
 
       <!-- KPI bar -->
-      <div class="stats-row" style="margin-bottom:1.25rem">
+      <div class="stats-row csp-style-3ffdc92604">
         <div class="stat-card">
           <div class="stat-value">${total}</div>
           <div class="stat-label">Total Tests</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="color:var(--color-success)">${pass}</div>
+          <div class="stat-value csp-style-79c0b3543a">${pass}</div>
           <div class="stat-label">Pass</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="color:var(--color-danger)">${fail}</div>
+          <div class="stat-value csp-style-2cb6eb9ba8">${fail}</div>
           <div class="stat-label">Fail</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="color:#f59e0b">${marg}</div>
+          <div class="stat-value csp-style-6a6a237e2c">${marg}</div>
           <div class="stat-label">Marginal</div>
         </div>
       </div>
@@ -230,15 +230,15 @@ const ViewCableTests = (() => {
       if (subset.length === 0) return '';
       const latest = subset[0];
       return `
-        <div class="stat-card" style="min-width:160px;flex:1 1 160px">
-          <div style="font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-muted);margin-bottom:.4rem">
+        <div class="stat-card csp-style-512840a9e3">
+          <div class="csp-style-9ac5ce3b59">
             ${TYPE_LABELS[type]}
           </div>
-          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem">
+          <div class="csp-style-f4f01a062b">
             ${_resultBadge(latest.result)}
-            <span style="font-size:.8rem;color:var(--color-text-muted)">${subset.length} test${subset.length > 1 ? 's' : ''}</span>
+            <span class="csp-style-1f055d24db">${subset.length} test${subset.length > 1 ? 's' : ''}</span>
           </div>
-          <div style="font-size:.78rem;color:var(--color-text-muted)">Latest: ${fmtDate(latest.testDate)}</div>
+          <div class="csp-style-bf74c10e48">Latest: ${fmtDate(latest.testDate)}</div>
         </div>`;
     }).filter(Boolean);
 
@@ -247,7 +247,7 @@ const ViewCableTests = (() => {
       <div class="card mb-4">
         <div class="card-header"><h3>Test Type Summary</h3></div>
         <div class="card-body">
-          <div style="display:flex;flex-wrap:wrap;gap:1rem">${cards.join('')}</div>
+          <div class="csp-style-30e3cacec3">${cards.join('')}</div>
         </div>
       </div>`;
   }
@@ -258,7 +258,7 @@ const ViewCableTests = (() => {
     const witness  = t.witnessedById ? Users.find ? Users.find(t.witnessedById) : null : null;
     const keyReading = _keyReading(t);
 
-    return `<tr style="${_rowStyle(t.result)}">
+    return `<tr data-csp-style="${_rowStyle(t.result)}">
       <td class="font-mono text-sm">${t.testCode}</td>
       <td class="text-sm">${fmtDate(t.testDate)}</td>
       <td><span class="badge badge-purple">${TYPE_LABELS[t.testType] || t.testType}</span></td>
@@ -326,7 +326,7 @@ const ViewCableTests = (() => {
         </div>
 
         <!-- Threshold hint -->
-        <div id="cbt-hint" style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:6px;padding:.6rem .85rem;font-size:.8rem;color:var(--color-text-muted);margin-bottom:.9rem">
+        <div class="csp-style-87b09c953a" id="cbt-hint">
           ${THRESHOLD_HINTS.HIPOT_AC}
         </div>
 
@@ -368,7 +368,7 @@ const ViewCableTests = (() => {
 
         <!-- Partial Discharge fields -->
         <div id="cbt-grp-pd" class="hidden">
-          <div style="font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--color-text-muted);margin-bottom:.5rem">Partial Discharge Measurements</div>
+          <div class="csp-style-0fb8c0ef26">Partial Discharge Measurements</div>
           <div class="form-row">
             <div class="form-group">
               <label for="cabletests-pdLevel_pC-8">PD Level (pC)</label>
@@ -650,17 +650,17 @@ const ViewCableTests = (() => {
     <div class="sig-block">
       <div class="sig-name">${tester ? tester.fullName : 'Test Engineer'}</div>
       <div>Tested By</div>
-      <div style="margin-top:22px;color:#aaa">Signature / Date</div>
+      <div class="csp-style-71a38dd22b">Signature / Date</div>
     </div>
     <div class="sig-block">
       <div class="sig-name">${witness ? witness.fullName : 'Witness / Inspector'}</div>
       <div>Witnessed By</div>
-      <div style="margin-top:22px;color:#aaa">Signature / Date</div>
+      <div class="csp-style-71a38dd22b">Signature / Date</div>
     </div>
     <div class="sig-block">
       <div class="sig-name">Client Representative</div>
       <div>Approved By</div>
-      <div style="margin-top:22px;color:#aaa">Signature / Date</div>
+      <div class="csp-style-71a38dd22b">Signature / Date</div>
     </div>
   </div>
 </body></html>`;

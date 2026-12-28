@@ -10,7 +10,7 @@
  *  6. Step Sequence     — lock each lifecycle step until the previous one is complete
  */
 
-const ViewAdminPanel = (() => {
+const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
 
   /* ── Helpers ─────────────────────────────────────────────────────────── */
   const ROLE_LABELS = {
@@ -55,21 +55,21 @@ const ViewAdminPanel = (() => {
     if (tab) _tab = tab;
     setBreadcrumb([{ label: 'Admin Panel' }]);
     renderMain(`
-      <div style="max-width:1100px;margin:0 auto">
-        <div class="page-header" style="margin-bottom:1.25rem">
+      <div class="csp-style-0f8d0d57b6">
+        <div class="page-header csp-style-3ffdc92604">
           <div>
-            <h1 style="margin:0;font-size:1.4rem;font-weight:700;color:var(--slate-800)">Admin Panel</h1>
-            <p style="margin:.25rem 0 0;color:var(--slate-500);font-size:.875rem">
+            <h1 class="csp-style-f24e12682f">Admin Panel</h1>
+            <p class="csp-style-a9f78e5388">
               Platform-wide configuration — changes take effect immediately
             </p>
           </div>
         </div>
 
         <!-- Tab bar -->
-        <div style="display:flex;gap:.25rem;border-bottom:2px solid var(--slate-200);margin-bottom:1.5rem;overflow-x:auto">
+        <div class="csp-style-fa4787529b">
           ${TABS.map(t => `
             <button data-csp-onclick="ViewAdminPanel.switchTab('${t.id}')"
-              style="padding:.6rem 1.1rem;border:none;background:none;cursor:pointer;font-size:.875rem;
+              data-csp-style="padding:.6rem 1.1rem;border:none;background:none;cursor:pointer;font-size:.875rem;
                      font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px;
                      color:${_tab === t.id ? 'var(--indigo-600)' : 'var(--slate-500)'};
                      border-bottom-color:${_tab === t.id ? 'var(--indigo-600)' : 'transparent'};
@@ -138,36 +138,36 @@ const ViewAdminPanel = (() => {
       const rowBorder = r.isSection ? '2px solid var(--indigo-200)' : '1px solid var(--slate-100)';
 
       return `
-        <tr style="background:${rowBg};border-bottom:${rowBorder}" id="sbrow-${CSS.escape(r.id)}">
-          <td style="padding:.5rem .75rem;width:36px;text-align:center">
+        <tr data-csp-style="background:${rowBg};border-bottom:${rowBorder}" id="sbrow-${CSS.escape(r.id)}">
+          <td class="csp-style-0f99a60b45">
             ${r.isSection
-              ? `<span style="font-size:1rem">📂</span>`
+              ? `<span class="csp-style-951b72dbdd">📂</span>`
               : `<label class="toggle-wrap" title="${r.enabled ? 'Disable' : 'Enable'}">
-                  <input type="checkbox" ${r.enabled ? 'checked' : ''}
+                  <input class="csp-style-6b99de8b69" type="checkbox" ${r.enabled ? 'checked' : ''}
                     data-csp-onchange="ViewAdminPanel.sbToggle('${r.id}', this.checked)"
-                    style="display:none">
+                   >
                   <span class="toggle-pill${r.enabled ? ' on' : ''}"></span>
                 </label>`}
           </td>
-          <td style="padding:.5rem .75rem;font-weight:${r.isSection ? '700' : '400'};
+          <td data-csp-style="padding:.5rem .75rem;font-weight:${r.isSection ? '700' : '400'};
                      color:${r.isSection ? 'var(--indigo-700)' : (r.enabled ? 'var(--slate-700)' : 'var(--slate-400)')};
                      font-size:${r.isSection ? '.8rem' : '.875rem'};
                      text-transform:${r.isSection ? 'uppercase' : 'none'};
                      letter-spacing:${r.isSection ? '.05em' : '0'}">
             ${r.isSection
-              ? `<span style="margin-right:.4rem">§</span>${r.item.section}`
-              : `<span style="margin-right:.5rem;opacity:.5">${r.item.icon}</span>${r.item.label}`}
+              ? `<span class="csp-style-42e4e7d18d">§</span>${r.item.section}`
+              : `<span class="csp-style-30f4859f2a">${r.item.icon}</span>${r.item.label}`}
           </td>
-          <td style="padding:.5rem .75rem;font-size:.75rem;color:var(--slate-500);font-family:monospace">
+          <td class="csp-style-8bf2887b6d">
             ${r.item.href || ''}
           </td>
-          <td style="padding:.5rem .75rem;text-align:right;white-space:nowrap">
-            <button class="btn btn-ghost" style="padding:.25rem .5rem;font-size:.75rem"
+          <td class="csp-style-ce835219ab">
+            <button class="btn btn-ghost csp-style-efe003d165"
               data-csp-onclick="ViewAdminPanel.sbMove('${r.id}', -1)" ${isFirst ? 'disabled' : ''} title="Move up">▲</button>
-            <button class="btn btn-ghost" style="padding:.25rem .5rem;font-size:.75rem"
+            <button class="btn btn-ghost csp-style-efe003d165"
               data-csp-onclick="ViewAdminPanel.sbMove('${r.id}', 1)"  ${isLast  ? 'disabled' : ''} title="Move down">▼</button>
             ${!r.isSection ? `
-              <button class="btn ${r.enabled ? 'btn-secondary' : 'btn-primary'}" style="padding:.25rem .65rem;font-size:.75rem;min-width:62px"
+              <button class="btn ${r.enabled ? 'btn-secondary' : 'btn-primary'} csp-style-9b3943466f"
                 data-csp-onclick="ViewAdminPanel.sbToggle('${r.id}', ${!r.enabled})">
                 ${r.enabled ? 'Disable' : 'Enable'}
               </button>` : ''}
@@ -176,25 +176,25 @@ const ViewAdminPanel = (() => {
     }).join('');
 
     return `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
-        <p style="margin:0;color:var(--slate-600);font-size:.875rem">
+      <div class="csp-style-70c54dae2e">
+        <p class="csp-style-a02c29f31e">
           Reorder or disable sidebar sections and individual items.
           Changes apply to all users on this device after saving.
         </p>
-        <div style="display:flex;gap:.5rem">
+        <div class="csp-style-80cb878caf">
           <button class="btn btn-ghost" data-csp-onclick="ViewAdminPanel.sbReset()">Reset Defaults</button>
           <button class="btn btn-primary" data-csp-onclick="ViewAdminPanel.sbSave()">Save Sidebar</button>
         </div>
       </div>
 
       <div class="table-wrap">
-        <table style="width:100%;border-collapse:collapse">
+        <table class="csp-style-a55f31db10">
           <thead>
-            <tr style="background:var(--slate-50);border-bottom:2px solid var(--slate-200)">
-              <th style="padding:.5rem .75rem;text-align:center;width:36px;font-size:.75rem;color:var(--slate-500)">On</th>
-              <th style="padding:.5rem .75rem;text-align:left;font-size:.75rem;color:var(--slate-500)">Label</th>
-              <th style="padding:.5rem .75rem;text-align:left;font-size:.75rem;color:var(--slate-500)">Route</th>
-              <th style="padding:.5rem .75rem;text-align:right;font-size:.75rem;color:var(--slate-500)">Actions</th>
+            <tr class="csp-style-793bb18a02">
+              <th class="csp-style-016fa71595">On</th>
+              <th class="csp-style-f625f6c356">Label</th>
+              <th class="csp-style-f625f6c356">Route</th>
+              <th class="csp-style-6c469c1c97">Actions</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -290,32 +290,28 @@ const ViewAdminPanel = (() => {
     const DEFS  = AdminSettings.FEATURE_DEFAULTS;
 
     const groupsHtml = FEATURE_DEFS.map(g => `
-      <div style="margin-bottom:1.5rem">
-        <h3 style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
-                   color:var(--slate-500);margin:0 0 .75rem">${g.group}</h3>
-        <div style="display:flex;flex-direction:column;gap:.5rem">
+      <div class="csp-style-561f378bf0">
+        <h3 class="csp-style-037cb473fb">${g.group}</h3>
+        <div class="csp-style-f512a73d10">
           ${g.flags.map(f => {
             const isNum = f.type === 'number';
             const val   = flags[f.key] !== undefined ? flags[f.key] : DEFS[f.key];
             return `
-              <div style="display:flex;align-items:center;gap:1rem;padding:.875rem 1rem;
-                          background:var(--white,#fff);border:1px solid var(--slate-200);
-                          border-radius:.5rem">
-                <div style="flex:1;min-width:0">
-                  <div style="font-weight:600;color:var(--slate-800);font-size:.875rem">${f.label}</div>
-                  <div style="color:var(--slate-500);font-size:.8rem;margin-top:.15rem">${f.desc}</div>
+              <div class="csp-style-fd607e8d69">
+                <div class="csp-style-59eddc679e">
+                  <div class="csp-style-cb4e68ebee">${f.label}</div>
+                  <div class="csp-style-af042dca9d">${f.desc}</div>
                 </div>
                 ${isNum ? `
-                  <input type="number" min="${f.min}" max="${f.max}"
+                  <input class="csp-style-9f94ed2dc4" type="number" min="${f.min}" max="${f.max}"
                     value="${val}"
                     data-csp-onchange="ViewAdminPanel.saveFeatureNum('${f.key}', this.value)"
-                    style="width:90px;padding:.4rem .6rem;border:1px solid var(--slate-300);border-radius:.375rem;
-                           font-size:.875rem;text-align:right">
+                   >
                 ` : `
                   <label class="toggle-wrap" title="${val ? 'Disable' : 'Enable'}">
-                    <input type="checkbox" ${val ? 'checked' : ''}
+                    <input class="csp-style-6b99de8b69" type="checkbox" ${val ? 'checked' : ''}
                       data-csp-onchange="ViewAdminPanel.saveFeatureBool('${f.key}', this.checked)"
-                      style="display:none">
+                     >
                     <span class="toggle-pill${val ? ' on' : ''}"></span>
                   </label>
                 `}
@@ -332,7 +328,7 @@ const ViewAdminPanel = (() => {
         .toggle-pill.on::after { left:16px }
         .toggle-wrap { display:inline-flex;align-items:center }
       </style>
-      <p style="margin:0 0 1.25rem;color:var(--slate-600);font-size:.875rem">
+      <p class="csp-style-841baaebc0">
         Feature flags are stored locally and affect all users on this device.
         Changes take effect immediately.
       </p>
@@ -387,35 +383,35 @@ const ViewAdminPanel = (() => {
     const forcedTotal = Object.values(cfg.stepUnlocks || {}).reduce((n, o) => n + Object.keys(o).length, 0);
 
     const orderList = stages.map((s, i) => `
-      <li style="display:flex;gap:.6rem;align-items:baseline;padding:.3rem 0;border-bottom:1px dashed var(--slate-200)">
-        <span style="min-width:1.6rem;text-align:right;font-weight:700;color:var(--slate-400);font-size:.8rem">${i + 1}</span>
-        <span style="font-weight:600;color:var(--slate-800);font-size:.85rem">${esc(s.label)}</span>
-        <span style="color:var(--slate-500);font-size:.78rem">— complete when: ${esc(s.rule)}</span>
+      <li class="csp-style-51b6805710">
+        <span class="csp-style-3d152aee48">${i + 1}</span>
+        <span class="csp-style-87574fe39f">${esc(s.label)}</span>
+        <span class="csp-style-83ee1d59b4">— complete when: ${esc(s.rule)}</span>
       </li>`).join('');
 
     const head = stages.map((s, i) =>
-      `<th title="${esc(s.label)}" style="padding:.4rem .3rem;font-size:.72rem;color:var(--slate-500);text-align:center;min-width:2.4rem">${i + 1}</th>`).join('');
+      `<th class="csp-style-98de69db2c" title="${esc(s.label)}">${i + 1}</th>`).join('');
 
     const body = trans.length === 0
-      ? `<tr><td colspan="${stages.length + 1}" style="padding:1rem;color:var(--slate-500);font-size:.85rem">No transformers yet.</td></tr>`
+      ? `<tr><td class="csp-style-d5c98630ca" colspan="${stages.length + 1}">No transformers yet.</td></tr>`
       : trans.map(t => {
           const cells = StepSequence.status(t.id).map(r => {
             const m = STEP_STATE[r.state];
             const tip = `${r.index + 1}. ${r.stage.label} — ${m.label}${r.override ? ' (' + r.override.reason + ')' : ''}`;
             const clickable = r.state === 'LOCKED' ? `ViewAdminPanel.openForceUnlock('${t.id}','${r.stage.id}')`
                             : r.forced ? `ViewAdminPanel.relockStep('${t.id}','${r.stage.id}')` : '';
-            return `<td style="padding:.25rem;text-align:center">
+            return `<td class="csp-style-5d8f6acab8">
               <button ${clickable ? `data-csp-onclick="${clickable}"` : 'disabled'} title="${esc(tip)}" aria-label="${esc(tip)}"
-                style="width:2rem;height:1.8rem;border-radius:.35rem;border:1px solid ${m.bd};background:${m.bg};color:${m.fg};
+                data-csp-style="width:2rem;height:1.8rem;border-radius:.35rem;border:1px solid ${m.bd};background:${m.bg};color:${m.fg};
                        font-size:.78rem;font-weight:700;cursor:${clickable ? 'pointer' : 'default'}">${m.icon}</button></td>`;
           }).join('');
-          return `<tr style="border-bottom:1px solid var(--slate-100)">
-            <td style="padding:.5rem .6rem;font-size:.85rem;font-weight:600;color:var(--slate-700);white-space:nowrap">${esc(t.tagNumber || t.id)}</td>${cells}</tr>`;
+          return `<tr class="csp-style-45c0fbaa42">
+            <td class="csp-style-03b7ad8235">${esc(t.tagNumber || t.id)}</td>${cells}</tr>`;
         }).join('');
 
     const legend = Object.values(STEP_STATE).map(m =>
-      `<span style="display:inline-flex;align-items:center;gap:.35rem;font-size:.78rem;color:var(--slate-600)">
-        <span style="display:inline-block;width:1.4rem;text-align:center;border-radius:.3rem;border:1px solid ${m.bd};background:${m.bg};color:${m.fg};font-weight:700">${m.icon}</span>${m.label}</span>`).join('');
+      `<span class="csp-style-de39dd575a">
+        <span data-csp-style="display:inline-block;width:1.4rem;text-align:center;border-radius:.3rem;border:1px solid ${m.bd};background:${m.bg};color:${m.fg};font-weight:700">${m.icon}</span>${m.label}</span>`).join('');
 
     return `
       <style>
@@ -426,42 +422,40 @@ const ViewAdminPanel = (() => {
         .toggle-wrap { display:inline-flex;align-items:center }
       </style>
 
-      <div style="display:flex;align-items:center;gap:1rem;padding:.875rem 1rem;background:var(--white,#fff);
-                  border:1px solid var(--slate-200);border-radius:.5rem;margin-bottom:1rem">
-        <div style="flex:1;min-width:0">
-          <div style="font-weight:600;color:var(--slate-800);font-size:.9rem">Sequential Step Lock</div>
-          <div style="color:var(--slate-500);font-size:.8rem;margin-top:.15rem">
+      <div class="csp-style-e4887e3731">
+        <div class="csp-style-59eddc679e">
+          <div class="csp-style-af4bc26d9e">Sequential Step Lock</div>
+          <div class="csp-style-af042dca9d">
             When ON, a transformer's next lifecycle step can only be recorded after the previous step is complete.
             Applies to new records only — existing data and editing are never blocked.
           </div>
         </div>
         <label class="toggle-wrap" title="${on ? 'Turn off' : 'Turn on'}">
-          <input type="checkbox" ${on ? 'checked' : ''} aria-label="Sequential Step Lock"
-            data-csp-onchange="ViewAdminPanel.saveStepLock(this.checked)" style="display:none">
+          <input class="csp-style-6b99de8b69" type="checkbox" ${on ? 'checked' : ''} aria-label="Sequential Step Lock"
+            data-csp-onchange="ViewAdminPanel.saveStepLock(this.checked)">
           <span class="toggle-pill${on ? ' on' : ''}"></span>
         </label>
       </div>
 
-      ${on ? '' : `<p style="margin:0 0 1rem;padding:.6rem .8rem;background:var(--slate-50);border:1px solid var(--slate-200);
-          border-radius:.4rem;color:var(--slate-600);font-size:.82rem">The lock is <strong>OFF</strong> — nothing is blocked. The table below shows where each transformer would stand if it were ON.</p>`}
+      ${on ? '' : `<p class="csp-style-4bbee0d2a8">The lock is <strong>OFF</strong> — nothing is blocked. The table below shows where each transformer would stand if it were ON.</p>`}
 
-      <h3 style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate-500);margin:1.25rem 0 .5rem">Transformer progress</h3>
-      <p style="margin:0 0 .6rem;color:var(--slate-600);font-size:.82rem">
+      <h3 class="csp-style-567e7fc1a6">Transformer progress</h3>
+      <p class="csp-style-9a4422f8c8">
         Column numbers match the step order below. Click a 🔒 cell to force-unlock that step for one transformer (reason required, audited);
         click ⚡ to lock it again. ${forcedTotal ? `<strong>${forcedTotal}</strong> step${forcedTotal > 1 ? 's' : ''} currently force-unlocked.` : ''}
       </p>
-      <div style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:.6rem">${legend}</div>
-      <div class="table-wrap" style="overflow-x:auto;border:1px solid var(--slate-200);border-radius:.5rem">
-        <table style="border-collapse:collapse;width:100%">
-          <thead><tr style="background:var(--slate-50);border-bottom:2px solid var(--slate-200)">
-            <th style="padding:.4rem .6rem;text-align:left;font-size:.72rem;color:var(--slate-500)">Transformer</th>${head}
+      <div class="csp-style-759fd7394a">${legend}</div>
+      <div class="table-wrap csp-style-a7a7c0ba3b">
+        <table class="csp-style-b12542a5f3">
+          <thead><tr class="csp-style-793bb18a02">
+            <th class="csp-style-6f614c7dc8">Transformer</th>${head}
           </tr></thead>
           <tbody>${body}</tbody>
         </table>
       </div>
 
-      <h3 style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate-500);margin:1.5rem 0 .5rem">Step order &amp; completion rule</h3>
-      <ol style="list-style:none;margin:0;padding:0">${orderList}</ol>`;
+      <h3 class="csp-style-e304efc82a">Step order &amp; completion rule</h3>
+      <ol class="csp-style-99409a76b3">${orderList}</ol>`;
   }
 
   function saveStepLock(value) {
@@ -480,14 +474,14 @@ const ViewAdminPanel = (() => {
     if (!t || i < 1) return;
     const cur = StepSequence.STAGES[i], prev = StepSequence.STAGES[i - 1];
     Modal.open('Force-unlock step', `
-      <div style="padding:.25rem 0">
-        <div class="alert alert-warning" style="margin-bottom:.75rem"><div>
+      <div class="csp-style-45d2bbbf1c">
+        <div class="alert alert-warning csp-style-248fd4434b"><div>
           <strong>${esc(t.tagNumber || t.id)}</strong>: “${esc(prev.label)}” is not complete, so
           “${esc(cur.label)}” is locked. Unlocking lets users record it anyway; the reason is written to the audit trail.
         </div></div>
         <div class="form-group">
-          <label for="ap-su-reason">Reason <span style="color:var(--color-danger)">*</span></label>
-          <textarea id="ap-su-reason" rows="3" style="width:100%;margin-top:.35rem"
+          <label for="ap-su-reason">Reason <span class="csp-style-2cb6eb9ba8">*</span></label>
+          <textarea class="csp-style-4ca2d10126" id="ap-su-reason" rows="3"
             placeholder="Why does this step need to proceed out of order?"></textarea>
         </div>
       </div>
@@ -531,20 +525,20 @@ const ViewAdminPanel = (() => {
       const isOverridden = !!mr[item.href];
 
       return `
-        <tr style="border-bottom:1px solid var(--slate-100)">
-          <td style="padding:.6rem .75rem;font-size:.875rem;color:var(--slate-700);white-space:nowrap">
-            <span style="margin-right:.4rem;opacity:.6">${item.icon}</span>${item.label}
+        <tr class="csp-style-45c0fbaa42">
+          <td class="csp-style-151509ebf4">
+            <span class="csp-style-768fd8947c">${item.icon}</span>${item.label}
           </td>
-          <td style="padding:.6rem .75rem;font-family:monospace;font-size:.75rem;color:var(--slate-500)">
+          <td class="csp-style-5ae154fa38">
             ${item.href}
           </td>
-          <td style="padding:.6rem .75rem">
-            <div style="display:flex;flex-wrap:wrap;gap:.3rem;align-items:center">
+          <td class="csp-style-0ac9a9f403">
+            <div class="csp-style-a73ec39146">
               ${ALL_ROLES.map(role => {
                 const active = effectiveRoles.includes(role);
                 return `
                   <button data-csp-onclick="ViewAdminPanel.toggleRole('${item.href}', '${role}')"
-                    style="padding:.2rem .55rem;border-radius:.3rem;border:1px solid;cursor:pointer;font-size:.72rem;font-weight:600;transition:all .15s;
+                    data-csp-style="padding:.2rem .55rem;border-radius:.3rem;border:1px solid;cursor:pointer;font-size:.72rem;font-weight:600;transition:all .15s;
                            background:${active ? 'var(--indigo-100)' : 'transparent'};
                            color:${active ? 'var(--indigo-700)' : 'var(--slate-400)'};
                            border-color:${active ? 'var(--indigo-300)' : 'var(--slate-200)'};
@@ -553,9 +547,8 @@ const ViewAdminPanel = (() => {
                   </button>`;
               }).join('')}
               ${isOverridden ? `
-                <button data-csp-onclick="ViewAdminPanel.resetModuleRoles('${item.href}')"
-                  style="padding:.2rem .55rem;border-radius:.3rem;border:1px dashed var(--slate-300);
-                         background:none;cursor:pointer;font-size:.72rem;color:var(--slate-500)">
+                <button class="csp-style-3021f1219b" data-csp-onclick="ViewAdminPanel.resetModuleRoles('${item.href}')"
+                 >
                   ↺ Reset
                 </button>` : ''}
             </div>
@@ -564,17 +557,17 @@ const ViewAdminPanel = (() => {
     }).join('');
 
     return `
-      <p style="margin:0 0 1.25rem;color:var(--slate-600);font-size:.875rem">
+      <p class="csp-style-841baaebc0">
         Click role chips to show or hide each module in that role's sidebar.
         Highlighted chips = link shown. Granting a role a module does not override the module's own permission requirement. Changes take effect immediately.
       </p>
       <div class="table-wrap">
-        <table style="width:100%;border-collapse:collapse">
+        <table class="csp-style-a55f31db10">
           <thead>
-            <tr style="background:var(--slate-50);border-bottom:2px solid var(--slate-200)">
-              <th style="padding:.6rem .75rem;text-align:left;font-size:.75rem;color:var(--slate-500);white-space:nowrap">Module</th>
-              <th style="padding:.6rem .75rem;text-align:left;font-size:.75rem;color:var(--slate-500)">Route</th>
-              <th style="padding:.6rem .75rem;text-align:left;font-size:.75rem;color:var(--slate-500)">Allowed Roles (click to toggle)</th>
+            <tr class="csp-style-793bb18a02">
+              <th class="csp-style-f227b2b0a4">Module</th>
+              <th class="csp-style-69f18dd576">Route</th>
+              <th class="csp-style-69f18dd576">Allowed Roles (click to toggle)</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -641,34 +634,33 @@ const ViewAdminPanel = (() => {
     const total    = sections.reduce((n, s) => n + s.items.length, 0);
 
     return `
-      <p style="margin:0 0 1rem;color:var(--slate-600);font-size:.875rem">
+      <p class="csp-style-75de8ec4ab">
         Choose a user, then tick which modules that user can see. Unticked modules disappear from
         their sidebar and direct links are blocked. Role access (previous tab) still applies on top.
         <strong>Administrators always see every module.</strong>
       </p>
-      <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
-        <select data-csp-onchange="ViewAdminPanel.uaSelectUser(this.value)" style="min-width:260px">
+      <div class="csp-style-a91a33d956">
+        <select class="csp-style-bec7b1d583" data-csp-onchange="ViewAdminPanel.uaSelectUser(this.value)">
           ${users.map(u => `<option value="${u.id}" ${u.id === _uaUserId ? 'selected' : ''}>
             ${esc(u.fullName)} — ${u.role}${u.role === 'ADMIN' ? ' (always full access)' : ''}</option>`).join('')}
         </select>
         ${!isAdmin ? `
           <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewAdminPanel.uaSetAll(true)">Show all</button>
           <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewAdminPanel.uaSetAll(false)">Hide all</button>
-          <span style="font-size:.78rem;color:var(--slate-500)">
+          <span class="csp-style-1b6d3856ef">
             ${total - hidden.length} of ${total} modules visible</span>` : ''}
       </div>
       ${isAdmin
         ? `<div class="alert alert-info">This user has the ADMIN role — module visibility cannot be restricted.</div>`
         : sections.map(s => `
-          <div style="margin-bottom:.9rem">
-            <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;
-                        color:var(--slate-500);margin-bottom:.35rem">${esc(s.label)}</div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.3rem .75rem">
+          <div class="csp-style-1d1116756d">
+            <div class="csp-style-e4f7c2c97b">${esc(s.label)}</div>
+            <div class="csp-style-8765e7e0d0">
               ${s.items.map(item => `
-                <label style="display:flex;align-items:center;gap:.45rem;font-size:.82rem;cursor:pointer;
+                <label data-csp-style="display:flex;align-items:center;gap:.45rem;font-size:.82rem;cursor:pointer;
                               padding:.25rem .4rem;border-radius:6px;
                               ${hidden.includes(item.href) ? 'color:var(--slate-500)' : ''}">
-                  <input type="checkbox" style="width:auto;accent-color:var(--indigo-600)"
+                  <input class="csp-style-32a4c4d62d" type="checkbox"
                          ${hidden.includes(item.href) ? '' : 'checked'}
                          data-csp-onchange="ViewAdminPanel.uaToggle('${item.href}')">
                   ${esc(item.label)}
@@ -715,30 +707,28 @@ const ViewAdminPanel = (() => {
     const sys = AdminSettings.getSystem();
 
     return `
-      <form data-csp-onsubmit="ViewAdminPanel.saveSystem(event)" style="max-width:520px">
-        <div style="display:flex;flex-direction:column;gap:1.25rem">
+      <form class="csp-style-04391f0812" data-csp-onsubmit="ViewAdminPanel.saveSystem(event)">
+        <div class="csp-style-7690b22289">
 
           <div class="form-group">
-            <label for="adminpanel-appName-1" style="font-weight:600;font-size:.875rem;color:var(--slate-700)">Application Name</label>
-            <input name="appName" value="${esc(sys.appName)}" maxlength="60"
-              style="margin-top:.4rem;width:100%;padding:.6rem .75rem;border:1px solid var(--slate-300);
-                     border-radius:.4rem;font-size:.9rem" id="adminpanel-appName-1">
-            <span class="form-hint" style="font-size:.75rem;color:var(--slate-500);margin-top:.3rem;display:block">
+            <label class="csp-style-189c187828" for="adminpanel-appName-1">Application Name</label>
+            <input class="csp-style-2b4abd1fa0" name="appName" value="${esc(sys.appName)}" maxlength="60"
+              id="adminpanel-appName-1">
+            <span class="form-hint csp-style-17fb9cec82">
               Shown in the sidebar header and browser tab title.
             </span>
           </div>
 
           <div class="form-group">
-            <label for="adminpanel-appSubtitle-2" style="font-weight:600;font-size:.875rem;color:var(--slate-700)">Application Subtitle</label>
-            <input name="appSubtitle" value="${esc(sys.appSubtitle)}" maxlength="80"
-              style="margin-top:.4rem;width:100%;padding:.6rem .75rem;border:1px solid var(--slate-300);
-                     border-radius:.4rem;font-size:.9rem" id="adminpanel-appSubtitle-2">
-            <span class="form-hint" style="font-size:.75rem;color:var(--slate-500);margin-top:.3rem;display:block">
+            <label class="csp-style-189c187828" for="adminpanel-appSubtitle-2">Application Subtitle</label>
+            <input class="csp-style-2b4abd1fa0" name="appSubtitle" value="${esc(sys.appSubtitle)}" maxlength="80"
+              id="adminpanel-appSubtitle-2">
+            <span class="form-hint csp-style-17fb9cec82">
               Descriptive tagline shown beneath the app name.
             </span>
           </div>
 
-          <div style="padding-top:.5rem;display:flex;gap:.75rem">
+          <div class="csp-style-7894f2b727">
             <button type="submit" class="btn btn-primary">Save Settings</button>
             <button type="button" class="btn btn-ghost" data-csp-onclick="ViewAdminPanel.resetSystem()">Reset to Defaults</button>
           </div>
@@ -789,12 +779,12 @@ const ViewAdminPanel = (() => {
     const kb         = (totalBytes / 1024).toFixed(1);
 
     return `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem">
+      <div class="csp-style-abd76dfaf8">
 
         <!-- Export -->
-        <div style="background:var(--white,#fff);border:1px solid var(--slate-200);border-radius:.75rem;padding:1.25rem">
-          <h3 style="margin:0 0 .5rem;font-size:1rem;font-weight:700;color:var(--slate-800)">Export Data</h3>
-          <p style="margin:0 0 1rem;font-size:.875rem;color:var(--slate-500)">
+        <div class="csp-style-114a78b805">
+          <h3 class="csp-style-75f9811c8d">Export Data</h3>
+          <p class="csp-style-7e53cf9f76">
             Download a full JSON backup of all application data (~${kb} KB).
             Store this file securely — it contains all records.
           </p>
@@ -804,37 +794,35 @@ const ViewAdminPanel = (() => {
         </div>
 
         <!-- Import -->
-        <div style="background:var(--white,#fff);border:1px solid var(--slate-200);border-radius:.75rem;padding:1.25rem">
-          <h3 style="margin:0 0 .5rem;font-size:1rem;font-weight:700;color:var(--slate-800)">Import Data</h3>
-          <p style="margin:0 0 1rem;font-size:.875rem;color:var(--slate-500)">
+        <div class="csp-style-114a78b805">
+          <h3 class="csp-style-75f9811c8d">Import Data</h3>
+          <p class="csp-style-7e53cf9f76">
             Restore from a previously exported JSON backup.
-            <strong style="color:var(--red-600)">This replaces all current data.</strong>
+            <strong class="csp-style-dbe4d2379e">This replaces all current data.</strong>
           </p>
-          <label class="btn btn-secondary" style="cursor:pointer">
+          <label class="btn btn-secondary csp-style-3b6a3a65d8">
             ⬆ Select JSON File
-            <input type="file" accept=".json" style="display:none"
+            <input class="csp-style-6b99de8b69" type="file" accept=".json"
               data-csp-onchange="ViewAdminPanel.importData(this)">
           </label>
         </div>
 
         <!-- Selective wipe -->
-        <div style="background:var(--white,#fff);border:1px solid var(--slate-200);border-radius:.75rem;padding:1.25rem;grid-column:1/-1">
-          <h3 style="margin:0 0 .5rem;font-size:1rem;font-weight:700;color:var(--slate-800)">
+        <div class="csp-style-0c3019a925">
+          <h3 class="csp-style-75f9811c8d">
             Clear Transactional Data
           </h3>
-          <p style="margin:0 0 1rem;font-size:.875rem;color:var(--slate-500)">
+          <p class="csp-style-7e53cf9f76">
             Selectively wipe records from individual tables.
             Users, projects and transformers are excluded.
             Click a table name to select it, then confirm.
           </p>
-          <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem" id="ap-table-chips">
+          <div class="csp-style-3c96256f62" id="ap-table-chips">
             ${txCounts.map(c => `
-              <button data-csp-onclick="ViewAdminPanel.toggleTableChip('${c.name}', this)"
+              <button class="csp-style-87a5ad54ab" data-csp-onclick="ViewAdminPanel.toggleTableChip('${c.name}', this)"
                 data-selected="false"
-                style="padding:.3rem .7rem;border-radius:.3rem;border:1px solid var(--slate-200);
-                       background:transparent;cursor:pointer;font-size:.78rem;color:var(--slate-600);
-                       transition:all .15s">
-                ${c.name} <span style="color:var(--slate-500)">(${c.count})</span>
+               >
+                ${c.name} <span class="csp-style-3a31fa1dca">(${c.count})</span>
               </button>`).join('')}
           </div>
           <button class="btn btn-danger" data-csp-onclick="ViewAdminPanel.clearSelected()">
@@ -843,9 +831,9 @@ const ViewAdminPanel = (() => {
         </div>
 
         <!-- Factory reset -->
-        <div style="background:var(--red-50);border:1px solid var(--red-200);border-radius:.75rem;padding:1.25rem;grid-column:1/-1">
-          <h3 style="margin:0 0 .5rem;font-size:1rem;font-weight:700;color:var(--red-800)">Factory Reset</h3>
-          <p style="margin:0 0 1rem;font-size:.875rem;color:var(--red-700)">
+        <div class="csp-style-737855f19a">
+          <h3 class="csp-style-b493158852">Factory Reset</h3>
+          <p class="csp-style-10ebd808b5">
             <strong>Danger zone.</strong> Wipes ALL data including users, projects, transformers and
             every record. Admin settings are also cleared. This cannot be undone.
           </p>
@@ -855,18 +843,16 @@ const ViewAdminPanel = (() => {
         </div>
 
         <!-- Table record counts -->
-        <div style="background:var(--white,#fff);border:1px solid var(--slate-200);border-radius:.75rem;padding:1.25rem;grid-column:1/-1">
-          <h3 style="margin:0 0 .75rem;font-size:1rem;font-weight:700;color:var(--slate-800)">
+        <div class="csp-style-0c3019a925">
+          <h3 class="csp-style-e7e6e49144">
             Storage Summary
-            <span style="font-size:.8rem;font-weight:400;color:var(--slate-500);margin-left:.5rem">${kb} KB total</span>
+            <span class="csp-style-ee50366b5c">${kb} KB total</span>
           </h3>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.4rem">
+          <div class="csp-style-bed9913510">
             ${counts.map(c => `
-              <div style="display:flex;justify-content:space-between;align-items:center;
-                          padding:.35rem .6rem;background:var(--slate-50);border-radius:.3rem;
-                          font-size:.78rem">
-                <span style="color:var(--slate-700);font-family:monospace">${c.name}</span>
-                <span style="color:var(--slate-500);font-weight:600;min-width:28px;text-align:right">${c.count}</span>
+              <div class="csp-style-cea39d8483">
+                <span class="csp-style-d7ff5ea7cd">${c.name}</span>
+                <span class="csp-style-a7240fb899">${c.count}</span>
               </div>`).join('')}
           </div>
         </div>

@@ -16,7 +16,7 @@
  *   _applySearch()                 — internal, exposed for inline oninput
  */
 
-const ViewQRManager = (() => {
+const ViewQRManager = globalThis.ViewQRManager = (() => {
 
   /* ── QR payload resolver ─────────────────────────────────────────────── */
   function resolvePayload(t) {
@@ -172,8 +172,8 @@ const ViewQRManager = (() => {
     const qrSvg   = buildQrSvg(payload, 21, 200);
 
     return `
-      <div class="card" id="qr-card-${t.id}"
-           style="display:flex; flex-direction:column; padding:1.25rem; gap:.75rem;"
+      <div class="card csp-style-c61b909033" id="qr-card-${t.id}"
+
            data-tag="${(t.tagNumber || '').toLowerCase()}"
            data-serial="${(t.serialNumber || '').toLowerCase()}"
            data-sub="${sub.toLowerCase()}"
@@ -181,39 +181,34 @@ const ViewQRManager = (() => {
            data-status="${t.status || ''}">
 
         <!-- QR pattern -->
-        <div style="display:flex; justify-content:center; padding:.5rem;
-                    background:#fff; border:1px solid var(--color-border); border-radius:6px;">
+        <div class="csp-style-e2a84d3a95">
           ${qrSvg}
         </div>
 
         <!-- Asset info -->
         <div>
-          <div style="font-size:1.1rem; font-weight:700; color:var(--color-primary);
-                      font-family:monospace; letter-spacing:.03em;">${t.tagNumber}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.15rem;"
-               class="font-mono">${t.serialNumber}</div>
+          <div class="csp-style-a39ed2e3e0">${t.tagNumber}</div>
+          <div
+               class="font-mono csp-style-569b12466a">${t.serialNumber}</div>
         </div>
 
-        <div style="display:flex; flex-wrap:wrap; gap:.35rem; align-items:center;">
+        <div class="csp-style-5e5bfe9a44">
           ${_statusBadge(t.status)}
           <span class="badge badge-outline">${t.mvaRating} MVA</span>
           <span class="badge badge-outline">${t.kvPrimary || '—'}/${t.kvSecondary || '—'} kV</span>
         </div>
 
-        <div style="font-size:.8125rem; color:var(--color-text-muted);">
-          <span style="font-weight:500;">Substation:</span> ${sub}
-          ${proj ? `<span style="margin-left:.4rem; opacity:.65;">· ${proj.projectCode}</span>` : ''}
+        <div class="csp-style-728711384f">
+          <span class="csp-style-be39d6e21a">Substation:</span> ${sub}
+          ${proj ? `<span class="csp-style-13a6b082c3">· ${proj.projectCode}</span>` : ''}
         </div>
 
-        <div style="font-size:.75rem; color:var(--color-text-muted); word-break:break-all;
-                    background:var(--color-bg-alt,#f8f9fa); border-radius:4px; padding:.4rem .5rem;
-                    font-family:monospace;">
+        <div class="csp-style-4b88b12b3c">
           ${payload}
         </div>
 
         <!-- Actions -->
-        <div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:auto;
-                    padding-top:.5rem; border-top:1px solid var(--color-border-light);">
+        <div class="csp-style-98fa6f542e">
           <button class="btn btn-sm btn-primary"
                   data-csp-onclick="ViewQRManager.printLabel('${t.id}')">Print Label</button>
           <button class="btn btn-sm btn-outline"
@@ -305,7 +300,7 @@ const ViewQRManager = (() => {
             ${transformers.length} transformer labels
           </p>
         </div>
-        <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
+        <div class="csp-style-01d87f70c7">
           <button class="btn btn-outline" data-csp-onclick="ViewQRManager.exportAllLabels()">
             &#x1F5B6; Print All Labels
           </button>
@@ -313,20 +308,19 @@ const ViewQRManager = (() => {
       </div>
 
       <!-- Search & filter bar -->
-      <div class="card" style="padding:.75rem 1rem; margin-bottom:1.25rem;
-                                display:flex; gap:.75rem; align-items:center; flex-wrap:wrap;">
+      <div class="card csp-style-411eeb20f7">
         <input
           type="search"
           id="qr-search"
-          class="form-control"
+          class="form-control csp-style-d90bed4a18"
           placeholder="Search tag, serial, substation, project…"
-          style="flex:1; min-width:200px;"
+
           data-csp-oninput="ViewQRManager._applySearch()"
         />
 
         <!-- Project filter -->
         ${projects.length > 1 ? `
-          <select class="form-control" style="min-width:160px; flex:0 0 auto;"
+          <select class="form-control csp-style-c4edf41a8f"
                   data-csp-onchange="ViewQRManager.filterByProject(this.value)">
             <option value="">All Projects</option>
             ${projects.map(p => `<option value="${p.projectCode.toLowerCase()}">${p.projectCode}</option>`).join('')}
@@ -334,10 +328,10 @@ const ViewQRManager = (() => {
         ` : ''}
 
         <!-- Status filter pills -->
-        <div style="display:flex; gap:.375rem; flex-wrap:wrap;">
-          <button class="btn btn-sm btn-outline" data-qr-status-filter=""
+        <div class="csp-style-035123bf3e">
+          <button class="btn btn-sm btn-outline csp-style-2864b70525" data-qr-status-filter=""
                   data-csp-onclick="ViewQRManager.filterByStatus('')"
-                  style="background:var(--color-primary); color:#fff; border-color:var(--color-primary);">
+                 >
             All
           </button>
           ${statuses.map(s => `
@@ -349,8 +343,8 @@ const ViewQRManager = (() => {
       </div>
 
       <!-- Card grid -->
-      <div id="qr-card-grid"
-           style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:1rem;">
+      <div class="csp-style-b3a7f1fe1a" id="qr-card-grid"
+          >
         ${transformers.map(t => _renderCard(t)).join('')}
       </div>
 

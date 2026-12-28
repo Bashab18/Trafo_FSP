@@ -14,7 +14,7 @@
  * Table: postCommLogs
  */
 
-const ViewPostCommissioningLog = (() => {
+const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
 
   const LOG_TYPES = [
     { value: 'COMMISSIONING_EVENT', label: 'Commissioning Event',       icon: '⚡' },
@@ -103,17 +103,17 @@ const ViewPostCommissioningLog = (() => {
       const inWarranty = warrantyEnd && today <= warrantyEnd;
 
       return `
-        <div class="card card-hover" data-csp-onclick="Router.navigate('/postcommissioninglog/${tx.id}')" style="cursor:pointer">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="Router.navigate('/postcommissioninglog/${tx.id}')">
+          <div class="csp-style-4c81210574">
             <div>
-              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
+              <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
+              <div class="csp-style-7d84d0698a">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:.78rem;color:var(--gray-500)">${logs.length} records</div>
+            <div class="csp-style-1d6bcfa923">
+              <div class="csp-style-eea74cebbe">${logs.length} records</div>
             </div>
           </div>
-          <div style="margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.4rem">
+          <div class="csp-style-accd0daafc">
             ${commissioned ? `<span class="badge badge-success">Commissioned ${_fmtDT(commissioned).split(',')[0]}</span>` : '<span class="badge badge-default">Not commissioned</span>'}
             ${warrantyEnd ? `<span class="badge ${inWarranty?'badge-warning':'badge-default'}">${inWarranty?'In Warranty':'Warranty Expired'}: ${warrantyEnd}</span>` : ''}
             ${latestDGA ? `<span class="badge badge-info">DGA: ${_fmtDT(latestDGA.logDateTime).split(',')[0]}</span>` : ''}
@@ -128,7 +128,7 @@ const ViewPostCommissioningLog = (() => {
           <p class="page-subtitle">OTI/WTI readings · DGA samples · Loading events · Warranty tracking</p>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+      <div class="csp-style-f4a166b669">
         ${cards || '<div class="alert alert-info">No transformers found.</div>'}
       </div>`;
   }
@@ -187,39 +187,39 @@ const ViewPostCommissioningLog = (() => {
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Post-Commissioning Log</h1>
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <div class="csp-style-48591d9c7d">
           <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/postcommissioninglog')">← All</button>
           <button class="btn btn-primary" data-csp-onclick="ViewPostCommissioningLog.openAdd('${tx.id}')">+ Add Entry</button>
         </div>
       </div>
 
       <!-- Status strip -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1rem;font-weight:700;color:${commissioned?'#10b981':'#94a3b8'}">${commissioned?_fmtDT(commissioned).split(',')[0]:'—'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Commissioning Date</div>
+      <div class="csp-style-dfa522ddf2">
+        <div class="card csp-style-e584ed7894">
+          <div data-csp-style="font-size:1rem;font-weight:700;color:${commissioned?'#10b981':'#94a3b8'}">${commissioned?_fmtDT(commissioned).split(',')[0]:'—'}</div>
+          <div class="csp-style-bc4e39aebc">Commissioning Date</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1rem;font-weight:700;color:${warrantyEnd?(inWarranty?'#f59e0b':'#94a3b8'):'#94a3b8'}">${warrantyEnd||'—'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">${inWarranty&&daysToExpiry?`Warranty (${daysToExpiry}d left)`:'Warranty Expiry'}</div>
+        <div class="card csp-style-e584ed7894">
+          <div data-csp-style="font-size:1rem;font-weight:700;color:${warrantyEnd?(inWarranty?'#f59e0b':'#94a3b8'):'#94a3b8'}">${warrantyEnd||'—'}</div>
+          <div class="csp-style-bc4e39aebc">${inWarranty&&daysToExpiry?`Warranty (${daysToExpiry}d left)`:'Warranty Expiry'}</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1.4rem;font-weight:700;color:#6366f1">${logs.filter(l=>l.logType==='DGA_SAMPLE').length}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">DGA Samples</div>
+        <div class="card csp-style-e584ed7894">
+          <div class="csp-style-2025c12d7a">${logs.filter(l=>l.logType==='DGA_SAMPLE').length}</div>
+          <div class="csp-style-bc4e39aebc">DGA Samples</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1.4rem;font-weight:700;color:#6366f1">${logs.length}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Total Entries</div>
+        <div class="card csp-style-e584ed7894">
+          <div class="csp-style-2025c12d7a">${logs.length}</div>
+          <div class="csp-style-bc4e39aebc">Total Entries</div>
         </div>
       </div>
 
       <!-- Filter buttons -->
-      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem">${typeFilterBtns}</div>
+      <div class="csp-style-5b0aea7ec3">${typeFilterBtns}</div>
 
-      <div class="card" style="overflow:auto">
+      <div class="card csp-style-a632715a5f">
         <table class="data-table">
           <thead><tr><th>Date/Time</th><th>Type</th><th>Recorded By</th><th>Data</th><th>Status</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-500)">No entries yet — add your first entry</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td class="csp-style-4d9d7cc0a0" colspan="6">No entries yet — add your first entry</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -255,7 +255,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- Commissioning event section -->
-    <div id="pcl-sec-commissioning" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-commissioning">
       <div class="form-section-title">⚡ Commissioning Event</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-ce-voltage">Charging Voltage (kV)</label><input type="number" id="pcl-ce-voltage" value="${rec?.chargingVoltageKv??''}" step="0.1" /></div>
@@ -286,7 +286,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- OTI/WTI reading section -->
-    <div id="pcl-sec-temp" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-temp">
       <div class="form-section-title">🌡️ Temperature Readings</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-oil-temp">Oil Temp (OTI) °C</label><input type="number" id="pcl-oil-temp" value="${rec?.oilTempC??''}" step="0.1" /></div>
@@ -308,7 +308,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- DGA sample section -->
-    <div id="pcl-sec-dga" style="display:none" data-csp-oninput="ViewPostCommissioningLog._updateTdcg()">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-dga" data-csp-oninput="ViewPostCommissioningLog._updateTdcg()">
       <div class="form-section-title">🧪 DGA Oil Sample</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-dga-interval">Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
@@ -353,7 +353,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- Loading event section -->
-    <div id="pcl-sec-loading" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-loading">
       <div class="form-section-title">⚙️ Loading Event</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-ld-mva">Load Applied (MVA)</label><input type="number" id="pcl-ld-mva" value="${rec?.loadMVA??''}" step="0.1" /></div>
@@ -371,19 +371,19 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- Warranty milestone section -->
-    <div id="pcl-sec-warranty" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-warranty">
       <div class="form-section-title">📋 Warranty Milestone</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-wm-months">Warranty Duration (months)</label><input type="number" id="pcl-wm-months" value="${rec?.warrantyMonths??''}" min="1" /></div>
         <div class="form-group"><label for="pcl-wm-start">Warranty Start Date</label><input type="date" id="pcl-wm-start" value="${rec?.warrantyStartDate||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label for="pcl-wm-expiry">Warranty Expiry Date (auto-computed)</label><input type="date" id="pcl-wm-expiry" value="${rec?.warrantyExpiryDate||''}" readonly style="background:var(--gray-50)" /></div>
+        <div class="form-group"><label for="pcl-wm-expiry">Warranty Expiry Date (auto-computed)</label><input class="csp-style-85caad1aac" type="date" id="pcl-wm-expiry" value="${rec?.warrantyExpiryDate||''}" readonly /></div>
         <div class="form-group"><label for="pcl-wm-next-insp">Next Inspection Due</label><input type="date" id="pcl-wm-next-insp" value="${rec?.nextInspectionDue||''}" /></div>
       </div>
     </div>
 
-    <div id="pcl-sec-noise" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-noise">
       <div class="form-section-title">🔊 Noise Check</div>
       <div class="form-group"><label for="pcl-noise-check">Noise condition</label>
         <select id="pcl-noise-check">
@@ -395,7 +395,7 @@ const ViewPostCommissioningLog = (() => {
       </div>
     </div>
 
-    <div id="pcl-sec-routine" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-routine">
       <div class="form-section-title">Routine Check</div>
       <p>Record the observations and action taken in Notes below.</p>
     </div>

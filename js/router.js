@@ -2,7 +2,7 @@
  * router.js — Hash-based SPA router with per-route permission guards
  */
 
-const Router = (() => {
+const Router = globalThis.Router = (() => {
   const routes = {};
   let currentRoute = null;
 

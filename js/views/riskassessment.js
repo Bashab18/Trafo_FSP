@@ -4,7 +4,7 @@
  * risk matrix. Supports full lifecycle: DRAFT → APPROVED → ACTIVE → SUPERSEDED.
  */
 
-const ViewRiskAssessment = (() => {
+const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
 
   const STATUSES = ['DRAFT', 'APPROVED', 'ACTIVE', 'SUPERSEDED'];
   const RISK_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
@@ -90,7 +90,7 @@ const ViewRiskAssessment = (() => {
             <td><span class="badge badge-outline">${wo.status}</span></td>
             <td>${ras.length > 0
               ? `<span ${level ? riskBadgeStyle(level) : ''}>${level || '—'}</span> <span class="badge badge-outline">${ras.length} RA${ras.length>1?'s':''}</span>`
-              : '<span style="color:var(--color-text-muted);font-size:.8rem">No RA</span>'
+              : '<span class="csp-style-28567b4c91">No RA</span>'
             }</td>
             <td>
               <button class="btn btn-sm btn-primary" data-csp-onclick="ViewRiskAssessment.render('${wo.id}')">View</button>
@@ -105,7 +105,7 @@ const ViewRiskAssessment = (() => {
           <div class="page-sub">Job Safety Analysis (JSA) records per work order</div>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
         <table class="data-table">
           <thead><tr>
             <th>Work Order</th><th>Project</th><th>Type</th><th>WO Status</th><th>Risk Level</th><th></th>
@@ -152,7 +152,7 @@ const ViewRiskAssessment = (() => {
           <div class="page-title">Risk Assessments — ${wo.workOrderCode}</div>
           <div class="page-sub">JSA / RA records for this work order</div>
         </div>
-        <div style="display:flex;gap:.5rem">
+        <div class="csp-style-80cb878caf">
           ${canCreate ? `<button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ New Risk Assessment</button>` : ''}
           <button class="btn btn-outline" data-csp-onclick="ViewRiskAssessment.render()">← All WOs</button>
         </div>
@@ -161,7 +161,7 @@ const ViewRiskAssessment = (() => {
       ${ras.length === 0
         ? `<div class="empty-state">
              <p>No risk assessments for this work order.</p>
-             ${canCreate ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ Create Risk Assessment</button>` : ''}
+             ${canCreate ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ Create Risk Assessment</button>` : ''}
            </div>`
         : (() => {
             const _worstLevel = ras.reduce((worst, ra) => {
@@ -171,7 +171,7 @@ const ViewRiskAssessment = (() => {
             const _listAccent = _worstLevel === 'CRITICAL' || _worstLevel === 'HIGH' ? 'card-accent-red'
               : _worstLevel === 'MEDIUM' ? 'card-accent-yellow'
               : 'card-accent-brand';
-            return `<div class="card ${_listAccent}" style="padding:0;overflow:hidden">
+            return `<div class="card ${_listAccent} csp-style-22a267439b">
                <table class="data-table">
                  <thead><tr>
                    <th>RA Code</th><th>Title</th><th>Date</th><th>Overall Risk</th>
@@ -205,21 +205,21 @@ const ViewRiskAssessment = (() => {
     ]);
 
     const hazardRows = hazards.length === 0
-      ? `<tr><td colspan="9"><div class="empty-state" style="padding:1.5rem">No hazards recorded yet. Add the first hazard below.</div></td></tr>`
+      ? `<tr><td colspan="9"><div class="empty-state csp-style-0c936fa08a">No hazards recorded yet. Add the first hazard below.</div></td></tr>`
       : hazards.map((h, i) => {
           const initScore = riskScore(h.likelihood, h.severity);
           const initLevel = riskLevel(initScore);
           const resScore  = resScoreOf(h);
           const resLevel  = riskLevel(resScore);
           return `<tr>
-            <td style="color:var(--color-text-muted);font-size:.8rem">${i+1}</td>
+            <td class="csp-style-28567b4c91">${i+1}</td>
             <td>${h.activity || '—'}</td>
             <td>${esc(h.hazard || '—')}</td>
-            <td style="font-size:.8rem">${h.consequences || '—'}</td>
+            <td class="csp-style-a726b01e4d">${h.consequences || '—'}</td>
             <td><span ${riskBadgeStyle(initLevel)}>${initScore} ${initLevel}</span></td>
-            <td style="font-size:.8rem;max-width:180px">${h.controls || '—'}</td>
+            <td class="csp-style-16283bb451">${h.controls || '—'}</td>
             <td><span ${riskBadgeStyle(resLevel)}>${resScore} ${resLevel}</span></td>
-            <td style="font-size:.8rem">${h.responsible || '—'}</td>
+            <td class="csp-style-a726b01e4d">${h.responsible || '—'}</td>
             <td>
               ${ra.status === 'DRAFT'
                 ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRiskAssessment.removeHazard('${raId}','${h.id}')">✕</button>`
@@ -229,15 +229,15 @@ const ViewRiskAssessment = (() => {
         }).join('');
 
     const approvalBar = canApprove && ra.status === 'DRAFT' && hazards.length > 0 ? `
-      <div class="alert alert-warning" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+      <div class="alert alert-warning csp-style-e28308fbe9">
         <span><strong>Awaiting approval.</strong> Review hazards and controls before approving.</span>
-        <div style="display:flex;gap:.5rem">
+        <div class="csp-style-80cb878caf">
           <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.approveRA('${raId}')">Approve RA</button>
         </div>
       </div>` : '';
 
     const activateBar = ra.status === 'APPROVED' && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']) ? `
-      <div class="alert alert-info" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+      <div class="alert alert-info csp-style-e28308fbe9">
         <span>This RA is approved. Activate it to begin work.</span>
         <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.activateRA('${raId}')">Activate RA</button>
       </div>` : '';
@@ -252,7 +252,7 @@ const ViewRiskAssessment = (() => {
           <div class="page-title">${ra.raCode} — ${esc(ra.title)}</div>
           <div class="page-sub">${wo ? wo.workOrderCode : ''} · ${ra.conductedAt || ''}</div>
         </div>
-        <div style="display:flex;gap:.5rem;align-items:center">
+        <div class="csp-style-f6f98eee07">
           ${statusBadge(ra.status)}
           <button class="btn btn-outline" data-csp-onclick="ViewRiskAssessment.renderForWorkOrder('${ra.workOrderId}')">← Back</button>
           ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRiskAssessment.deleteRA('${raId}')">Delete</button>` : ''}
@@ -262,44 +262,44 @@ const ViewRiskAssessment = (() => {
       ${approvalBar}
       ${activateBar}
 
-      <div class="card ${_raAccentCls}" style="margin-bottom:1rem">
-        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1rem">
+      <div class="card ${_raAccentCls} csp-style-363cdaa22c">
+        <div class="csp-style-a6723c5f06">
           <div>
-            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Overall Risk</div>
-            <span ${riskBadgeStyle(ra.overallRiskLevel)} style="font-size:1rem;padding:.3rem .75rem">${ra.overallRiskLevel}</span>
+            <div class="csp-style-d97c68fb66">Overall Risk</div>
+            <span class="csp-style-318ba1f7cd" ${riskBadgeStyle(ra.overallRiskLevel)}>${ra.overallRiskLevel}</span>
           </div>
           <div>
-            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Total Hazards</div>
-            <div style="font-size:1.4rem;font-weight:700">${hazards.length}</div>
+            <div class="csp-style-d97c68fb66">Total Hazards</div>
+            <div class="csp-style-0a1b87f531">${hazards.length}</div>
           </div>
           <div>
-            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Critical</div>
-            <div style="font-size:1.4rem;font-weight:700;color:#ef4444">${critCount}</div>
+            <div class="csp-style-d97c68fb66">Critical</div>
+            <div class="csp-style-f29338b298">${critCount}</div>
           </div>
           <div>
-            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">High</div>
-            <div style="font-size:1.4rem;font-weight:700;color:#f97316">${highCount}</div>
+            <div class="csp-style-d97c68fb66">High</div>
+            <div class="csp-style-0741d88e35">${highCount}</div>
           </div>
           <div>
-            <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.2rem">Status</div>
-            <div style="font-weight:600">${ra.status}</div>
+            <div class="csp-style-d97c68fb66">Status</div>
+            <div class="csp-style-eed0f8fb89">${ra.status}</div>
           </div>
         </div>
-        ${ra.scope ? `<div style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--color-border-light)">
-          <div style="font-size:.75rem;color:var(--color-text-muted);margin-bottom:.25rem">Scope</div>
-          <div style="font-size:.9rem">${ra.scope}</div>
+        ${ra.scope ? `<div class="csp-style-85b8e8660e">
+          <div class="csp-style-d0eeaf0e63">Scope</div>
+          <div class="csp-style-d6e47aa9df">${ra.scope}</div>
         </div>` : ''}
       </div>
 
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
-        <div style="font-size:1rem;font-weight:600">Hazard Register</div>
+      <div class="csp-style-e8ed705398">
+        <div class="csp-style-1cc0caf164">Hazard Register</div>
         ${ra.status === 'DRAFT'
           ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewRiskAssessment.openAddHazardModal('${raId}')">+ Add Hazard</button>`
           : ''}
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>#</th>
@@ -318,7 +318,7 @@ const ViewRiskAssessment = (() => {
       </div>
 
       ${ra.approvedById ? `
-        <div style="margin-top:1rem;font-size:.8rem;color:var(--color-text-muted)">
+        <div class="csp-style-56d7f7b580">
           Approved ${ra.approvedAt ? ra.approvedAt.slice(0,10) : ''}
         </div>` : ''}
     `);
@@ -346,7 +346,7 @@ const ViewRiskAssessment = (() => {
         <label for="ra-date" class="form-label">Conducted Date *</label>
         <input id="ra-date" class="form-control" type="date" value="${todayDate()}" required>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+      <div class="csp-style-762966ae72">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.createRA('${woId}')">Create RA</button>
       </div>
@@ -410,24 +410,24 @@ const ViewRiskAssessment = (() => {
         <input id="hz-consequences" class="form-control" placeholder="e.g. Fatal injury, equipment damage">
       </div>
 
-      <div style="background:var(--color-bg-alt);padding:1rem;border-radius:.5rem;margin-bottom:1rem">
-        <div style="font-weight:600;margin-bottom:.75rem;font-size:.9rem">Initial Risk (before controls)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-          <div class="form-group" style="margin:0">
+      <div class="csp-style-bf2f217d4a">
+        <div class="csp-style-633e22d698">Initial Risk (before controls)</div>
+        <div class="csp-style-a0e5339fa7">
+          <div class="form-group csp-style-1169661891">
             <label for="hz-likelihood" class="form-label">Likelihood (1–5) *</label>
             <select id="hz-likelihood" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
-          <div class="form-group" style="margin:0">
+          <div class="form-group csp-style-1169661891">
             <label for="hz-severity" class="form-label">Severity (1–5) *</label>
             <select id="hz-severity" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
         </div>
-        <div style="margin-top:.6rem;font-size:.85rem">
-          Initial risk score: <span id="risk-preview-init" style="font-weight:700">1 — <span style="color:#22c55e">LOW</span></span>
+        <div class="csp-style-00cc35a451">
+          Initial risk score: <span class="csp-style-e3ec02ace9" id="risk-preview-init">1 — <span class="csp-style-f918b2a5f3">LOW</span></span>
         </div>
       </div>
 
@@ -436,24 +436,24 @@ const ViewRiskAssessment = (() => {
         <textarea id="hz-controls" class="form-control" rows="3" placeholder="Describe risk control measures…"></textarea>
       </div>
 
-      <div style="background:var(--color-bg-alt);padding:1rem;border-radius:.5rem;margin-bottom:1rem">
-        <div style="font-weight:600;margin-bottom:.75rem;font-size:.9rem">Residual Risk (after controls)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-          <div class="form-group" style="margin:0">
+      <div class="csp-style-bf2f217d4a">
+        <div class="csp-style-633e22d698">Residual Risk (after controls)</div>
+        <div class="csp-style-a0e5339fa7">
+          <div class="form-group csp-style-1169661891">
             <label for="hz-res-likelihood" class="form-label">Residual Likelihood (1–5) *</label>
             <select id="hz-res-likelihood" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
-          <div class="form-group" style="margin:0">
+          <div class="form-group csp-style-1169661891">
             <label for="hz-res-severity" class="form-label">Residual Severity (1–5) *</label>
             <select id="hz-res-severity" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
         </div>
-        <div style="margin-top:.6rem;font-size:.85rem">
-          Residual risk score: <span id="risk-preview" style="font-weight:700">1 — <span style="color:#22c55e">LOW</span></span>
+        <div class="csp-style-00cc35a451">
+          Residual risk score: <span class="csp-style-e3ec02ace9" id="risk-preview">1 — <span class="csp-style-f918b2a5f3">LOW</span></span>
         </div>
       </div>
 
@@ -462,7 +462,7 @@ const ViewRiskAssessment = (() => {
         <input id="hz-responsible" class="form-control" placeholder="e.g. Lead Engineer">
       </div>
 
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
+      <div class="csp-style-762966ae72">
         <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.addHazard('${raId}')">Add Hazard</button>
       </div>
@@ -483,8 +483,8 @@ const ViewRiskAssessment = (() => {
 
     const initEl = document.getElementById('risk-preview-init');
     const resEl  = document.getElementById('risk-preview');
-    if (initEl) initEl.innerHTML = `${initScore} — <span style="color:${riskColor(initLvl)}">${initLvl}</span>`;
-    if (resEl)  resEl.innerHTML  = `${resScore} — <span style="color:${riskColor(resLvl)}">${resLvl}</span>`;
+    if (initEl) initEl.innerHTML = `${initScore} — <span data-csp-style="color:${riskColor(initLvl)}">${initLvl}</span>`;
+    if (resEl)  resEl.innerHTML  = `${resScore} — <span data-csp-style="color:${riskColor(resLvl)}">${resLvl}</span>`;
   }
 
   function addHazard(raId) {
