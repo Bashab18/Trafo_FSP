@@ -9,6 +9,7 @@ const files = [
   'manifest.webmanifest',
   'styles.css',
   'styles.enterprise.css',
+  'styles.csp.css',
   'sw.js',
 ];
 
