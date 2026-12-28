@@ -1,12 +1,7 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-  <script>
-    // Clear API settings left by local development when this bundle runs on Pages.
-    if (location.hostname === 'trafo-frp.pages.dev') {
-      try { localStorage.setItem('tfsp_api_url', 'https://transformer-fsp-api.onrender.com'); localStorage.setItem('tfsp_api_enabled', 'true'); } catch (_) {}
-    }
-  </script>
+  <script src="js/head-bootstrap.js?v=1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Transformer FSP — Field Service Platform</title>
@@ -20,34 +15,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="styles.css?v=42" />
   <link rel="stylesheet" href="styles.enterprise.css?v=39" />
-  <script>
-    // Template + dark mode — applied before first paint so the shell never
-    // flashes the wrong skin. Dark mode MUST be set here: it is driven by the
-    // html.dark class alone (no CSS media query), so deferring it to the end of
-    // <body> would show a white flash to every dark-mode user on every load.
-    // Kept tiny and dependency-free for that reason.
-    (function () {
-      var el = document.documentElement;
-      try {
-        if ((localStorage.getItem('tfsp_template') || 'classic') === 'enterprise') {
-          el.classList.add('theme-enterprise');
-        }
-        var v = localStorage.getItem('tfsp_dark_mode');
-        var dark = v === null
-          ? matchMedia('(prefers-color-scheme: dark)').matches
-          : v === 'true';
-        if (dark) el.classList.add('dark');
-      } catch (e) {}
-      // Holiday decoration ends automatically at local midnight on January 7.
-      function refreshHolidayDecorations() {
-        var today = new Date();
-        el.classList.toggle('holiday-snow', today.getMonth() === 11 || (today.getMonth() === 0 && today.getDate() <= 6));
-        var nextMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
-        setTimeout(refreshHolidayDecorations, nextMidnight - today);
-      }
-      refreshHolidayDecorations();
-    })();
-  </script>
 </head>
 <body>
 
@@ -251,127 +218,10 @@
 <script src="js/views/notifications.js?v=40"></script>
 <script src="js/views/search.js?v=40"></script>
 <script src="js/app.js?v=41"></script>
-<script>
-  // Register service worker.
-  // sw.js calls skipWaiting() + clients.claim(), so a new worker takes over a
-  // page that is already running the previous release. Without the reload
-  // below, the running page keeps executing old JS while being served new
-  // files — which looks like a fix "not working" until a manual hard refresh.
-  if ('serviceWorker' in navigator) {
-    var _swReloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (_swReloading) return;          // reload exactly once
-      _swReloading = true;
-      location.reload();
-    });
-    navigator.serviceWorker.getRegistrations().then(function (registrations) {
-      registrations.forEach(function (registration) {
-        if (registration.scope.startsWith(location.origin)) registration.unregister();
-      });
-    }).catch(function () {});
-  }
-</script>
-<script>
-  // Dark mode. The <head> bootstrap has already set html.dark before first paint;
-  // this module owns switching and keeps every control and the browser chrome in sync.
-  const DarkMode = (() => {
-    const KEY = 'tfsp_dark_mode';
-    let _session = null;          // holds the choice when storage is unavailable
-    const sysDark = () => {
-      try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
-    };
-    const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-    // Order: an explicit choice (stored, else this session's) beats the OS setting.
-    function isDark() {
-      const v = stored();
-      if (v !== null) return v === 'true';
-      if (_session !== null) return _session;
-      return sysDark();
-    }
-    function apply(dark) {
-      const root = document.documentElement;
-      root.classList.toggle('dark', dark);
-      // Any number of switches: the topbar one and the one on the login screen.
-      document.querySelectorAll('.theme-icon-moon').forEach(el => { el.style.display = dark ? 'none' : ''; });
-      document.querySelectorAll('.theme-icon-sun').forEach(el => { el.style.display = dark ? '' : 'none'; });
-      const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
-      document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
-        btn.setAttribute('aria-label', label);
-        btn.title = label;
-      });
-      // Browser UI (mobile address bar, installed-PWA title bar) follows the theme.
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        let light = '#4f46e5';
-        try { light = getComputedStyle(root).getPropertyValue('--brand-600').trim() || light; } catch (e) {}
-        meta.setAttribute('content', dark ? '#0f172a' : light);
-      }
-    }
-    function toggle() {
-      const n = !isDark();
-      _session = n;
-      // setItem throws in private mode / when storage is blocked. It used to run
-      // unguarded BEFORE apply(), so there the switch did nothing at all.
-      try { localStorage.setItem(KEY, String(n)); } catch (e) {}
-      const el = document.documentElement;
-      el.classList.add('theme-transitioning');
-      apply(n);
-      setTimeout(() => el.classList.remove('theme-transitioning'), 320);
-    }
-    // Follow the OS live, but only while the user has made no explicit choice.
-    try {
-      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        if (stored() === null && _session === null) apply(sysDark());
-      });
-    } catch (e) {}
-
-    apply(isDark());
-    return { toggle, isDark, apply };
-  })();
-</script>
-<script>
-  // Template switcher — mirrors DarkMode. The <head> bootstrap above applies
-  // the class; this only handles switching and re-rendering the nav (whose
-  // step accents are inlined at render time).
-  const Template = (() => {
-    const KEY = 'tfsp_template';
-    function current() {
-      try { return localStorage.getItem(KEY) || 'classic'; } catch (e) { return 'classic'; }
-    }
-    function apply(name) {
-      document.documentElement.classList.toggle('theme-enterprise', name === 'enterprise');
-      const btn = document.getElementById('template-toggle');
-      if (btn) btn.title = name === 'enterprise'
-        ? 'UI template: Enterprise — click for Classic'
-        : 'UI template: Classic — click for Enterprise';
-    }
-    function set(name) {
-      try { localStorage.setItem(KEY, name); } catch (e) {}
-      const el = document.documentElement;
-      el.classList.add('theme-transitioning');
-      apply(name);
-      if (typeof DarkMode !== 'undefined') DarkMode.apply(DarkMode.isDark());   // refresh <meta theme-color>
-      // Step accents are inlined per render, so the nav must be rebuilt.
-      // App is a top-level `const`, so it is not on `window` — check the
-      // binding itself rather than a window property that never exists.
-      if (typeof App !== 'undefined' && App.renderSidebar && document.getElementById('sidebar-nav')) {
-        App.renderSidebar();
-      }
-      setTimeout(() => el.classList.remove('theme-transitioning'), 320);
-    }
-    function toggle() { set(current() === 'enterprise' ? 'classic' : 'enterprise'); }
-    return { current, apply, set, toggle };
-  })();
-</script>
-<script>
-  // Initialize global search (Ctrl+K) and command palette (Ctrl+Shift+P)
-  document.addEventListener('DOMContentLoaded', () => {
-    GlobalSearch.init();
-    CommandPalette.init();
-    DarkMode.apply(DarkMode.isDark()); // re-sync icons after DOM ready
-    Template.apply(Template.current()); // re-sync toggle tooltip after DOM ready
-  });
-</script>
+<script src="js/service-worker-bootstrap.js?v=1"></script>
+<script src="js/dark-mode.js?v=1"></script>
+<script src="js/template-switcher.js?v=1"></script>
+<script src="js/shell-bootstrap.js?v=1"></script>
 
 </body>
 </html>

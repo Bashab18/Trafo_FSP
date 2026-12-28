@@ -38,8 +38,8 @@ if (!html.includes('transformer-fsp-api.onrender.com/portal')) throw new Error('
 if (!source.includes("text.textContent = String(msg ?? '')")) throw new Error('Toast rendering is not text-safe');
 if (!source.includes('${esc(p.title)}') || !source.includes('${esc(t.tagNumber)}')) throw new Error('Stored project/transformer fields are not escaped');
 if (!source.includes('FspIntelligence') || !source.includes('765 kV Indian equipment')) throw new Error('Engineering fool-proofing rules are not wired into the frontend');
-const holidayScript = html.match(/<script>\s*(\/\/ Template \+ dark mode[\s\S]*?)<\/script>/)?.[1];
-if (!holidayScript) throw new Error('Holiday date gate is missing');
+const holidayScript = readFileSync(join(root, 'js/head-bootstrap.js'), 'utf8');
+if (!holidayScript.includes('refreshHolidayDecorations')) throw new Error('Holiday date gate is missing');
 let simulatedTime = new Date(2026, 11, 25).getTime();
 let midnightRefresh;
 const holidayClasses = new Set();
@@ -47,6 +47,7 @@ class HolidayDate extends Date {
   constructor(...args) { super(...(args.length ? args : [simulatedTime])); }
 }
 runInNewContext(holidayScript, {
+  location: { hostname: 'localhost' },
   document: { documentElement: { classList: {
     add: name => holidayClasses.add(name),
     toggle: (name, enabled) => enabled ? holidayClasses.add(name) : holidayClasses.delete(name),
