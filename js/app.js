@@ -104,10 +104,10 @@ const Modal = {
   confirmDanger(title, message, onConfirm, confirmLabel = 'Delete') {
     Modal._cb = onConfirm;
     Modal.open(title, `
-      <p style="margin:0 0 1.5rem;color:var(--gray-700);line-height:1.55">${message}</p>
+      <p style="margin:0 0 1.5rem;color:var(--gray-700);line-height:1.55">${esc(message)}</p>
       <div style="display:flex;gap:.75rem;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="Modal._runCb()">${confirmLabel}</button>
+        <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="Modal._runCb()">${esc(confirmLabel)}</button>
       </div>
     `);
   },
@@ -152,8 +152,8 @@ function setBreadcrumb(crumbs) {
     const last = i === crumbs.length - 1;
     const label = esc(c.label);
     if (last) return `<span class="bc-active">${label}</span>`;
-    const click = c.href ? `Router.navigate('${esc(c.href)}')` : '';
-    return `<span class="bc-link" onclick="${click}">${label}</span><span class="bc-sep">›</span>`;
+    const click = c.href ? `Router.navigate(${esc(JSON.stringify(c.href))})` : '';
+    return `<span class="bc-link" data-csp-onclick="${click}">${label}</span><span class="bc-sep">›</span>`;
   }).join('');
 }
 
@@ -488,10 +488,10 @@ const App = {
           <div style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center">${roleChips}</div>
         </div>
         <div style="display:flex;gap:.75rem">
-          <button class="btn btn-primary" onclick="Router.navigate('/dashboard',true);Router.dispatch()">
+          <button class="btn btn-primary" data-csp-onclick="Router.navigate('/dashboard',true);Router.dispatch()">
             Go to Dashboard
           </button>
-          <button class="btn btn-secondary" onclick="history.back()">Go Back</button>
+          <button class="btn btn-secondary" data-csp-onclick="history.back()">Go Back</button>
         </div>
         <p style="margin-top:1.5rem;font-size:.8rem;color:var(--slate-500)">
           Need access? Contact your system administrator to update your role.
@@ -578,8 +578,8 @@ const App = {
         <input type="text" class="nav-search" id="nav-search-input" placeholder="Search menu…" autocomplete="off" spellcheck="false">
       </div>
       <div class="nav-tools">
-        <button type="button" onclick="App.setAllNavSections(true)" title="Open every workflow section">Expand all</button>
-        <button type="button" onclick="App.setAllNavSections(false)" title="Close every workflow section">Collapse all</button>
+        <button type="button" data-csp-onclick="App.setAllNavSections(true)" title="Open every workflow section">Expand all</button>
+        <button type="button" data-csp-onclick="App.setAllNavSections(false)" title="Close every workflow section">Collapse all</button>
       </div>
       ${sections.map(s => {
         if (!s.items.length) return '';
@@ -601,7 +601,7 @@ const App = {
         return `${divider}
           <button type="button" class="nav-section-toggle${stepClass}" data-sec="${s.key}"
                   aria-expanded="${isOpen}" aria-controls="${panelId}"
-                  onclick="App.toggleNavSection('${s.key}')"${colorAttr}>
+                  data-csp-onclick="App.toggleNavSection('${s.key}')"${colorAttr}>
             <span class="nav-section-label">${badge}${s.label}</span>
             ${chevron(isOpen)}
           </button>
@@ -622,7 +622,7 @@ const App = {
                         aria-pressed="${isPinned}"
                         aria-label="${isPinned ? 'Unpin' : 'Pin'} ${lbl}"
                         title="${isPinned ? 'Unpin from top' : 'Pin to top'}"
-                        onclick="App.toggleNavPin('${item.href}')">
+                        data-csp-onclick="App.toggleNavPin('${item.href}')">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 </button>
               </div>`;

@@ -113,7 +113,7 @@ const ViewLoadProfile = (() => {
             <td style="text-align:right">${avg}%</td>
             <td style="text-align:right">${txRx.length}</td>
             <td>
-              <button class="btn btn-sm btn-primary" onclick="ViewLoadProfile.render('${tx.id}')">View Profile</button>
+              <button class="btn btn-sm btn-primary" data-csp-onclick="ViewLoadProfile.render('${tx.id}')">View Profile</button>
             </td>
           </tr>`;
         }).join('');
@@ -166,9 +166,9 @@ const ViewLoadProfile = (() => {
           <div class="page-sub">${tx.kvPrimary ? tx.kvPrimary + ' kV · ' : ''}${tx.mvaRating ? tx.mvaRating + ' MVA rated · ' : ''}${readings.length} readings</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          ${canEdit ? `<button class="btn btn-primary" onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add Reading</button>` : ''}
-          <button class="btn btn-outline" onclick="ViewLoadProfile._exportReport('${tx.id}')">Export Report</button>
-          <button class="btn btn-outline" onclick="ViewLoadProfile.render()">← All Transformers</button>
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add Reading</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewLoadProfile._exportReport('${tx.id}')">Export Report</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewLoadProfile.render()">← All Transformers</button>
         </div>
       </div>
 
@@ -209,9 +209,9 @@ const ViewLoadProfile = (() => {
       <div class="card" style="padding:1rem;margin-bottom:1.25rem">
         <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-bottom:.75rem">
           <strong>Filter Readings</strong>
-          <label style="font-size:.85rem">From: <input type="date" class="form-control" style="display:inline;width:auto" value="${_dateFrom}" onchange="ViewLoadProfile._setDateFrom(this.value)"></label>
-          <label style="font-size:.85rem">To: <input type="date" class="form-control" style="display:inline;width:auto" value="${_dateTo}" onchange="ViewLoadProfile._setDateTo(this.value)"></label>
-          ${(_dateFrom || _dateTo) ? `<button class="btn btn-sm btn-outline" onclick="ViewLoadProfile._clearDates()">Clear</button>` : ''}
+          <label style="font-size:.85rem">From: <input type="date" class="form-control" style="display:inline;width:auto" value="${_dateFrom}" data-csp-onchange="ViewLoadProfile._setDateFrom(this.value)"></label>
+          <label style="font-size:.85rem">To: <input type="date" class="form-control" style="display:inline;width:auto" value="${_dateTo}" data-csp-onchange="ViewLoadProfile._setDateTo(this.value)"></label>
+          ${(_dateFrom || _dateTo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewLoadProfile._clearDates()">Clear</button>` : ''}
         </div>
       </div>
 
@@ -322,7 +322,7 @@ const ViewLoadProfile = (() => {
   function _renderReadingsTable(readings, tx, canEdit, canDelete) {
     const rows = readings.length === 0
       ? `<tr><td colspan="12"><div class="empty-state"><p>No readings recorded${_dateFrom || _dateTo ? ' for the selected date range' : ''}.</p>
-           ${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add First Reading</button>` : ''}
+           ${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewLoadProfile.openAddModal('${tx.id}')">+ Add First Reading</button>` : ''}
          </div></td></tr>`
       : readings.map(r => {
           const pct   = Number(r.loadPercent) || 0;
@@ -340,7 +340,7 @@ const ViewLoadProfile = (() => {
             <td style="text-align:right;font-size:.82rem">${r.oilTempC != null ? Number(r.oilTempC).toFixed(1) + '°C' : '—'}</td>
             <td style="text-align:right;font-size:.82rem">${r.windingTempC != null ? Number(r.windingTempC).toFixed(1) + '°C' : '—'}</td>
             <td>
-              ${canDelete ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" onclick="ViewLoadProfile.deleteReading('${r.id}')">✕</button>` : ''}
+              ${canDelete ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" data-csp-onclick="ViewLoadProfile.deleteReading('${r.id}')">✕</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -397,11 +397,11 @@ const ViewLoadProfile = (() => {
 
         <div class="form-group">
           <label for="lr-mw" class="form-label">MW *</label>
-          <input id="lr-mw" class="form-control" type="number" step="0.001" placeholder="0.000" oninput="ViewLoadProfile._calcLive()">
+          <input id="lr-mw" class="form-control" type="number" step="0.001" placeholder="0.000" data-csp-oninput="ViewLoadProfile._calcLive()">
         </div>
         <div class="form-group">
           <label for="lr-mvar" class="form-label">MVAR *</label>
-          <input id="lr-mvar" class="form-control" type="number" step="0.001" placeholder="0.000" oninput="ViewLoadProfile._calcLive()">
+          <input id="lr-mvar" class="form-control" type="number" step="0.001" placeholder="0.000" data-csp-oninput="ViewLoadProfile._calcLive()">
         </div>
         <div class="form-group">
           <label for="lr-mva" class="form-label">MVA <small style="color:#10b981">(auto)</small></label>
@@ -454,8 +454,8 @@ const ViewLoadProfile = (() => {
         </div>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewLoadProfile.createReading('${txId}')">Save Reading</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewLoadProfile.createReading('${txId}')">Save Reading</button>
       </div>
     `, 'lg');
   }
@@ -609,8 +609,8 @@ const ViewLoadProfile = (() => {
       </tr>`).join('')}
       </tbody>
     </table>
-    <script>window.print();<\/script>
     </body></html>`);
+    w.onload = () => w.print();
     w.document.close();
   }
 

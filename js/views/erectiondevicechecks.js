@@ -102,7 +102,7 @@ const ViewErectionDeviceChecks = (() => {
       const done = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'PASS').length;
       const pct  = DEVICE_LIST.length ? Math.round(done / DEVICE_LIST.length * 100) : 0;
       return `
-        <div class="card card-hover" onclick="Router.navigate('/erectiondevicechecks/${tx.id}')" style="cursor:pointer">
+        <div class="card card-hover" data-csp-onclick="Router.navigate('/erectiondevicechecks/${tx.id}')" style="cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
@@ -164,8 +164,8 @@ const ViewErectionDeviceChecks = (() => {
             ${mboxOk > 0 ? `<br><span style="font-size:.75rem;color:var(--gray-500)">MBox: ${mboxOk}/${MBOX_ITEMS.length} OK</span>` : ''}
           </td>
           <td>
-            <button class="btn btn-sm btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')">Edit</button>
-            <button class="btn btn-sm btn-danger" onclick="ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
+            <button class="btn btn-sm btn-primary" data-csp-onclick="ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')">Edit</button>
+            <button class="btn btn-sm btn-danger" data-csp-onclick="ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
           </td>
         </tr>`;
     }).join('');
@@ -177,8 +177,8 @@ const ViewErectionDeviceChecks = (() => {
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</p>
         </div>
         <div style="display:flex;gap:.5rem">
-          <button class="btn btn-secondary" onclick="Router.navigate('/erectiondevicechecks')">← All</button>
-          <button class="btn btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}')">+ New Check</button>
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/erectiondevicechecks')">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewErectionDeviceChecks.openForm('${tx.id}')">+ New Check</button>
         </div>
       </div>
       <div class="card" style="overflow:auto">
@@ -260,7 +260,7 @@ const ViewErectionDeviceChecks = (() => {
           </td>` : '<td style="color:var(--gray-300)">—</td>'}
           <td>
             <select id="edc-ir-result-${dev.id}" style="font-size:.78rem;padding:.2rem;width:80px"
-              onchange="ViewErectionDeviceChecks._onIRResult('${dev.id}',this.value)">
+              data-csp-onchange="ViewErectionDeviceChecks._onIRResult('${dev.id}',this.value)">
               ${PASS_FAIL.map(v=>`<option value="${v}" ${d.irResult===v?'selected':''}>${v}</option>`).join('')}
             </select>
           </td>
@@ -492,8 +492,8 @@ const ViewErectionDeviceChecks = (() => {
       </div>
 
       <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewErectionDeviceChecks._save(${existingId?`'${existingId}'`:'null'})">
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewErectionDeviceChecks._save(${existingId?`'${existingId}'`:'null'})">
           ${existingId ? 'Update' : 'Save'} Device Check
         </button>
       </div>`, 'lg');

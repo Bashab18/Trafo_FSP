@@ -109,7 +109,7 @@ const ViewTandPInventory = (() => {
           <div class="page-sub">Site equipment register with calibration validity tracking</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewTandPInventory.openAdd()">+ Add Item</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewTandPInventory.openAdd()">+ Add Item</button>
         </div>
       </div>
 
@@ -117,7 +117,7 @@ const ViewTandPInventory = (() => {
         <div class="alert alert-danger" style="margin-bottom:1rem">
           <strong>⚠ Calibration Expired:</strong> ${expired.length} instrument${expired.length>1?'s':''} have expired calibration.
           Activities gated on calibration may be blocked until recalibrated.
-          <a href="#" onclick="ViewTandPInventory.applyFilter(false,'EXPIRED');return false;" style="margin-left:.5rem;font-weight:600">View expired</a>
+          <a href="#" data-csp-onclick="ViewTandPInventory.applyFilter(false,'EXPIRED');return false;" style="margin-left:.5rem;font-weight:600">View expired</a>
         </div>` : ''}
 
       <!-- Summary cards -->
@@ -143,12 +143,12 @@ const ViewTandPInventory = (() => {
       <!-- Filter bar -->
       <div class="filter-bar">
         <input type="search" id="tp-search" placeholder="Search item code, name, serial…"
-          oninput="ViewTandPInventory.applyFilter()" style="min-width:220px">
-        <select id="tp-category" onchange="ViewTandPInventory.applyFilter()">
+          data-csp-oninput="ViewTandPInventory.applyFilter()" style="min-width:220px">
+        <select id="tp-category" data-csp-onchange="ViewTandPInventory.applyFilter()">
           <option value="">All Categories</option>
           ${CATEGORIES.map(c=>`<option value="${c.value}">${c.label}</option>`).join('')}
         </select>
-        <select id="tp-filter-status" aria-label="Filter by status" onchange="ViewTandPInventory.applyFilter()">
+        <select id="tp-filter-status" aria-label="Filter by status" data-csp-onchange="ViewTandPInventory.applyFilter()">
           <option value="">All Statuses</option>
           <option value="AVAILABLE">Available</option>
           <option value="IN_USE">In Use</option>
@@ -196,8 +196,8 @@ const ViewTandPInventory = (() => {
           <div class="page-sub">${item.itemCode || ''} · ${catLabel(item.category)} ${expired ? '· <span style="color:#dc2626;font-weight:700">CALIBRATION EXPIRED</span>' : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="ViewTandPInventory.openEdit('${id}')">Edit</button>
-          <button class="btn btn-danger"    onclick="ViewTandPInventory.confirmDelete('${id}')">Delete</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewTandPInventory.openEdit('${id}')">Edit</button>
+          <button class="btn btn-danger"    data-csp-onclick="ViewTandPInventory.confirmDelete('${id}')">Delete</button>
         </div>
       </div>
 
@@ -246,7 +246,7 @@ const ViewTandPInventory = (() => {
   /* ── Add / Edit modal ────────────────────────────────────────── */
   function openAdd() {
     Modal.open('Add T&P Item', `
-      <form id="tp-form" onsubmit="ViewTandPInventory.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <form id="tp-form" data-csp-onsubmit="ViewTandPInventory.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
         <div class="form-group">
           <label for="tp-itemCode">Item Code</label>
           <input type="text" id="tp-itemCode" placeholder="e.g. MEAS-001">
@@ -304,7 +304,7 @@ const ViewTandPInventory = (() => {
 
         <div style="grid-column:1/-1">
           <label style="display:flex;align-items:center;gap:.5rem;font-weight:600;cursor:pointer">
-            <input type="checkbox" id="tp-requiresCalibration" onchange="ViewTandPInventory._toggleCalFields(this.checked)">
+            <input type="checkbox" id="tp-requiresCalibration" data-csp-onchange="ViewTandPInventory._toggleCalFields(this.checked)">
             Requires Calibration / Certification
           </label>
         </div>
@@ -334,7 +334,7 @@ const ViewTandPInventory = (() => {
         </div>
 
         <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Item</button>
         </div>
       </form>`);
@@ -433,9 +433,9 @@ const ViewTandPInventory = (() => {
         <td>${item.location || '—'}</td>
         <td>${item.assignedTo || '—'}</td>
         <td style="white-space:nowrap">
-          <button class="btn btn-xs btn-secondary" onclick="ViewTandPInventory.renderDetail('${item.id}')">View</button>
-          <button class="btn btn-xs btn-secondary" onclick="ViewTandPInventory.openEdit('${item.id}')">Edit</button>
-          <button class="btn btn-xs btn-danger"    onclick="ViewTandPInventory.confirmDelete('${item.id}')">Del</button>
+          <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewTandPInventory.renderDetail('${item.id}')">View</button>
+          <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewTandPInventory.openEdit('${item.id}')">Edit</button>
+          <button class="btn btn-xs btn-danger"    data-csp-onclick="ViewTandPInventory.confirmDelete('${item.id}')">Del</button>
         </td>
       </tr>`).join('');
 
@@ -449,8 +449,8 @@ const ViewTandPInventory = (() => {
     Modal.open('Confirm Delete', `
       <p>Delete <strong>${item.itemName}</strong> (${item.itemCode || id})?</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    onclick="ViewTandPInventory._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="ViewTandPInventory._doDelete('${id}')">Delete</button>
       </div>`);
   }
 

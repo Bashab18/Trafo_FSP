@@ -133,7 +133,7 @@ const ViewTraining = (() => {
     return `<div class="tab-bar" style="margin-bottom:1.25rem">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              onclick="ViewTraining.switchTab('${t.key}')">${t.label}</div>`
+              data-csp-onclick="ViewTraining.switchTab('${t.key}')">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -150,7 +150,7 @@ const ViewTraining = (() => {
       return `<div class="empty-state">
         <p>No training courses defined yet.</p>
         <button class="btn btn-primary" style="margin-top:.75rem"
-          onclick="ViewTraining.switchTab('courses')">Go to Course Register</button>
+          data-csp-onclick="ViewTraining.switchTab('courses')">Go to Course Register</button>
       </div>`;
     }
 
@@ -199,7 +199,7 @@ const ViewTraining = (() => {
           : (canEditRecords ? 'Click to add record' : 'Not recorded');
         return `<td style="text-align:center;${canEditRecords ? 'cursor:pointer;' : ''}padding:.35rem"
                     title="${tip}"
-                    ${canEditRecords ? `onclick="ViewTraining.openAddRecordModal('${u.id}','${c.id}')"` : ''}>
+                    ${canEditRecords ? `data-csp-onclick="ViewTraining.openAddRecordModal('${u.id}','${c.id}')"` : ''}>
           ${statusBadge(status)}
         </td>`;
       }).join('');
@@ -258,7 +258,7 @@ const ViewTraining = (() => {
             </td>
             <td>
               ${canManageCourses
-                ? `<button class="btn btn-outline btn-sm" onclick="ViewTraining.openEditCourseModal('${c.id}')">${iconEdit()}</button>`
+                ? `<button class="btn btn-outline btn-sm" data-csp-onclick="ViewTraining.openEditCourseModal('${c.id}')">${iconEdit()}</button>`
                 : ''}
             </td>
           </tr>`;
@@ -266,7 +266,7 @@ const ViewTraining = (() => {
 
     return `
       <div style="display:flex;justify-content:flex-end;margin-bottom:.75rem">
-        ${canManageCourses ? `<button class="btn btn-primary" onclick="ViewTraining.openAddCourseModal()">${iconPlus()} Add Course</button>` : ''}
+        ${canManageCourses ? `<button class="btn btn-primary" data-csp-onclick="ViewTraining.openAddCourseModal()">${iconPlus()} Add Course</button>` : ''}
       </div>
       <div class="table-wrap">
         <table class="data-table">
@@ -345,7 +345,7 @@ const ViewTraining = (() => {
                   placeholder="Course objectives and scope">${v.description || ''}</textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button type="submit" class="btn btn-primary">${c ? 'Save Changes' : 'Add Course'}</button>
       </div>
     </form>`;
@@ -467,9 +467,9 @@ const ViewTraining = (() => {
                     placeholder="Any additional notes">${existing ? (existing.notes || '') : ''}</textarea>
         </div>
         <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           ${existing && Auth.can(['ADMIN'])
-            ? `<button type="button" class="btn btn-danger" onclick="ViewTraining.deleteRecord('${existing.id}')">Delete</button>`
+            ? `<button type="button" class="btn btn-danger" data-csp-onclick="ViewTraining.deleteRecord('${existing.id}')">Delete</button>`
             : ''}
           <button type="submit" class="btn btn-primary">Save Record</button>
         </div>
@@ -549,7 +549,7 @@ const ViewTraining = (() => {
           <textarea class="form-control" id="redit-f-notes" rows="2">${rec.notes || ''}</textarea>
         </div>
         <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

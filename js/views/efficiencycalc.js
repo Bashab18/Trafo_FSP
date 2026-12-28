@@ -165,7 +165,7 @@ const ViewEfficiencyCalc = (() => {
         <h1 class="page-title">Transformer Efficiency Calculator</h1>
         <p class="page-sub" style="color:var(--gray-500);margin:0;">IEC 60076-1 / IS 2026-1 — Loss & Efficiency Analysis</p>
       </div>
-      ${canAdd ? `<button class="btn btn-primary" onclick="ViewEfficiencyCalc.openCalc()">+ New Calculation</button>` : ''}
+      ${canAdd ? `<button class="btn btn-primary" data-csp-onclick="ViewEfficiencyCalc.openCalc()">+ New Calculation</button>` : ''}
     </div>
 
     <div class="info-banner" style="margin-bottom:1.5rem;">
@@ -179,14 +179,14 @@ const ViewEfficiencyCalc = (() => {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;margin-bottom:1rem;">
         <div class="form-group" style="margin:0;">
           <label for="ec-trf">Transformer</label>
-          <select id="ec-trf" onchange="ViewEfficiencyCalc.autoFillRef()">
+          <select id="ec-trf" data-csp-onchange="ViewEfficiencyCalc.autoFillRef()">
             <option value="">Custom / Manual…</option>
             ${transformers().map(t=>`<option value="${t.id}">${t.tagNumber} (${t.mvaRating} MVA)</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-mva">Rating (MVA)</label>
-          <input type="number" id="ec-mva" value="1" step="0.001" min="0.001" oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-mva" value="1" step="0.001" min="0.001" data-csp-oninput="ViewEfficiencyCalc.recalcLive()"/>
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-kv">HV Voltage (kV)</label>
@@ -194,11 +194,11 @@ const ViewEfficiencyCalc = (() => {
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-noload">No-Load Loss P₀ (W)</label>
-          <input type="number" id="ec-noload" value="1000" step="1" oninput="ViewEfficiencyCalc.recalcLive(true)"/>
+          <input type="number" id="ec-noload" value="1000" step="1" data-csp-oninput="ViewEfficiencyCalc.recalcLive(true)"/>
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-load">Load Loss Pk (W)</label>
-          <input type="number" id="ec-load" value="10500" step="1" oninput="ViewEfficiencyCalc.recalcLive(true)"/>
+          <input type="number" id="ec-load" value="10500" step="1" data-csp-oninput="ViewEfficiencyCalc.recalcLive(true)"/>
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-imp">Impedance (%)</label>
@@ -206,7 +206,7 @@ const ViewEfficiencyCalc = (() => {
         </div>
         <div class="form-group" style="margin:0;">
           <label for="ec-pf">Load Power Factor</label>
-          <input type="number" id="ec-pf" value="0.85" step="0.01" min="0.1" max="1.0" oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-pf" value="0.85" step="0.01" min="0.1" max="1.0" data-csp-oninput="ViewEfficiencyCalc.recalcLive()"/>
         </div>
       </div>
 
@@ -224,7 +224,7 @@ const ViewEfficiencyCalc = (() => {
       <div id="ec-annual-loss" style="margin-top:.75rem;font-size:.9rem;color:var(--gray-600);"></div>
 
       ${canAdd ? `<div style="margin-top:1rem;">
-        <button class="btn btn-sm btn-primary" onclick="ViewEfficiencyCalc.saveCalcFromLive()">💾 Save This Calculation</button>
+        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewEfficiencyCalc.saveCalcFromLive()">💾 Save This Calculation</button>
       </div>` : ''}
     </div>
 
@@ -324,7 +324,7 @@ const ViewEfficiencyCalc = (() => {
   function openCalc() {
     const trfs = transformers();
     Modal.open('Save Efficiency Calculation', `
-    <form id="eff-save-form" onsubmit="ViewEfficiencyCalc.saveCalc(event)" style="display:grid;gap:1rem;">
+    <form id="eff-save-form" data-csp-onsubmit="ViewEfficiencyCalc.saveCalc(event)" style="display:grid;gap:1rem;">
       <div class="form-group">
         <label for="eff-trf">Transformer</label>
         <select id="eff-trf">
@@ -354,7 +354,7 @@ const ViewEfficiencyCalc = (() => {
       </div>
       <div class="form-group"><label for="eff-notes">Notes</label><textarea id="eff-notes" rows="2"></textarea></div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;">
-        <button type="button" class="btn" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
         <button type="submit" class="btn btn-primary">Save</button>
       </div>
     </form>`);

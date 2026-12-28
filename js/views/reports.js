@@ -79,7 +79,7 @@ const ViewReports = (() => {
             <span style="font-size:.75rem; font-weight:600; color:${progress===100?'var(--color-success)':'var(--gray-600)'}">${progress}%</span>
           </div>
         </td>
-        <td><button class="btn btn-sm btn-outline" onclick="ViewReports.downloadProjectReport('${p.id}')">📄 Export</button></td>
+        <td><button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.downloadProjectReport('${p.id}')">📄 Export</button></td>
       </tr>`;
     }).join('');
 
@@ -104,13 +104,13 @@ const ViewReports = (() => {
           <p class="page-sub">Platform-wide statistics and downloadable reports</p>
         </div>
         <div class="page-actions" style="gap:.5rem;display:flex;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="ViewReports.exportProjectsCSV()">⬇ Projects CSV</button>
-          <button class="btn btn-secondary" onclick="ViewReports.exportWorkOrdersCSV()">⬇ WO CSV</button>
-          <button class="btn btn-secondary" onclick="ViewReports.exportTransformersCSV()">⬇ Transformers CSV</button>
-          <button class="btn btn-secondary" onclick="ViewReports.exportDefectsCSV()">⬇ Defects CSV</button>
-          <button class="btn btn-secondary" onclick="ViewReports.exportDGACSV()">⬇ DGA CSV</button>
-          <button class="btn btn-outline" onclick="ViewReports.downloadSafetyReport()">🦺 Safety Report</button>
-          <button class="btn btn-outline" onclick="ViewReports.downloadMasterReport()">📊 Master Report</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportProjectsCSV()">⬇ Projects CSV</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportWorkOrdersCSV()">⬇ WO CSV</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportTransformersCSV()">⬇ Transformers CSV</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportDefectsCSV()">⬇ Defects CSV</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewReports.exportDGACSV()">⬇ DGA CSV</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewReports.downloadSafetyReport()">🦺 Safety Report</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewReports.downloadMasterReport()">📊 Master Report</button>
         </div>
       </div>
 
@@ -191,7 +191,7 @@ const ViewReports = (() => {
             <div style="display:flex;gap:.5rem;align-items:center">
               ${critical.length ? `<span class="badge badge-red">${critical.length} Critical</span>` : ''}
               ${investigate.length ? `<span class="badge badge-yellow">${investigate.length} Investigate</span>` : ''}
-              <button class="btn btn-sm btn-outline" onclick="ViewReports.exportDGACSV()">⬇ CSV</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportDGACSV()">⬇ CSV</button>
             </div>
           </div>
           <table class="data-table">
@@ -227,7 +227,7 @@ const ViewReports = (() => {
             <span style="font-weight:600;font-size:.9375rem">Open Defects (NCR)</span>
             <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap">
               ${Object.entries(bySev).map(([k,v])=>v>0?`<span class="badge ${{CRITICAL:'badge-red',MAJOR:'badge-yellow',MINOR:'badge-cyan',OBSERVATION:'badge-gray'}[k]}">${k}: ${v}</span>`:'').join('')}
-              <button class="btn btn-sm btn-outline" onclick="ViewReports.exportDefectsCSV()">⬇ CSV</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportDefectsCSV()">⬇ CSV</button>
             </div>
           </div>
           <table class="data-table">
@@ -267,7 +267,7 @@ const ViewReports = (() => {
             <div style="display:flex;flex-wrap:wrap;gap:.4rem">
               ${activePTWs.map(p => {
                 const wo = WorkOrders.find(p.workOrderId);
-                return `<span class="badge badge-blue" style="font-size:.8rem;cursor:pointer" onclick="Router.navigate('/ptw/${p.workOrderId}')">${esc(p.permitNumber)} — ${esc(wo?.workOrderCode||'—')}</span>`;
+                return `<span class="badge badge-blue" style="font-size:.8rem;cursor:pointer" data-csp-onclick="Router.navigate('/ptw/${p.workOrderId}')">${esc(p.permitNumber)} — ${esc(wo?.workOrderCode||'—')}</span>`;
               }).join('')}
             </div>
           </div>` : ''}

@@ -134,7 +134,7 @@ const ViewVisitors = (() => {
           <span style="margin-left:.5rem; font-size:.78rem; color:#166534;">In: ${fmtTime(v.checkInAt)}</span>
           <span style="margin-left:.4rem; font-size:.78rem; color:#166534;">Host: ${userName(v.hostUserId)}</span>
         </div>
-        <button class="btn btn-sm btn-outline" style="border-color:#16a34a; color:#16a34a;" onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>
+        <button class="btn btn-sm btn-outline" style="border-color:#16a34a; color:#16a34a;" data-csp-onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>
       </div>`).join('');
     return `<div style="border:2px solid var(--color-success); border-radius:8px; background:#f0fdf4; padding:1rem; margin-bottom:1.5rem;">
       <div style="font-weight:700; color:var(--color-success); margin-bottom:.5rem;">
@@ -168,8 +168,8 @@ const ViewVisitors = (() => {
         </td>
         <td>
           <div style="display:flex; gap:.35rem; flex-wrap:wrap">
-            ${!v.checkOutAt ? `<button class="btn btn-sm btn-outline" onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>` : ''}
-            ${canDelete ? `<button class="btn btn-sm btn-danger" onclick="ViewVisitors.deleteVisitor('${v.id}')">Delete</button>` : ''}
+            ${!v.checkOutAt ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>` : ''}
+            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewVisitors.deleteVisitor('${v.id}')">Delete</button>` : ''}
           </div>
         </td>
       </tr>`).join('');
@@ -198,7 +198,7 @@ const ViewVisitors = (() => {
     const rows = projects.map(p => {
       const projVis = allVis.filter(v => v.projectId === p.id);
       const onSite  = projVis.filter(v => !v.checkOutAt).length;
-      return `<tr style="cursor:pointer" onclick="ViewVisitors.render('${p.id}')">
+      return `<tr style="cursor:pointer" data-csp-onclick="ViewVisitors.render('${p.id}')">
         <td><span class="font-mono" style="font-size:.82rem">${escHtml(p.projectCode || '—')}</span></td>
         <td style="font-weight:500">${escHtml(p.title)}</td>
         <td style="font-size:.85rem">${escHtml(p.clientName || '—')}</td>
@@ -260,9 +260,9 @@ const ViewVisitors = (() => {
           <div class="page-sub">${escHtml(project.clientName || '')}${project.substationName ? ' · ' + escHtml(project.substationName) : ''}</div>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewVisitors.printVisitorLog('${projectId}')">🖨 Print Log</button>
-          <button class="btn btn-outline btn-danger-soft" onclick="ViewVisitors.checkOutAll('${projectId}')">Check Out All</button>
-          <button class="btn btn-primary" onclick="ViewVisitors.openAddModal('${projectId}')">+ Register Visitor</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewVisitors.printVisitorLog('${projectId}')">🖨 Print Log</button>
+          <button class="btn btn-outline btn-danger-soft" data-csp-onclick="ViewVisitors.checkOutAll('${projectId}')">Check Out All</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewVisitors.openAddModal('${projectId}')">+ Register Visitor</button>
         </div>
       </div>
 
@@ -353,7 +353,7 @@ const ViewVisitors = (() => {
         <div style="border:1px solid var(--color-border-light); border-radius:6px; padding:.75rem; margin-bottom:1rem">
           <div class="form-group" style="margin-bottom:.5rem">
             <label style="display:flex; align-items:center; gap:.5rem; cursor:pointer; font-weight:500;">
-              <input type="checkbox" id="vis-induction" onchange="ViewVisitors._toggleInduction()">
+              <input type="checkbox" id="vis-induction" data-csp-onchange="ViewVisitors._toggleInduction()">
               Induction Completed
             </label>
           </div>
@@ -369,7 +369,7 @@ const ViewVisitors = (() => {
         <div style="border:1px solid var(--color-border-light); border-radius:6px; padding:.75rem; margin-bottom:1rem">
           <div class="form-group" style="margin-bottom:.5rem">
             <label style="display:flex; align-items:center; gap:.5rem; cursor:pointer; font-weight:500;">
-              <input type="checkbox" id="vis-ppe" onchange="ViewVisitors._togglePPE()">
+              <input type="checkbox" id="vis-ppe" data-csp-onchange="ViewVisitors._togglePPE()">
               PPE Issued
             </label>
           </div>
@@ -408,7 +408,7 @@ const ViewVisitors = (() => {
           <textarea id="vis-notes" class="form-control" rows="2" placeholder="Any additional notes…"></textarea>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Check In Visitor</button>
         </div>
       </form>
@@ -542,8 +542,8 @@ const ViewVisitors = (() => {
       </div>
       <p>Delete visitor record <strong>${escHtml(v.visitCode || v.badgeNo || '—')} — ${escHtml(v.visitorName)}</strong>?</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewVisitors._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewVisitors._confirmDelete('${id}')">Delete</button>
       </div>
     `, 'sm');
   }

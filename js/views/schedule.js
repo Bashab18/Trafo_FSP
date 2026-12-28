@@ -86,7 +86,7 @@ const ViewSchedule = (() => {
             <td style="text-align:center;">${wos.length}</td>
             <td style="font-size:.8125rem;">${minD === maxD ? minD : `${minD} – ${maxD}`}</td>
             <td>
-              <button class="btn btn-primary btn-sm" onclick="ViewSchedule.render('${p.id}')">View Schedule</button>
+              <button class="btn btn-primary btn-sm" data-csp-onclick="ViewSchedule.render('${p.id}')">View Schedule</button>
             </td>
           </tr>`;
         }).join('');
@@ -157,7 +157,7 @@ const ViewSchedule = (() => {
           <div class="page-sub">${project.substationName || project.clientName || ''} · ${wos.length} work order${wos.length !== 1 ? 's' : ''}</div>
         </div>
         <div style="display:flex; gap:.5rem;">
-          <button class="btn btn-primary btn-sm" onclick="Router.navigate('/workorders')">+ New Work Order</button>
+          <button class="btn btn-primary btn-sm" data-csp-onclick="Router.navigate('/workorders')">+ New Work Order</button>
         </div>
       </div>
 
@@ -168,7 +168,7 @@ const ViewSchedule = (() => {
            <div style="margin-bottom:1rem;">${legendHtml}</div>`
         : `<div class="empty-state" style="margin-bottom:1rem;">
              <p>At least 2 work orders with scheduled dates are needed to display the Gantt chart.</p>
-             <button class="btn btn-primary" style="margin-top:.75rem;" onclick="Router.navigate('/workorders')">+ New Work Order</button>
+             <button class="btn btn-primary" style="margin-top:.75rem;" data-csp-onclick="Router.navigate('/workorders')">+ New Work Order</button>
            </div>`
       }
 

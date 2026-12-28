@@ -155,7 +155,7 @@ const ViewThermal = (() => {
                   const worst      = _worstSeverity(recs.map(r => r.severity));
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewThermal.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewThermal.render('${t.id}')">${t.tagNumber}</td>
                     <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td style="text-align:center">
@@ -172,8 +172,8 @@ const ViewThermal = (() => {
                     <td>${worst ? _severityBadge(worst) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                     <td>
                       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <button class="btn btn-sm btn-outline" onclick="ViewThermal.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewThermal.openAddModal('${t.id}')">+ Inspect</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewThermal.render('${t.id}')">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewThermal.openAddModal('${t.id}')">+ Inspect</button>
                       </div>
                     </td>
                   </tr>`;
@@ -208,8 +208,8 @@ const ViewThermal = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary} kV primary</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewThermal.render()">← All Transformers</button>
-          <button class="btn btn-primary" onclick="ViewThermal.openAddModal('${t.id}')">+ New Inspection</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewThermal.render()">← All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewThermal.openAddModal('${t.id}')">+ New Inspection</button>
         </div>
       </div>
 
@@ -258,7 +258,7 @@ const ViewThermal = (() => {
         ${recs.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No thermal inspections recorded yet for this transformer.</p>
-               <button class="btn btn-primary" style="margin-top:1rem" onclick="ViewThermal.openAddModal('${t.id}')">+ Record First Inspection</button>
+               <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewThermal.openAddModal('${t.id}')">+ Record First Inspection</button>
              </div></div>`
           : `<div style="overflow-x:auto">
                <table class="data-table">
@@ -295,8 +295,8 @@ const ViewThermal = (() => {
                        <td style="font-size:.82rem;color:var(--color-text-muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.imageReference || ''}">${r.imageReference || '—'}</td>
                        <td>
                          <div style="display:flex;gap:.3rem;flex-wrap:wrap">
-                           <button class="btn btn-sm btn-outline" onclick="ViewThermal.openUpdateModal('${r.id}')">Update</button>
-                           ${isAdmin ? `<button class="btn btn-sm btn-danger" onclick="ViewThermal.deleteRecord('${r.id}')">Delete</button>` : ''}
+                           <button class="btn btn-sm btn-outline" data-csp-onclick="ViewThermal.openUpdateModal('${r.id}')">Update</button>
+                           ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewThermal.deleteRecord('${r.id}')">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -390,12 +390,12 @@ const ViewThermal = (() => {
           <div class="form-group">
             <label for="thr-hotspot" class="form-label">Hotspot Temp (°C) *</label>
             <input id="thr-hotspot" class="form-control" type="number" step="0.1" required placeholder="e.g. 85.5"
-                   oninput="ViewThermal._updateDeltaLive()">
+                   data-csp-oninput="ViewThermal._updateDeltaLive()">
           </div>
           <div class="form-group">
             <label for="thr-ambient" class="form-label">Ambient Temp (°C) *</label>
             <input id="thr-ambient" class="form-control" type="number" step="0.1" required placeholder="e.g. 32.0"
-                   oninput="ViewThermal._updateDeltaLive()">
+                   data-csp-oninput="ViewThermal._updateDeltaLive()">
           </div>
           <div class="form-group">
             <label class="form-label">ΔT (°C)</label>
@@ -429,7 +429,7 @@ const ViewThermal = (() => {
 
         <div class="form-group">
           <label class="form-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
-            <input type="checkbox" id="thr-action-required" onchange="ViewThermal._toggleActionTaken()">
+            <input type="checkbox" id="thr-action-required" data-csp-onchange="ViewThermal._toggleActionTaken()">
             <span>Action Required</span>
           </label>
         </div>
@@ -450,7 +450,7 @@ const ViewThermal = (() => {
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Inspection</button>
         </div>
       </form>
@@ -570,7 +570,7 @@ const ViewThermal = (() => {
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

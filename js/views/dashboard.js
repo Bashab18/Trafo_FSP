@@ -395,22 +395,22 @@ const ViewDashboard = (() => {
 
     <!-- ── Quick Actions ────────────────────────────────────────────── -->
     <div class="quick-actions">
-      ${Auth.canDo('createWorkOrder') ? `<button class="quick-action-btn" onclick="Router.navigate('/workorders')">
+      ${Auth.canDo('createWorkOrder') ? `<button class="quick-action-btn" data-csp-onclick="Router.navigate('/workorders')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
         New Work Order</button>` : ''}
-      <button class="quick-action-btn" onclick="Router.navigate('/dga')">
+      <button class="quick-action-btn" data-csp-onclick="Router.navigate('/dga')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
         DGA Reading</button>
-      <button class="quick-action-btn" onclick="Router.navigate('/attendance')">
+      <button class="quick-action-btn" data-csp-onclick="Router.navigate('/attendance')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
         Site Check-In</button>
-      <button class="quick-action-btn" onclick="Router.navigate('/ptw')">
+      <button class="quick-action-btn" data-csp-onclick="Router.navigate('/ptw')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         New PTW</button>
-      <button class="quick-action-btn" onclick="Router.navigate('/defects')">
+      <button class="quick-action-btn" data-csp-onclick="Router.navigate('/defects')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
         Log Defect</button>
-      <button class="quick-action-btn" onclick="Router.navigate('/reports')">
+      <button class="quick-action-btn" data-csp-onclick="Router.navigate('/reports')">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         Reports</button>
     </div>
@@ -430,8 +430,8 @@ const ViewDashboard = (() => {
       <div class="card-header">
         <h3>System Health</h3>
         <div style="display:flex;gap:.5rem">
-          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/notifications')">🔔 ${unreadNotifs > 0 ? `<span class="badge badge-red" style="font-size:.65rem">${unreadNotifs}</span>` : 'Notifications'}</button>
-          ${Auth.canDo('createWorkOrder') ? `<button class="btn btn-primary btn-sm" onclick="Router.navigate('/workorders')">+ New Work Order</button>` : ''}
+          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/notifications')">🔔 ${unreadNotifs > 0 ? `<span class="badge badge-red" style="font-size:.65rem">${unreadNotifs}</span>` : 'Notifications'}</button>
+          ${Auth.canDo('createWorkOrder') ? `<button class="btn btn-primary btn-sm" data-csp-onclick="Router.navigate('/workorders')">+ New Work Order</button>` : ''}
         </div>
       </div>
       <div class="card-body">
@@ -464,7 +464,7 @@ const ViewDashboard = (() => {
       <div class="card-body">
         ${scored.slice(0, 8).map(({ t, h }) => `
           <div style="display:flex;align-items:center;gap:.75rem;padding:.4rem 0;border-bottom:1px solid var(--gray-100);cursor:pointer"
-               onclick="Router.navigate('/healthindex/${t.id}')"
+               data-csp-onclick="Router.navigate('/healthindex/${t.id}')"
                title="${h.factors.map(f => `${f.label}: ${f.score} (${f.evidence})`).join(' · ')}">
             <div style="min-width:110px;font-weight:600;font-size:.8rem">${t.tagNumber || t.serialNumber}</div>
             <div style="flex:1;height:8px;background:var(--gray-100);border-radius:99px;overflow:hidden">
@@ -495,7 +495,7 @@ const ViewDashboard = (() => {
             return `<div style="display:flex;align-items:center;justify-content:space-between;
               padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
               border-radius:6px;margin-bottom:.3rem;cursor:pointer"
-              onclick="Router.navigate('/workorders/${w.id}')">
+              data-csp-onclick="Router.navigate('/workorders/${w.id}')">
               <div>
                 <span style="font-weight:700;font-size:.84375rem;color:var(--gray-800)">${w.workOrderCode}</span>
                 <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t?.tagNumber||'—'}</span>
@@ -513,7 +513,7 @@ const ViewDashboard = (() => {
             return `<div style="display:flex;align-items:center;justify-content:space-between;
               padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
               border-radius:6px;margin-bottom:.3rem;cursor:pointer"
-              onclick="Router.navigate('/defects/${d.workOrderId}')">
+              data-csp-onclick="Router.navigate('/defects/${d.workOrderId}')">
               <div>
                 <span class="font-medium text-sm font-mono" style="color:var(--gray-800)">${d.defectCode}</span>
                 <span style="font-size:.75rem;color:var(--gray-600);margin-left:.35rem">${(d.title||'').slice(0,30)}${d.title?.length>30?'…':''}</span>
@@ -532,7 +532,7 @@ const ViewDashboard = (() => {
             return `<div style="display:flex;align-items:center;justify-content:space-between;
               padding:.45rem .6rem;background:white;border:1px solid var(--red-200);
               border-radius:6px;margin-bottom:.3rem;cursor:pointer"
-              onclick="Router.navigate('/ptw/${p.workOrderId}')">
+              data-csp-onclick="Router.navigate('/ptw/${p.workOrderId}')">
               <div>
                 <span style="font-weight:700;font-size:.84375rem;color:var(--gray-800)">${p.permitNumber}</span>
                 <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${wo?.workOrderCode||'—'}</span>
@@ -566,7 +566,7 @@ const ViewDashboard = (() => {
     <div class="card" style="margin-bottom:1.25rem">
       <div class="card-header">
         <h3>My Tasks</h3>
-        <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/workorders')">View all →</button>
+        <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/workorders')">View all →</button>
       </div>
       <div style="overflow-x:auto">
         <table class="data-table" style="margin:0">
@@ -578,7 +578,7 @@ const ViewDashboard = (() => {
               const t   = Transformers.find(w.transformerId);
               const due = w.dueDate ? new Date(w.dueDate) : null;
               const overdue = due && due < new Date() && !['CLOSED','APPROVED'].includes(w.status);
-              return `<tr style="cursor:pointer" onclick="Router.navigate('/workorders/${w.id}')">
+              return `<tr style="cursor:pointer" data-csp-onclick="Router.navigate('/workorders/${w.id}')">
                 <td><span style="font-weight:700;color:var(--brand-600)">${w.workOrderCode}</span></td>
                 <td style="font-size:.8rem">${(w.type||'—').replace(/_/g,' ')}</td>
                 <td style="font-size:.8rem;color:var(--gray-500)">${t ? t.tagNumber : '—'}</td>
@@ -601,7 +601,7 @@ const ViewDashboard = (() => {
       <div class="card card-accent-red">
         <div class="card-header">
           <h3 style="color:var(--red-700)">⚡ DGA Alerts</h3>
-          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/dga')">View all →</button>
+          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/dga')">View all →</button>
         </div>
         <div class="card-body" style="display:flex;flex-direction:column;gap:.5rem;padding-top:.75rem">
           ${dgaAlerts.map(r => {
@@ -609,7 +609,7 @@ const ViewDashboard = (() => {
             const lvlLabel = r.level >= 4 ? 'CRITICAL' : r.level >= 3 ? 'HIGH' : 'ELEVATED';
             return `<div style="display:flex;align-items:center;justify-content:space-between;padding:.5rem .625rem;
               background:var(--red-50);border:1px solid var(--red-200);border-radius:var(--radius-md);cursor:pointer"
-              onclick="Router.navigate('/dga/${r.transformerId}')">
+              data-csp-onclick="Router.navigate('/dga/${r.transformerId}')">
               <div>
                 <div style="font-size:.84375rem;font-weight:700;color:var(--gray-800)">${r.transformer ? r.transformer.tagNumber : '—'}</div>
                 <div style="font-size:.75rem;color:var(--gray-500)">${Fmt.date(r.sampledAt)} · TDCG ${r.tdcg} ppm</div>
@@ -624,7 +624,7 @@ const ViewDashboard = (() => {
       <div class="card card-accent-yellow">
         <div class="card-header">
           <h3>🎯 Upcoming Milestones</h3>
-          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/milestones')">View all →</button>
+          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/milestones')">View all →</button>
         </div>
         <div class="card-body" style="padding-top:.75rem">
           <div class="timeline" style="--tl-gap:.625rem">
@@ -656,7 +656,7 @@ const ViewDashboard = (() => {
       <div class="card">
         <div class="card-header">
           <h3>Work Order Status</h3>
-          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/workorders')">View all →</button>
+          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/workorders')">View all →</button>
         </div>
         <div class="card-body" style="display:flex;flex-direction:column;gap:.5rem">
           <!-- Key operational highlights -->
@@ -718,7 +718,7 @@ const ViewDashboard = (() => {
     <div class="card" style="margin-bottom:1.25rem">
       <div class="card-header">
         <h3>Transformer Fleet</h3>
-        <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/transformers')">View all →</button>
+        <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/transformers')">View all →</button>
       </div>
       <div class="card-body">
         <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
@@ -757,7 +757,7 @@ const ViewDashboard = (() => {
       <div class="card">
         <div class="card-header">
           <h3>🛡️ Warranty Status</h3>
-          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/warranty')">View all →</button>
+          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/warranty')">View all →</button>
         </div>
         <div class="card-body" style="display:flex;flex-direction:column;gap:.4rem;padding-top:.75rem">
           ${warrantyAlerts.map(t => {
@@ -771,7 +771,7 @@ const ViewDashboard = (() => {
             return `<div style="display:flex;align-items:center;justify-content:space-between;
               padding:.4rem .6rem;background:var(--gray-50);border:1px solid var(--gray-200);
               border-left:3px solid ${color};border-radius:6px;cursor:pointer"
-              onclick="Router.navigate('/transformers/${t.id}')">
+              data-csp-onclick="Router.navigate('/transformers/${t.id}')">
               <div>
                 <span style="font-weight:700;font-size:.84rem;color:var(--gray-800)">${t.tagNumber}</span>
                 <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t.serialNumber||''}</span>
@@ -795,7 +795,7 @@ const ViewDashboard = (() => {
             return `<div style="display:flex;align-items:center;justify-content:space-between;
               padding:.4rem .6rem;background:var(--amber-50);border:1px solid var(--amber-200);
               border-left:3px solid ${color};border-radius:6px;cursor:pointer"
-              onclick="Router.navigate('/transformers/${t.id}')">
+              data-csp-onclick="Router.navigate('/transformers/${t.id}')">
               <div>
                 <span style="font-weight:700;font-size:.84rem;color:var(--gray-800)">${t.tagNumber}</span>
                 <span style="font-size:.75rem;color:var(--gray-500);margin-left:.35rem">${t.status?.replace(/_/g,' ')||''}</span>
@@ -819,7 +819,7 @@ const ViewDashboard = (() => {
     <div class="card" style="margin-bottom:1.25rem">
       <div class="card-header">
         <h3>Project Progress Summary</h3>
-        <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/reports')">Full Report →</button>
+        <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/reports')">Full Report →</button>
       </div>
       <div class="card-body" style="display:flex;flex-direction:column;gap:.65rem;padding-top:.875rem">
         ${projects.slice(0,6).map(p => {
@@ -830,7 +830,7 @@ const ViewDashboard = (() => {
           const prog   = pSteps.length > 0 ? Math.round((pPass / pSteps.length) * 100) : 0;
           const pColor = prog === 100 ? 'var(--green-500)' : prog >= 60 ? 'var(--brand-500)' : prog >= 30 ? 'var(--orange-500)' : 'var(--gray-400)';
           return `
-          <div style="cursor:pointer" onclick="Router.navigate('/projects/${p.id}')">
+          <div style="cursor:pointer" data-csp-onclick="Router.navigate('/projects/${p.id}')">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.2rem">
               <div style="display:flex;align-items:center;gap:.5rem">
                 ${badge(p.status)}
@@ -869,9 +869,9 @@ const ViewDashboard = (() => {
                 const woPct      = Math.round(woPassed / woTotal * 100);
                 return `<div style="padding:.75rem;background:var(--gray-50);border:1px solid var(--gray-200);
                   border-radius:var(--radius-md);cursor:pointer;transition:all .15s"
-                  onclick="Router.navigate('/workorders/${w.id}')"
-                  onmouseenter="this.style.background='var(--brand-50)';this.style.borderColor='var(--brand-200)'"
-                  onmouseleave="this.style.background='var(--gray-50)';this.style.borderColor='var(--gray-200)'">
+                  data-csp-onclick="Router.navigate('/workorders/${w.id}')"
+                  data-csp-onmouseenter="this.style.background='var(--brand-50)';this.style.borderColor='var(--brand-200)'"
+                  data-csp-onmouseleave="this.style.background='var(--gray-50)';this.style.borderColor='var(--gray-200)'">
                   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem">
                     <span style="font-size:.8125rem;font-weight:700;color:var(--gray-800)">${w.workOrderCode}</span>
                     ${badge(w.status)}
@@ -890,7 +890,7 @@ const ViewDashboard = (() => {
       <div class="card">
         <div class="card-header">
           <h3>Recent Activity</h3>
-          <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/audit')">View all →</button>
+          <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/audit')">View all →</button>
         </div>
         <div style="padding:.625rem 1.25rem;display:flex;flex-direction:column;gap:0">
           ${recentAudit.length === 0
@@ -928,9 +928,9 @@ const ViewDashboard = (() => {
   function healthItem(label, count, status, href) {
     const dotClass = status === 'danger' ? 'danger' : status === 'warn' ? 'warn' : 'ok';
     const valColor = status === 'danger' ? 'var(--red-600)' : status === 'warn' ? 'var(--yellow-600)' : 'var(--green-600)';
-    return `<div class="health-item" style="cursor:pointer" onclick="Router.navigate('${href}')"
-      onmouseenter="this.style.borderColor='var(--brand-300)'"
-      onmouseleave="this.style.borderColor='var(--color-border)'">
+    return `<div class="health-item" style="cursor:pointer" data-csp-onclick="Router.navigate('${href}')"
+      data-csp-onmouseenter="this.style.borderColor='var(--brand-300)'"
+      data-csp-onmouseleave="this.style.borderColor='var(--color-border)'">
       <div class="health-dot ${dotClass}"></div>
       <span class="health-label">${label}</span>
       <span class="health-value" style="color:${valColor}">${count}</span>

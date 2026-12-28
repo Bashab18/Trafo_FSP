@@ -77,8 +77,8 @@ const ViewSettings = (() => {
               <span>${u?.lastLoginAt ? fmtDateTime(u.lastLoginAt) : '—'}</span>
             </div>
             <div style="margin-top:.75rem">
-              <button class="btn btn-outline btn-sm" onclick="ViewSettings.openEditProfile()">Edit Profile</button>
-              <button class="btn btn-outline btn-sm" style="margin-left:.5rem" onclick="ViewSettings.openChangePassword()">Change Password</button>
+              <button class="btn btn-outline btn-sm" data-csp-onclick="ViewSettings.openEditProfile()">Edit Profile</button>
+              <button class="btn btn-outline btn-sm" style="margin-left:.5rem" data-csp-onclick="ViewSettings.openChangePassword()">Change Password</button>
             </div>
           </div>
         </div>
@@ -91,7 +91,7 @@ const ViewSettings = (() => {
               <span class="text-muted">Theme</span>
               <div style="display:flex;align-items:center;gap:.5rem">
                 <span style="font-size:.84375rem">${typeof DarkMode !== 'undefined' && DarkMode.isDark() ? '🌙 Dark' : '☀️ Light'}</span>
-                <button class="btn btn-sm btn-outline" onclick="DarkMode.toggle(); ViewSettings.render()">Toggle</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="DarkMode.toggle(); ViewSettings.render()">Toggle</button>
               </div>
             </div>
             <div class="settings-row">
@@ -158,19 +158,19 @@ const ViewSettings = (() => {
         <div class="card">
           <h3 class="card-title">📤 Export & Import</h3>
           <div style="display:flex; flex-direction:column; gap:.75rem">
-            <button class="btn btn-outline" onclick="ViewSettings.exportData()">⬇ Export All Data (JSON)</button>
+            <button class="btn btn-outline" data-csp-onclick="ViewSettings.exportData()">⬇ Export All Data (JSON)</button>
             <label class="btn btn-outline" style="cursor:pointer; margin:0">
               ⬆ Import Data (JSON)
-              <input type="file" accept=".json" style="display:none" onchange="ViewSettings.importData(event)">
+              <input type="file" accept=".json" style="display:none" data-csp-onchange="ViewSettings.importData(event)">
             </label>
             <div style="border-top:1px solid var(--gray-200);padding-top:.75rem">
               <div style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-bottom:.5rem">Quick CSV Exports</div>
               <div style="display:flex;flex-wrap:wrap;gap:.5rem">
-                <button class="btn btn-sm btn-outline" onclick="ViewReports.exportProjectsCSV()">Projects</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewReports.exportWorkOrdersCSV()">Work Orders</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewReports.exportTransformersCSV()">Transformers</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewSettings.exportUsersCSV()">Users</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewSettings.exportDefectsCSV()">Defects</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportProjectsCSV()">Projects</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportWorkOrdersCSV()">Work Orders</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewReports.exportTransformersCSV()">Transformers</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewSettings.exportUsersCSV()">Users</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewSettings.exportDefectsCSV()">Defects</button>
               </div>
             </div>
             <p class="text-muted" style="font-size:.8125rem; margin:0">Import merges records — existing IDs are skipped.</p>
@@ -217,11 +217,11 @@ const ViewSettings = (() => {
           <h3 class="card-title" style="color: var(--color-danger)">⚠ Danger Zone</h3>
           <div style="display:flex; flex-direction:column; gap:.75rem">
             <button class="btn btn-outline" style="border-color:var(--color-danger); color:var(--color-danger)"
-              onclick="ViewSettings.confirmReset()">🔄 Reset to Seed Data</button>
+              data-csp-onclick="ViewSettings.confirmReset()">🔄 Reset to Seed Data</button>
             <button class="btn btn-outline" style="border-color:var(--color-danger); color:var(--color-danger)"
-              onclick="ViewSettings.confirmWipe()">💥 Wipe All Data</button>
+              data-csp-onclick="ViewSettings.confirmWipe()">💥 Wipe All Data</button>
             <button class="btn btn-outline" style="border-color:var(--color-warning); color:var(--color-warning)"
-              onclick="ViewSettings.clearServiceWorkerCache()">🗑 Clear SW Cache</button>
+              data-csp-onclick="ViewSettings.clearServiceWorkerCache()">🗑 Clear SW Cache</button>
           </div>
         </div>
 
@@ -253,8 +253,8 @@ const ViewSettings = (() => {
         <input id="profile-email" class="form-control" type="email" value="${u?.email || ''}" placeholder="your@email.com">
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSettings.saveProfile()">Save</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewSettings.saveProfile()">Save</button>
       </div>
     `, 'sm');
   }
@@ -299,8 +299,8 @@ const ViewSettings = (() => {
         <input id="pw-confirm" class="form-control" type="password" placeholder="Repeat new password">
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSettings.savePassword()">Change Password</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewSettings.savePassword()">Change Password</button>
       </div>
     `, 'sm');
   }
@@ -334,8 +334,8 @@ const ViewSettings = (() => {
     Modal.open('Clear Service Worker Cache', `
       <p>This will clear the offline cache and reload the page. All app files will be re-fetched from the server.</p>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" onclick="ViewSettings.doClrSwCache()">Clear Cache &amp; Reload</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="ViewSettings.doClrSwCache()">Clear Cache &amp; Reload</button>
       </div>
     `, 'sm');
   }
@@ -409,8 +409,8 @@ const ViewSettings = (() => {
     Modal.open('Reset to Seed Data', `
       <p>This will <strong>delete all current data</strong> and restore the built-in demo dataset.</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewSettings.doReset()">Reset</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewSettings.doReset()">Reset</button>
       </div>
     `, 'sm');
   }
@@ -427,8 +427,8 @@ const ViewSettings = (() => {
     Modal.open('Wipe All Data', `
       <p style="color:var(--color-danger)"><strong>WARNING:</strong> This will permanently delete ALL data including users, projects, audit trail, and work orders. The built-in demo data and demo users will be restored on the next load.</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewSettings.doWipe()">Wipe Everything</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewSettings.doWipe()">Wipe Everything</button>
       </div>
     `, 'sm');
   }

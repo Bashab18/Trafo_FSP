@@ -245,8 +245,8 @@ const ViewComplaints = (() => {
           <div class="page-sub">Hierarchy-based complaint routing, escalation, and resolution tracking</div>
         </div>
         <div class="page-actions">
-          ${canManage ? `<button class="btn btn-secondary" onclick="ViewComplaints.renderAnalytics()">📊 Analytics</button>` : ''}
-          <button class="btn btn-primary" onclick="ViewComplaints.openSubmit()">+ Submit Complaint</button>
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.renderAnalytics()">📊 Analytics</button>` : ''}
+          <button class="btn btn-primary" data-csp-onclick="ViewComplaints.openSubmit()">+ Submit Complaint</button>
         </div>
       </div>
 
@@ -276,7 +276,7 @@ const ViewComplaints = (() => {
           ['assigned', `Assigned to Me <span style="font-size:.75rem;background:var(--slate-100);border-radius:9999px;padding:.05rem .4rem">${countAssigned}</span>`, canManage],
           ['resolved', `Resolved / Closed <span style="font-size:.75rem;background:var(--slate-100);border-radius:9999px;padding:.05rem .4rem">${countResolved}</span>`, true],
         ].filter(([,, show]) => show).map(([id, lbl]) => `
-          <button id="ctab-${id}" onclick="ViewComplaints.switchTab('${id}')"
+          <button id="ctab-${id}" data-csp-onclick="ViewComplaints.switchTab('${id}')"
             style="padding:.55rem 1.1rem;border:none;background:none;cursor:pointer;font-size:.875rem;font-weight:600;
                    border-bottom:2px solid transparent;color:var(--slate-500);margin-bottom:-2px;
                    transition:color .15s;display:flex;align-items:center;gap:.4rem">
@@ -287,16 +287,16 @@ const ViewComplaints = (() => {
       <!-- Filters -->
       <div class="filter-bar" style="margin-bottom:1rem">
         <input type="search" id="cmp-search" placeholder="Search ref, title, description…"
-               oninput="ViewComplaints.applyFilter()" style="min-width:210px">
-        <select id="cmp-cat" onchange="ViewComplaints.applyFilter()">
+               data-csp-oninput="ViewComplaints.applyFilter()" style="min-width:210px">
+        <select id="cmp-cat" data-csp-onchange="ViewComplaints.applyFilter()">
           <option value="">All Categories</option>
           ${Object.entries(CATEGORIES).map(([k,v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
         </select>
-        <select id="cmp-sev" onchange="ViewComplaints.applyFilter()">
+        <select id="cmp-sev" data-csp-onchange="ViewComplaints.applyFilter()">
           <option value="">All Severities</option>
           ${Object.keys(SEVERITIES).map(k => `<option value="${k}">${SEVERITIES[k].label}</option>`).join('')}
         </select>
-        <select id="cmp-status" onchange="ViewComplaints.applyFilter()">
+        <select id="cmp-status" data-csp-onchange="ViewComplaints.applyFilter()">
           <option value="">All Statuses</option>
           ${Object.keys(STATUSES).map(k => `<option value="${k}">${STATUSES[k].label}</option>`).join('')}
         </select>
@@ -418,7 +418,7 @@ const ViewComplaints = (() => {
 
       return `<tr style="${od ? 'background:#fff5f5' : ''}">
         <td>
-          <a onclick="Router.navigate('/complaints/${c.id}')"
+          <a data-csp-onclick="Router.navigate('/complaints/${c.id}')"
              style="font-weight:700;color:var(--indigo-600);cursor:pointer;font-family:monospace;font-size:.875rem">
             ${esc(c.refCode)}
           </a>
@@ -446,21 +446,21 @@ const ViewComplaints = (() => {
         </td>
         <td>
           <div class="table-action-cell" style="flex-wrap:wrap;gap:.3rem">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/complaints/${c.id}')">View</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/complaints/${c.id}')">View</button>
             ${canAct && c.status === 'SUBMITTED'
-              ? `<button class="btn btn-primary btn-sm" onclick="ViewComplaints.acknowledge('${c.id}')">Acknowledge</button>`
+              ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewComplaints.acknowledge('${c.id}')">Acknowledge</button>`
               : ''}
             ${canAct && c.status === 'ACKNOWLEDGED'
-              ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openReview('${c.id}')">Review</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openReview('${c.id}')">Review</button>`
               : ''}
             ${canAct && ['UNDER_REVIEW','ESCALATED'].includes(c.status)
-              ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openInResolution('${c.id}')">In Resolution</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openInResolution('${c.id}')">In Resolution</button>`
               : ''}
             ${canAct && active && !['SUBMITTED'].includes(c.status) && c.currentLevel < 3
-              ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openEscalate('${c.id}')">Escalate</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openEscalate('${c.id}')">Escalate</button>`
               : ''}
             ${canResolve && ['UNDER_REVIEW','ESCALATED','IN_RESOLUTION'].includes(c.status)
-              ? `<button class="btn btn-success btn-sm" onclick="ViewComplaints.openResolve('${c.id}')">Resolve</button>`
+              ? `<button class="btn btn-success btn-sm" data-csp-onclick="ViewComplaints.openResolve('${c.id}')">Resolve</button>`
               : ''}
           </div>
         </td>
@@ -511,23 +511,23 @@ const ViewComplaints = (() => {
         </div>
         <div class="page-actions" style="flex-wrap:wrap;gap:.4rem">
           ${active && c.status === 'SUBMITTED' && canAct
-            ? `<button class="btn btn-primary" onclick="ViewComplaints.acknowledge('${c.id}')">✓ Acknowledge</button>` : ''}
+            ? `<button class="btn btn-primary" data-csp-onclick="ViewComplaints.acknowledge('${c.id}')">✓ Acknowledge</button>` : ''}
           ${active && c.status === 'ACKNOWLEDGED' && canAct
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openReview('${c.id}')">🔍 Under Review</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openReview('${c.id}')">🔍 Under Review</button>` : ''}
           ${active && ['UNDER_REVIEW','ESCALATED'].includes(c.status) && canAct
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openInResolution('${c.id}')">🛠 In Resolution</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openInResolution('${c.id}')">🛠 In Resolution</button>` : ''}
           ${active && !['SUBMITTED'].includes(c.status) && canAct && c.currentLevel < 3
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openEscalate('${c.id}')">⬆ Escalate</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openEscalate('${c.id}')">⬆ Escalate</button>` : ''}
           ${active && canResolve && ['UNDER_REVIEW','ESCALATED','IN_RESOLUTION'].includes(c.status)
-            ? `<button class="btn btn-success" onclick="ViewComplaints.openResolve('${c.id}')">✅ Resolve</button>` : ''}
+            ? `<button class="btn btn-success" data-csp-onclick="ViewComplaints.openResolve('${c.id}')">✅ Resolve</button>` : ''}
           ${active && canManage
-            ? `<button class="btn btn-danger btn-sm" onclick="ViewComplaints.openReject('${c.id}')">✖ Reject</button>` : ''}
+            ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewComplaints.openReject('${c.id}')">✖ Reject</button>` : ''}
           ${c.status === 'RESOLVED' && canManage
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openClose('${c.id}')">🔒 Close</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="ViewComplaints.openClose('${c.id}')">🔒 Close</button>` : ''}
           ${canReopen(c, user)
-            ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openReopen('${c.id}')">🔄 Reopen</button>` : ''}
+            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openReopen('${c.id}')">🔄 Reopen</button>` : ''}
           ${c.submittedBy === user?.id && c.status === 'SUBMITTED'
-            ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openEdit('${c.id}')">✏ Edit</button>` : ''}
+            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="ViewComplaints.openEdit('${c.id}')">✏ Edit</button>` : ''}
         </div>
       </div>
 
@@ -577,11 +577,11 @@ const ViewComplaints = (() => {
             ${proj || trf || wo ? `
             <div style="padding:.875rem 1rem;border-top:1px solid var(--slate-100);display:flex;gap:1.25rem;flex-wrap:wrap">
               ${proj ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Project: </span>
-                <a onclick="Router.navigate('/projects/${c.projectId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
+                <a data-csp-onclick="Router.navigate('/projects/${c.projectId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
               ${trf  ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Transformer: </span>
                 <span style="font-weight:600;color:var(--slate-700)">${esc(trf.tagNumber || trf.serialNumber)}</span></div>` : ''}
               ${wo   ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Work Order: </span>
-                <a onclick="Router.navigate('/workorders/${c.workOrderId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(wo.workOrderCode || wo.id)}</a></div>` : ''}
+                <a data-csp-onclick="Router.navigate('/workorders/${c.workOrderId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(wo.workOrderCode || wo.id)}</a></div>` : ''}
             </div>` : ''}
 
             ${c.resolution ? `
@@ -610,7 +610,7 @@ const ViewComplaints = (() => {
                 <textarea id="cmt-text" rows="2" class="form-control"
                   placeholder="Add a comment or update…" style="resize:vertical;margin-bottom:.5rem"></textarea>
                 <button class="btn btn-secondary btn-sm"
-                  onclick="ViewComplaints.addComment('${c.id}')">Post Comment</button>
+                  data-csp-onclick="ViewComplaints.addComment('${c.id}')">Post Comment</button>
               </div>` : ''}
             </div>
           </div>
@@ -650,7 +650,7 @@ const ViewComplaints = (() => {
                 </select>
               </div>
               <button class="btn btn-secondary btn-sm" style="width:100%"
-                onclick="ViewComplaints.reassign('${c.id}')">Reassign</button>
+                data-csp-onclick="ViewComplaints.reassign('${c.id}')">Reassign</button>
             </div>
           </div>` : ''}
         </div>
@@ -864,8 +864,8 @@ const ViewComplaints = (() => {
           placeholder="Describe the initial review findings or next steps…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doReview('${id}')">Mark Under Review</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doReview('${id}')">Mark Under Review</button>
       </div>
     `);
   }
@@ -896,9 +896,9 @@ const ViewComplaints = (() => {
           placeholder="Describe the corrective actions being taken…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-primary" style="background:var(--purple-600,#7c3aed);border-color:var(--purple-600,#7c3aed)"
-          onclick="ViewComplaints._doInResolution('${id}')">Mark In Resolution</button>
+          data-csp-onclick="ViewComplaints._doInResolution('${id}')">Mark In Resolution</button>
       </div>
     `);
   }
@@ -938,8 +938,8 @@ const ViewComplaints = (() => {
           placeholder="Describe why this complaint requires escalation — e.g., no response within SLA, safety risk, repeated occurrence…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" onclick="ViewComplaints._doEscalate('${id}',${next.level},'${next.role}')">
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="ViewComplaints._doEscalate('${id}',${next.level},'${next.role}')">
           Escalate to Level ${next.level}
         </button>
       </div>
@@ -983,8 +983,8 @@ const ViewComplaints = (() => {
           placeholder="What steps will prevent recurrence?"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-success" onclick="ViewComplaints._doResolve('${id}')">Mark as Resolved</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-success" data-csp-onclick="ViewComplaints._doResolve('${id}')">Mark as Resolved</button>
       </div>
     `);
   }
@@ -1023,8 +1023,8 @@ const ViewComplaints = (() => {
           placeholder="Explain why this complaint is being rejected…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewComplaints._doReject('${id}')">Reject Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewComplaints._doReject('${id}')">Reject Complaint</button>
       </div>
     `);
   }
@@ -1058,8 +1058,8 @@ const ViewComplaints = (() => {
           placeholder="Any final notes or confirmation for the record…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doClose('${id}')">Close Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doClose('${id}')">Close Complaint</button>
       </div>
     `);
   }
@@ -1090,8 +1090,8 @@ const ViewComplaints = (() => {
           placeholder="Explain why this complaint needs to be reopened — e.g., issue recurred, resolution was inadequate…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doReopen('${id}')">Reopen Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doReopen('${id}')">Reopen Complaint</button>
       </div>
     `);
   }
@@ -1156,7 +1156,7 @@ const ViewComplaints = (() => {
           <label for="cmp-title" class="form-label">Title <span class="req">*</span></label>
           <input id="cmp-title" class="form-control" type="text"
             placeholder="Brief summary of the complaint" maxlength="120"
-            oninput="document.getElementById('cmp-title-count').textContent=this.value.length">
+            data-csp-oninput="document.getElementById('cmp-title-count').textContent=this.value.length">
           <div style="text-align:right;font-size:.75rem;color:var(--slate-500);margin-top:.2rem">
             <span id="cmp-title-count">0</span>/120
           </div>
@@ -1165,14 +1165,14 @@ const ViewComplaints = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
           <div class="form-group">
             <label for="cmp-cat-f" class="form-label">Category <span class="req">*</span></label>
-            <select id="cmp-cat-f" class="form-control form-select" onchange="ViewComplaints._updateRouting()">
+            <select id="cmp-cat-f" class="form-control form-select" data-csp-onchange="ViewComplaints._updateRouting()">
               <option value="">— Select —</option>
               ${Object.entries(CATEGORIES).map(([k,v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
             <label for="cmp-sev-f" class="form-label">Severity <span class="req">*</span></label>
-            <select id="cmp-sev-f" class="form-control form-select" onchange="ViewComplaints._updateRouting()">
+            <select id="cmp-sev-f" class="form-control form-select" data-csp-onchange="ViewComplaints._updateRouting()">
               <option value="">— Select —</option>
               ${Object.entries(SEVERITIES).map(([k,v]) =>
                 `<option value="${k}">${v.label} — SLA ${v.slaTxt}</option>`).join('')}
@@ -1226,8 +1226,8 @@ const ViewComplaints = (() => {
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doSubmit()">Submit Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doSubmit()">Submit Complaint</button>
       </div>
     `, 'lg');
   }
@@ -1332,8 +1332,8 @@ const ViewComplaints = (() => {
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doEdit('${id}')">Save Changes</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewComplaints._doEdit('${id}')">Save Changes</button>
       </div>
     `, 'lg');
   }
@@ -1401,7 +1401,7 @@ const ViewComplaints = (() => {
           <div class="page-sub">Aggregated view of complaint trends, routing performance, and SLA compliance</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="Router.navigate('/complaints')">← Back to List</button>
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/complaints')">← Back to List</button>
         </div>
       </div>
 
@@ -1513,7 +1513,7 @@ const ViewComplaints = (() => {
               ${allC.filter(c => isOverdue(c)).map(c => `
               <tr style="border-top:1px solid var(--slate-100);background:#fff5f5">
                 <td style="padding:.5rem .875rem">
-                  <a onclick="Router.navigate('/complaints/${c.id}')"
+                  <a data-csp-onclick="Router.navigate('/complaints/${c.id}')"
                      style="color:var(--indigo-600);cursor:pointer;font-family:monospace;font-weight:700">${esc(c.refCode)}</a>
                 </td>
                 <td style="padding:.5rem .875rem;font-size:.875rem">${escHtml(c.title)}</td>

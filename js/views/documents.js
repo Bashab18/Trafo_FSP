@@ -144,8 +144,8 @@ const ViewDocuments = (() => {
         <td>${fileRef}</td>
         <td>
           ${canWrite() ? `<div style="display:flex;gap:.35rem;flex-wrap:nowrap">
-            <button class="btn btn-outline btn-sm" onclick="ViewDocuments.openEditModal('${d.id}')">${iconEdit()} Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="ViewDocuments.deleteDocument('${d.id}')">${iconTrash()}</button>
+            <button class="btn btn-outline btn-sm" data-csp-onclick="ViewDocuments.openEditModal('${d.id}')">${iconEdit()} Edit</button>
+            <button class="btn btn-danger btn-sm" data-csp-onclick="ViewDocuments.deleteDocument('${d.id}')">${iconTrash()}</button>
           </div>` : ''}
         </td>
       </tr>`;
@@ -184,7 +184,7 @@ const ViewDocuments = (() => {
     return `<div class="tab-bar" style="margin-bottom:1.25rem">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              onclick="ViewDocuments.switchTab('${t.key}')">${t.label}</div>`
+              data-csp-onclick="ViewDocuments.switchTab('${t.key}')">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -197,7 +197,7 @@ const ViewDocuments = (() => {
       <div style="margin-bottom:.75rem">
         <input id="doc-search" class="form-control" style="max-width:360px"
                placeholder="Search title, number, tags…"
-               oninput="ViewDocuments.filterDocuments(this.value)">
+               data-csp-oninput="ViewDocuments.filterDocuments(this.value)">
       </div>
       <div class="table-wrap">
         <table class="data-table" id="doc-table">
@@ -229,7 +229,7 @@ const ViewDocuments = (() => {
     if (groups.every(g => g.docs.length === 0)) {
       return `<div class="empty-state"><p>No documents in the register yet.</p>
         ${canWrite() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-          onclick="ViewDocuments.openAddModal()">+ Add First Document</button>` : ''}
+          data-csp-onclick="ViewDocuments.openAddModal()">+ Add First Document</button>` : ''}
       </div>`;
     }
 
@@ -240,7 +240,7 @@ const ViewDocuments = (() => {
         <div class="card" style="margin-bottom:.75rem;overflow:hidden">
           <div style="display:flex;align-items:center;justify-content:space-between;
                       padding:.85rem 1rem;cursor:pointer;user-select:none"
-               onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
+               data-csp-onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
             <span style="font-weight:600">${g.label}</span>
             <span class="badge badge-info">${g.docs.length} doc${g.docs.length !== 1 ? 's' : ''}</span>
           </div>
@@ -267,7 +267,7 @@ const ViewDocuments = (() => {
         <div class="card" style="margin-bottom:.75rem;overflow:hidden">
           <div style="display:flex;align-items:center;justify-content:space-between;
                       padding:.85rem 1rem;cursor:pointer;user-select:none"
-               onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
+               data-csp-onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
             <span style="font-weight:600">${m.icon} ${m.label}</span>
             <span class="badge badge-info">${tdocs.length} doc${tdocs.length !== 1 ? 's' : ''}</span>
           </div>
@@ -290,8 +290,8 @@ const ViewDocuments = (() => {
           <div class="page-sub">Drawings, datasheets, certificates and all project documentation</div>
         </div>
         <div style="display:flex;gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewDocuments.exportRegister()">Export / Print</button>
-          ${canWrite() ? `<button class="btn btn-primary" onclick="ViewDocuments.openAddModal()">${iconPlus()} Add Document</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewDocuments.exportRegister()">Export / Print</button>
+          ${canWrite() ? `<button class="btn btn-primary" data-csp-onclick="ViewDocuments.openAddModal()">${iconPlus()} Add Document</button>` : ''}
         </div>
       </div>
 
@@ -448,7 +448,7 @@ const ViewDocuments = (() => {
                   placeholder="Brief description of document content and purpose">${v.description || ''}</textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button type="submit" class="btn btn-primary">${d ? 'Save Changes' : 'Register Document'}</button>
       </div>
     </form>`;
@@ -605,7 +605,7 @@ const ViewDocuments = (() => {
       </style></head><body>
       <h1>Document Register</h1>
       <p>Exported ${new Date().toLocaleString()} · ${docs.length} document${docs.length !== 1 ? 's' : ''}</p>
-      <button onclick="window.print()" style="margin-bottom:1rem;padding:.4rem .9rem;cursor:pointer">Print</button>
+      <button data-csp-onclick="window.print()" style="margin-bottom:1rem;padding:.4rem .9rem;cursor:pointer">Print</button>
       <table>
         <thead><tr>
           <th>Doc #</th><th>Type</th><th>Title</th><th>Rev</th>

@@ -111,8 +111,8 @@ const ViewCalibration = (() => {
           <td>${statusBadge(inst)}</td>
           <td>
             <div style="display:flex; gap:.4rem; flex-wrap:wrap">
-              <button class="btn btn-sm btn-outline" onclick="ViewCalibration.openEditModal('${inst.id}')">Edit</button>
-              ${canDelete ? `<button class="btn btn-sm btn-danger" onclick="ViewCalibration.deleteInstrument('${inst.id}')">Delete</button>` : ''}
+              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewCalibration.openEditModal('${inst.id}')">Edit</button>
+              ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewCalibration.deleteInstrument('${inst.id}')">Delete</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -131,7 +131,7 @@ const ViewCalibration = (() => {
           <div class="page-sub">Test instrument calibration validity tracking</div>
         </div>
         <div>
-          <button class="btn btn-primary" onclick="ViewCalibration.openAddModal()">+ Add Instrument</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewCalibration.openAddModal()">+ Add Instrument</button>
         </div>
       </div>
 
@@ -220,7 +220,7 @@ const ViewCalibration = (() => {
           <textarea id="cal-notes" class="form-control" rows="3" placeholder="Additional notes…">${v('notes')}</textarea>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Add Instrument'}</button>
         </div>
       </form>`;
@@ -342,8 +342,8 @@ const ViewCalibration = (() => {
       </div>
       <p>Delete instrument <strong>${inst.instrumentCode} — ${inst.name}</strong>?</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewCalibration._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewCalibration._confirmDelete('${id}')">Delete</button>
       </div>
     `, 'sm');
   }

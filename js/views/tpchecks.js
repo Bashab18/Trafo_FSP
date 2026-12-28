@@ -133,7 +133,7 @@ const ViewTPChecks = (() => {
       const avail = latest ? _availablePct(latest) : 0;
       const barColor = pct === 100 ? '#10b981' : pct > 50 ? '#f59e0b' : '#6366f1';
       return `
-        <div class="card card-hover" onclick="Router.navigate('/tpchecks/${tx.id}')" style="cursor:pointer">
+        <div class="card card-hover" data-csp-onclick="Router.navigate('/tpchecks/${tx.id}')" style="cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
@@ -177,8 +177,8 @@ const ViewTPChecks = (() => {
         <td>${_availablePct(c)}%</td>
         <td>${c.checkedBy || '—'}</td>
         <td>
-          <button class="btn btn-sm btn-primary" onclick="ViewTPChecks.openForm('${tx.id}','${c.id}')">Edit</button>
-          <button class="btn btn-sm btn-danger" onclick="ViewTPChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="ViewTPChecks.openForm('${tx.id}','${c.id}')">Edit</button>
+          <button class="btn btn-sm btn-danger" data-csp-onclick="ViewTPChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
         </td>
       </tr>`).join('');
 
@@ -189,8 +189,8 @@ const ViewTPChecks = (() => {
           <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''}</p>
         </div>
         <div style="display:flex;gap:.5rem">
-          <button class="btn btn-secondary" onclick="Router.navigate('/tpchecks')">← All</button>
-          <button class="btn btn-primary" onclick="ViewTPChecks.openForm('${tx.id}')">+ New Check</button>
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/tpchecks')">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewTPChecks.openForm('${tx.id}')">+ New Check</button>
         </div>
       </div>
       <div class="card" style="overflow-x:auto">
@@ -215,7 +215,7 @@ const ViewTPChecks = (() => {
           <input type="text" id="tpc-remark-${keyPrefix}-${item.id}" value="${esc(remark)}"
             placeholder="Remarks" style="font-size:.78rem;width:150px;padding:.25rem .4rem" />
           <select id="tpc-sel-${keyPrefix}-${item.id}"
-            onchange="ViewTPChecks._onItemChange('${keyPrefix}-${item.id}',this.value)"
+            data-csp-onchange="ViewTPChecks._onItemChange('${keyPrefix}-${item.id}',this.value)"
             style="flex-shrink:0;font-size:.8125rem;padding:.25rem .4rem;width:100px">
             ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s===cur?'selected':''}>${s}</option>`).join('')}
           </select>
@@ -351,8 +351,8 @@ const ViewTPChecks = (() => {
       ${_tpAvailabilitySection(existing)}
 
       <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTPChecks._save(${existingId?`'${existingId}'`:'null'})">
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewTPChecks._save(${existingId?`'${existingId}'`:'null'})">
           ${existingId ? 'Update' : 'Save'} Readiness Check
         </button>
       </div>`;

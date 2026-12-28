@@ -140,7 +140,7 @@ const ViewTankCheck = (() => {
           <div class="page-sub">Main tank inspections — pre-unloading, post-placement, daily exposure</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewTankCheck.openAdd()">+ New Check</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewTankCheck.openAdd()">+ New Check</button>
         </div>
       </div>
 
@@ -161,12 +161,12 @@ const ViewTankCheck = (() => {
       <!-- Filter bar -->
       <div class="filter-bar">
         <input type="search" id="tc-search" placeholder="Search transformer tag or serial…"
-          oninput="ViewTankCheck.applyFilter()" style="min-width:220px">
-        <select id="tc-type" onchange="ViewTankCheck.applyFilter()">
+          data-csp-oninput="ViewTankCheck.applyFilter()" style="min-width:220px">
+        <select id="tc-type" data-csp-onchange="ViewTankCheck.applyFilter()">
           <option value="">All Check Types</option>
           ${CHECK_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
         </select>
-        <select id="tc-status" onchange="ViewTankCheck.applyFilter()">
+        <select id="tc-status" data-csp-onchange="ViewTankCheck.applyFilter()">
           <option value="">All Statuses</option>
           <option value="PASS">Pass</option>
           <option value="FAIL">Fail</option>
@@ -226,7 +226,7 @@ const ViewTankCheck = (() => {
     } else {
       tbody.innerHTML = page.items.map(c => {
         const t = Transformers.find(c.transformerId);
-        return `<tr style="cursor:pointer" onclick="ViewTankCheck.renderDetail('${c.id}')">
+        return `<tr style="cursor:pointer" data-csp-onclick="ViewTankCheck.renderDetail('${c.id}')">
           <td class="text-sm">${fmtDate(c.checkDate)}</td>
           <td>
             <div class="font-medium" style="color:var(--brand-600)">${t?.tagNumber || '—'}</div>
@@ -239,10 +239,10 @@ const ViewTankCheck = (() => {
           <td class="text-sm">${c.dewPointCelsius != null ? c.dewPointCelsius + '°C' : '—'}</td>
           <td class="text-sm">${c.shockRecorderRemoved ? '<span class="badge badge-green">Removed</span>' : '<span class="badge badge-gray">—</span>'}</td>
           <td>${statusBadge(c.overallStatus || 'PENDING')}</td>
-          <td onclick="event.stopPropagation()">
+          <td data-csp-onclick="event.stopPropagation()">
             <div class="table-action-cell">
-              <button class="btn btn-secondary btn-sm" onclick="ViewTankCheck.renderDetail('${c.id}')">View</button>
-              <button class="btn btn-ghost btn-icon btn-sm" onclick="ViewTankCheck.confirmDelete('${c.id}')" title="Delete">${iconTrash()}</button>
+              <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewTankCheck.renderDetail('${c.id}')">View</button>
+              <button class="btn btn-ghost btn-icon btn-sm" data-csp-onclick="ViewTankCheck.confirmDelete('${c.id}')" title="Delete">${iconTrash()}</button>
             </div>
           </td>
         </tr>`;
@@ -275,8 +275,8 @@ const ViewTankCheck = (() => {
           <div class="page-sub">${t ? `${t.tagNumber} · ${t.serialNumber}` : ''} · ${fmtDate(c.checkDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="Router.navigate('/tank-checks')">← Back</button>
-          <button class="btn btn-primary" onclick="ViewTankCheck.openEdit('${id}')">Edit</button>
+          <button class="btn btn-outline" data-csp-onclick="Router.navigate('/tank-checks')">← Back</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewTankCheck.openEdit('${id}')">Edit</button>
         </div>
       </div>
 
@@ -369,14 +369,14 @@ const ViewTankCheck = (() => {
       <div class="form-row">
         <div class="form-group">
           <label for="tc-f-transformer">Transformer *</label>
-          <select id="tc-f-transformer" data-field="transformerId" onchange="ViewTankCheck._loadWOs(this.value)">
+          <select id="tc-f-transformer" data-field="transformerId" data-csp-onchange="ViewTankCheck._loadWOs(this.value)">
             <option value="">Select transformer…</option>
             ${transformers.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
           <label for="tc-f-type">Check Type *</label>
-          <select id="tc-f-type" data-field="checkType" onchange="ViewTankCheck._toggleIic()">
+          <select id="tc-f-type" data-field="checkType" data-csp-onchange="ViewTankCheck._toggleIic()">
             ${CHECK_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
           </select>
         </div>
@@ -529,8 +529,8 @@ const ViewTankCheck = (() => {
       </div>
 
       <div class="form-actions">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTankCheck.save()">Save Check</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewTankCheck.save()">Save Check</button>
       </div>
     `, 'lg');
 
@@ -670,8 +670,8 @@ const ViewTankCheck = (() => {
     Modal.open('Delete Check', `
       <p>Permanently delete this tank check record?</p>
       <div class="form-actions">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewTankCheck._doDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewTankCheck._doDelete('${id}')">Delete</button>
       </div>
     `, 'sm');
   }
@@ -697,7 +697,7 @@ const ViewTankCheck = (() => {
       <div class="page-header">
         <div><h2 class="page-title">Tank Checks — ${t?.tagNumber || tid}</h2></div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewTankCheck.openAdd('${tid}')">+ New Check</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewTankCheck.openAdd('${tid}')">+ New Check</button>
         </div>
       </div>
       ${checks.length === 0
@@ -712,7 +712,7 @@ const ViewTankCheck = (() => {
               <td class="text-sm">${c.cftIrValue != null ? c.cftIrValue+'°C' : '—'}</td>
               <td class="text-sm">${c.dewPointCelsius != null ? c.dewPointCelsius+'°C' : '—'}</td>
               <td>${statusBadge(c.overallStatus||'PENDING')}</td>
-              <td><button class="btn btn-secondary btn-sm" onclick="ViewTankCheck.renderDetail('${c.id}')">View</button></td>
+              <td><button class="btn btn-secondary btn-sm" data-csp-onclick="ViewTankCheck.renderDetail('${c.id}')">View</button></td>
             </tr>`).join('')}</tbody>
           </table></div>
         </div>`}

@@ -255,7 +255,7 @@ const ViewAlarmManager = (() => {
              border-bottom: ${active ? '2px solid var(--color-primary)' : '2px solid transparent'};
              color: ${active ? 'var(--color-primary)' : 'var(--color-text-muted)'};
              margin-bottom: -2px;"
-      onclick="ViewAlarmManager.switchTab('${tab}','${transformerId}')"
+      data-csp-onclick="ViewAlarmManager.switchTab('${tab}','${transformerId}')"
     >${labelHtml}</button>`;
   }
 
@@ -336,7 +336,7 @@ const ViewAlarmManager = (() => {
               return `<tr>
                 <td>
                   <div style="font-weight:600; color:var(--color-primary); cursor:pointer;"
-                       onclick="ViewAlarmManager.render('${t.id}')">
+                       data-csp-onclick="ViewAlarmManager.render('${t.id}')">
                     ${t.tagNumber}
                   </div>
                   <div style="font-size:.78rem; color:var(--color-text-muted);"
@@ -365,7 +365,7 @@ const ViewAlarmManager = (() => {
                 </td>
                 <td>
                   <button class="btn btn-sm btn-outline"
-                          onclick="ViewAlarmManager.render('${t.id}')">View</button>
+                          data-csp-onclick="ViewAlarmManager.render('${t.id}')">View</button>
                 </td>
               </tr>`;
             }).join('')}
@@ -397,16 +397,16 @@ const ViewAlarmManager = (() => {
           </p>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;">
-          <button class="btn btn-outline" onclick="ViewAlarmManager.render()">
+          <button class="btn btn-outline" data-csp-onclick="ViewAlarmManager.render()">
             &#8592; Fleet View
           </button>
           <button class="btn btn-outline"
-                  onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                  data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
             + Add Config
           </button>
           ${active.length > 0 ? `
             <button class="btn btn-danger"
-                    onclick="ViewAlarmManager._promptAckAll('${transformerId}')">
+                    data-csp-onclick="ViewAlarmManager._promptAckAll('${transformerId}')">
               Acknowledge All (${active.length})
             </button>` : ''}
         </div>
@@ -504,11 +504,11 @@ const ViewAlarmManager = (() => {
                           border:1px solid var(--color-border); border-radius:4px;
                           font-size:.8125rem; background:var(--color-bg,#fff);"/>
             <button class="btn btn-sm btn-primary"
-                    onclick="ViewAlarmManager.acknowledge('${e.id}')">
+                    data-csp-onclick="ViewAlarmManager.acknowledge('${e.id}')">
               &#10003; Acknowledge
             </button>
             <button class="btn btn-sm btn-outline"
-                    onclick="ViewAlarmManager.resolve('${e.id}')">
+                    data-csp-onclick="ViewAlarmManager.resolve('${e.id}')">
               &#10003;&#10003; Resolve
             </button>
           </div>
@@ -537,7 +537,7 @@ const ViewAlarmManager = (() => {
       <div style="display:flex; gap:.5rem; justify-content:center; margin-top:1rem; align-items:center;">
         <button class="btn btn-sm btn-outline"
                 ${_historyPage <= 1 ? 'disabled' : ''}
-                onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage - 1})">
+                data-csp-onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage - 1})">
           &larr; Prev
         </button>
         <span style="font-size:.82rem; color:var(--color-text-muted);">
@@ -545,7 +545,7 @@ const ViewAlarmManager = (() => {
         </span>
         <button class="btn btn-sm btn-outline"
                 ${_historyPage >= totalPages ? 'disabled' : ''}
-                onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage + 1})">
+                data-csp-onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage + 1})">
           Next &rarr;
         </button>
       </div>` : '';
@@ -598,7 +598,7 @@ const ViewAlarmManager = (() => {
                 </td>
                 <td>
                   ${e.status === 'ACKNOWLEDGED' ? `<button class="btn btn-sm btn-outline"
-                          onclick="ViewAlarmManager.resolve('${e.id}')">&#10003;&#10003; Resolve</button>` : ''}
+                          data-csp-onclick="ViewAlarmManager.resolve('${e.id}')">&#10003;&#10003; Resolve</button>` : ''}
                 </td>
               </tr>`;
             }).join('')}
@@ -626,7 +626,7 @@ const ViewAlarmManager = (() => {
     return `
       <div style="display:flex; justify-content:flex-end; margin-bottom:.75rem;">
         <button class="btn btn-sm btn-primary"
-                onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
           + Add Config
         </button>
       </div>
@@ -635,7 +635,7 @@ const ViewAlarmManager = (() => {
         ? `<div class="empty-state">
              <p>No alarm configurations for this transformer.</p>
              <button class="btn btn-primary" style="margin-top:.75rem;"
-                     onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                     data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
                + Add First Config
              </button>
            </div>`
@@ -676,7 +676,7 @@ const ViewAlarmManager = (() => {
                        <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer;">
                          <input type="checkbox"
                                 ${c.isEnabled ? 'checked' : ''}
-                                onchange="ViewAlarmManager.toggleConfig('${c.id}')"
+                                data-csp-onchange="ViewAlarmManager.toggleConfig('${c.id}')"
                                 style="cursor:pointer;"/>
                          <span style="font-size:.82rem;">${c.isEnabled ? 'Active' : 'Paused'}</span>
                        </label>
@@ -684,12 +684,12 @@ const ViewAlarmManager = (() => {
                      <td>
                        <div style="display:flex; gap:.375rem; flex-wrap:wrap;">
                          <button class="btn btn-sm btn-outline"
-                                 onclick="ViewAlarmManager.openConfigModal('${transformerId}','${c.id}')">
+                                 data-csp-onclick="ViewAlarmManager.openConfigModal('${transformerId}','${c.id}')">
                            Edit
                          </button>
                          ${canAdmin ? `
                            <button class="btn btn-sm btn-danger"
-                                   onclick="ViewAlarmManager.deleteConfig('${c.id}')">
+                                   data-csp-onclick="ViewAlarmManager.deleteConfig('${c.id}')">
                              Delete
                            </button>` : ''}
                        </div>
@@ -734,11 +734,11 @@ const ViewAlarmManager = (() => {
     Modal.open(
       `${isEdit ? 'Edit' : 'Add'} Alarm Config — ${t.tagNumber}`,
       `
-        <form id="alarm-config-form" onsubmit="ViewAlarmManager._saveConfig(event,'${transformerId}',${configId ? `'${configId}'` : 'null'})">
+        <form id="alarm-config-form" data-csp-onsubmit="ViewAlarmManager._saveConfig(event,'${transformerId}',${configId ? `'${configId}'` : 'null'})">
           <div class="form-group">
             <label for="ac-type" class="form-label">Alarm Type *</label>
             <select id="ac-type" name="alarmType" class="form-control" required
-                    onchange="ViewAlarmManager._fillConfigDefaults()">
+                    data-csp-onchange="ViewAlarmManager._fillConfigDefaults()">
               ${typeOptions}
             </select>
           </div>
@@ -775,7 +775,7 @@ const ViewAlarmManager = (() => {
           </div>
 
           <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-            <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+            <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
             <button type="submit" class="btn btn-primary">
               ${isEdit ? 'Save Changes' : 'Add Config'}
             </button>
@@ -930,9 +930,9 @@ const ViewAlarmManager = (() => {
                   placeholder="Reason for bulk acknowledgement…"></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
         <button class="btn btn-danger"
-                onclick="ViewAlarmManager._doAckAll('${transformerId}')">
+                data-csp-onclick="ViewAlarmManager._doAckAll('${transformerId}')">
           Acknowledge All
         </button>
       </div>

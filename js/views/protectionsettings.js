@@ -136,7 +136,7 @@ const ViewProtectionSettings = (() => {
           <div class="page-sub">IEC 60255 / IEEE C37.90 / IEC 60076-5</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewProtectionSettings.openNewRegister()">+ New Settings Register</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewProtectionSettings.openNewRegister()">+ New Settings Register</button>
         </div>
       </div>
 
@@ -164,19 +164,19 @@ const ViewProtectionSettings = (() => {
       <div class="filter-bar" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end">
         <div class="form-group" style="margin:0;min-width:180px">
           <label for="ps-tf-filter" style="font-size:.78rem">Transformer</label>
-          <select id="ps-tf-filter" onchange="ViewProtectionSettings.applyFilters()">
+          <select id="ps-tf-filter" data-csp-onchange="ViewProtectionSettings.applyFilters()">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${filterTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin:0;min-width:160px">
           <label for="ps-status-filter" style="font-size:.78rem">Status</label>
-          <select id="ps-status-filter" onchange="ViewProtectionSettings.applyFilters()">
+          <select id="ps-status-filter" data-csp-onchange="ViewProtectionSettings.applyFilters()">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option value="${s}" ${filterStatus===s?'selected':''}>${s}</option>`).join('')}
           </select>
         </div>
-        <button class="btn btn-sm" onclick="ViewProtectionSettings.clearFilters()" style="margin-bottom:2px">Clear</button>
+        <button class="btn btn-sm" data-csp-onclick="ViewProtectionSettings.clearFilters()" style="margin-bottom:2px">Clear</button>
       </div>
 
       <!-- Table -->
@@ -211,7 +211,7 @@ const ViewProtectionSettings = (() => {
                     <td><span class="chip">${countFunctions(r)} functions</span></td>
                     <td>${statusBadge(r.status)}</td>
                     <td>
-                      <button class="btn btn-sm btn-primary" onclick="Router.navigate('/protectionsettings/${r.id}')">View</button>
+                      <button class="btn btn-sm btn-primary" data-csp-onclick="Router.navigate('/protectionsettings/${r.id}')">View</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -285,9 +285,9 @@ const ViewProtectionSettings = (() => {
           <div class="page-sub">${tfName} · Prepared ${fmtDate(rec.datePrepared)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="window.print()">Print Register</button>
+          <button class="btn btn-secondary" data-csp-onclick="window.print()">Print Register</button>
           ${Auth.canDo('manageProjects') ? `
-            <button class="btn btn-primary" onclick="ViewProtectionSettings.openApproveModal('${rec.id}')">Update Status</button>
+            <button class="btn btn-primary" data-csp-onclick="ViewProtectionSettings.openApproveModal('${rec.id}')">Update Status</button>
           ` : ''}
         </div>
       </div>
@@ -322,12 +322,12 @@ const ViewProtectionSettings = (() => {
 
       <!-- Tabs -->
       <div class="tabs" id="ps-tabs">
-        <button class="tab-btn active" onclick="ViewProtectionSettings.switchTab('diff',this)">87T — Differential</button>
-        <button class="tab-btn" onclick="ViewProtectionSettings.switchTab('ref',this)">REF / Earth Fault</button>
-        <button class="tab-btn" onclick="ViewProtectionSettings.switchTab('oc',this)">Overcurrent (50/51)</button>
-        <button class="tab-btn" onclick="ViewProtectionSettings.switchTab('temp',this)">Temperature / Alarms</button>
-        <button class="tab-btn" onclick="ViewProtectionSettings.switchTab('vf',this)">Voltage &amp; Frequency</button>
-        <button class="tab-btn" onclick="ViewProtectionSettings.switchTab('approval',this)">Approval Trail</button>
+        <button class="tab-btn active" data-csp-onclick="ViewProtectionSettings.switchTab('diff',this)">87T — Differential</button>
+        <button class="tab-btn" data-csp-onclick="ViewProtectionSettings.switchTab('ref',this)">REF / Earth Fault</button>
+        <button class="tab-btn" data-csp-onclick="ViewProtectionSettings.switchTab('oc',this)">Overcurrent (50/51)</button>
+        <button class="tab-btn" data-csp-onclick="ViewProtectionSettings.switchTab('temp',this)">Temperature / Alarms</button>
+        <button class="tab-btn" data-csp-onclick="ViewProtectionSettings.switchTab('vf',this)">Voltage &amp; Frequency</button>
+        <button class="tab-btn" data-csp-onclick="ViewProtectionSettings.switchTab('approval',this)">Approval Trail</button>
       </div>
 
       <!-- Tab 1: 87T Differential -->
@@ -575,14 +575,14 @@ const ViewProtectionSettings = (() => {
     const cu           = Auth.currentUser();
 
     Modal.open('New Protection Settings Register', `
-      <form id="ps-form" onsubmit="ViewProtectionSettings.submitRegister(event)">
+      <form id="ps-form" data-csp-onsubmit="ViewProtectionSettings.submitRegister(event)">
 
         <!-- Common header -->
         <div class="section-heading">Register Header</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
             <label for="protectionsettings-transformerId-1">Transformer *</label>
-            <select name="transformerId" required onchange="ViewProtectionSettings.loadWOs(this.value)" id="protectionsettings-transformerId-1">
+            <select name="transformerId" required data-csp-onchange="ViewProtectionSettings.loadWOs(this.value)" id="protectionsettings-transformerId-1">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${t.id===presetTfId?'selected':''}>${t.tagNumber}${t.serialNumber?' — '+t.serialNumber:''}</option>`).join('')}
             </select>
@@ -875,7 +875,7 @@ const ViewProtectionSettings = (() => {
         </div>
 
         <div class="form-actions" style="margin-top:1.25rem">
-          <button type="button" class="btn" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Register</button>
         </div>
       </form>
@@ -991,7 +991,7 @@ const ViewProtectionSettings = (() => {
     const today = new Date().toISOString().slice(0, 10);
 
     Modal.open('Update Register Status', `
-      <form id="ps-approve-form" onsubmit="ViewProtectionSettings.submitApproval(event,'${id}')">
+      <form id="ps-approve-form" data-csp-onsubmit="ViewProtectionSettings.submitApproval(event,'${id}')">
         <div class="form-group">
           <label for="protectionsettings-status-59">New Status *</label>
           <select name="status" required id="protectionsettings-status-59">
@@ -1025,7 +1025,7 @@ const ViewProtectionSettings = (() => {
           <textarea name="notes" rows="2" placeholder="Any notes on approval or review…" id="protectionsettings-notes-64">${rec.notes || ''}</textarea>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Update</button>
         </div>
       </form>

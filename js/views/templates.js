@@ -108,7 +108,7 @@ const ViewTemplates = (() => {
           <span style="font-size:.8125rem;color:var(--color-text-muted);flex-shrink:0;">Apply to work order →</span>
           ${wos.length === 0
             ? `<span style="font-size:.8125rem;color:var(--color-text-muted);font-style:italic;">No open work orders</span>`
-            : wos.map(w => `<button class="btn btn-sm btn-outline" onclick="ViewTemplates.confirmApply('${key}','${w.id}')">${w.workOrderCode}</button>`).join('')}
+            : wos.map(w => `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewTemplates.confirmApply('${key}','${w.id}')">${w.workOrderCode}</button>`).join('')}
         </div>
       </div>`).join('');
 
@@ -154,8 +154,8 @@ const ViewTemplates = (() => {
         }).join('')}
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTemplates.doApply('${templateKey}','${woId}')">
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewTemplates.doApply('${templateKey}','${woId}')">
           ✅ Apply ${newCount} Step(s)
         </button>
       </div>`, 'sm');
@@ -209,7 +209,7 @@ const ViewTemplates = (() => {
         <td style="font-weight:600">${tpl.label}</td>
         <td style="color:var(--color-text-muted);font-size:.8125rem;">${tpl.description}</td>
         <td style="text-align:center;"><span class="badge badge-outline">${tpl.steps.length}</span></td>
-        <td><button class="btn btn-sm btn-primary" onclick="ViewTemplates.confirmApply('${key}','${woId}')">Apply →</button></td>
+        <td><button class="btn btn-sm btn-primary" data-csp-onclick="ViewTemplates.confirmApply('${key}','${woId}')">Apply →</button></td>
       </tr>`).join('');
     Modal.open('Apply Step Template', `
       <p style="color:var(--color-text-muted);font-size:.875rem;margin-bottom:1rem;">

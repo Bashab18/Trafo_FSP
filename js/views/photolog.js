@@ -180,9 +180,9 @@ const ViewPhotoLog = (() => {
              const cats     = [...new Set(photos.map(p => p.category))].slice(0, 4);
              return `
                <div class="card" style="cursor:pointer; transition:box-shadow .15s"
-                    onmouseenter="this.style.boxShadow='0 4px 16px rgba(0,0,0,.1)'"
-                    onmouseleave="this.style.boxShadow=''"
-                    onclick="ViewPhotoLog.render('${proj.id}')">
+                    data-csp-onmouseenter="this.style.boxShadow='0 4px 16px rgba(0,0,0,.1)'"
+                    data-csp-onmouseleave="this.style.boxShadow=''"
+                    data-csp-onclick="ViewPhotoLog.render('${proj.id}')">
                  <div style="padding:1rem 1.1rem .75rem">
                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:.5rem; margin-bottom:.4rem">
                      <div style="font-weight:700; font-size:.95rem">${proj.projectCode}</div>
@@ -236,7 +236,7 @@ const ViewPhotoLog = (() => {
 
     const tabBar = `
       <div style="display:flex; align-items:center; gap:0; border-bottom:2px solid var(--color-border); margin-bottom:1.1rem">
-        <button onclick="ViewPhotoLog.switchTab('gallery')"
+        <button data-csp-onclick="ViewPhotoLog.switchTab('gallery')"
           style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
                  font-weight:${_currentTab === 'gallery' ? '700' : '400'};
                  color:${_currentTab === 'gallery' ? 'var(--color-primary)' : 'var(--color-text-muted)'};
@@ -244,7 +244,7 @@ const ViewPhotoLog = (() => {
                  margin-bottom:-2px">
           📷 Gallery
         </button>
-        <button onclick="ViewPhotoLog.switchTab('list')"
+        <button data-csp-onclick="ViewPhotoLog.switchTab('list')"
           style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
                  font-weight:${_currentTab === 'list' ? '700' : '400'};
                  color:${_currentTab === 'list' ? 'var(--color-primary)' : 'var(--color-text-muted)'};
@@ -254,7 +254,7 @@ const ViewPhotoLog = (() => {
         </button>
         <div style="flex:1"></div>
         <select class="form-control" style="width:auto; padding:.3rem .7rem; font-size:.84rem; margin-bottom:4px"
-                onchange="ViewPhotoLog.filterByCategory(this.value)">
+                data-csp-onchange="ViewPhotoLog.filterByCategory(this.value)">
           <option value="">All Categories</option>
           ${catFilterOptions}
         </select>
@@ -269,9 +269,9 @@ const ViewPhotoLog = (() => {
           <div class="page-sub">${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''} · ${keyPhotos} key · ${esc(proj.clientName || proj.title)}</div>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewPhotoLog.render()">← All Projects</button>
-          <button class="btn btn-outline" onclick="ViewPhotoLog.exportPhotoRegister('${projectId}')">🖨 Export Register</button>
-          ${canLog() ? `<button class="btn btn-primary"  onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log Photo</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewPhotoLog.render()">← All Projects</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewPhotoLog.exportPhotoRegister('${projectId}')">🖨 Export Register</button>
+          ${canLog() ? `<button class="btn btn-primary"  data-csp-onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log Photo</button>` : ''}
         </div>
       </div>
 
@@ -290,7 +290,7 @@ const ViewPhotoLog = (() => {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
         ${!_currentCategory && canLog() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-            onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
+            data-csp-onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
       </div>`;
     }
 
@@ -308,11 +308,11 @@ const ViewPhotoLog = (() => {
               <div style="margin-bottom:.5rem">${photoCategoryBadge(photo.category)}${photo.isKeyPhoto ? ' <span style="font-size:.8rem">⭐</span>' : ''}</div>
               <div style="display:flex; gap:.3rem; flex-wrap:wrap">
                 ${canModify(photo) ? `<button class="btn btn-sm btn-outline" style="flex:1"
-                        onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>
+                        data-csp-onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>
                 <button class="btn btn-sm btn-outline" style="font-size:1rem; padding:.2rem .45rem"
-                        onclick="ViewPhotoLog.toggleKeyPhoto('${photo.id}')" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>` : ''}
+                        data-csp-onclick="ViewPhotoLog.toggleKeyPhoto('${photo.id}')" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>` : ''}
                 <button class="btn btn-sm btn-danger" style="padding:.2rem .45rem"
-                        onclick="ViewPhotoLog.deletePhoto('${photo.id}')" title="Delete">✕</button>
+                        data-csp-onclick="ViewPhotoLog.deletePhoto('${photo.id}')" title="Delete">✕</button>
               </div>
             </div>
           </div>`;
@@ -327,7 +327,7 @@ const ViewPhotoLog = (() => {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
         ${!_currentCategory && canLog() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-            onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
+            data-csp-onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
       </div>`;
     }
 
@@ -350,8 +350,8 @@ const ViewPhotoLog = (() => {
         <td style="text-align:center">${photo.isKeyPhoto ? '⭐' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
         <td>
           <div style="display:flex; gap:.3rem">
-            ${canModify(photo) ? `<button class="btn btn-sm btn-outline" onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>` : ''}
-            <button class="btn btn-sm btn-danger"  onclick="ViewPhotoLog.deletePhoto('${photo.id}')">Delete</button>
+            ${canModify(photo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>` : ''}
+            <button class="btn btn-sm btn-danger"  data-csp-onclick="ViewPhotoLog.deletePhoto('${photo.id}')">Delete</button>
           </div>
         </td>
       </tr>`;
@@ -464,7 +464,7 @@ const ViewPhotoLog = (() => {
           <div class="form-group">
             <label for="phl-wo-id" class="form-label">Work Order <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
             <select id="phl-wo-id" class="form-control"
-                    onchange="ViewPhotoLog._onWOChange()">
+                    data-csp-onchange="ViewPhotoLog._onWOChange()">
               <option value="">— Not linked to a WO —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
             </select>
@@ -485,7 +485,7 @@ const ViewPhotoLog = (() => {
         </div>
 
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Log Photo</button>
         </div>
       </form>
@@ -629,7 +629,7 @@ const ViewPhotoLog = (() => {
           <div class="form-group">
             <label for="phl-edit-wo-id" class="form-label">Work Order</label>
             <select id="phl-edit-wo-id" class="form-control"
-                    onchange="ViewPhotoLog._onEditWOChange('${id}')">
+                    data-csp-onchange="ViewPhotoLog._onEditWOChange('${id}')">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}" ${photo.workOrderId === wo.id ? 'selected' : ''}>${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
             </select>
@@ -647,7 +647,7 @@ const ViewPhotoLog = (() => {
           </label>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

@@ -68,7 +68,7 @@ const ViewAdminPanel = (() => {
         <!-- Tab bar -->
         <div style="display:flex;gap:.25rem;border-bottom:2px solid var(--slate-200);margin-bottom:1.5rem;overflow-x:auto">
           ${TABS.map(t => `
-            <button onclick="ViewAdminPanel.switchTab('${t.id}')"
+            <button data-csp-onclick="ViewAdminPanel.switchTab('${t.id}')"
               style="padding:.6rem 1.1rem;border:none;background:none;cursor:pointer;font-size:.875rem;
                      font-weight:600;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px;
                      color:${_tab === t.id ? 'var(--indigo-600)' : 'var(--slate-500)'};
@@ -144,7 +144,7 @@ const ViewAdminPanel = (() => {
               ? `<span style="font-size:1rem">📂</span>`
               : `<label class="toggle-wrap" title="${r.enabled ? 'Disable' : 'Enable'}">
                   <input type="checkbox" ${r.enabled ? 'checked' : ''}
-                    onchange="ViewAdminPanel.sbToggle('${r.id}', this.checked)"
+                    data-csp-onchange="ViewAdminPanel.sbToggle('${r.id}', this.checked)"
                     style="display:none">
                   <span class="toggle-pill${r.enabled ? ' on' : ''}"></span>
                 </label>`}
@@ -163,12 +163,12 @@ const ViewAdminPanel = (() => {
           </td>
           <td style="padding:.5rem .75rem;text-align:right;white-space:nowrap">
             <button class="btn btn-ghost" style="padding:.25rem .5rem;font-size:.75rem"
-              onclick="ViewAdminPanel.sbMove('${r.id}', -1)" ${isFirst ? 'disabled' : ''} title="Move up">▲</button>
+              data-csp-onclick="ViewAdminPanel.sbMove('${r.id}', -1)" ${isFirst ? 'disabled' : ''} title="Move up">▲</button>
             <button class="btn btn-ghost" style="padding:.25rem .5rem;font-size:.75rem"
-              onclick="ViewAdminPanel.sbMove('${r.id}', 1)"  ${isLast  ? 'disabled' : ''} title="Move down">▼</button>
+              data-csp-onclick="ViewAdminPanel.sbMove('${r.id}', 1)"  ${isLast  ? 'disabled' : ''} title="Move down">▼</button>
             ${!r.isSection ? `
               <button class="btn ${r.enabled ? 'btn-secondary' : 'btn-primary'}" style="padding:.25rem .65rem;font-size:.75rem;min-width:62px"
-                onclick="ViewAdminPanel.sbToggle('${r.id}', ${!r.enabled})">
+                data-csp-onclick="ViewAdminPanel.sbToggle('${r.id}', ${!r.enabled})">
                 ${r.enabled ? 'Disable' : 'Enable'}
               </button>` : ''}
           </td>
@@ -182,8 +182,8 @@ const ViewAdminPanel = (() => {
           Changes apply to all users on this device after saving.
         </p>
         <div style="display:flex;gap:.5rem">
-          <button class="btn btn-ghost" onclick="ViewAdminPanel.sbReset()">Reset Defaults</button>
-          <button class="btn btn-primary" onclick="ViewAdminPanel.sbSave()">Save Sidebar</button>
+          <button class="btn btn-ghost" data-csp-onclick="ViewAdminPanel.sbReset()">Reset Defaults</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewAdminPanel.sbSave()">Save Sidebar</button>
         </div>
       </div>
 
@@ -308,13 +308,13 @@ const ViewAdminPanel = (() => {
                 ${isNum ? `
                   <input type="number" min="${f.min}" max="${f.max}"
                     value="${val}"
-                    onchange="ViewAdminPanel.saveFeatureNum('${f.key}', this.value)"
+                    data-csp-onchange="ViewAdminPanel.saveFeatureNum('${f.key}', this.value)"
                     style="width:90px;padding:.4rem .6rem;border:1px solid var(--slate-300);border-radius:.375rem;
                            font-size:.875rem;text-align:right">
                 ` : `
                   <label class="toggle-wrap" title="${val ? 'Disable' : 'Enable'}">
                     <input type="checkbox" ${val ? 'checked' : ''}
-                      onchange="ViewAdminPanel.saveFeatureBool('${f.key}', this.checked)"
+                      data-csp-onchange="ViewAdminPanel.saveFeatureBool('${f.key}', this.checked)"
                       style="display:none">
                     <span class="toggle-pill${val ? ' on' : ''}"></span>
                   </label>
@@ -405,7 +405,7 @@ const ViewAdminPanel = (() => {
             const clickable = r.state === 'LOCKED' ? `ViewAdminPanel.openForceUnlock('${t.id}','${r.stage.id}')`
                             : r.forced ? `ViewAdminPanel.relockStep('${t.id}','${r.stage.id}')` : '';
             return `<td style="padding:.25rem;text-align:center">
-              <button ${clickable ? `onclick="${clickable}"` : 'disabled'} title="${esc(tip)}" aria-label="${esc(tip)}"
+              <button ${clickable ? `data-csp-onclick="${clickable}"` : 'disabled'} title="${esc(tip)}" aria-label="${esc(tip)}"
                 style="width:2rem;height:1.8rem;border-radius:.35rem;border:1px solid ${m.bd};background:${m.bg};color:${m.fg};
                        font-size:.78rem;font-weight:700;cursor:${clickable ? 'pointer' : 'default'}">${m.icon}</button></td>`;
           }).join('');
@@ -437,7 +437,7 @@ const ViewAdminPanel = (() => {
         </div>
         <label class="toggle-wrap" title="${on ? 'Turn off' : 'Turn on'}">
           <input type="checkbox" ${on ? 'checked' : ''} aria-label="Sequential Step Lock"
-            onchange="ViewAdminPanel.saveStepLock(this.checked)" style="display:none">
+            data-csp-onchange="ViewAdminPanel.saveStepLock(this.checked)" style="display:none">
           <span class="toggle-pill${on ? ' on' : ''}"></span>
         </label>
       </div>
@@ -492,8 +492,8 @@ const ViewAdminPanel = (() => {
         </div>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" onclick="ViewAdminPanel.confirmForceUnlock('${tid}','${stageId}')">Force-unlock</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="ViewAdminPanel.confirmForceUnlock('${tid}','${stageId}')">Force-unlock</button>
       </div>`, 'md');
   }
 
@@ -543,7 +543,7 @@ const ViewAdminPanel = (() => {
               ${ALL_ROLES.map(role => {
                 const active = effectiveRoles.includes(role);
                 return `
-                  <button onclick="ViewAdminPanel.toggleRole('${item.href}', '${role}')"
+                  <button data-csp-onclick="ViewAdminPanel.toggleRole('${item.href}', '${role}')"
                     style="padding:.2rem .55rem;border-radius:.3rem;border:1px solid;cursor:pointer;font-size:.72rem;font-weight:600;transition:all .15s;
                            background:${active ? 'var(--indigo-100)' : 'transparent'};
                            color:${active ? 'var(--indigo-700)' : 'var(--slate-400)'};
@@ -553,7 +553,7 @@ const ViewAdminPanel = (() => {
                   </button>`;
               }).join('')}
               ${isOverridden ? `
-                <button onclick="ViewAdminPanel.resetModuleRoles('${item.href}')"
+                <button data-csp-onclick="ViewAdminPanel.resetModuleRoles('${item.href}')"
                   style="padding:.2rem .55rem;border-radius:.3rem;border:1px dashed var(--slate-300);
                          background:none;cursor:pointer;font-size:.72rem;color:var(--slate-500)">
                   ↺ Reset
@@ -647,13 +647,13 @@ const ViewAdminPanel = (() => {
         <strong>Administrators always see every module.</strong>
       </p>
       <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1rem">
-        <select onchange="ViewAdminPanel.uaSelectUser(this.value)" style="min-width:260px">
+        <select data-csp-onchange="ViewAdminPanel.uaSelectUser(this.value)" style="min-width:260px">
           ${users.map(u => `<option value="${u.id}" ${u.id === _uaUserId ? 'selected' : ''}>
             ${esc(u.fullName)} — ${u.role}${u.role === 'ADMIN' ? ' (always full access)' : ''}</option>`).join('')}
         </select>
         ${!isAdmin ? `
-          <button class="btn btn-secondary btn-sm" onclick="ViewAdminPanel.uaSetAll(true)">Show all</button>
-          <button class="btn btn-secondary btn-sm" onclick="ViewAdminPanel.uaSetAll(false)">Hide all</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewAdminPanel.uaSetAll(true)">Show all</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewAdminPanel.uaSetAll(false)">Hide all</button>
           <span style="font-size:.78rem;color:var(--slate-500)">
             ${total - hidden.length} of ${total} modules visible</span>` : ''}
       </div>
@@ -670,7 +670,7 @@ const ViewAdminPanel = (() => {
                               ${hidden.includes(item.href) ? 'color:var(--slate-500)' : ''}">
                   <input type="checkbox" style="width:auto;accent-color:var(--indigo-600)"
                          ${hidden.includes(item.href) ? '' : 'checked'}
-                         onchange="ViewAdminPanel.uaToggle('${item.href}')">
+                         data-csp-onchange="ViewAdminPanel.uaToggle('${item.href}')">
                   ${esc(item.label)}
                 </label>`).join('')}
             </div>
@@ -715,7 +715,7 @@ const ViewAdminPanel = (() => {
     const sys = AdminSettings.getSystem();
 
     return `
-      <form onsubmit="ViewAdminPanel.saveSystem(event)" style="max-width:520px">
+      <form data-csp-onsubmit="ViewAdminPanel.saveSystem(event)" style="max-width:520px">
         <div style="display:flex;flex-direction:column;gap:1.25rem">
 
           <div class="form-group">
@@ -740,7 +740,7 @@ const ViewAdminPanel = (() => {
 
           <div style="padding-top:.5rem;display:flex;gap:.75rem">
             <button type="submit" class="btn btn-primary">Save Settings</button>
-            <button type="button" class="btn btn-ghost" onclick="ViewAdminPanel.resetSystem()">Reset to Defaults</button>
+            <button type="button" class="btn btn-ghost" data-csp-onclick="ViewAdminPanel.resetSystem()">Reset to Defaults</button>
           </div>
         </div>
       </form>`;
@@ -798,7 +798,7 @@ const ViewAdminPanel = (() => {
             Download a full JSON backup of all application data (~${kb} KB).
             Store this file securely — it contains all records.
           </p>
-          <button class="btn btn-primary" onclick="ViewAdminPanel.exportData()">
+          <button class="btn btn-primary" data-csp-onclick="ViewAdminPanel.exportData()">
             ⬇ Export JSON Backup
           </button>
         </div>
@@ -813,7 +813,7 @@ const ViewAdminPanel = (() => {
           <label class="btn btn-secondary" style="cursor:pointer">
             ⬆ Select JSON File
             <input type="file" accept=".json" style="display:none"
-              onchange="ViewAdminPanel.importData(this)">
+              data-csp-onchange="ViewAdminPanel.importData(this)">
           </label>
         </div>
 
@@ -829,7 +829,7 @@ const ViewAdminPanel = (() => {
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem" id="ap-table-chips">
             ${txCounts.map(c => `
-              <button onclick="ViewAdminPanel.toggleTableChip('${c.name}', this)"
+              <button data-csp-onclick="ViewAdminPanel.toggleTableChip('${c.name}', this)"
                 data-selected="false"
                 style="padding:.3rem .7rem;border-radius:.3rem;border:1px solid var(--slate-200);
                        background:transparent;cursor:pointer;font-size:.78rem;color:var(--slate-600);
@@ -837,7 +837,7 @@ const ViewAdminPanel = (() => {
                 ${c.name} <span style="color:var(--slate-500)">(${c.count})</span>
               </button>`).join('')}
           </div>
-          <button class="btn btn-danger" onclick="ViewAdminPanel.clearSelected()">
+          <button class="btn btn-danger" data-csp-onclick="ViewAdminPanel.clearSelected()">
             Clear Selected Tables
           </button>
         </div>
@@ -849,7 +849,7 @@ const ViewAdminPanel = (() => {
             <strong>Danger zone.</strong> Wipes ALL data including users, projects, transformers and
             every record. Admin settings are also cleared. This cannot be undone.
           </p>
-          <button class="btn btn-danger" onclick="ViewAdminPanel.factoryReset()">
+          <button class="btn btn-danger" data-csp-onclick="ViewAdminPanel.factoryReset()">
             ⚠ Factory Reset — Wipe Everything
           </button>
         </div>

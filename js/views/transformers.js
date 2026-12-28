@@ -130,10 +130,10 @@ const ViewTransformers = (() => {
         <div class="page-actions">
           ${canManage ? `<button type="button" id="add-transformer-btn" class="btn btn-primary">${iconPlus()} Add Transformer</button>` : ''}
           <div class="view-toggle" style="display:flex;gap:4px;margin-left:8px;">
-            <button id="btn-card-view" class="btn btn-secondary btn-sm btn-icon active" title="Card view" onclick="ViewTransformers._setView('cards')" style="padding:6px 10px;">
+            <button id="btn-card-view" class="btn btn-secondary btn-sm btn-icon active" title="Card view" data-csp-onclick="ViewTransformers._setView('cards')" style="padding:6px 10px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             </button>
-            <button id="btn-table-view" class="btn btn-ghost btn-sm btn-icon" title="Table view" onclick="ViewTransformers._setView('table')" style="padding:6px 10px;">
+            <button id="btn-table-view" class="btn btn-ghost btn-sm btn-icon" title="Table view" data-csp-onclick="ViewTransformers._setView('table')" style="padding:6px 10px;">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
           </div>
@@ -149,16 +149,16 @@ const ViewTransformers = (() => {
               const cnt = counts[s];
               const pct = all.length ? Math.max(cnt / all.length * 100, cnt > 0 ? 6 : 0) : (100 / STATUS_ORDER.length);
               return `
-                <div title="${STAGE_LABELS[s]}: ${cnt}" onclick="document.getElementById('tf-status').value='${s}';ViewTransformers.applyFilter()"
+                <div title="${STAGE_LABELS[s]}: ${cnt}" data-csp-onclick="document.getElementById('tf-status').value='${s}';ViewTransformers.applyFilter()"
                   style="flex:${pct} 0 0;background:${c.hex};display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s;min-width:${cnt>0?'36px':'12px'};opacity:${cnt>0?1:.35};"
-                  onmouseenter="this.style.opacity='.8'" onmouseleave="this.style.opacity='${cnt>0?1:.35}'">
+                  data-csp-onmouseenter="this.style.opacity='.8'" data-csp-onmouseleave="this.style.opacity='${cnt>0?1:.35}'">
                   ${cnt > 0 ? `<span style="color:#fff;font-size:11px;font-weight:700;line-height:1.1;">${cnt}</span>
                   <span style="color:#fff;font-size:9px;opacity:.85;white-space:nowrap;overflow:hidden;max-width:100%;padding:0 2px;">${STAGE_LABELS[s]}</span>` : ''}
                 </div>`;
             }).join('')}
           </div>
           <div style="display:flex;justify-content:flex-end;margin-top:6px;">
-            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('tf-status').value='';ViewTransformers.applyFilter()" style="font-size:11px;padding:2px 8px;">
+            <button class="btn btn-ghost btn-sm" data-csp-onclick="document.getElementById('tf-status').value='';ViewTransformers.applyFilter()" style="font-size:11px;padding:2px 8px;">
               Clear filter
             </button>
           </div>
@@ -167,12 +167,12 @@ const ViewTransformers = (() => {
 
       <!-- Filter Bar -->
       <div class="filter-bar">
-        <input type="search" id="tf-search" placeholder="Search serial / tag number…" oninput="ViewTransformers.applyFilter()" style="flex:2;min-width:180px;">
-        <select id="tf-status" onchange="ViewTransformers.applyFilter()" style="min-width:170px;">
+        <input type="search" id="tf-search" placeholder="Search serial / tag number…" data-csp-oninput="ViewTransformers.applyFilter()" style="flex:2;min-width:180px;">
+        <select id="tf-status" data-csp-onchange="ViewTransformers.applyFilter()" style="min-width:170px;">
           <option value="">All Statuses</option>
           ${STATUS_ORDER.map(s => `<option value="${s}">${STAGE_LABELS[s]}</option>`).join('')}
         </select>
-        <select id="tf-project" onchange="ViewTransformers.applyFilter()" style="min-width:200px;">
+        <select id="tf-project" data-csp-onchange="ViewTransformers.applyFilter()" style="min-width:200px;">
           <option value="">All Projects</option>
           ${projOpts}
         </select>
@@ -253,7 +253,7 @@ const ViewTransformers = (() => {
         <div class="empty-state" style="grid-column:1/-1;">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
           <p>No transformers match your filters</p>
-          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('tf-search').value='';document.getElementById('tf-status').value='';document.getElementById('tf-project').value='';ViewTransformers.applyFilter()">Clear filters</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="document.getElementById('tf-search').value='';document.getElementById('tf-status').value='';document.getElementById('tf-project').value='';ViewTransformers.applyFilter()">Clear filters</button>
         </div>`;
       return;
     }
@@ -270,7 +270,7 @@ const ViewTransformers = (() => {
         : t.status === 'IN_TRANSIT' ? 'card-accent-yellow'
         : '';
       return `
-        <div class="card tf-card card-interactive ${_accentCls}" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')"
+        <div class="card tf-card card-interactive ${_accentCls}" data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')"
           style="cursor:pointer;border-top:3px solid ${c.hex};">
 
           <div class="card-body" style="padding:16px;">
@@ -352,7 +352,7 @@ const ViewTransformers = (() => {
       const proj  = Projects.find(t.projectId);
       const prog  = commProgress(t.id);
       const c     = stageColor(t.status);
-      return `<tr style="cursor:pointer;" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">
+      return `<tr style="cursor:pointer;" data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">
         <td>
           <div style="font-family:monospace;font-weight:700;font-size:13px;">${esc(t.tagNumber)}</div>
           <div style="font-size:11px;color:var(--color-gray-500);">${esc(t.serialNumber)}</div>
@@ -374,9 +374,9 @@ const ViewTransformers = (() => {
               <span style="font-size:11px;color:var(--color-gray-500);white-space:nowrap;">${prog.pct}%</span>
             </div>` : '<span style="font-size:11px;color:var(--color-gray-500);">—</span>'}
         </td>
-        <td onclick="event.stopPropagation()">
+        <td data-csp-onclick="event.stopPropagation()">
           <div class="table-action-cell">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">${iconEye()} View</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">${iconEye()} View</button>
           </div>
         </td>
       </tr>`;
@@ -425,9 +425,9 @@ const ViewTransformers = (() => {
         </div>
         <div class="page-actions">
           ${badge(t.status)}
-          ${canManage ? `<button class="btn btn-secondary" onclick="ViewTransformers.openEdit('${t.id}')">${iconEdit()} Edit</button>` : ''}
-          ${canManage ? `<button class="btn btn-secondary" onclick="ViewTransformers.openStatusUpdate('${t.id}')">${iconCheck()} Advance Stage</button>` : ''}
-          ${canCreateWO ? `<button class="btn btn-primary" onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Work Order</button>` : ''}
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="ViewTransformers.openEdit('${t.id}')">${iconEdit()} Edit</button>` : ''}
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="ViewTransformers.openStatusUpdate('${t.id}')">${iconCheck()} Advance Stage</button>` : ''}
+          ${canCreateWO ? `<button class="btn btn-primary" data-csp-onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Work Order</button>` : ''}
         </div>
       </div>
 
@@ -488,12 +488,12 @@ const ViewTransformers = (() => {
               'DGA History',
               'Test Records',
             ];
-            return `<button id="tab-btn-${tab}" onclick="ViewTransformers._switchTab('${id}','${tab}')"
+            return `<button id="tab-btn-${tab}" data-csp-onclick="ViewTransformers._switchTab('${id}','${tab}')"
               style="padding:12px 16px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;white-space:nowrap;
                 border-bottom:2px solid ${i===0 ? c.hex : 'transparent'};
                 color:${i===0 ? c.hex : 'var(--color-gray-500)'};transition:all .15s;"
-              onmouseenter="if(this.style.borderBottomColor===''||this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-800)'}"
-              onmouseleave="if(this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-500)'}"
+              data-csp-onmouseenter="if(this.style.borderBottomColor===''||this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-800)'}"
+              data-csp-onmouseleave="if(this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-500)'}"
             >${labels[i]}</button>`;
           }).join('')}
         </div>
@@ -508,44 +508,44 @@ const ViewTransformers = (() => {
         <div class="card-body" style="padding:.75rem">
           <div style="font-size:.6875rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Field Service Stages</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem;margin-bottom:1rem">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/transportationlog/${t.id}')">Transport Log</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/receiptinspection/${t.id}')">Receipt Insp.</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/oillog/${t.id}')">Oil Log</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/foundation-checks/${t.id}')">Foundation</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tank-checks/${t.id}')">Tank Checks</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/cabletests/${t.id}')">Cable Tests</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/noisevib/${t.id}')">Noise / Vib</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/erectionlog/${t.id}')">Installation Log</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/erectiondevicechecks/${t.id}')">Device IR Chk</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tpchecks/${t.id}')">T&amp;P Checks</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/oiltreatment/${t.id}')">Oil Treatment</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/vacuumprocessing/${t.id}')">Vacuum Proc.</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/precommtests/${t.id}')">Pre-Comm Tests</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/commissioningchecklist/${t.id}')">Comm Checklist</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/charging-clearances/${t.id}')">Charging Gate</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/post-charging/${t.id}')">Post-Charging</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/postcommissioninglog/${t.id}')">Post-Comm Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/transportationlog/${t.id}')">Transport Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/receiptinspection/${t.id}')">Receipt Insp.</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/oillog/${t.id}')">Oil Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/foundation-checks/${t.id}')">Foundation</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/tank-checks/${t.id}')">Tank Checks</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/cabletests/${t.id}')">Cable Tests</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/noisevib/${t.id}')">Noise / Vib</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/erectionlog/${t.id}')">Installation Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/erectiondevicechecks/${t.id}')">Device IR Chk</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/tpchecks/${t.id}')">T&amp;P Checks</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/oiltreatment/${t.id}')">Oil Treatment</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/vacuumprocessing/${t.id}')">Vacuum Proc.</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/precommtests/${t.id}')">Pre-Comm Tests</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/commissioningchecklist/${t.id}')">Comm Checklist</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/charging-clearances/${t.id}')">Charging Gate</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/post-charging/${t.id}')">Post-Charging</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/postcommissioninglog/${t.id}')">Post-Comm Log</button>
           </div>
           <div style="font-size:.6875rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Diagnostics &amp; Analysis</div>
           <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${t.id}')">${iconChart()} DGA</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/healthindex/${t.id}')">${iconHealth()} Health Index</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/insulationaging/${t.id}')">Insulation Life</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tapchanger/${t.id}')">Tap Changer</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/thermal/${t.id}')">Thermal Img</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/energymeter/${t.id}')">Energy Meter</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/loadprofile/${t.id}')">Load Profile</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/alarmmanager/${t.id}')">Alarms</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/spareparts/${t.id}')">Spare Parts</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/warranty/${t.id}')">Warranty</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/performancereport/${t.id}')">Performance</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/failureanalysis/${t.id}')">Failure RCA</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/dga/${t.id}')">${iconChart()} DGA</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/healthindex/${t.id}')">${iconHealth()} Health Index</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/insulationaging/${t.id}')">Insulation Life</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/tapchanger/${t.id}')">Tap Changer</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/thermal/${t.id}')">Thermal Img</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/energymeter/${t.id}')">Energy Meter</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/loadprofile/${t.id}')">Load Profile</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/alarmmanager/${t.id}')">Alarms</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/spareparts/${t.id}')">Spare Parts</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/warranty/${t.id}')">Warranty</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/performancereport/${t.id}')">Performance</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/failureanalysis/${t.id}')">Failure RCA</button>
           </div>
         </div>
       </div>
       ${canManage ? `
         <div style="display:flex;justify-content:flex-end;margin-top:.75rem">
-          <button class="btn btn-danger btn-sm" onclick="ViewTransformers.confirmDelete('${t.id}')">
+          <button class="btn btn-danger btn-sm" data-csp-onclick="ViewTransformers.confirmDelete('${t.id}')">
             ${iconTrash()} Delete Transformer
           </button>
         </div>` : ''}
@@ -593,7 +593,7 @@ const ViewTransformers = (() => {
         <div class="empty-state">
           ${iconWorkOrder()}
           <p>No work orders for this transformer</p>
-          ${canCreateWO ? `<button class="btn btn-primary btn-sm" onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Create Work Order</button>` : ''}
+          ${canCreateWO ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Create Work Order</button>` : ''}
         </div>
       </div>`;
     }
@@ -625,7 +625,7 @@ const ViewTransformers = (() => {
               </td>
               <td>
                 <div class="table-action-cell">
-                  <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/workorders/${wo.id}')">${iconEye()} View</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">${iconEye()} View</button>
                 </div>
               </td>
             </tr>`;
@@ -646,7 +646,7 @@ const ViewTransformers = (() => {
         <div class="empty-state">
           ${iconChart()}
           <p>No DGA readings recorded for this transformer</p>
-          <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${transformerId}')">Go to DGA Analysis</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/dga/${transformerId}')">Go to DGA Analysis</button>
         </div>
       </div>`;
     }
@@ -675,7 +675,7 @@ const ViewTransformers = (() => {
     </div>
     <div style="padding:8px 16px;font-size:11px;color:var(--color-gray-500);">
       Showing last ${allDGA.length} reading${allDGA.length !== 1 ? 's' : ''}.
-      <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/dga/${transformerId}')" style="font-size:11px;padding:2px 8px;">View full history →</button>
+      <button class="btn btn-ghost btn-sm" data-csp-onclick="Router.navigate('/dga/${transformerId}')" style="font-size:11px;padding:2px 8px;">View full history →</button>
     </div>`;
   }
 
@@ -841,8 +841,8 @@ const ViewTransformers = (() => {
         <textarea id="status-notes" rows="2" placeholder="Reason for status change…" style="resize:vertical;"></textarea>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTransformers.saveStatus('${id}')">Update Stage</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewTransformers.saveStatus('${id}')">Update Stage</button>
       </div>
     `);
   }
@@ -1173,7 +1173,7 @@ const ViewTransformers = (() => {
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button type="submit" class="btn btn-primary">${t ? 'Save Changes' : 'Add Transformer'}</button>
       </div>
     </form>`;

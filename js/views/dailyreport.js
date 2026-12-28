@@ -145,7 +145,7 @@ const ViewDailyReport = (() => {
                   return `<tr>
                     <td>
                       <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
-                           onclick="ViewDailyReport.render('${p.id}')">${p.projectCode}</div>
+                           data-csp-onclick="ViewDailyReport.render('${p.id}')">${p.projectCode}</div>
                       <div style="font-size:.8rem; color:var(--color-text-muted)">${p.title}</div>
                     </td>
                     <td style="font-size:.85rem">${p.clientName || '—'}</td>
@@ -160,8 +160,8 @@ const ViewDailyReport = (() => {
                     <td style="font-size:.85rem">${latest}</td>
                     <td>
                       <div style="display:flex; gap:.4rem">
-                        <button class="btn btn-sm btn-outline" onclick="ViewDailyReport.render('${p.id}')">Open →</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewDailyReport.openAddModal('${p.id}')">+ Report</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.render('${p.id}')">Open →</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewDailyReport.openAddModal('${p.id}')">+ Report</button>
                       </div>
                     </td>
                   </tr>`;
@@ -193,15 +193,15 @@ const ViewDailyReport = (() => {
           <div class="page-sub">${project.title} · ${project.clientName || ''} · ${project.substationName || ''}</div>
         </div>
         <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewDailyReport.render()">← All Projects</button>
-          <button class="btn btn-primary" onclick="ViewDailyReport.openAddModal('${projectId}')">+ New Report</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewDailyReport.render()">← All Projects</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewDailyReport.openAddModal('${projectId}')">+ New Report</button>
         </div>
       </div>
 
       ${reports.length === 0
         ? `<div class="empty-state">
              <p>No daily reports yet for this project.</p>
-             <button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewDailyReport.openAddModal('${projectId}')">+ Create First Report</button>
+             <button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewDailyReport.openAddModal('${projectId}')">+ Create First Report</button>
            </div>`
         : `<div style="display:flex; flex-direction:column; gap:1rem">
              ${reports.map(r => {
@@ -224,11 +224,11 @@ const ViewDailyReport = (() => {
                      <div style="font-size:.8rem; color:var(--color-text-muted)">${r.progressPct || 0}% complete</div>
                    </div>
                    <div style="display:flex; gap:.4rem; flex-wrap:wrap; align-items:flex-start">
-                     <button class="btn btn-sm btn-outline" onclick="ViewDailyReport.renderDetail('${r.id}')">View</button>
-                     <button class="btn btn-sm btn-outline" onclick="ViewDailyReport.printReport('${r.id}')">Print</button>
-                     ${isDraft ? `<button class="btn btn-sm btn-outline" onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
-                     ${isDraft ? `<button class="btn btn-sm btn-primary" onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
-                     ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-sm btn-primary" onclick="ViewDailyReport.approveReport('${r.id}')">Approve</button>` : ''}
+                     <button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.renderDetail('${r.id}')">View</button>
+                     <button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.printReport('${r.id}')">Print</button>
+                     ${isDraft ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
+                     ${isDraft ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
+                     ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewDailyReport.approveReport('${r.id}')">Approve</button>` : ''}
                    </div>
                  </div>
                </div>`;
@@ -268,11 +268,11 @@ const ViewDailyReport = (() => {
           <div class="page-sub">${project ? project.projectCode + ' · ' + project.title : r.projectId}</div>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewDailyReport.render('${r.projectId}')">← Back</button>
-          <button class="btn btn-outline" onclick="ViewDailyReport.printReport('${r.id}')">🖨 Print</button>
-          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-outline" onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
-          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-primary" onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
-          ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-primary" onclick="ViewDailyReport.approveReport('${r.id}')">Approve</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewDailyReport.render('${r.projectId}')">← Back</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewDailyReport.printReport('${r.id}')">🖨 Print</button>
+          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-outline" data-csp-onclick="ViewDailyReport.openEditModal('${r.id}')">Edit</button>` : ''}
+          ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-primary" data-csp-onclick="ViewDailyReport.submitReport('${r.id}')">Submit</button>` : ''}
+          ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-primary" data-csp-onclick="ViewDailyReport.approveReport('${r.id}')">Approve</button>` : ''}
         </div>
       </div>
 
@@ -415,12 +415,12 @@ const ViewDailyReport = (() => {
         <div class="form-group">
           <label for="dpr-progress" class="form-label">Overall Progress: <span id="dpr-pct-display">0</span>%</label>
           <input id="dpr-progress" class="form-control" type="range" min="0" max="100" value="0"
-                 oninput="document.getElementById('dpr-pct-display').textContent = this.value"
+                 data-csp-oninput="document.getElementById('dpr-pct-display').textContent = this.value"
                  style="padding:0; cursor:pointer">
         </div>
 
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
       </form>
@@ -557,12 +557,12 @@ const ViewDailyReport = (() => {
         <div class="form-group">
           <label for="dpr-e-progress" class="form-label">Overall Progress: <span id="dpr-e-pct-display">${r.progressPct || 0}</span>%</label>
           <input id="dpr-e-progress" class="form-control" type="range" min="0" max="100" value="${r.progressPct || 0}"
-                 oninput="document.getElementById('dpr-e-pct-display').textContent = this.value"
+                 data-csp-oninput="document.getElementById('dpr-e-pct-display').textContent = this.value"
                  style="padding:0; cursor:pointer">
         </div>
 
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

@@ -444,7 +444,7 @@ const ViewSubstation = (() => {
                     (b.updatedAt || '').localeCompare(a.updatedAt || ''))[0] || null;
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewSubstation.render('${p.id}')">${(p.title || p.projectCode || "Project")}</td>
+                        data-csp-onclick="ViewSubstation.render('${p.id}')">${(p.title || p.projectCode || "Project")}</td>
                     <td class="font-mono" style="font-size:.82rem">${p.projectCode || '—'}</td>
                     <td style="text-align:center">
                       ${bays.length > 0
@@ -472,9 +472,9 @@ const ViewSubstation = (() => {
                     <td>
                       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
                         <button class="btn btn-sm btn-outline"
-                          onclick="ViewSubstation.render('${p.id}')">View</button>
+                          data-csp-onclick="ViewSubstation.render('${p.id}')">View</button>
                         <button class="btn btn-sm btn-primary"
-                          onclick="ViewSubstation.openAddModal('${p.id}')">+ Add Bay</button>
+                          data-csp-onclick="ViewSubstation.openAddModal('${p.id}')">+ Add Bay</button>
                       </div>
                     </td>
                   </tr>`;
@@ -506,9 +506,9 @@ const ViewSubstation = (() => {
           <div class="page-sub">${p.projectCode || ''} · ${bays.length} bay${bays.length !== 1 ? 's' : ''} registered</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewSubstation.render()">← All Projects</button>
-          <button class="btn btn-outline" onclick="ViewSubstation.printRegister('${p.id}')">Print Register</button>
-          <button class="btn btn-primary" onclick="ViewSubstation.openAddModal('${p.id}')">+ Add Bay</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewSubstation.render()">← All Projects</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewSubstation.printRegister('${p.id}')">Print Register</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewSubstation.openAddModal('${p.id}')">+ Add Bay</button>
         </div>
       </div>
 
@@ -533,7 +533,7 @@ const ViewSubstation = (() => {
               <div class="empty-state">
                 <p>No bays registered for this project yet.</p>
                 <button class="btn btn-primary" style="margin-top:1rem"
-                  onclick="ViewSubstation.openAddModal('${p.id}')">+ Add First Bay</button>
+                  data-csp-onclick="ViewSubstation.openAddModal('${p.id}')">+ Add First Bay</button>
               </div>
              </div>`
           : `<div style="overflow-x:auto">
@@ -557,7 +557,7 @@ const ViewSubstation = (() => {
                       <td>${_statusBadge(b.status)}</td>
                       <td style="font-size:.82rem">
                         ${linked
-                          ? `<a href="#" onclick="Router.navigate('/projects/${linked.projectId}/transformers/${linked.id}');return false"
+                          ? `<a href="#" data-csp-onclick="Router.navigate('/projects/${linked.projectId}/transformers/${linked.id}');return false"
                                style="color:var(--color-primary)">${linked.tagNumber}</a>`
                           : '<span style="color:var(--color-text-muted)">—</span>'}
                       </td>
@@ -570,10 +570,10 @@ const ViewSubstation = (() => {
                       <td>
                         <div style="display:flex;gap:.35rem;flex-wrap:wrap">
                           <button class="btn btn-sm btn-outline"
-                            onclick="ViewSubstation.openEditModal('${b.id}')">Edit</button>
+                            data-csp-onclick="ViewSubstation.openEditModal('${b.id}')">Edit</button>
                           ${isAdmin
                             ? `<button class="btn btn-sm btn-danger"
-                                 onclick="ViewSubstation.deleteBay('${b.id}','${p.id}')">Del</button>`
+                                 data-csp-onclick="ViewSubstation.deleteBay('${b.id}','${p.id}')">Del</button>`
                             : ''}
                         </div>
                       </td>
@@ -615,7 +615,7 @@ const ViewSubstation = (() => {
         </td>
         <td>
           <button type="button" class="btn btn-sm btn-danger"
-            onclick="document.getElementById('eq-row-${idx}').remove()">✕</button>
+            data-csp-onclick="document.getElementById('eq-row-${idx}').remove()">✕</button>
         </td>
       </tr>
     `;
@@ -648,7 +648,7 @@ const ViewSubstation = (() => {
       </td>
       <td>
         <button type="button" class="btn btn-sm btn-danger"
-          onclick="document.getElementById('eq-row-${idx}').remove()">✕</button>
+          data-csp-onclick="document.getElementById('eq-row-${idx}').remove()">✕</button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -746,7 +746,7 @@ const ViewSubstation = (() => {
           <span style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);
             text-transform:uppercase;letter-spacing:.05em">Equipment List</span>
           <button type="button" class="btn btn-sm btn-outline"
-            onclick="ViewSubstation._addEquipmentRow()">+ Add Equipment</button>
+            data-csp-onclick="ViewSubstation._addEquipmentRow()">+ Add Equipment</button>
         </div>
         <div style="overflow-x:auto">
           <table class="data-table" style="min-width:500px">
@@ -760,7 +760,7 @@ const ViewSubstation = (() => {
         </div>
 
         <div class="form-actions" style="margin-top:1rem">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">
             ${bay ? 'Save Changes' : 'Add Bay'}
           </button>

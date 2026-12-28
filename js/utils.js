@@ -68,7 +68,7 @@ const Paginator = (() => {
     }
     const { page, totalPages, totalItems, start, end } = state;
     const btn = (p, label, disabled = false, active = false) =>
-      `<button class="pg-btn${active ? ' pg-active' : ''}" onclick="${onChangeFn}('${viewKey}',${p})" ${disabled ? 'disabled' : ''}>${label}</button>`;
+      `<button class="pg-btn${active ? ' pg-active' : ''}" data-csp-onclick="${onChangeFn}('${viewKey}',${p})" ${disabled ? 'disabled' : ''}>${label}</button>`;
 
     // Build page number range (±2 from current)
     const pages = [];
@@ -224,7 +224,7 @@ const SortTable = (() => {
     const active = cur === col;
     const arrow  = active ? (dir === 'asc' ? ' ↑' : ' ↓') : '';
     return `<th class="sort-th${active ? ' sort-active' : ''}"
-      onclick="${onSortFn}('${viewKey}','${col}')"
+      data-csp-onclick="${onSortFn}('${viewKey}','${col}')"
       title="Sort by ${label}">${label}${arrow}</th>`;
   }
 
@@ -510,13 +510,13 @@ const BulkActions = (() => {
     const allOn = ids.length > 0 && ids.every(id => s.has(id));
     return `<th style="width:32px"><input type="checkbox" class="bulk-cb"
         ${allOn ? 'checked' : ''}
-        onclick="BulkActions.selectAll('${viewKey}', ${JSON.stringify(ids).replace(/"/g,'&quot;')})"></th>`;
+        data-csp-onclick="BulkActions.selectAll('${viewKey}', ${JSON.stringify(ids).replace(/"/g,'&quot;')})"></th>`;
   }
   /** Render a per-row checkbox cell. */
   function tdCheckbox(viewKey, id) {
     const on = isOn(viewKey, id);
     return `<td><input type="checkbox" class="bulk-cb" ${on ? 'checked' : ''}
-      onclick="event.stopPropagation();BulkActions.toggle('${viewKey}','${id}')"></td>`;
+      data-csp-onclick="event.stopPropagation();BulkActions.toggle('${viewKey}','${id}')"></td>`;
   }
   /** Floating action toolbar: pass action buttons as HTML. */
   function renderToolbar(viewKey, actionsHtml) {
@@ -524,7 +524,7 @@ const BulkActions = (() => {
     return `<div id="bulk-bar-${viewKey}" class="bulk-bar ${n ? 'open' : ''}">
       <span class="bulk-count">${n} selected</span>
       <div class="bulk-actions">${actionsHtml}</div>
-      <button class="btn btn-ghost btn-sm" onclick="BulkActions.clearAndRender('${viewKey}')">Clear</button>
+      <button class="btn btn-ghost btn-sm" data-csp-onclick="BulkActions.clearAndRender('${viewKey}')">Clear</button>
     </div>`;
   }
   function updateToolbar(viewKey) {
@@ -580,10 +580,10 @@ const FilterChips = (() => {
     const chips = values.map(v => {
       const on = active.includes(v);
       return `<button class="chip ${on ? 'chip-on' : ''}"
-        onclick="FilterChips.toggle('${viewKey}','${facet}','${v}')">${labelFn(v)}</button>`;
+        data-csp-onclick="FilterChips.toggle('${viewKey}','${facet}','${v}')">${labelFn(v)}</button>`;
     }).join('');
     const clear = active.length
-      ? `<button class="chip chip-clear" onclick="FilterChips.clearFacet('${viewKey}','${facet}')">×</button>`
+      ? `<button class="chip chip-clear" data-csp-onclick="FilterChips.clearFacet('${viewKey}','${facet}')">×</button>`
       : '';
     return `<div class="chip-row"><span class="chip-label">${label}:</span>${chips}${clear}</div>`;
   }
@@ -618,7 +618,7 @@ const Print = (() => {
   /** Render a Print button HTML you can drop into any page-header. */
   function btn(title = 'Print', label = 'Print') {
     const esc = (title || '').replace(/'/g, "\\'");
-    return `<button class="btn btn-secondary btn-sm" onclick="Print.current('${esc}')">
+    return `<button class="btn btn-secondary btn-sm" data-csp-onclick="Print.current('${esc}')">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
       ${label}
     </button>`;

@@ -103,7 +103,7 @@ const ViewPostCommissioningLog = (() => {
       const inWarranty = warrantyEnd && today <= warrantyEnd;
 
       return `
-        <div class="card card-hover" onclick="Router.navigate('/postcommissioninglog/${tx.id}')" style="cursor:pointer">
+        <div class="card card-hover" data-csp-onclick="Router.navigate('/postcommissioninglog/${tx.id}')" style="cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
@@ -156,7 +156,7 @@ const ViewPostCommissioningLog = (() => {
       const label = v === 'ALL' ? 'All' : (LOG_TYPES.find(t => t.value===v)?.label || v);
       const cnt = v === 'ALL' ? logs.length : logs.filter(l => l.logType === v).length;
       return `<button class="btn btn-sm ${activeFilter===v?'btn-primary':'btn-secondary'}"
-        onclick="window._pcl_filter='${v}';ViewPostCommissioningLog.render('${tx.id}')">${label} (${cnt})</button>`;
+        data-csp-onclick="window._pcl_filter='${v}';ViewPostCommissioningLog.render('${tx.id}')">${label} (${cnt})</button>`;
     }).join('');
 
     const rows = filtered.map(l => `
@@ -176,8 +176,8 @@ const ViewPostCommissioningLog = (() => {
         </td>
         <td><span class="badge ${STATUS_MAP[l.status]||'badge-default'}">${l.status||'PENDING'}</span></td>
         <td>
-          <button class="btn btn-sm btn-secondary" onclick="ViewPostCommissioningLog.openEdit('${l.id}')">Edit</button>
-          <button class="btn btn-sm btn-danger" onclick="ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')">Del</button>
+          <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewPostCommissioningLog.openEdit('${l.id}')">Edit</button>
+          <button class="btn btn-sm btn-danger" data-csp-onclick="ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')">Del</button>
         </td>
       </tr>`).join('');
 
@@ -188,8 +188,8 @@ const ViewPostCommissioningLog = (() => {
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="Router.navigate('/postcommissioninglog')">← All</button>
-          <button class="btn btn-primary" onclick="ViewPostCommissioningLog.openAdd('${tx.id}')">+ Add Entry</button>
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/postcommissioninglog')">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewPostCommissioningLog.openAdd('${tx.id}')">+ Add Entry</button>
         </div>
       </div>
 
@@ -243,7 +243,7 @@ const ViewPostCommissioningLog = (() => {
       <div class="form-group"><label for="pcl-tx">Transformer *</label><select id="pcl-tx">${txOpts}</select></div>
       <div class="form-group">
         <label for="pcl-type">Log Type *</label>
-        <select id="pcl-type" onchange="ViewPostCommissioningLog._onTypeChange(this.value)">${typeOpts}</select>
+        <select id="pcl-type" data-csp-onchange="ViewPostCommissioningLog._onTypeChange(this.value)">${typeOpts}</select>
       </div>
     </div>
     <div class="form-row">
@@ -308,7 +308,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- DGA sample section -->
-    <div id="pcl-sec-dga" style="display:none" oninput="ViewPostCommissioningLog._updateTdcg()">
+    <div id="pcl-sec-dga" style="display:none" data-csp-oninput="ViewPostCommissioningLog._updateTdcg()">
       <div class="form-section-title">🧪 DGA Oil Sample</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-dga-interval">Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
@@ -454,8 +454,8 @@ const ViewPostCommissioningLog = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-primary" onclick="ViewPostCommissioningLog._save()">Save Entry</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-primary" data-csp-onclick="ViewPostCommissioningLog._save()">Save Entry</button>`;
     body.appendChild(btn);
   }
 
@@ -468,9 +468,9 @@ const ViewPostCommissioningLog = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-danger" onclick="ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')">Delete</button>
-      <button class="btn btn-primary" onclick="ViewPostCommissioningLog._save('${id}')">Update</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-danger" data-csp-onclick="ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')">Delete</button>
+      <button class="btn btn-primary" data-csp-onclick="ViewPostCommissioningLog._save('${id}')">Update</button>`;
     body.appendChild(btn);
   }
 

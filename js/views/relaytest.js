@@ -165,7 +165,7 @@ const ViewRelayTest = (() => {
                   const worst     = _worstResult(tests.map(r => r.overallResult).filter(Boolean));
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewRelayTest.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewRelayTest.render('${t.id}')">${t.tagNumber}</td>
                     <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td style="text-align:center">
@@ -182,8 +182,8 @@ const ViewRelayTest = (() => {
                     <td>${worst ? _resultBadge(worst) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                     <td>
                       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <button class="btn btn-sm btn-outline" onclick="ViewRelayTest.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewRelayTest.openAddModal('${t.id}')">+ New Test</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRelayTest.render('${t.id}')">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ New Test</button>
                       </div>
                     </td>
                   </tr>`;
@@ -218,9 +218,9 @@ const ViewRelayTest = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewRelayTest.render()">← All Transformers</button>
-          <button class="btn btn-outline" onclick="ViewRelayTest.printTestReport('${t.id}')">Print Report</button>
-          <button class="btn btn-primary" onclick="ViewRelayTest.openAddModal('${t.id}')">+ New Test</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewRelayTest.render()">← All Transformers</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewRelayTest.printTestReport('${t.id}')">Print Report</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ New Test</button>
         </div>
       </div>
 
@@ -253,7 +253,7 @@ const ViewRelayTest = (() => {
         ${tests.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No relay tests recorded for this transformer yet.</p>
-               <button class="btn btn-primary" style="margin-top:1rem" onclick="ViewRelayTest.openAddModal('${t.id}')">+ Record First Test</button>
+               <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewRelayTest.openAddModal('${t.id}')">+ Record First Test</button>
              </div></div>`
           : `<div style="overflow-x:auto">
                <table class="data-table">
@@ -287,8 +287,8 @@ const ViewRelayTest = (() => {
                        <td style="font-size:.85rem">${_userName(r.testedById)}</td>
                        <td>
                          <div style="display:flex;gap:.3rem;flex-wrap:wrap">
-                           <button class="btn btn-sm btn-outline" onclick="ViewRelayTest.openEditModal('${r.id}')">Edit</button>
-                           ${isAdmin ? `<button class="btn btn-sm btn-danger" onclick="ViewRelayTest.deleteTest('${r.id}')">Delete</button>` : ''}
+                           <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRelayTest.openEditModal('${r.id}')">Edit</button>
+                           ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRelayTest.deleteTest('${r.id}')">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -377,7 +377,7 @@ const ViewRelayTest = (() => {
           <div class="form-group">
             <label for="rly-method" class="form-label">Test Method *</label>
             <select id="rly-method" class="form-control" required
-                    onchange="ViewRelayTest._toggleTimingFields()">
+                    data-csp-onchange="ViewRelayTest._toggleTimingFields()">
               <option value="">Select method</option>
               ${TEST_METHODS.map(m => `<option value="${m}">${m.replace(/_/g, ' ')}</option>`).join('')}
             </select>
@@ -434,13 +434,13 @@ const ViewRelayTest = (() => {
                 <label for="rly-op-time" class="form-label">Operating Time (ms)</label>
                 <input id="rly-op-time" class="form-control" type="number" step="0.1" min="0"
                        placeholder="e.g. 42.5"
-                       oninput="ViewRelayTest._updateDeviationLive()">
+                       data-csp-oninput="ViewRelayTest._updateDeviationLive()">
               </div>
               <div class="form-group">
                 <label for="rly-exp-time" class="form-label">Expected Op. Time (ms)</label>
                 <input id="rly-exp-time" class="form-control" type="number" step="0.1" min="0"
                        placeholder="e.g. 40.0"
-                       oninput="ViewRelayTest._updateDeviationLive()">
+                       data-csp-oninput="ViewRelayTest._updateDeviationLive()">
               </div>
               <div class="form-group">
                 <label for="rly-reset-time" class="form-label">Reset Time (ms)</label>
@@ -499,7 +499,7 @@ const ViewRelayTest = (() => {
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test Record</button>
         </div>
       </form>
@@ -650,7 +650,7 @@ const ViewRelayTest = (() => {
           <div class="form-group">
             <label for="rly-e-method" class="form-label">Test Method *</label>
             <select id="rly-e-method" class="form-control" required
-                    onchange="ViewRelayTest._toggleEditTimingFields()">
+                    data-csp-onchange="ViewRelayTest._toggleEditTimingFields()">
               ${TEST_METHODS.includes(r.testMethod) ? '' : '<option value="" selected>Select method</option>'}
               ${TEST_METHODS.map(m => `<option value="${m}" ${m === r.testMethod ? 'selected' : ''}>${m.replace(/_/g, ' ')}</option>`).join('')}
             </select>
@@ -706,12 +706,12 @@ const ViewRelayTest = (() => {
               <div class="form-group">
                 <label for="rly-e-op-time" class="form-label">Operating Time (ms)</label>
                 <input id="rly-e-op-time" class="form-control" type="number" step="0.1" min="0" value="${r.operatingTimeMs != null ? r.operatingTimeMs : ''}"
-                       oninput="ViewRelayTest._updateEditDeviationLive()">
+                       data-csp-oninput="ViewRelayTest._updateEditDeviationLive()">
               </div>
               <div class="form-group">
                 <label for="rly-e-exp-time" class="form-label">Expected Op. Time (ms)</label>
                 <input id="rly-e-exp-time" class="form-control" type="number" step="0.1" min="0" value="${r.expectedOperatingTimeMs != null ? r.expectedOperatingTimeMs : ''}"
-                       oninput="ViewRelayTest._updateEditDeviationLive()">
+                       data-csp-oninput="ViewRelayTest._updateEditDeviationLive()">
               </div>
               <div class="form-group">
                 <label for="rly-e-reset-time" class="form-label">Reset Time (ms)</label>
@@ -766,7 +766,7 @@ const ViewRelayTest = (() => {
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

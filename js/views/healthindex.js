@@ -329,7 +329,7 @@ const ViewHealthIndex = (() => {
                   const snap = latestSnapshot(t.id);
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewHealthIndex.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewHealthIndex.render('${t.id}')">${t.tagNumber}</td>
                     <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td style="min-width:140px">
@@ -341,8 +341,8 @@ const ViewHealthIndex = (() => {
                     <td style="font-size:.85rem">${snap ? fmtD(snap.snapshotDate) : `<span style="color:var(--color-text-muted)">—</span>`}</td>
                     <td>
                       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <button class="btn btn-sm btn-outline" onclick="ViewHealthIndex.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ Assess</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewHealthIndex.render('${t.id}')">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ Assess</button>
                       </div>
                     </td>
                   </tr>`;
@@ -388,7 +388,7 @@ const ViewHealthIndex = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
         </div>
       </div>
 
@@ -453,7 +453,7 @@ const ViewHealthIndex = (() => {
       ` : `
       <div class="empty-state">
         <p>No health assessments recorded for this transformer yet.</p>
-        <button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
+        <button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewHealthIndex.openAssessModal('${t.id}')">+ New Assessment</button>
       </div>
       `}
 
@@ -486,7 +486,7 @@ const ViewHealthIndex = (() => {
                   <td style="font-size:.83rem;max-width:260px;white-space:normal">
                     ${s.recommendation ? esc(s.recommendation) : `<span style="color:var(--color-text-muted)">—</span>`}
                   </td>
-                  ${isAdmin ? `<td><button class="btn btn-sm btn-danger" onclick="ViewHealthIndex.deleteSnapshot('${s.id}','${t.id}')">Delete</button></td>` : ''}
+                  ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="ViewHealthIndex.deleteSnapshot('${s.id}','${t.id}')">Delete</button></td>` : ''}
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -541,7 +541,7 @@ const ViewHealthIndex = (() => {
           <div class="form-group">
             <label for="hi-ir" class="form-label">Insulation Resistance (GΩ) *</label>
             <input id="hi-ir" class="form-control" type="number" step="0.01" min="0" placeholder="e.g. 8.5" required
-              oninput="ViewHealthIndex._updatePreview('${transformerId}')">
+              data-csp-oninput="ViewHealthIndex._updatePreview('${transformerId}')">
           </div>
           <div class="form-group">
             <label for="hi-date" class="form-label">Assessment Date *</label>
@@ -551,7 +551,7 @@ const ViewHealthIndex = (() => {
 
         <div class="form-group">
           <label for="hi-visual" class="form-label">Visual Inspection Result *</label>
-          <select id="hi-visual" class="form-control" required oninput="ViewHealthIndex._updatePreview('${transformerId}')">
+          <select id="hi-visual" class="form-control" required data-csp-oninput="ViewHealthIndex._updatePreview('${transformerId}')">
             <option value="NO_DEFECTS">No defects found (10 pts)</option>
             <option value="MINOR_ISSUES">Minor issues (7 pts)</option>
             <option value="MODERATE_ISSUES">Moderate issues (4 pts)</option>
@@ -561,7 +561,7 @@ const ViewHealthIndex = (() => {
 
         <div class="form-group">
           <label for="hi-load" class="form-label">Load History *</label>
-          <select id="hi-load" class="form-control" required oninput="ViewHealthIndex._updatePreview('${transformerId}')">
+          <select id="hi-load" class="form-control" required data-csp-oninput="ViewHealthIndex._updatePreview('${transformerId}')">
             <option value="WITHIN_RATING">Operating within rating (10 pts)</option>
             <option value="OCCASIONALLY_OVERLOADED">Occasionally overloaded (6 pts)</option>
             <option value="FREQUENTLY_OVERLOADED">Frequently overloaded (2 pts)</option>
@@ -582,7 +582,7 @@ const ViewHealthIndex = (() => {
         </div>
 
         <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
         </div>
       </form>

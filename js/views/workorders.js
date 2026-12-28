@@ -179,7 +179,7 @@ const ViewWorkOrders = (() => {
         </div>
         <div class="page-actions">
           ${canCreate ? `
-            <button class="btn btn-primary" onclick="ViewWorkOrders.openCreate()">
+            <button class="btn btn-primary" data-csp-onclick="ViewWorkOrders.openCreate()">
               ${iconPlus()} New Work Order
             </button>` : ''}
         </div>
@@ -230,13 +230,13 @@ const ViewWorkOrders = (() => {
       <div class="filter-bar">
         <input type="search" id="wo-search"
           placeholder="Search WO code or transformer tag…"
-          oninput="ViewWorkOrders.applyFilter(true)"
+          data-csp-oninput="ViewWorkOrders.applyFilter(true)"
           style="min-width:240px">
-        <select id="wo-status" onchange="ViewWorkOrders.applyFilter(true)">
+        <select id="wo-status" data-csp-onchange="ViewWorkOrders.applyFilter(true)">
           <option value="">All Statuses</option>
           ${WO_STATUSES.map(s => `<option value="${s}">${s.replace(/_/g,' ')}</option>`).join('')}
         </select>
-        <select id="wo-type" onchange="ViewWorkOrders.applyFilter(true)">
+        <select id="wo-type" data-csp-onchange="ViewWorkOrders.applyFilter(true)">
           <option value="">All Types</option>
           ${WO_TYPES.map(t => `<option value="${t}">${typeLabel(t)}</option>`).join('')}
         </select>
@@ -246,8 +246,8 @@ const ViewWorkOrders = (() => {
       <!-- ── Bulk action bar (hidden until rows selected) ──────────── -->
       <div id="wo-bulk-bar" class="bulk-bar" style="display:none">
         <span class="bulk-count" id="wo-bulk-count">0</span> selected
-        <button class="btn btn-danger btn-sm" onclick="ViewWorkOrders.bulkDelete()">Delete Selected</button>
-        <button class="btn btn-ghost btn-sm" onclick="ViewWorkOrders.clearSelection()">Clear</button>
+        <button class="btn btn-danger btn-sm" data-csp-onclick="ViewWorkOrders.bulkDelete()">Delete Selected</button>
+        <button class="btn btn-ghost btn-sm" data-csp-onclick="ViewWorkOrders.clearSelection()">Clear</button>
       </div>
 
       <!-- ── Table ─────────────────────────────────────────────────── -->
@@ -256,7 +256,7 @@ const ViewWorkOrders = (() => {
           <table>
             <thead>
               <tr>
-                <th style="width:36px"><input type="checkbox" class="row-check" id="wo-check-all" onchange="ViewWorkOrders.toggleAll(this.checked)" title="Select all"></th>
+                <th style="width:36px"><input type="checkbox" class="row-check" id="wo-check-all" data-csp-onchange="ViewWorkOrders.toggleAll(this.checked)" title="Select all"></th>
                 ${SortTable.th('workorders','workOrderCode','WO Code')}
                 ${SortTable.th('workorders','type','Type')}
                 ${SortTable.th('workorders','status','Status')}
@@ -367,8 +367,8 @@ const ViewWorkOrders = (() => {
     Modal.open('Delete Work Orders', `
       <p>Delete <strong>${_selected.size}</strong> selected work order${_selected.size > 1 ? 's' : ''}? ${warn} This cannot be undone.</p>
       <div class="form-actions">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewWorkOrders._doBulkDelete()">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewWorkOrders._doBulkDelete()">Delete</button>
       </div>
     `, 'sm');
   }
@@ -417,11 +417,11 @@ const ViewWorkOrders = (() => {
       const isOverdue  = wo.dueDate && new Date(wo.dueDate) < new Date() && !['CLOSED','APPROVED'].includes(wo.status);
 
       return `
-        <tr style="cursor:pointer${isOverdue ? ';background:var(--red-50)' : ''}" onclick="Router.navigate('/workorders/${wo.id}')">
-          <td onclick="event.stopPropagation()">
+        <tr style="cursor:pointer${isOverdue ? ';background:var(--red-50)' : ''}" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
+          <td data-csp-onclick="event.stopPropagation()">
             <input type="checkbox" class="row-check wo-row-check" data-id="${wo.id}"
               ${isSelected ? 'checked' : ''}
-              onchange="ViewWorkOrders.toggleRow('${wo.id}', this.checked)">
+              data-csp-onchange="ViewWorkOrders.toggleRow('${wo.id}', this.checked)">
           </td>
           <td>
             <span class="font-medium" style="color:var(--brand-600)">${wo.workOrderCode}</span>
@@ -444,14 +444,14 @@ const ViewWorkOrders = (() => {
                 <span style="font-size:.75rem;color:var(--gray-500);white-space:nowrap">${done}/${steps.length}</span>
               </div>` : `<span class="text-xs text-gray-400">No steps</span>`}
           </td>
-          <td onclick="event.stopPropagation()">
+          <td data-csp-onclick="event.stopPropagation()">
             <div class="table-action-cell">
-              <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/workorders/${wo.id}')">
+              <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
                 ${iconEye()} View
               </button>
               ${canDelete ? `
                 <button class="btn btn-ghost btn-icon btn-sm" title="Delete"
-                  onclick="ViewWorkOrders.confirmDelete('${wo.id}')">
+                  data-csp-onclick="ViewWorkOrders.confirmDelete('${wo.id}')">
                   ${iconTrash()}
                 </button>` : ''}
             </div>
@@ -504,11 +504,11 @@ const ViewWorkOrders = (() => {
           ${nextStatuses.length ? nextStatuses.map(ns => {
             const meta = TRANSITION_META[ns] || { label: ns, icon: '→', cls: 'btn-secondary' };
             return `<button class="btn ${meta.cls} btn-sm"
-              onclick="ViewWorkOrders.transition('${id}','${ns}')">
+              data-csp-onclick="ViewWorkOrders.transition('${id}','${ns}')">
               ${meta.icon} ${meta.label}
             </button>`;
           }).join('') : ''}
-          <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/workorders')">
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/workorders')">
             ← Back
           </button>
         </div>
@@ -551,7 +551,7 @@ const ViewWorkOrders = (() => {
         <div class="card">
           <div class="card-header">
             <h3>Work Order Details</h3>
-            ${canCreate ? `<button class="btn btn-ghost btn-sm" onclick="ViewWorkOrders.openEdit('${id}')">${iconEdit()} Edit</button>` : ''}
+            ${canCreate ? `<button class="btn btn-ghost btn-sm" data-csp-onclick="ViewWorkOrders.openEdit('${id}')">${iconEdit()} Edit</button>` : ''}
           </div>
           <div class="card-body">
             <div class="info-grid" style="grid-template-columns:repeat(3,1fr)">
@@ -630,52 +630,52 @@ const ViewWorkOrders = (() => {
             <div class="card-body" style="padding:.75rem">
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/ptw/${id}')">
+                  data-csp-onclick="Router.navigate('/ptw/${id}')">
                   <span style="font-size:1.1rem">🛡</span>
                   <span style="font-size:.7rem">PTW</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/signatures/${id}')">
+                  data-csp-onclick="Router.navigate('/signatures/${id}')">
                   <span style="font-size:1.1rem">✍</span>
                   <span style="font-size:.7rem">Signatures</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/dga/${wo.transformerId}')">
+                  data-csp-onclick="Router.navigate('/dga/${wo.transformerId}')">
                   <span style="font-size:1.1rem">🔬</span>
                   <span style="font-size:.7rem">DGA</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/defects/${id}')">
+                  data-csp-onclick="Router.navigate('/defects/${id}')">
                   <span style="font-size:1.1rem">⚠</span>
                   <span style="font-size:.7rem">Defects</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/punchlist/${id}')">
+                  data-csp-onclick="Router.navigate('/punchlist/${id}')">
                   <span style="font-size:1.1rem">✅</span>
                   <span style="font-size:.7rem">Punch List</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/riskassessment/${id}')">
+                  data-csp-onclick="Router.navigate('/riskassessment/${id}')">
                   <span style="font-size:1.1rem">⚡</span>
                   <span style="font-size:.7rem">Risk Assess.</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/workcertificate/${id}')">
+                  data-csp-onclick="Router.navigate('/workcertificate/${id}')">
                   <span style="font-size:1.1rem">📋</span>
                   <span style="font-size:.7rem">Work Cert.</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/deviations/${id}')">
+                  data-csp-onclick="Router.navigate('/deviations/${id}')">
                   <span style="font-size:1.1rem">📊</span>
                   <span style="font-size:.7rem">Deviations</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/relaytest/${id}')">
+                  data-csp-onclick="Router.navigate('/relaytest/${id}')">
                   <span style="font-size:1.1rem">⚙</span>
                   <span style="font-size:.7rem">Relay Test</span>
                 </button>
                 <button class="btn btn-secondary btn-sm" style="flex-direction:column;gap:.25rem;padding:.6rem .4rem;height:auto"
-                  onclick="Router.navigate('/loto/${wo.projectId || ''}')">
+                  data-csp-onclick="Router.navigate('/loto/${wo.projectId || ''}')">
                   <span style="font-size:1.1rem">🔒</span>
                   <span style="font-size:.7rem">LOTO</span>
                 </button>
@@ -702,7 +702,7 @@ const ViewWorkOrders = (() => {
               style="border-radius:0;border-bottom:2px solid ${i === 0 ? 'var(--brand-600)' : 'transparent'};
                 font-weight:${i === 0 ? '600' : '400'};color:${i === 0 ? 'var(--brand-600)' : 'var(--gray-500)'};
                 padding:.75rem 1.25rem"
-              onclick="ViewWorkOrders._switchTab('${id}','${tab}')">
+              data-csp-onclick="ViewWorkOrders._switchTab('${id}','${tab}')">
               ${labels[tab]}
             </button>`;
           }).join('')}
@@ -759,7 +759,7 @@ const ViewWorkOrders = (() => {
           ${canCreate ? `
             <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">Add steps to track work progress</p>
             <button class="btn btn-primary" style="margin-top:1rem"
-              onclick="ViewCommissioning.openAddStep('${wo.id}')">
+              data-csp-onclick="ViewCommissioning.openAddStep('${wo.id}')">
               ${iconPlus()} Add First Step
             </button>` : ''}
         </div>`;
@@ -769,7 +769,7 @@ const ViewWorkOrders = (() => {
       <div style="padding:.75rem">
         ${canCreate ? `
           <div style="display:flex;justify-content:flex-end;margin-bottom:.75rem">
-            <button class="btn btn-primary btn-sm" onclick="ViewCommissioning.openAddStep('${wo.id}')">
+            <button class="btn btn-primary btn-sm" data-csp-onclick="ViewCommissioning.openAddStep('${wo.id}')">
               ${iconPlus()} Add Step
             </button>
           </div>` : ''}
@@ -811,12 +811,12 @@ const ViewWorkOrders = (() => {
           </div>
           <div class="table-action-cell" style="margin-top:.4rem">
             <button class="btn btn-secondary btn-sm"
-              onclick="Router.navigate('/workorders/${wo.id}/steps/${s.id}')">
+              data-csp-onclick="Router.navigate('/workorders/${wo.id}/steps/${s.id}')">
               ${iconEye()} Detail
             </button>
             ${canUpdate ? `
               <button class="btn btn-ghost btn-icon btn-sm" title="Update status"
-                onclick="ViewCommissioning.openStatusUpdate('${s.id}','${wo.id}')">
+                data-csp-onclick="ViewCommissioning.openStatusUpdate('${s.id}','${wo.id}')">
                 ${iconEdit()}
               </button>` : ''}
           </div>
@@ -870,7 +870,7 @@ const ViewWorkOrders = (() => {
           <p style="font-weight:500;color:var(--gray-600)">No Permit to Work records</p>
           <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">PTW records ensure safe work authorization</p>
           <button class="btn btn-primary" style="margin-top:1rem"
-            onclick="Router.navigate('/ptw/${woId}')">
+            data-csp-onclick="Router.navigate('/ptw/${woId}')">
             Open PTW Module
           </button>
         </div>`;
@@ -889,7 +889,7 @@ const ViewWorkOrders = (() => {
                 <td class="text-sm">${fmtDate(r.validTo)}</td>
                 <td>
                   <div class="table-action-cell">
-                    <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/ptw/${woId}')">
+                    <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/ptw/${woId}')">
                       ${iconEye()} View
                     </button>
                   </div>
@@ -909,7 +909,7 @@ const ViewWorkOrders = (() => {
           <p style="font-weight:500;color:var(--gray-600)">No signatures collected</p>
           <p style="font-size:.85rem;color:var(--gray-500);margin-top:.25rem">Signatures confirm sign-off at each milestone</p>
           <button class="btn btn-primary" style="margin-top:1rem"
-            onclick="Router.navigate('/signatures/${woId}')">
+            data-csp-onclick="Router.navigate('/signatures/${woId}')">
             Open Signatures Module
           </button>
         </div>`;
@@ -1042,7 +1042,7 @@ const ViewWorkOrders = (() => {
     <div class="form-row">
       <div class="form-group">
         <label for="wo-form-project">Project *</label>
-        <select name="projectId" id="wo-form-project" required onchange="ViewWorkOrders._onProjectChange(this.value)"
+        <select name="projectId" id="wo-form-project" required data-csp-onchange="ViewWorkOrders._onProjectChange(this.value)"
           ${wo ? 'disabled' : ''}>
           <option value="">Select project…</option>
           ${projects.map(p => `<option value="${p.id}" ${initProject === p.id ? 'selected' : ''}>${p.projectCode} — ${p.title}</option>`).join('')}
@@ -1133,7 +1133,7 @@ const ViewWorkOrders = (() => {
     </div>
 
     <div class="form-actions">
-      <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+      <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
       <button type="submit" class="btn btn-primary">${wo ? 'Save Changes' : 'Create Work Order'}</button>
     </div>
   </form>`;

@@ -199,7 +199,7 @@ const ViewNoiseVib = (() => {
                   const worst  = _worstResult(recs.map(r => r.result).filter(Boolean));
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewNoiseVib.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewNoiseVib.render('${t.id}')">${t.tagNumber}</td>
                     <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td style="text-align:center">
@@ -216,8 +216,8 @@ const ViewNoiseVib = (() => {
                     <td>${worst ? _resultBadge(worst) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                     <td>
                       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <button class="btn btn-sm btn-outline" onclick="ViewNoiseVib.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewNoiseVib.openAddModal('${t.id}')">+ Measure</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewNoiseVib.render('${t.id}')">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewNoiseVib.openAddModal('${t.id}')">+ Measure</button>
                       </div>
                     </td>
                   </tr>`;
@@ -269,9 +269,9 @@ const ViewNoiseVib = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewNoiseVib.render()">← All Transformers</button>
-          <button class="btn btn-outline" onclick="ViewNoiseVib.printReport('${t.id}')">Print Report</button>
-          <button class="btn btn-primary" onclick="ViewNoiseVib.openAddModal('${t.id}')">+ New Measurement</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewNoiseVib.render()">← All Transformers</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewNoiseVib.printReport('${t.id}')">Print Report</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewNoiseVib.openAddModal('${t.id}')">+ New Measurement</button>
         </div>
       </div>
 
@@ -306,7 +306,7 @@ const ViewNoiseVib = (() => {
       ${Object.keys(byType).length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state">
              <p>No measurements recorded for this transformer yet.</p>
-             <button class="btn btn-primary" style="margin-top:1rem" onclick="ViewNoiseVib.openAddModal('${t.id}')">+ Record First Measurement</button>
+             <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewNoiseVib.openAddModal('${t.id}')">+ Record First Measurement</button>
            </div></div></div>`
         : Object.keys(byType).map(mt => {
             const typeRecs = byType[mt];
@@ -344,7 +344,7 @@ const ViewNoiseVib = (() => {
                         <td style="font-size:.85rem">${_userName(r.measuredById)}</td>
                         <td>
                           <div style="display:flex;gap:.3rem;flex-wrap:wrap">
-                            ${isAdmin ? `<button class="btn btn-sm btn-danger" onclick="ViewNoiseVib.deleteRecord('${r.id}')">Delete</button>` : ''}
+                            ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewNoiseVib.deleteRecord('${r.id}')">Delete</button>` : ''}
                           </div>
                         </td>
                       </tr>`).join('')}
@@ -526,19 +526,19 @@ const ViewNoiseVib = (() => {
             <label for="nvr-value" class="form-label">Measured Value (dB) *</label>
             <input id="nvr-value" class="form-control" type="number" step="0.1" required
                    placeholder="e.g. 68.5"
-                   oninput="ViewNoiseVib._updateCorrectionLive()">
+                   data-csp-oninput="ViewNoiseVib._updateCorrectionLive()">
           </div>
           <div class="form-group">
             <label for="nvr-bg" class="form-label">Background Noise (dB)</label>
             <input id="nvr-bg" class="form-control" type="number" step="0.1"
                    placeholder="e.g. 52.0 (optional)"
-                   oninput="ViewNoiseVib._updateCorrectionLive()">
+                   data-csp-oninput="ViewNoiseVib._updateCorrectionLive()">
           </div>
           <div class="form-group">
             <label for="nvr-limit" class="form-label">Contractual Limit (dB)</label>
             <input id="nvr-limit" class="form-control" type="number" step="0.1"
                    placeholder="e.g. 75.0 (optional)"
-                   oninput="ViewNoiseVib._updateCorrectionLive()">
+                   data-csp-oninput="ViewNoiseVib._updateCorrectionLive()">
           </div>
         </div>
 
@@ -571,7 +571,7 @@ const ViewNoiseVib = (() => {
         </div>
 
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Measurement</button>
         </div>
       </form>

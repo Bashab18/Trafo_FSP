@@ -59,7 +59,7 @@ const ViewAttendance = (() => {
           <div class="page-sub">Engineer check-in/out and daily headcount</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewAttendance.openAdd()">+ Check In</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewAttendance.openAdd()">+ Check In</button>
         </div>
       </div>
 
@@ -88,14 +88,14 @@ const ViewAttendance = (() => {
       <!-- Filter bar -->
       <div class="filter-bar">
         <input type="search" id="att-search" placeholder="Search name, company…"
-          oninput="ViewAttendance.applyFilter()" style="min-width:200px">
-        <input type="date" id="att-date" value="${today}" onchange="ViewAttendance.applyFilter()">
-        <select id="att-role" onchange="ViewAttendance.applyFilter()">
+          data-csp-oninput="ViewAttendance.applyFilter()" style="min-width:200px">
+        <input type="date" id="att-date" value="${today}" data-csp-onchange="ViewAttendance.applyFilter()">
+        <select id="att-role" data-csp-onchange="ViewAttendance.applyFilter()">
           <option value="">All Roles</option>
           ${ROLES_ON_SITE.map(r=>`<option value="${r}">${r}</option>`).join('')}
         </select>
         <label style="display:flex;align-items:center;gap:.4rem;font-size:.875rem;cursor:pointer">
-          <input type="checkbox" id="att-on-site" onchange="ViewAttendance.applyFilter()"> On site only
+          <input type="checkbox" id="att-on-site" data-csp-onchange="ViewAttendance.applyFilter()"> On site only
         </label>
       </div>
 
@@ -136,7 +136,7 @@ const ViewAttendance = (() => {
     const projects = DB.all('projects');
 
     Modal.open('Site Check-In', `
-      <form id="att-form" onsubmit="ViewAttendance.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <form id="att-form" data-csp-onsubmit="ViewAttendance.save(event)" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
         <div class="form-group">
           <label for="att-personName">Name *</label>
           <input type="text" id="att-personName" required placeholder="Full name">
@@ -179,7 +179,7 @@ const ViewAttendance = (() => {
           <textarea id="att-notes" rows="2" placeholder="e.g. Attending relay test, safety induction…"></textarea>
         </div>
         <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Check In</button>
         </div>
       </form>`);
@@ -280,9 +280,9 @@ const ViewAttendance = (() => {
         <td>${r.hoursOnSite != null ? r.hoursOnSite + ' h' : '—'}</td>
         <td>${onSiteNow ? '<span class="badge badge-green">On Site</span>' : '<span class="badge badge-gray">Left</span>'}</td>
         <td style="white-space:nowrap">
-          ${onSiteNow ? `<button class="btn btn-xs btn-primary" onclick="ViewAttendance.quickCheckout('${r.id}')">Check Out</button>` : ''}
-          <button class="btn btn-xs btn-secondary" onclick="ViewAttendance.openEdit('${r.id}')">Edit</button>
-          <button class="btn btn-xs btn-danger"    onclick="ViewAttendance.confirmDelete('${r.id}')">Del</button>
+          ${onSiteNow ? `<button class="btn btn-xs btn-primary" data-csp-onclick="ViewAttendance.quickCheckout('${r.id}')">Check Out</button>` : ''}
+          <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewAttendance.openEdit('${r.id}')">Edit</button>
+          <button class="btn btn-xs btn-danger"    data-csp-onclick="ViewAttendance.confirmDelete('${r.id}')">Del</button>
         </td>
       </tr>`;
     }).join('');
@@ -302,8 +302,8 @@ const ViewAttendance = (() => {
     Modal.open('Confirm Delete', `
       <p>Delete attendance record for <strong>${r.personName}</strong> on <strong>${Fmt.date(r.date)}</strong>?</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    onclick="ViewAttendance._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="ViewAttendance._doDelete('${id}')">Delete</button>
       </div>`);
   }
 

@@ -109,7 +109,7 @@ const ViewTransportationLog = (() => {
       const barColor = atDest ? '#10b981' : pct > 0 ? '#f59e0b' : '#94a3b8';
 
       return `
-        <div class="card card-hover" onclick="Router.navigate('/transportationlog/${tx.id}')" style="cursor:pointer">
+        <div class="card card-hover" data-csp-onclick="Router.navigate('/transportationlog/${tx.id}')" style="cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
@@ -177,7 +177,7 @@ const ViewTransportationLog = (() => {
           </div>
           <div style="flex-shrink:0;display:flex;gap:.5rem;align-items:center">
             <span class="badge ${STATUS_MAP[status]||'badge-default'}">${status.replace('_',' ')}</span>
-            ${canEdit ? `<button class="btn btn-sm btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')">
+            ${canEdit ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${phase}','${log?.id||''}')">
               ${log ? 'Edit' : '+ Log'}
             </button>` : ''}
           </div>
@@ -201,7 +201,7 @@ const ViewTransportationLog = (() => {
         <td>${l.ambientTempC != null ? l.ambientTempC + '°C' : '—'}</td>
         <td>${l.performedBy || '—'}</td>
         <td>
-          ${canEdit ? `<button class="btn btn-sm btn-secondary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${l.phase}','${l.id}')">Edit</button>` : ''}
+          ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','${l.phase}','${l.id}')">Edit</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -212,9 +212,9 @@ const ViewTransportationLog = (() => {
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${(tx.totalWeightKg ?? tx.weightKg) ? ((tx.totalWeightKg ?? tx.weightKg)/1000).toFixed(1)+' t' : 'weight not set'}</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="Router.navigate('/transportationlog')">← All</button>
-          ${canEdit && !transportType ? `<button class="btn btn-primary" onclick="ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')">Configure Transport</button>` : ''}
-          ${canEdit && transportType ? `<button class="btn btn-secondary" onclick="ViewTransportationLog.openTransitReading('${tx.id}')">+ Transit Reading</button>` : ''}
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/transportationlog')">← All</button>
+          ${canEdit && !transportType ? `<button class="btn btn-primary" data-csp-onclick="ViewTransportationLog.openPhaseForm('${tx.id}','PRE_LOADING','')">Configure Transport</button>` : ''}
+          ${canEdit && transportType ? `<button class="btn btn-secondary" data-csp-onclick="ViewTransportationLog.openTransitReading('${tx.id}')">+ Transit Reading</button>` : ''}
         </div>
       </div>
 
@@ -665,8 +665,8 @@ const ViewTransportationLog = (() => {
         </div>
       </div>
       <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTransportationLog._save('${existing?.id||''}','${phase}')">
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewTransportationLog._save('${existing?.id||''}','${phase}')">
           ${existing?.id ? 'Update' : 'Save'} Entry
         </button>
       </div>`;

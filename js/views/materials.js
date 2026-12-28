@@ -77,18 +77,18 @@ const ViewMaterials = (() => {
         </div>
         <div style="display:flex;gap:.5rem">
           ${_activeTab === 'catalog' && canManage
-            ? `<button class="btn btn-primary" onclick="ViewMaterials.openAddItemModal()">+ Add Item</button>`
+            ? `<button class="btn btn-primary" data-csp-onclick="ViewMaterials.openAddItemModal()">+ Add Item</button>`
             : ''}
         </div>
       </div>
 
       <div style="display:flex;gap:0;border-bottom:2px solid var(--color-border);margin-bottom:1.25rem">
-        <button onclick="ViewMaterials.switchTab('catalog')"
+        <button data-csp-onclick="ViewMaterials.switchTab('catalog')"
           style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='catalog' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Catalog
         </button>
-        <button onclick="ViewMaterials.switchTab('issues')"
+        <button data-csp-onclick="ViewMaterials.switchTab('issues')"
           style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='issues' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Issues &amp; Returns
@@ -137,7 +137,7 @@ const ViewMaterials = (() => {
   function renderCatalogContent(items, lowStockCount, totalCategories, canManage) {
     const rows = items.length === 0
       ? `<tr><td colspan="9"><div class="empty-state"><p>No items in catalog.</p>
-           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewMaterials.openAddItemModal()">+ Add First Item</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewMaterials.openAddItemModal()">+ Add First Item</button>` : ''}
          </div></td></tr>`
       : items.map(item => {
           const low = isLowStock(item);
@@ -157,8 +157,8 @@ const ViewMaterials = (() => {
             <td style="font-size:.8rem;text-align:right">${item.unitCost != null ? Number(item.unitCost).toFixed(2) : '—'}</td>
             <td>
               <div style="display:flex;gap:.4rem">
-                ${canManage ? `<button class="btn btn-sm btn-primary" onclick="ViewMaterials.openIssueModal('${item.id}')">Issue</button>` : ''}
-                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewMaterials.deleteItem('${item.id}')">✕</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewMaterials.openIssueModal('${item.id}')">Issue</button>` : ''}
+                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewMaterials.deleteItem('${item.id}')">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
@@ -224,7 +224,7 @@ const ViewMaterials = (() => {
             <td style="font-size:.8rem;max-width:160px;color:var(--color-text-muted)">${iss.purposeNote || '—'}</td>
             <td>
               ${balance > 0 && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'])
-                ? `<button class="btn btn-sm btn-outline" onclick="ViewMaterials.openReturnModal('${iss.id}')">Return</button>`
+                ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewMaterials.openReturnModal('${iss.id}')">Return</button>`
                 : balance === 0 ? '<span class="badge badge-success" style="font-size:.7rem">Returned</span>' : ''}
             </td>
           </tr>`;
@@ -237,7 +237,7 @@ const ViewMaterials = (() => {
     return `
       <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap">
         <label style="font-size:.85rem;font-weight:500;white-space:nowrap">Filter by Work Order:</label>
-        <select class="form-control" style="max-width:260px" onchange="ViewMaterials._filterByWO(this.value)" aria-label="Filter by Work Order:">
+        <select class="form-control" style="max-width:260px" data-csp-onchange="ViewMaterials._filterByWO(this.value)" aria-label="Filter by Work Order:">
           <option value="">All Work Orders</option>
           ${woOptions}
         </select>
@@ -305,8 +305,8 @@ const ViewMaterials = (() => {
         <textarea id="mi-desc" class="form-control" rows="2" placeholder="Optional notes or specifications…"></textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMaterials.createItem()">Add Item</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewMaterials.createItem()">Add Item</button>
       </div>
     `, 'lg');
   }
@@ -383,8 +383,8 @@ const ViewMaterials = (() => {
         <textarea id="iss-notes" class="form-control" rows="2" placeholder="Optional notes…"></textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMaterials.issueItem('${catalogId}')">Issue</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewMaterials.issueItem('${catalogId}')">Issue</button>
       </div>
     `, 'md');
   }
@@ -461,8 +461,8 @@ const ViewMaterials = (() => {
         <textarea id="ret-notes" class="form-control" rows="2" placeholder="Condition of returned items, reason for partial return, etc."></textarea>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMaterials.returnItem('${issueId}')">Confirm Return</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewMaterials.returnItem('${issueId}')">Confirm Return</button>
       </div>
     `, 'md');
   }

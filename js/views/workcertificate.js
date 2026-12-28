@@ -130,7 +130,7 @@ const ViewWorkCertificate = (() => {
           return `<tr>
             <td>
               <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
-                   onclick="ViewWorkCertificate.render('${wo.id}')">${wo.workOrderCode}</div>
+                   data-csp-onclick="ViewWorkCertificate.render('${wo.id}')">${wo.workOrderCode}</div>
             </td>
             <td style="font-size:.85rem">${wo.type.replace(/_/g, ' ')}</td>
             <td style="font-size:.85rem">${t ? t.tagNumber : '<span style="color:var(--color-text-muted)">—</span>'}</td>
@@ -142,7 +142,7 @@ const ViewWorkCertificate = (() => {
               ${certs.length === 0 ? '<span style="color:var(--color-text-muted)">—</span>' : ''}
             </td>
             <td>
-              <button class="btn btn-sm btn-outline" onclick="ViewWorkCertificate.render('${wo.id}')">Open →</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewWorkCertificate.render('${wo.id}')">Open →</button>
             </td>
           </tr>`;
         }).join('');
@@ -189,7 +189,7 @@ const ViewWorkCertificate = (() => {
       ? `<div class="empty-state">
            <p>No certificates issued for this work order yet.</p>
            ${canManage() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-                   onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create First Certificate</button>` : ''}
+                   data-csp-onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create First Certificate</button>` : ''}
          </div>`
       : certs.map(c => renderCertCard(c, woId)).join('');
 
@@ -200,8 +200,8 @@ const ViewWorkCertificate = (() => {
           <div class="page-sub">${t ? `${t.tagNumber} · ${t.mvaRating} MVA` : 'Work order certificates'}</div>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewWorkCertificate.render()">← All Work Orders</button>
-          ${canManage() ? `<button class="btn btn-primary" onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create Certificate</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewWorkCertificate.render()">← All Work Orders</button>
+          ${canManage() ? `<button class="btn btn-primary" data-csp-onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create Certificate</button>` : ''}
         </div>
       </div>
 
@@ -251,11 +251,11 @@ const ViewWorkCertificate = (() => {
             <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Issued: ${fmtDate(c.issueDate)}</div>
           </div>
           <div style="display:flex; gap:.4rem; flex-wrap:wrap; align-items:center">
-            <button class="btn btn-sm btn-outline" onclick="ViewWorkCertificate.printCertificate('${c.id}')">🖨 Print</button>
-            ${canIssue   ? `<button class="btn btn-sm btn-primary" onclick="ViewWorkCertificate.issueCertificate('${c.id}')">Issue</button>` : ''}
-            ${canAccept  ? `<button class="btn btn-sm btn-success" onclick="ViewWorkCertificate.acceptCertificate('${c.id}')">Accept</button>` : ''}
-            ${canReject  ? `<button class="btn btn-sm btn-danger"  onclick="ViewWorkCertificate.rejectCertificate('${c.id}')">Reject</button>` : ''}
-            ${canDelete  ? `<button class="btn btn-sm btn-danger"  onclick="ViewWorkCertificate.deleteCertificate('${c.id}')">Delete</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewWorkCertificate.printCertificate('${c.id}')">🖨 Print</button>
+            ${canIssue   ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewWorkCertificate.issueCertificate('${c.id}')">Issue</button>` : ''}
+            ${canAccept  ? `<button class="btn btn-sm btn-success" data-csp-onclick="ViewWorkCertificate.acceptCertificate('${c.id}')">Accept</button>` : ''}
+            ${canReject  ? `<button class="btn btn-sm btn-danger"  data-csp-onclick="ViewWorkCertificate.rejectCertificate('${c.id}')">Reject</button>` : ''}
+            ${canDelete  ? `<button class="btn btn-sm btn-danger"  data-csp-onclick="ViewWorkCertificate.deleteCertificate('${c.id}')">Delete</button>` : ''}
           </div>
         </div>
         <div style="padding:1rem 1.25rem; display:grid; grid-template-columns:1fr 1fr; gap:1rem">
@@ -378,7 +378,7 @@ const ViewWorkCertificate = (() => {
         </div>
 
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Create Certificate</button>
         </div>
       </form>
@@ -497,8 +497,8 @@ const ViewWorkCertificate = (() => {
                   placeholder="Describe why this certificate is being rejected…" required></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"  onclick="ViewWorkCertificate._confirmReject('${id}')">Confirm Rejection</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger"  data-csp-onclick="ViewWorkCertificate._confirmReject('${id}')">Confirm Rejection</button>
       </div>
     `, 'sm');
   }

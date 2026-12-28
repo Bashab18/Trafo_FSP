@@ -215,11 +215,11 @@ const ViewQRManager = (() => {
         <div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:auto;
                     padding-top:.5rem; border-top:1px solid var(--color-border-light);">
           <button class="btn btn-sm btn-primary"
-                  onclick="ViewQRManager.printLabel('${t.id}')">Print Label</button>
+                  data-csp-onclick="ViewQRManager.printLabel('${t.id}')">Print Label</button>
           <button class="btn btn-sm btn-outline"
-                  onclick="ViewQRManager.copyPayload('${t.id}')">Copy Payload</button>
+                  data-csp-onclick="ViewQRManager.copyPayload('${t.id}')">Copy Payload</button>
           <button class="btn btn-sm btn-outline"
-                  onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">View Details</button>
+                  data-csp-onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">View Details</button>
         </div>
       </div>`;
   }
@@ -306,7 +306,7 @@ const ViewQRManager = (() => {
           </p>
         </div>
         <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
-          <button class="btn btn-outline" onclick="ViewQRManager.exportAllLabels()">
+          <button class="btn btn-outline" data-csp-onclick="ViewQRManager.exportAllLabels()">
             &#x1F5B6; Print All Labels
           </button>
         </div>
@@ -321,13 +321,13 @@ const ViewQRManager = (() => {
           class="form-control"
           placeholder="Search tag, serial, substation, project…"
           style="flex:1; min-width:200px;"
-          oninput="ViewQRManager._applySearch()"
+          data-csp-oninput="ViewQRManager._applySearch()"
         />
 
         <!-- Project filter -->
         ${projects.length > 1 ? `
           <select class="form-control" style="min-width:160px; flex:0 0 auto;"
-                  onchange="ViewQRManager.filterByProject(this.value)">
+                  data-csp-onchange="ViewQRManager.filterByProject(this.value)">
             <option value="">All Projects</option>
             ${projects.map(p => `<option value="${p.projectCode.toLowerCase()}">${p.projectCode}</option>`).join('')}
           </select>
@@ -336,13 +336,13 @@ const ViewQRManager = (() => {
         <!-- Status filter pills -->
         <div style="display:flex; gap:.375rem; flex-wrap:wrap;">
           <button class="btn btn-sm btn-outline" data-qr-status-filter=""
-                  onclick="ViewQRManager.filterByStatus('')"
+                  data-csp-onclick="ViewQRManager.filterByStatus('')"
                   style="background:var(--color-primary); color:#fff; border-color:var(--color-primary);">
             All
           </button>
           ${statuses.map(s => `
             <button class="btn btn-sm btn-outline" data-qr-status-filter="${s}"
-                    onclick="ViewQRManager.filterByStatus('${s}')">
+                    data-csp-onclick="ViewQRManager.filterByStatus('${s}')">
               ${s.replace(/_/g, ' ')}
             </button>`).join('')}
         </div>

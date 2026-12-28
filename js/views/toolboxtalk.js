@@ -149,9 +149,9 @@ const ViewToolboxTalk = (() => {
         </td>
         <td>
           <div style="display:flex; gap:.35rem; flex-wrap:wrap">
-            <button class="btn btn-sm btn-outline" onclick="ViewToolboxTalk.renderDetail('${t.id}')">View</button>
-            <button class="btn btn-sm btn-outline" onclick="ViewToolboxTalk.printTBT('${t.id}')">🖨</button>
-            ${canDelete ? `<button class="btn btn-sm btn-danger" onclick="ViewToolboxTalk.deleteTBT('${t.id}')">Delete</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk.renderDetail('${t.id}')">View</button>
+            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk.printTBT('${t.id}')">🖨</button>
+            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewToolboxTalk.deleteTBT('${t.id}')">Delete</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -215,7 +215,7 @@ const ViewToolboxTalk = (() => {
       const thisWeek = tbts.filter(t => t.talkDate >= ws);
       const totalAtt = tbts.reduce((acc, t) =>
         acc + (Array.isArray(t.attendees) ? t.attendees.length : 0), 0);
-      return `<tr style="cursor:pointer" onclick="ViewToolboxTalk.render('${p.id}')">
+      return `<tr style="cursor:pointer" data-csp-onclick="ViewToolboxTalk.render('${p.id}')">
         <td><span class="font-mono" style="font-size:.82rem">${escHtml(p.projectCode || '—')}</span></td>
         <td style="font-weight:500">${escHtml(p.title)}</td>
         <td style="font-size:.85rem">${escHtml(p.clientName || '—')}</td>
@@ -276,7 +276,7 @@ const ViewToolboxTalk = (() => {
           <div class="page-sub">${escHtml(project.clientName || '')}${project.substationName ? ' · ' + escHtml(project.substationName) : ''}</div>
         </div>
         <div>
-          <button class="btn btn-primary" onclick="ViewToolboxTalk.openAddModal('${projectId}')">+ New Toolbox Talk</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewToolboxTalk.openAddModal('${projectId}')">+ New Toolbox Talk</button>
         </div>
       </div>
 
@@ -354,8 +354,8 @@ const ViewToolboxTalk = (() => {
           <div class="page-sub">${fmtDate(tbt.talkDate)} · ${escHtml(tbt.location || '—')} · Conducted by ${escHtml(userName(tbt.conductedById))}</div>
         </div>
         <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewToolboxTalk.printTBT('${tbtId}')">🖨 Print Certificate</button>
-          <button class="btn btn-outline" onclick="ViewToolboxTalk.render('${tbt.projectId}')">← Back</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewToolboxTalk.printTBT('${tbtId}')">🖨 Print Certificate</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewToolboxTalk.render('${tbt.projectId}')">← Back</button>
         </div>
       </div>
 
@@ -446,7 +446,7 @@ const ViewToolboxTalk = (() => {
       wos.map(w => `<option value="${w.id}">${escHtml(w.workOrderCode)}</option>`).join('');
 
     const chipHtml = TOPIC_SUGGESTIONS.map(s =>
-      `<span onclick="ViewToolboxTalk._pickTopic(this)" style="
+      `<span data-csp-onclick="ViewToolboxTalk._pickTopic(this)" style="
         display:inline-block; cursor:pointer; border:1px solid var(--color-border);
         border-radius:99px; padding:.2rem .65rem; font-size:.78rem; margin:.2rem;
         background:var(--color-bg-alt); transition:background .15s;
@@ -513,12 +513,12 @@ const ViewToolboxTalk = (() => {
           <div style="display:flex; gap:.5rem;">
             <input id="tbt-att-name" class="form-control" placeholder="Full name" style="flex:1;"/>
             <input id="tbt-att-org" class="form-control" placeholder="Organisation" style="flex:1;"/>
-            <button type="button" class="btn btn-sm btn-outline" onclick="ViewToolboxTalk._addAttendee()">+ Add</button>
+            <button type="button" class="btn btn-sm btn-outline" data-csp-onclick="ViewToolboxTalk._addAttendee()">+ Add</button>
           </div>
         </div>
 
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Record Toolbox Talk</button>
         </div>
       </form>
@@ -560,7 +560,7 @@ const ViewToolboxTalk = (() => {
           <span style="font-weight:500">${escHtml(a.name)}</span>
           ${a.organisation ? `<span style="color:var(--color-text-muted); margin-left:.4rem">${escHtml(a.organisation)}</span>` : ''}
         </div>
-        <button type="button" class="btn btn-sm" style="color:var(--color-danger); border:none; background:none; cursor:pointer; font-size:.8rem; padding:.1rem .3rem" onclick="ViewToolboxTalk._removeAttendee(${i})">✕</button>
+        <button type="button" class="btn btn-sm" style="color:var(--color-danger); border:none; background:none; cursor:pointer; font-size:.8rem; padding:.1rem .3rem" data-csp-onclick="ViewToolboxTalk._removeAttendee(${i})">✕</button>
       </div>`).join('');
   }
 
@@ -644,8 +644,8 @@ const ViewToolboxTalk = (() => {
       </div>
       <p>Delete toolbox talk <strong>${escHtml(tbt.tbtCode)} — ${escHtml(tbt.topic)}</strong>?</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewToolboxTalk._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewToolboxTalk._confirmDelete('${id}')">Delete</button>
       </div>
     `, 'sm');
   }

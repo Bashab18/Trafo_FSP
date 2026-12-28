@@ -116,13 +116,13 @@ const ViewSpareParts = (() => {
           <div class="page-title">Spare Parts Inventory</div>
           <div class="page-sub">
             ${transformer ? `Filtered for transformer: <strong>${transformer.tagNumber || transformer.serialNumber || transformer.id}</strong>` : 'Parts catalog, stock transactions, and low-stock alerts'}
-            ${_filterTransformerId ? `<button class="btn btn-sm btn-outline" style="margin-left:.5rem" onclick="ViewSpareParts.render()">Clear Filter</button>` : ''}
+            ${_filterTransformerId ? `<button class="btn btn-sm btn-outline" style="margin-left:.5rem" data-csp-onclick="ViewSpareParts.render()">Clear Filter</button>` : ''}
           </div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          ${canManage ? `<button class="btn btn-outline" onclick="ViewSpareParts.openTransactionModal()">+ Transaction</button>` : ''}
-          ${canManage ? `<button class="btn btn-primary" onclick="ViewSpareParts.openAddModal()">+ Add Part</button>` : ''}
-          <button class="btn btn-outline" onclick="window.print()">Print</button>
+          ${canManage ? `<button class="btn btn-outline" data-csp-onclick="ViewSpareParts.openTransactionModal()">+ Transaction</button>` : ''}
+          ${canManage ? `<button class="btn btn-primary" data-csp-onclick="ViewSpareParts.openAddModal()">+ Add Part</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="window.print()">Print</button>
         </div>
       </div>
 
@@ -147,7 +147,7 @@ const ViewSpareParts = (() => {
 
       <div style="display:flex;gap:0;border-bottom:2px solid var(--color-border);margin-bottom:1.25rem">
         ${['catalog','transactions','lowstock'].map(t => `
-          <button onclick="ViewSpareParts.switchTab('${t}')"
+          <button data-csp-onclick="ViewSpareParts.switchTab('${t}')"
             id="sptab-${t}"
             style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                    border-bottom:${_activeTab === t ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
@@ -187,7 +187,7 @@ const ViewSpareParts = (() => {
   function _renderCatalog(parts, canManage) {
     const rows = parts.length === 0
       ? `<tr><td colspan="11"><div class="empty-state"><p>No spare parts found.</p>
-           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewSpareParts.openAddModal()">+ Add First Part</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewSpareParts.openAddModal()">+ Add First Part</button>` : ''}
          </div></td></tr>`
       : parts.map(p => {
           const low = isLowStock(p);
@@ -213,10 +213,10 @@ const ViewSpareParts = (() => {
             <td style="font-size:.8rem;color:var(--color-text-muted)">${p.location || '—'}</td>
             <td>
               <div style="display:flex;gap:.3rem;flex-wrap:wrap">
-                ${canManage ? `<button class="btn btn-sm btn-primary" onclick="ViewSpareParts.openTransactionModal('${p.id}','ISSUE')">Issue</button>` : ''}
-                ${canManage ? `<button class="btn btn-sm btn-outline" onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Receipt</button>` : ''}
-                ${canManage ? `<button class="btn btn-sm btn-outline" onclick="ViewSpareParts.openEditModal('${p.id}')">Edit</button>` : ''}
-                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewSpareParts.deletePart('${p.id}')">✕</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','ISSUE')">Issue</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Receipt</button>` : ''}
+                ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewSpareParts.openEditModal('${p.id}')">Edit</button>` : ''}
+                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewSpareParts.deletePart('${p.id}')">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
@@ -313,7 +313,7 @@ const ViewSpareParts = (() => {
         <td style="font-size:.82rem">${p.location || '—'}</td>
         <td>${p.lastRestockedDate ? fmtDate(p.lastRestockedDate) : '—'}</td>
         <td>
-          ${canManage ? `<button class="btn btn-sm btn-primary" onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Restock</button>` : ''}
+          ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewSpareParts.openTransactionModal('${p.id}','RECEIPT')">Restock</button>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -402,8 +402,8 @@ const ViewSpareParts = (() => {
         </div>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSpareParts.createPart()">Add Part</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.createPart()">Add Part</button>
       </div>
     `, 'lg');
   }
@@ -522,8 +522,8 @@ const ViewSpareParts = (() => {
         </div>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSpareParts.updatePart('${partId}')">Save Changes</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.updatePart('${partId}')">Save Changes</button>
       </div>
     `, 'lg');
   }
@@ -592,7 +592,7 @@ const ViewSpareParts = (() => {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
         <div class="form-group" style="grid-column:1/-1">
           <label for="tx-part" class="form-label">Part *</label>
-          <select id="tx-part" class="form-control" onchange="ViewSpareParts._txUpdateStock()">${partOpts}</select>
+          <select id="tx-part" class="form-control" data-csp-onchange="ViewSpareParts._txUpdateStock()">${partOpts}</select>
           <div id="tx-stockinfo" style="font-size:.8rem;margin-top:.3rem;color:var(--color-text-muted)"></div>
         </div>
         <div class="form-group">
@@ -609,7 +609,7 @@ const ViewSpareParts = (() => {
         </div>
         <div class="form-group">
           <label for="tx-reftype" class="form-label">Reference Type</label>
-          <select id="tx-reftype" class="form-control" onchange="ViewSpareParts._txToggleRef()">
+          <select id="tx-reftype" class="form-control" data-csp-onchange="ViewSpareParts._txToggleRef()">
             <option value="">None / Manual</option>
             <option value="WorkOrder">Work Order</option>
             <option value="Project">Project</option>
@@ -625,8 +625,8 @@ const ViewSpareParts = (() => {
         </div>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSpareParts.createTransaction()">Record Transaction</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewSpareParts.createTransaction()">Record Transaction</button>
       </div>
     `, 'lg');
 

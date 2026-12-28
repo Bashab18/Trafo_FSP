@@ -167,7 +167,7 @@ const Notifications = (() => {
       : notifs.map(n => {
           const meta = TYPES[n.type] || TYPES.INFO;
           const cat  = CAT_MAP[n.type] || 'SYSTEM';
-          return `<div class="notif-item ${isNew(n) ? 'notif-unread' : ''}" onclick="${n.link ? `Router.navigate('${n.link}')` : ''}">
+          return `<div class="notif-item ${isNew(n) ? 'notif-unread' : ''}" data-csp-onclick="${n.link ? `Router.navigate('${n.link}')` : ''}">
             <div class="notif-icon" style="color:${meta.color}">${meta.icon}</div>
             <div class="notif-body">
               <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap">
@@ -178,7 +178,7 @@ const Notifications = (() => {
               <div class="notif-message">${n.message}</div>
               <div class="notif-time">${fmtDateTime(n.createdAt)}</div>
             </div>
-            <button class="notif-close" onclick="event.stopPropagation(); Notifications.deleteNotif('${n.id}'); ViewNotifications.refresh('${filterCat}')">&times;</button>
+            <button class="notif-close" data-csp-onclick="event.stopPropagation(); Notifications.deleteNotif('${n.id}'); ViewNotifications.refresh('${filterCat}')">&times;</button>
           </div>`;
         }).join('');
 
@@ -195,9 +195,9 @@ const Notifications = (() => {
           <p class="page-sub">${totalUnread > 0 ? `${totalUnread} unread` : 'All caught up'}</p>
         </div>
         <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="Notifications.markAllRead(); ViewNotifications.refresh('${filterCat}')">✓ Mark All Read</button>
-          <button class="btn btn-outline" onclick="Notifications.clearAll(); ViewNotifications.refresh('${filterCat}')">🗑 Clear All</button>
-          ${Auth.can(['ADMIN']) ? `<button class="btn btn-primary" onclick="Notifications.add('INFO','Test notification ' + new Date().toLocaleTimeString(),'','',''); ViewNotifications.refresh('${filterCat}')">+ Test</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="Notifications.markAllRead(); ViewNotifications.refresh('${filterCat}')">✓ Mark All Read</button>
+          <button class="btn btn-outline" data-csp-onclick="Notifications.clearAll(); ViewNotifications.refresh('${filterCat}')">🗑 Clear All</button>
+          ${Auth.can(['ADMIN']) ? `<button class="btn btn-primary" data-csp-onclick="Notifications.add('INFO','Test notification ' + new Date().toLocaleTimeString(),'','',''); ViewNotifications.refresh('${filterCat}')">+ Test</button>` : ''}
         </div>
       </div>
 
@@ -205,7 +205,7 @@ const Notifications = (() => {
       <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:1rem">
         ${['ALL',...CATEGORIES.filter(c=>c!=='ALL')].map(c => `
           <button class="btn btn-sm ${filterCat===c?'btn-primary':'btn-outline'}"
-            onclick="ViewNotifications.refresh('${c}')">
+            data-csp-onclick="ViewNotifications.refresh('${c}')">
             ${c} ${c==='ALL' ? `(${all().length})` : catCounts[c] ? `(${catCounts[c]})` : ''}
           </button>`).join('')}
       </div>

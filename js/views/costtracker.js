@@ -237,7 +237,7 @@ const ViewCostTracker = (() => {
                   return `<tr>
                     <td>
                       <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
-                           onclick="ViewCostTracker.render('${p.id}')">${p.projectCode}</div>
+                           data-csp-onclick="ViewCostTracker.render('${p.id}')">${p.projectCode}</div>
                       <div style="font-size:.8rem; color:var(--color-text-muted)">${p.title}</div>
                     </td>
                     <td style="font-size:.85rem">${p.clientName || '—'}</td>
@@ -246,7 +246,7 @@ const ViewCostTracker = (() => {
                     <td style="text-align:right; font-size:.85rem; font-family:monospace; color:${remaining < 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${formatINR(remaining)}</td>
                     <td style="min-width:120px">${miniProgressBar(spent, budget)}</td>
                     <td>
-                      <button class="btn btn-sm btn-outline" onclick="ViewCostTracker.render('${p.id}')">Open →</button>
+                      <button class="btn btn-sm btn-outline" data-csp-onclick="ViewCostTracker.render('${p.id}')">Open →</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -281,7 +281,7 @@ const ViewCostTracker = (() => {
           <div class="page-sub">${project.title}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
         </div>
         <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewCostTracker.render()">← All Projects</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewCostTracker.render()">← All Projects</button>
         </div>
       </div>
 
@@ -310,12 +310,12 @@ const ViewCostTracker = (() => {
 
       <!-- Tab bar -->
       <div style="display:flex; gap:0; border-bottom:2px solid var(--color-border); margin-bottom:1.25rem">
-        <button id="ct-tab-budgets" onclick="ViewCostTracker.switchTab('budgets')"
+        <button id="ct-tab-budgets" data-csp-onclick="ViewCostTracker.switchTab('budgets')"
           style="padding:.5rem 1.25rem; border:none; background:none; cursor:pointer; font-weight:600; font-size:.9rem;
                  border-bottom:${_activeTab === 'budgets' ? '2px solid var(--color-primary); color:var(--color-primary); margin-bottom:-2px' : '2px solid transparent; color:var(--color-text-muted)'}">
           Budget Lines
         </button>
-        <button id="ct-tab-actuals" onclick="ViewCostTracker.switchTab('actuals')"
+        <button id="ct-tab-actuals" data-csp-onclick="ViewCostTracker.switchTab('actuals')"
           style="padding:.5rem 1.25rem; border:none; background:none; cursor:pointer; font-weight:600; font-size:.9rem;
                  border-bottom:${_activeTab === 'actuals' ? '2px solid var(--color-primary); color:var(--color-primary); margin-bottom:-2px' : '2px solid transparent; color:var(--color-text-muted)'}">
           Actual Costs
@@ -373,7 +373,7 @@ const ViewCostTracker = (() => {
     const rows = budgets.length === 0
       ? `<tr><td colspan="7"><div class="empty-state" style="padding:1.5rem">
            <p>No budget lines yet.</p>
-           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add First Budget Line</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add First Budget Line</button>` : ''}
          </div></td></tr>`
       : budgets.map(b => {
           const actualTotal = perLine[b.id] || 0;
@@ -406,7 +406,7 @@ const ViewCostTracker = (() => {
       <div class="card" style="padding:0; overflow-x:auto">
         <div style="display:flex; align-items:center; justify-content:space-between; padding:.85rem 1rem; border-bottom:1px solid var(--color-border)">
           <div style="font-size:.85rem; font-weight:600">Budget Lines</div>
-          ${canManage ? `<button class="btn btn-sm btn-primary" onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add Budget Line</button>` : ''}
+          ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add Budget Line</button>` : ''}
         </div>
         <table class="data-table">
           <thead><tr>
@@ -452,7 +452,7 @@ const ViewCostTracker = (() => {
     const rows = actuals.length === 0
       ? `<tr><td colspan="9"><div class="empty-state" style="padding:1.5rem">
            <p>No actual costs recorded yet.</p>
-           <button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewCostTracker.openAddActualModal('${projectId}')">+ Add First Actual Cost</button>
+           <button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewCostTracker.openAddActualModal('${projectId}')">+ Add First Actual Cost</button>
          </div></td></tr>`
       : actuals.map(a => {
           const wo = a.workOrderId ? wos.find(w => w.id === a.workOrderId) : null;
@@ -469,9 +469,9 @@ const ViewCostTracker = (() => {
             </td>
             <td>
               <div style="display:flex; gap:.3rem; flex-wrap:wrap">
-                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-primary" onclick="ViewCostTracker.approveActual('${a.id}')">Approve</button>` : ''}
-                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-danger" onclick="ViewCostTracker.rejectActual('${a.id}')">Reject</button>` : ''}
-                ${isAdmin && a.status === 'PENDING' ? `<button class="btn btn-sm btn-outline" onclick="ViewCostTracker.deleteActual('${a.id}')">✕</button>` : ''}
+                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewCostTracker.approveActual('${a.id}')">Approve</button>` : ''}
+                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewCostTracker.rejectActual('${a.id}')">Reject</button>` : ''}
+                ${isAdmin && a.status === 'PENDING' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewCostTracker.deleteActual('${a.id}')">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
@@ -481,7 +481,7 @@ const ViewCostTracker = (() => {
       <div class="card" style="padding:0; overflow-x:auto">
         <div style="display:flex; align-items:center; justify-content:space-between; padding:.85rem 1rem; border-bottom:1px solid var(--color-border)">
           <div style="font-size:.85rem; font-weight:600">Actual Costs</div>
-          <button class="btn btn-sm btn-primary" onclick="ViewCostTracker.openAddActualModal('${projectId}')">+ Add Actual</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="ViewCostTracker.openAddActualModal('${projectId}')">+ Add Actual</button>
         </div>
         <table class="data-table">
           <thead><tr>
@@ -511,7 +511,7 @@ const ViewCostTracker = (() => {
     ).join('');
 
     Modal.open(`Add Budget Line — ${project.projectCode}`, `
-      <form id="ct-budget-form" onsubmit="event.preventDefault(); ViewCostTracker.createBudget('${projectId}')">
+      <form id="ct-budget-form" data-csp-onsubmit="event.preventDefault(); ViewCostTracker.createBudget('${projectId}')">
         <div class="form-group">
           <label for="ct-b-category" class="form-label">Category *</label>
           <select id="ct-b-category" class="form-control" required>
@@ -534,7 +534,7 @@ const ViewCostTracker = (() => {
           </div>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Budget Line</button>
         </div>
       </form>
@@ -589,7 +589,7 @@ const ViewCostTracker = (() => {
       wos.map(w => `<option value="${w.id}">${w.workOrderCode}</option>`).join('');
 
     Modal.open(`Add Actual Cost — ${project.projectCode}`, `
-      <form id="ct-actual-form" onsubmit="event.preventDefault(); ViewCostTracker.createActual('${projectId}')">
+      <form id="ct-actual-form" data-csp-onsubmit="event.preventDefault(); ViewCostTracker.createActual('${projectId}')">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
             <label for="ct-a-category" class="form-label">Category *</label>
@@ -630,7 +630,7 @@ const ViewCostTracker = (() => {
           <select id="ct-a-wo" class="form-control">${woOptions}</select>
         </div>
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Actual Cost</button>
         </div>
       </form>
@@ -743,8 +743,8 @@ const ViewCostTracker = (() => {
       <p style="margin-bottom:.5rem">Description: <strong>${a.description}</strong></p>
       <p>Amount: <strong>${formatINR(a.amount)}</strong></p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewCostTracker._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewCostTracker._confirmDelete('${id}')">Delete</button>
       </div>
     `, 'sm');
   }

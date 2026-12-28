@@ -139,8 +139,8 @@ const ViewMilestones = (() => {
           <div class="page-sub">${project.title} · ${project.clientName}</div>
         </div>
         <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
-          <button class="btn btn-outline btn-sm" onclick="ViewMilestones.exportMilestones('${projectId}')">Export</button>
-          ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add Milestone</button>` : ''}
+          <button class="btn btn-outline btn-sm" data-csp-onclick="ViewMilestones.exportMilestones('${projectId}')">Export</button>
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewMilestones.openAddModal('${projectId}')">+ Add Milestone</button>` : ''}
         </div>
       </div>
 
@@ -148,9 +148,9 @@ const ViewMilestones = (() => {
 
       <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:1rem;">
         <button id="ms-btn-timeline" class="btn btn-sm ${_currentView === 'timeline' ? 'btn-primary' : 'btn-outline'}"
-          onclick="ViewMilestones.switchView('timeline')">Timeline</button>
+          data-csp-onclick="ViewMilestones.switchView('timeline')">Timeline</button>
         <button id="ms-btn-table" class="btn btn-sm ${_currentView === 'table' ? 'btn-primary' : 'btn-outline'}"
-          onclick="ViewMilestones.switchView('table')">Table</button>
+          data-csp-onclick="ViewMilestones.switchView('table')">Table</button>
       </div>
 
       <div id="ms-content" data-project="${projectId}">
@@ -180,7 +180,7 @@ const ViewMilestones = (() => {
       const pct       = total ? Math.round((completed / total) * 100) : 0;
       return `
         <div class="card" style="cursor:pointer; padding:1.25rem;"
-          onclick="ViewMilestones.render('${p.id}')">
+          data-csp-onclick="ViewMilestones.render('${p.id}')">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:.5rem;">
             <div>
               <div class="font-mono" style="font-size:.8125rem; color:var(--color-text-muted);">${p.projectCode}</div>
@@ -217,7 +217,7 @@ const ViewMilestones = (() => {
     if (milestones.length === 0) {
       return `<div class="empty-state">
         <p>No milestones yet.</p>
-        ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
+        ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
       </div>`;
     }
 
@@ -255,9 +255,9 @@ const ViewMilestones = (() => {
           </div>
           <div style="flex-shrink:0; display:flex; gap:.25rem; align-items:flex-start;">
             ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
-              onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button>` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
-            ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
+              data-csp-onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button>` : ''}
+            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
+            ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
           </div>
         </div>`;
     }).join('');
@@ -271,7 +271,7 @@ const ViewMilestones = (() => {
     if (milestones.length === 0) {
       return `<div class="empty-state">
         <p>No milestones yet.</p>
-        ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
+        ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
       </div>`;
     }
 
@@ -292,9 +292,9 @@ const ViewMilestones = (() => {
           <td>${ragBadge(rag)}</td>
           <td style="white-space:nowrap;">
             ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
-              onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button> ` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
-            ${Auth.can(['ADMIN']) ? ` <button class="btn btn-sm btn-danger" onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
+              data-csp-onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button> ` : ''}
+            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
+            ${Auth.can(['ADMIN']) ? ` <button class="btn btn-sm btn-danger" data-csp-onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
           </td>
         </tr>`;
     }).join('');
@@ -400,8 +400,8 @@ const ViewMilestones = (() => {
         <textarea id="ms-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMilestones.createMilestone('${projectId}')">Create Milestone</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewMilestones.createMilestone('${projectId}')">Create Milestone</button>
       </div>
     `, 'md');
   }
@@ -521,8 +521,8 @@ const ViewMilestones = (() => {
         <textarea id="ms-notes" class="form-control" rows="2">${m.notes || ''}</textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMilestones.updateMilestone('${id}')">Save Changes</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewMilestones.updateMilestone('${id}')">Save Changes</button>
       </div>
     `, 'md');
   }
@@ -596,8 +596,8 @@ const ViewMilestones = (() => {
       <p>Delete <strong>${m.milestoneCode} — ${m.title}</strong>?</p>
       <p style="color:var(--color-text-muted); font-size:.875rem; margin-top:.5rem;">This action cannot be undone.</p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewMilestones._confirmDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewMilestones._confirmDelete('${id}')">Delete</button>
       </div>
     `, 'sm');
   }

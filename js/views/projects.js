@@ -132,7 +132,7 @@ const ViewProjects = (() => {
         </div>
         <div class="page-actions">
           ${canManage ? `
-            <button class="btn btn-primary" onclick="ViewProjects.openCreate()">
+            <button class="btn btn-primary" data-csp-onclick="ViewProjects.openCreate()">
               ${iconPlus()} New Project
             </button>
           ` : ''}
@@ -151,17 +151,17 @@ const ViewProjects = (() => {
       <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1.25rem;flex-wrap:wrap">
         <div class="filter-bar" style="flex:1;min-width:240px;margin:0">
           <input type="search" id="proj-search" placeholder="Search code, title, client…"
-            oninput="ViewProjects.applyFilter()" style="flex:1">
-          <select id="proj-status" onchange="ViewProjects.applyFilter()">
+            data-csp-oninput="ViewProjects.applyFilter()" style="flex:1">
+          <select id="proj-status" data-csp-onchange="ViewProjects.applyFilter()">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option>${s}</option>`).join('')}
           </select>
         </div>
         <div style="display:flex;gap:.25rem;flex-shrink:0">
           <button id="btn-view-grid" class="btn btn-sm ${_viewMode === 'grid' ? 'btn-primary' : 'btn-secondary'}"
-            onclick="ViewProjects.setView('grid')" title="Grid view">${iconGrid()}</button>
+            data-csp-onclick="ViewProjects.setView('grid')" title="Grid view">${iconGrid()}</button>
           <button id="btn-view-table" class="btn btn-sm ${_viewMode === 'table' ? 'btn-primary' : 'btn-secondary'}"
-            onclick="ViewProjects.setView('table')" title="Table view">${iconList()}</button>
+            data-csp-onclick="ViewProjects.setView('table')" title="Table view">${iconList()}</button>
         </div>
       </div>
 
@@ -230,7 +230,7 @@ const ViewProjects = (() => {
       : '';
     return `
       <div class="card card-interactive ${_cardAccent}" style="cursor:pointer;overflow:hidden"
-        onclick="Router.navigate('/projects/${p.id}')">
+        data-csp-onclick="Router.navigate('/projects/${p.id}')">
 
         <!-- Accent bar -->
         <div style="height:3px;background:${accent};margin:-0px"></div>
@@ -338,11 +338,11 @@ const ViewProjects = (() => {
                 <td>
                   <span style="font-family:monospace;font-size:.8125rem;font-weight:700;cursor:pointer;
                     color:var(--brand-600)"
-                onclick="Router.navigate('/projects/${p.id}')">${esc(p.projectCode)}</span>
+                data-csp-onclick="Router.navigate('/projects/${p.id}')">${esc(p.projectCode)}</span>
                 </td>
                 <td>
                   <span style="font-weight:500;cursor:pointer"
-                    onclick="Router.navigate('/projects/${p.id}')">${esc(p.title)}</span>
+                    data-csp-onclick="Router.navigate('/projects/${p.id}')">${esc(p.title)}</span>
                   <div style="font-size:.75rem;color:var(--gray-500)">${esc(p.substationName || '')}${p.stateCode ? ' · ' + esc(p.stateCode) : ''}</div>
                 </td>
                 <td style="font-size:.875rem">${esc(p.clientName)}</td>
@@ -359,14 +359,14 @@ const ViewProjects = (() => {
                 <td style="font-size:.875rem">${mgr ? esc(mgr.fullName) : '—'}</td>
                 <td>
                   <div class="table-action-cell">
-                    <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/projects/${p.id}')">
+                    <button class="btn btn-secondary btn-sm" data-csp-onclick="Router.navigate('/projects/${p.id}')">
                       ${iconEye()} View
                     </button>
                     ${canManage ? `
                       <button class="btn btn-secondary btn-sm btn-icon" title="Edit"
-                        onclick="ViewProjects.openEdit('${p.id}')">${iconEdit()}</button>
+                        data-csp-onclick="ViewProjects.openEdit('${p.id}')">${iconEdit()}</button>
                       <button class="btn btn-danger btn-sm btn-icon" title="Delete"
-                        onclick="ViewProjects.confirmDelete('${p.id}')">${iconTrash()}</button>
+                        data-csp-onclick="ViewProjects.confirmDelete('${p.id}')">${iconTrash()}</button>
                     ` : ''}
                   </div>
                 </td>
@@ -424,7 +424,7 @@ const ViewProjects = (() => {
         </div>
         <div class="page-actions">
           ${canEdit ? `
-            <button class="btn btn-secondary" onclick="ViewProjects.openEdit('${p.id}')">
+            <button class="btn btn-secondary" data-csp-onclick="ViewProjects.openEdit('${p.id}')">
               ${iconEdit()} Edit Project
             </button>
           ` : ''}
@@ -501,7 +501,7 @@ const ViewProjects = (() => {
       ? `<span class="tab-count">${count}</span>`
       : '';
     return `
-      <button id="tbtn-${id}" onclick="ViewProjects._switchTab('${id}')"
+      <button id="tbtn-${id}" data-csp-onclick="ViewProjects._switchTab('${id}')"
         style="padding:.625rem 1rem;font-size:.875rem;font-weight:600;border:none;background:transparent;cursor:pointer;
           border-bottom:2px solid ${active ? 'var(--brand-500)' : 'transparent'};
           color:${active ? 'var(--brand-600)' : 'var(--gray-500)'};
@@ -554,7 +554,7 @@ const ViewProjects = (() => {
             <div style="font-size:.8125rem;color:var(--gray-600)"><strong style="color:var(--gray-800)">${woCount}</strong> WO${woCount !== 1 ? 's' : ''}</div>
           </div>
           <button class="btn btn-secondary btn-sm" style="width:100%;display:flex;align-items:center;justify-content:center;gap:.35rem"
-            onclick="Router.navigate('/projects/${p.id}/transformers/${t.id}')">
+            data-csp-onclick="Router.navigate('/projects/${p.id}/transformers/${t.id}')">
             View Details ${iconArrow()}
           </button>
         </div>
@@ -581,7 +581,7 @@ const ViewProjects = (() => {
               const done  = steps.filter(s => s.status === 'PASSED').length;
               const pct   = steps.length ? Math.round((done / steps.length) * 100) : 0;
               return `
-              <tr style="cursor:pointer" onclick="Router.navigate('/workorders/${wo.id}')">
+              <tr style="cursor:pointer" data-csp-onclick="Router.navigate('/workorders/${wo.id}')">
                 <td><span style="font-family:monospace;font-size:.8125rem;font-weight:700;
                   color:var(--brand-600)">${wo.workOrderCode || wo.id.slice(0,8)}</span></td>
                 <td><span style="font-size:.8125rem">${wo.type || '—'}</span></td>
@@ -994,7 +994,7 @@ const ViewProjects = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">
             ${p ? `${iconEdit()} Save Changes` : `${iconPlus()} Create Project`}
           </button>

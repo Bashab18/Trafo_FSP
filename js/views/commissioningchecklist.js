@@ -195,7 +195,7 @@ const ViewCommissioningChecklist = (() => {
       const pct = latest ? _completionPct(latest) : 0;
       const barColor = pct === 100 ? '#10b981' : pct > 50 ? '#f59e0b' : '#6366f1';
       return `
-        <div class="card card-hover" onclick="Router.navigate('/commissioningchecklist/${tx.id}')" style="cursor:pointer">
+        <div class="card card-hover" data-csp-onclick="Router.navigate('/commissioningchecklist/${tx.id}')" style="cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
@@ -240,8 +240,8 @@ const ViewCommissioningChecklist = (() => {
         <td>${esc(c.completedBy) || '—'}</td>
         <td>${esc(c.reviewedBy) || '—'}</td>
         <td>
-          <button class="btn btn-sm btn-primary" onclick="ViewCommissioningChecklist.openChecklist('${tx.id}','${c.id}')">Open</button>
-          <button class="btn btn-sm btn-danger" onclick="ViewCommissioningChecklist.confirmDelete('${c.id}')">Del</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="ViewCommissioningChecklist.openChecklist('${tx.id}','${c.id}')">Open</button>
+          <button class="btn btn-sm btn-danger" data-csp-onclick="ViewCommissioningChecklist.confirmDelete('${c.id}')">Del</button>
         </td>
       </tr>`).join('');
 
@@ -252,8 +252,8 @@ const ViewCommissioningChecklist = (() => {
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="Router.navigate('/commissioningchecklist')">← All</button>
-          <button class="btn btn-primary" onclick="ViewCommissioningChecklist.openChecklist('${tx.id}')">+ New Checklist</button>
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/commissioningchecklist')">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewCommissioningChecklist.openChecklist('${tx.id}')">+ New Checklist</button>
         </div>
       </div>
 
@@ -310,7 +310,7 @@ const ViewCommissioningChecklist = (() => {
                   <div style="font-size:.875rem;color:var(--gray-800);margin-bottom:.3rem">${esc(item.label)}</div>
                   <input type="text" id="cc-remark-${item.id}" value="${esc(curRemark)}" placeholder="Remarks (optional)" style="font-size:.78rem;padding:.25rem .5rem;width:100%;max-width:400px" />
                 </div>
-                <select id="cc-status-${item.id}" class="cc-status-sel" onchange="ViewCommissioningChecklist._onStatusChange('${item.id}',this.value)"
+                <select id="cc-status-${item.id}" class="cc-status-sel" data-csp-onchange="ViewCommissioningChecklist._onStatusChange('${item.id}',this.value)"
                   style="flex-shrink:0;font-size:.8125rem;padding:.25rem .4rem;min-width:90px">
                   ${STATUS_OPTIONS.map(o => `<option value="${o.value}" ${o.value===curStatus?'selected':''}>${o.label}</option>`).join('')}
                 </select>
@@ -386,9 +386,9 @@ const ViewCommissioningChecklist = (() => {
       <div style="margin-top:1.5rem">${sectionsHtml}</div>
 
       <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        ${locked ? '' : `<button class="btn btn-warning" onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},false)">Save Draft</button>
-        <button class="btn btn-primary" onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},true)">Save & Finalise</button>`}
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        ${locked ? '' : `<button class="btn btn-warning" data-csp-onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},false)">Save Draft</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewCommissioningChecklist._saveChecklist(${existingId?`'${existingId}'`:'null'},true)">Save & Finalise</button>`}
       </div>`,
       'lg'
     );

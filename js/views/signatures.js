@@ -65,7 +65,7 @@ const ViewSignatures = (() => {
             }
           </div>
           ${canSign ? `
-            <button class="btn btn-sm btn-primary" onclick="ViewSignatures.openSignModal('${sig.id}', ${i})">
+            <button class="btn btn-sm btn-primary" data-csp-onclick="ViewSignatures.openSignModal('${sig.id}', ${i})">
               Sign Now
             </button>` : ''}
         </div>`;
@@ -79,7 +79,7 @@ const ViewSignatures = (() => {
           <h2 class="page-title">Signing Chain</h2>
           <p class="page-sub">${wo.workOrderCode} · ${allDone ? '✅ All signatures collected' : `Step ${sig.currentStep + 1} of ${sig.signingChain.length} pending`}</p>
         </div>
-        ${allDone ? `<button class="btn btn-outline" onclick="ViewSignatures.printReport('${woId}')">🖨 Print Report</button>` : ''}
+        ${allDone ? `<button class="btn btn-outline" data-csp-onclick="ViewSignatures.printReport('${woId}')">🖨 Print Report</button>` : ''}
       </div>
 
       <div class="card">
@@ -94,7 +94,7 @@ const ViewSignatures = (() => {
             <div style="color: var(--color-text-muted); margin-top: .25rem; font-size: .875rem;">
               This commissioning report is fully signed and compliant.
             </div>
-            <button class="btn btn-primary" style="margin-top:1rem" onclick="ViewSignatures.printReport('${woId}')">
+            <button class="btn btn-primary" style="margin-top:1rem" data-csp-onclick="ViewSignatures.printReport('${woId}')">
               🖨 Print / Save as PDF
             </button>
           </div>
@@ -115,7 +115,7 @@ const ViewSignatures = (() => {
             <td class="font-mono">${w.workOrderCode}</td>
             <td>${w.type.replace(/_/g,' ')}</td>
             <td><span class="badge ${status==='COMPLETED'?'badge-success':status==='PENDING'?'badge-warning':'badge-outline'}">${status}</span></td>
-            <td><button class="btn btn-sm btn-outline" onclick="Router.navigate('/signatures/${w.id}')">Open →</button></td>
+            <td><button class="btn btn-sm btn-outline" data-csp-onclick="Router.navigate('/signatures/${w.id}')">Open →</button></td>
           </tr>`;
         }).join('');
 
@@ -153,8 +153,8 @@ const ViewSignatures = (() => {
         </div>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSignatures.confirmSign('${sigId}', ${stepIndex})">
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewSignatures.confirmSign('${sigId}', ${stepIndex})">
           ✍ Confirm Signature
         </button>
       </div>

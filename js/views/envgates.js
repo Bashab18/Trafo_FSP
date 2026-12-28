@@ -83,9 +83,9 @@ const ViewEnvGates = (() => {
             <td>
               ${!canOverride ? '<span class="text-muted" style="font-size:.75rem">Override: Admin / Plant Head</span>'
                 : !g.isCleared ? `
-                <button class="btn btn-sm btn-outline" onclick="ViewEnvGates.simulateClear('${g.id}')">Override Clear</button>
-                <button class="btn btn-sm btn-outline text-danger" onclick="ViewEnvGates.deleteGate('${g.id}')" style="margin-left:.25rem">✕</button>
-              ` : `<button class="btn btn-sm btn-outline" onclick="ViewEnvGates.deleteGate('${g.id}')">Remove</button>`}
+                <button class="btn btn-sm btn-outline" data-csp-onclick="ViewEnvGates.simulateClear('${g.id}')">Override Clear</button>
+                <button class="btn btn-sm btn-outline text-danger" data-csp-onclick="ViewEnvGates.deleteGate('${g.id}')" style="margin-left:.25rem">✕</button>
+              ` : `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewEnvGates.deleteGate('${g.id}')">Remove</button>`}
             </td>
           </tr>`;
         }).join('');
@@ -107,7 +107,7 @@ const ViewEnvGates = (() => {
       <div class="card" style="padding:0; overflow-x:auto">
         <div style="padding:.875rem 1.25rem; border-bottom:1px solid var(--gray-200); font-weight:600; font-size:.9375rem; display:flex; justify-content:space-between; align-items:center">
           All Gates
-          <button class="btn btn-sm btn-primary" onclick="ViewEnvGates.openAddModal()">+ Add Gate</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="ViewEnvGates.openAddModal()">+ Add Gate</button>
         </div>
         <table class="data-table">
           <thead><tr><th>Gate</th><th>Work Order</th><th>Threshold</th><th>Current Value</th><th>Status</th><th>Actions</th></tr></thead>
@@ -126,7 +126,7 @@ const ViewEnvGates = (() => {
                   <span class="font-medium">${s.stepCode}: ${s.title}</span>
                   <span class="text-muted" style="font-size:.8125rem; margin-left:.5rem">${wo?.workOrderCode ?? ''}</span>
                 </div>
-                <button class="btn btn-sm btn-outline" onclick="Router.navigate('/workorders/${s.workOrderId}/steps/${s.id}')">View Step →</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="Router.navigate('/workorders/${s.workOrderId}/steps/${s.id}')">View Step →</button>
               </div>`;
             }).join('')}
           </div>
@@ -155,7 +155,7 @@ const ViewEnvGates = (() => {
       </div>
       <div class="form-group">
         <label for="gate-type" class="form-label">Gate Type</label>
-        <select id="gate-type" class="form-control" onchange="ViewEnvGates.updateDefaultThreshold()">${typeOptions}</select>
+        <select id="gate-type" class="form-control" data-csp-onchange="ViewEnvGates.updateDefaultThreshold()">${typeOptions}</select>
       </div>
       <div class="form-group">
         <label for="gate-threshold" class="form-label">Threshold Value</label>
@@ -172,8 +172,8 @@ const ViewEnvGates = (() => {
         </select>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewEnvGates.createGate()">Add Gate</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewEnvGates.createGate()">Add Gate</button>
       </div>
     `, 'sm');
   }
@@ -228,8 +228,8 @@ const ViewEnvGates = (() => {
         <textarea id="gate-override-reason" class="form-control" rows="3"></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewEnvGates.confirmClear('${gateId}')">Override &amp; Clear</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewEnvGates.confirmClear('${gateId}')">Override &amp; Clear</button>
       </div>
     `, 'sm');
   }

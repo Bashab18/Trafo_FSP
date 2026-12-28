@@ -344,7 +344,7 @@ const ViewErectionLog = (() => {
           </td>
           <td>
             <div style="font-weight:600;cursor:pointer;color:var(--color-primary)"
-                 onclick="ViewErectionLog.render('${t.id}')">${t.serialNumber || t.id}</div>
+                 data-csp-onclick="ViewErectionLog.render('${t.id}')">${t.serialNumber || t.id}</div>
             <div style="font-size:.8rem;color:var(--color-text-muted)">${t.mvaRating ? t.mvaRating + ' MVA' : ''}</div>
           </td>
           <td style="text-align:center;font-weight:600">${logs.length}</td>
@@ -355,8 +355,8 @@ const ViewErectionLog = (() => {
           </td>
           <td>
             <div style="display:flex;gap:.4rem">
-              <button class="btn btn-sm btn-outline" onclick="ViewErectionLog.render('${t.id}')">Open →</button>
-              <button class="btn btn-sm btn-primary" onclick="ViewErectionLog.openAddModalGated('${t.id}','${p.id}')">+ Log</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewErectionLog.render('${t.id}')">Open →</button>
+              <button class="btn btn-sm btn-primary" data-csp-onclick="ViewErectionLog.openAddModalGated('${t.id}','${p.id}')">+ Log</button>
             </div>
           </td>
         </tr>`;
@@ -450,7 +450,7 @@ const ViewErectionLog = (() => {
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;min-width:90px">
             <div style="font-size:.85rem;font-weight:700;color:${CATEGORY_COLORS[l.activityCategory] || '#6366f1'}">${l.completionPercent || 0}%</div>
             <div style="font-size:.75rem;color:var(--color-text-muted)">${l.logCode || '—'}</div>
-            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewErectionLog.deleteLog('${l.id}','${transformerId}')">Delete</button>` : ''}
+            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewErectionLog.deleteLog('${l.id}','${transformerId}')">Delete</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -463,9 +463,9 @@ const ViewErectionLog = (() => {
           <div class="page-sub">${proj ? proj.projectCode + ' · ' : ''}${t.mvaRating ? t.mvaRating + ' MVA' : ''} ${t.manufacturer || t.make || ''}</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewErectionLog.render()">← All Transformers</button>
-          ${canEdit ? `<button class="btn btn-secondary" onclick="ViewErectionLog.printReport('${transformerId}')">Print Report</button>` : ''}
-          ${canEdit ? `<button class="btn btn-primary" onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Add Log</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewErectionLog.render()">← All Transformers</button>
+          ${canEdit ? `<button class="btn btn-secondary" data-csp-onclick="ViewErectionLog.printReport('${transformerId}')">Print Report</button>` : ''}
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Add Log</button>` : ''}
         </div>
       </div>
 
@@ -486,18 +486,18 @@ const ViewErectionLog = (() => {
       <!-- Tabs -->
       <div style="display:flex;gap:.25rem;margin-bottom:1rem;border-bottom:2px solid #e2e8f0;padding-bottom:0">
         <button id="erl-tab-timeline" class="btn btn-sm" style="border-radius:6px 6px 0 0;border-bottom:none"
-          onclick="ViewErectionLog._switchTab('timeline','${transformerId}')">Timeline</button>
+          data-csp-onclick="ViewErectionLog._switchTab('timeline','${transformerId}')">Timeline</button>
         <button id="erl-tab-gantt" class="btn btn-sm btn-outline" style="border-radius:6px 6px 0 0"
-          onclick="ViewErectionLog._switchTab('gantt','${transformerId}')">Gantt</button>
+          data-csp-onclick="ViewErectionLog._switchTab('gantt','${transformerId}')">Gantt</button>
         <button id="erl-tab-scurve" class="btn btn-sm btn-outline" style="border-radius:6px 6px 0 0"
-          onclick="ViewErectionLog._switchTab('scurve','${transformerId}')">S-Curve</button>
+          data-csp-onclick="ViewErectionLog._switchTab('scurve','${transformerId}')">S-Curve</button>
         <button id="erl-tab-delays" class="btn btn-sm btn-outline" style="border-radius:6px 6px 0 0"
-          onclick="ViewErectionLog._switchTab('delays','${transformerId}')">Delay Analysis</button>
+          data-csp-onclick="ViewErectionLog._switchTab('delays','${transformerId}')">Delay Analysis</button>
       </div>
 
       <div id="erl-panel-timeline">
         ${!logs.length
-          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Create First Log</button>` : ''}</div>`
+          ? `<div class="empty-state"><p>No log entries yet.</p>${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewErectionLog.openAddModalGated('${transformerId}','${t.projectId}')">+ Create First Log</button>` : ''}</div>`
           : `<div style="display:flex;flex-direction:column;gap:.6rem">${timelineRows}</div>`}
       </div>
 
@@ -589,7 +589,7 @@ const ViewErectionLog = (() => {
             Please complete the above checks first. Contact an Administrator or Plant Head for an override if there are valid reasons to proceed.
           </p>
           <div style="display:flex;justify-content:flex-end">
-            <button class="btn btn-ghost" onclick="Modal.close()">Close</button>
+            <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Close</button>
           </div>
         </div>
       `);
@@ -612,8 +612,8 @@ const ViewErectionLog = (() => {
             <textarea id="erl-gate-reason" class="form-control" rows="3" placeholder="Enter the reason for proceeding without completing prerequisites…"></textarea>
           </div>
           <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-            <button class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
-            <button class="btn btn-warning" onclick="ViewErectionLog._proceedWithOverride('${transformerId}','${projectId}')">Proceed with Override →</button>
+            <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Cancel</button>
+            <button class="btn btn-warning" data-csp-onclick="ViewErectionLog._proceedWithOverride('${transformerId}','${projectId}')">Proceed with Override →</button>
           </div>
         </div>
       `);
@@ -719,8 +719,8 @@ const ViewErectionLog = (() => {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewErectionLog.createLog('${transformerId}','${pId}')">Save Log</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewErectionLog.createLog('${transformerId}','${pId}')">Save Log</button>
       </div>
     `, 'lg');
   }
@@ -852,7 +852,7 @@ const ViewErectionLog = (() => {
       <table><thead><tr>
         <th>Date</th><th>Shift</th><th>Category</th><th>Description</th><th>%</th><th>Delay</th><th>Status</th>
       </tr></thead><tbody>${logRows}</tbody></table>
-      <button onclick="window.print()" style="padding:8px 16px;background:#6366f1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;margin-top:8px">Print / Save PDF</button>
+      <button data-csp-onclick="window.print()" style="padding:8px 16px;background:#6366f1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:12px;margin-top:8px">Print / Save PDF</button>
     </body></html>`);
     win.document.close();
   }

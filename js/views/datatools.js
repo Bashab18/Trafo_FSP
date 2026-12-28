@@ -43,8 +43,8 @@ const ViewDataTools = (() => {
           <p class="page-sub">Local datastore health, snapshots, recovery and export tools</p>
         </div>
         <div style="display:flex;gap:.5rem">
-          <button class="btn btn-secondary" onclick="ViewDataTools.exportJSON()">Export JSON</button>
-          <button class="btn btn-primary" onclick="ViewDataTools.createSnapshot()">Create Snapshot</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewDataTools.exportJSON()">Export JSON</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewDataTools.createSnapshot()">Create Snapshot</button>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ const ViewDataTools = (() => {
             <select id="dt-csv-table" class="form-select" style="max-width:220px">
               ${stats.tables.filter(t => t.count > 0).map(t => `<option value="${esc(t.table)}">${esc(t.table)} (${t.count})</option>`).join('')}
             </select>
-            <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.exportCSV()">Export table as CSV</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.exportCSV()">Export table as CSV</button>
           </div>
         </div>
 
@@ -81,7 +81,7 @@ const ViewDataTools = (() => {
             ${DB.undoCount()} reversible change${DB.undoCount() === 1 ? '' : 's'} recorded this session.
             Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> anywhere to undo the most recent one.
           </p>
-          <button class="btn btn-secondary" ${DB.undoCount() ? '' : 'disabled'} onclick="ViewDataTools.undoLast()">Undo last change</button>
+          <button class="btn btn-secondary" ${DB.undoCount() ? '' : 'disabled'} data-csp-onclick="ViewDataTools.undoLast()">Undo last change</button>
         </div>
 
         <!-- Snapshots -->
@@ -98,7 +98,7 @@ const ViewDataTools = (() => {
         <div class="card" style="padding:1rem;grid-column:1/-1">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <h3 style="margin:0">Recycle Bin <span style="font-weight:400;color:var(--gray-500);font-size:.85rem">(${bin.length})</span></h3>
-            ${bin.length ? `<button class="btn btn-danger btn-sm" onclick="ViewDataTools.emptyBin()">Empty bin</button>` : ''}
+            ${bin.length ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewDataTools.emptyBin()">Empty bin</button>` : ''}
           </div>
           <p class="page-sub" style="margin:.25rem 0 .75rem">Deleted records are kept here (most recent 300) and can be restored.</p>
           ${bin.length ? `
@@ -111,8 +111,8 @@ const ViewDataTools = (() => {
                   <td><code>${esc(b.table)}</code></td>
                   <td>${Fmt.relative(b.deletedAt)}</td>
                   <td style="text-align:right">
-                    <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.restoreBin('${b.id}')">Restore</button>
-                    <button class="btn btn-danger btn-sm" onclick="ViewDataTools.purgeBin('${b.id}')">Purge</button>
+                    <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.restoreBin('${b.id}')">Restore</button>
+                    <button class="btn btn-danger btn-sm" data-csp-onclick="ViewDataTools.purgeBin('${b.id}')">Purge</button>
                   </td>
                 </tr>`).join('')}
             </tbody>
@@ -129,7 +129,7 @@ const ViewDataTools = (() => {
             A safety snapshot is taken automatically before the import is applied.
           </p>
           <input type="file" id="dt-import-file" accept=".json,application/json" style="font-size:.8rem" />
-          <button class="btn btn-danger" style="margin-left:.5rem" onclick="ViewDataTools.importJSON()">Import &amp; replace</button>
+          <button class="btn btn-danger" style="margin-left:.5rem" data-csp-onclick="ViewDataTools.importJSON()">Import &amp; replace</button>
         </div>
       </div>
     `);
@@ -155,9 +155,9 @@ const ViewDataTools = (() => {
                 <td>${(s.records || 0).toLocaleString()}</td>
                 <td>${fmtBytes(s.bytes || 0)}</td>
                 <td style="text-align:right">
-                  <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.downloadSnapshot('${s.id}')">Download</button>
-                  <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.restoreSnapshot('${s.id}')">Restore</button>
-                  <button class="btn btn-danger btn-sm" onclick="ViewDataTools.deleteSnapshot('${s.id}')">Delete</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.downloadSnapshot('${s.id}')">Download</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDataTools.restoreSnapshot('${s.id}')">Restore</button>
+                  <button class="btn btn-danger btn-sm" data-csp-onclick="ViewDataTools.deleteSnapshot('${s.id}')">Delete</button>
                 </td>
               </tr>`).join('')}
           </tbody>

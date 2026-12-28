@@ -158,7 +158,7 @@ const ViewDielectricTest = (() => {
           <div class="page-sub">IEC 60076-3 / IEC 60060-1 — ACWT, IVWT, LI and SI withstand tests</div>
         </div>
         <div class="page-actions">
-          ${canAdd ? `<button class="btn btn-primary" onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
+          ${canAdd ? `<button class="btn btn-primary" data-csp-onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
         </div>
       </div>
 
@@ -192,19 +192,19 @@ const ViewDielectricTest = (() => {
 
       <!-- Filter bar -->
       <div class="filter-bar" style="margin-bottom:1.25rem">
-        <select id="hvt-filter-type" onchange="ViewDielectricTest.applyFilters()">
+        <select id="hvt-filter-type" data-csp-onchange="ViewDielectricTest.applyFilters()">
           <option value="">All Test Types</option>
           ${TEST_TYPES.map(tp =>
             `<option value="${tp}" ${filterType === tp ? 'selected' : ''}>${TYPE_SHORT[tp]}</option>`
           ).join('')}
         </select>
-        <select id="hvt-filter-tf" onchange="ViewDielectricTest.applyFilters()">
+        <select id="hvt-filter-tf" data-csp-onchange="ViewDielectricTest.applyFilters()">
           <option value="">All Transformers</option>
           ${transformers.map(t =>
             `<option value="${t.id}" ${filterTid === t.id ? 'selected' : ''}>${t.tagNumber}</option>`
           ).join('')}
         </select>
-        <select id="hvt-filter-result" onchange="ViewDielectricTest.applyFilters()">
+        <select id="hvt-filter-result" data-csp-onchange="ViewDielectricTest.applyFilters()">
           <option value="">All Results</option>
           <option value="PASS" ${filterResult === 'PASS' ? 'selected' : ''}>PASS</option>
           <option value="FAIL" ${filterResult === 'FAIL' ? 'selected' : ''}>FAIL</option>
@@ -220,7 +220,7 @@ const ViewDielectricTest = (() => {
                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
                  </svg>
                  <p>No dielectric test records found.</p>
-                 ${canAdd ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
+                 ${canAdd ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewDielectricTest.openAddModal()">+ New HV Test</button>` : ''}
                </div>
              </div>`
           : `<div style="overflow-x:auto">
@@ -247,7 +247,7 @@ const ViewDielectricTest = (() => {
                      const durCol = isImpulse
                        ? (t.shots != null ? t.shots + ' shots' : '—')
                        : (t.duration_s != null ? t.duration_s + ' s' : '—');
-                     return `<tr style="cursor:pointer" onclick="Router.navigate('/dielectrictest/${t.id}')">
+                     return `<tr style="cursor:pointer" data-csp-onclick="Router.navigate('/dielectrictest/${t.id}')">
                        <td style="white-space:nowrap;font-size:.85rem">${fmtDate(t.testDate)}</td>
                        <td class="font-medium">${tf ? tf.tagNumber : '—'}</td>
                        <td>${_typeBadge(t.testType)}</td>
@@ -255,10 +255,10 @@ const ViewDielectricTest = (() => {
                        <td style="font-size:.85rem">${durCol}</td>
                        <td>${_resultBadge(t.result)}</td>
                        <td style="font-size:.82rem">${t.standard || '—'}</td>
-                       <td onclick="event.stopPropagation()">
+                       <td data-csp-onclick="event.stopPropagation()">
                          <div style="display:flex;gap:.3rem">
-                           <button class="btn btn-sm btn-secondary" onclick="Router.navigate('/dielectrictest/${t.id}')">View</button>
-                           ${canManage ? `<button class="btn btn-sm btn-danger" onclick="ViewDielectricTest.confirmDelete('${t.id}')">Delete</button>` : ''}
+                           <button class="btn btn-sm btn-secondary" data-csp-onclick="Router.navigate('/dielectrictest/${t.id}')">View</button>
+                           ${canManage ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewDielectricTest.confirmDelete('${t.id}')">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -295,8 +295,8 @@ const ViewDielectricTest = (() => {
           <div class="page-sub">${TYPE_LABELS[t.testType] || t.testType} · ${tf ? tf.tagNumber : '—'} · ${fmtDate(t.testDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="Router.navigate('/dielectrictest')">← Back to List</button>
-          ${canManage ? `<button class="btn btn-danger btn-sm" onclick="ViewDielectricTest.confirmDelete('${t.id}')">Delete</button>` : ''}
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/dielectrictest')">← Back to List</button>
+          ${canManage ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewDielectricTest.confirmDelete('${t.id}')">Delete</button>` : ''}
         </div>
       </div>
 
@@ -354,7 +354,7 @@ const ViewDielectricTest = (() => {
               style="border-radius:0;border-bottom:2px solid ${i === 0 ? 'var(--brand-600)' : 'transparent'};
                 font-weight:${i === 0 ? '600' : '400'};color:${i === 0 ? 'var(--brand-600)' : 'var(--gray-500)'};
                 padding:.75rem 1.25rem;font-size:.9rem"
-              onclick="ViewDielectricTest._switchTab('${id}','${tab}')">
+              data-csp-onclick="ViewDielectricTest._switchTab('${id}','${tab}')">
               ${labels[tab]}
             </button>`;
           }).join('')}
@@ -583,7 +583,7 @@ const ViewDielectricTest = (() => {
             <div style="font-size:.88rem;white-space:pre-wrap;background:var(--gray-50);border-radius:6px;padding:.75rem">${t.notes}</div>
           </div>` : ''}
         <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
-          <button class="btn btn-secondary" onclick="window.print()">Print</button>
+          <button class="btn btn-secondary" data-csp-onclick="window.print()">Print</button>
         </div>
       </div>`;
   }
@@ -599,13 +599,13 @@ const ViewDielectricTest = (() => {
     const firstTf      = transformers[0];
 
     Modal.open('New Dielectric / HV Test', `
-      <form id="hvt-add-form" onsubmit="ViewDielectricTest.createTest(event)">
+      <form id="hvt-add-form" data-csp-onsubmit="ViewDielectricTest.createTest(event)">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
 
           <div class="form-group" style="grid-column:1/-1">
             <label for="hvt-tf-sel">Transformer *</label>
             <select name="transformerId" id="hvt-tf-sel" required
-              onchange="ViewDielectricTest._onTfChange(this.value)">
+              data-csp-onchange="ViewDielectricTest._onTfChange(this.value)">
               ${transformers.map(t =>
                 `<option value="${t.id}">${t.tagNumber}${t.serialNumber ? ' — ' + t.serialNumber : ''}</option>`
               ).join('')}
@@ -625,7 +625,7 @@ const ViewDielectricTest = (() => {
           <div class="form-group" style="grid-column:1/-1">
             <label for="hvt-type-sel">Test Type *</label>
             <select name="testType" id="hvt-type-sel" required
-              onchange="ViewDielectricTest._onTypeChange(this.value)">
+              data-csp-onchange="ViewDielectricTest._onTypeChange(this.value)">
               ${TEST_TYPES.map(tp =>
                 `<option value="${tp}">${TYPE_LABELS[tp]}</option>`
               ).join('')}
@@ -779,7 +779,7 @@ const ViewDielectricTest = (() => {
 
         </div>
         <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.25rem">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save HV Test</button>
         </div>
       </form>
@@ -902,8 +902,8 @@ const ViewDielectricTest = (() => {
     Modal.open('Confirm Delete', `
       <p>Delete test <strong>${t.testCode || '—'}</strong> (${TYPE_SHORT[t.testType]} · ${fmtDate(t.testDate)})? This cannot be undone.</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1.25rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewDielectricTest._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewDielectricTest._doDelete('${id}')">Delete</button>
       </div>
     `);
   }

@@ -76,7 +76,7 @@ const ViewReceiptInspection = (() => {
           <div class="page-sub">Dry air, dew point, impact recorder, core insulation & accessory checks (Procedure Rev 3)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewReceiptInspection.openAdd()">+ New Inspection</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewReceiptInspection.openAdd()">+ New Inspection</button>
         </div>
       </div>
 
@@ -92,12 +92,12 @@ const ViewReceiptInspection = (() => {
       <!-- Filter bar -->
       <div class="filter-bar" style="margin-bottom:1rem">
         <input type="search" id="ri-search" placeholder="Search transformer / inspector…"
-          oninput="ViewReceiptInspection.applyFilter()" style="min-width:200px">
-        <select id="ri-type" onchange="ViewReceiptInspection.applyFilter()">
+          data-csp-oninput="ViewReceiptInspection.applyFilter()" style="min-width:200px">
+        <select id="ri-type" data-csp-onchange="ViewReceiptInspection.applyFilter()">
           <option value="">All Types</option>
           ${INSPECTION_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
         </select>
-        <select id="ri-status" onchange="ViewReceiptInspection.applyFilter()">
+        <select id="ri-status" data-csp-onchange="ViewReceiptInspection.applyFilter()">
           <option value="">All Statuses</option>
           <option value="OK">OK</option>
           <option value="ATTENTION">Attention</option>
@@ -149,8 +149,8 @@ const ViewReceiptInspection = (() => {
         <td style="font-size:.82rem">${u ? u.fullName : '—'}</td>
         <td>
           <div style="display:flex;gap:.4rem">
-            <button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
+            <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
+            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -174,8 +174,8 @@ const ViewReceiptInspection = (() => {
           <div class="page-sub">${t ? t.serialNumber : ''} · ${t ? (t.mvaRating + ' MVA') : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="Router.navigate('/receiptinspection')">← All</button>
-          <button class="btn btn-primary" onclick="ViewReceiptInspection.openAdd('${tid}')">+ New Record</button>
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/receiptinspection')">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewReceiptInspection.openAdd('${tid}')">+ New Record</button>
         </div>
       </div>
 
@@ -218,8 +218,8 @@ const ViewReceiptInspection = (() => {
                   <td>${r.oilBdvKv != null ? r.oilBdvKv + ' kV' : '—'}</td>
                   <td>${statusBadge(r.overallStatus)}</td>
                   <td>
-                    <button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
-                    ${canEditRI() ? `<button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
+                    <button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
+                    ${canEditRI() ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
                   </td>
                 </tr>`).join('')}
           </tbody>
@@ -318,8 +318,8 @@ const ViewReceiptInspection = (() => {
         ${r.notes ? `<p style="font-size:.875rem;color:var(--gray-700);margin:.5rem 0">${r.notes}</p>` : ''}
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Close</button>
-        ${canEditRI() ? `<button class="btn btn-primary" onclick="Modal.close();ViewReceiptInspection.openEdit('${r.id}')">Edit</button>` : ''}
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Close</button>
+        ${canEditRI() ? `<button class="btn btn-primary" data-csp-onclick="Modal.close();ViewReceiptInspection.openEdit('${r.id}')">Edit</button>` : ''}
       </div>
     `, 'lg');
   }
@@ -695,7 +695,7 @@ const ViewReceiptInspection = (() => {
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Inspection Record</button>
       </div>
     </form>`;

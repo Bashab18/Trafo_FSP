@@ -100,10 +100,10 @@ const ViewDispatchData = (() => {
             </td>
             <td>${fmtDateTime(r.loadingDatetime)}</td>
             <td>
-              <button class="btn btn-xs btn-outline" onclick="ViewDispatchData.openView('${r.id}')">👁 View</button>
+              <button class="btn btn-xs btn-outline" data-csp-onclick="ViewDispatchData.openView('${r.id}')">👁 View</button>
               ${_canWrite() ? `
-              <button class="btn btn-xs btn-outline" style="margin-left:.25rem" onclick="ViewDispatchData.openEdit('${r.id}')">✏️ Edit</button>
-              <button class="btn btn-xs btn-danger" style="margin-left:.25rem" onclick="ViewDispatchData.confirmDelete('${r.id}')">🗑</button>` : ''}
+              <button class="btn btn-xs btn-outline" style="margin-left:.25rem" data-csp-onclick="ViewDispatchData.openEdit('${r.id}')">✏️ Edit</button>
+              <button class="btn btn-xs btn-danger" style="margin-left:.25rem" data-csp-onclick="ViewDispatchData.confirmDelete('${r.id}')">🗑</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -116,13 +116,13 @@ const ViewDispatchData = (() => {
           <h2 class="page-title">Factory Dispatch Data</h2>
           <p class="page-sub">Pre-dispatch factory condition record — shock recorder, CFT IR, dry-air pressure</p>
         </div>
-        ${_canWrite() ? `<button class="btn btn-primary" onclick="ViewDispatchData.openAdd()">+ Add Record</button>` : ''}
+        ${_canWrite() ? `<button class="btn btn-primary" data-csp-onclick="ViewDispatchData.openAdd()">+ Add Record</button>` : ''}
       </div>
 
       <!-- Transformer selector -->
       <div class="card" style="margin-bottom:1rem;padding:.75rem 1rem">
         <label style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-right:.5rem">Transformer</label>
-        <select onchange="Router.navigate('/dispatchdata/' + this.value)" style="min-width:300px" aria-label="Transformer">
+        <select data-csp-onchange="Router.navigate('/dispatchdata/' + this.value)" style="min-width:300px" aria-label="Transformer">
           <option value="" ${!selTid ? 'selected' : ''}>— All Transformers —</option>
           ${txOptions}
         </select>
@@ -274,14 +274,14 @@ const ViewDispatchData = (() => {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-ghost" onclick="Modal.close()">Close</button>
+        <button class="btn btn-ghost" data-csp-onclick="Modal.close()">Close</button>
       </div>`;
   }
 
   function _buildForm(r, transformers) {
     const isEdit = !!r;
     return `
-      <form id="fdd-form" onsubmit="event.preventDefault(); ViewDispatchData.save()">
+      <form id="fdd-form" data-csp-onsubmit="event.preventDefault(); ViewDispatchData.save()">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <!-- Transformer & Dispatch Info -->
           <div class="form-group" style="grid-column:1/-1">
@@ -321,7 +321,7 @@ const ViewDispatchData = (() => {
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
             <div class="form-group">
               <label for="fdd-transport-type" class="form-label">Type of Transportation</label>
-              <select id="fdd-transport-type" class="form-control" onchange="ViewDispatchData.toggleMultimodal()">
+              <select id="fdd-transport-type" class="form-control" data-csp-onchange="ViewDispatchData.toggleMultimodal()">
                 <option value="SINGLE_MODE" ${(r?.transportType||'SINGLE_MODE')==='SINGLE_MODE'?'selected':''}>Single Mode (Road Direct)</option>
                 <option value="MULTI_MODAL" ${r?.transportType==='MULTI_MODAL'?'selected':''}>Multi Modal</option>
               </select>
@@ -443,7 +443,7 @@ const ViewDispatchData = (() => {
         <div class="card" style="padding:1rem;margin:.75rem 0">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
             <div style="font-weight:600;font-size:.85rem">🛣️ En-route Pressure Readings (Transporter Inputs)</div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="ViewDispatchData.addEnrouteRow()">+ Add Reading</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-csp-onclick="ViewDispatchData.addEnrouteRow()">+ Add Reading</button>
           </div>
           <p style="font-size:.72rem;color:var(--gray-500);margin:0 0 .5rem">
             During transit the transporter records distance travelled per day, cumulative distance and the pressure
@@ -462,7 +462,7 @@ const ViewDispatchData = (() => {
 
         <input type="hidden" id="fdd-edit-id" value="${r?.id||''}">
         <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-ghost" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Save Record'}</button>
         </div>
       </form>`;
@@ -477,7 +477,7 @@ const ViewDispatchData = (() => {
         <input class="form-control er-cum"   type="number" step="any" min="0" placeholder="km cumulative" title="Cumulative distance (km)"          value="${er.distanceCumKm ?? ''}">
         <input class="form-control er-press" type="number" step="any"          placeholder="kPa"          title="Pressure value (kPa)"              value="${er.pressureKpa ?? ''}">
         <input class="form-control er-photo" type="text"                       placeholder="Photo ref."   title="Photographic record reference"     value="${er.photoRef || ''}">
-        <button type="button" class="btn btn-ghost btn-sm" title="Remove" onclick="this.closest('.fdd-er-row').remove()">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" title="Remove" data-csp-onclick="this.closest('.fdd-er-row').remove()">✕</button>
       </div>`;
   }
 

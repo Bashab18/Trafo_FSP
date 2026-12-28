@@ -411,7 +411,7 @@ const ViewPerformanceReport = (() => {
                   const latestTest = tests[0] || null;
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewPerformanceReport.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewPerformanceReport.render('${t.id}')">${t.tagNumber}</td>
                     <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td style="text-align:center">
@@ -429,9 +429,9 @@ const ViewPerformanceReport = (() => {
                     <td>
                       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
                         <button class="btn btn-sm btn-outline"
-                          onclick="ViewPerformanceReport.render('${t.id}')">View</button>
+                          data-csp-onclick="ViewPerformanceReport.render('${t.id}')">View</button>
                         <button class="btn btn-sm btn-primary"
-                          onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
+                          data-csp-onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
                       </div>
                     </td>
                   </tr>`;
@@ -469,9 +469,9 @@ const ViewPerformanceReport = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV · IEC 60076</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewPerformanceReport.render()">← All Transformers</button>
-          <button class="btn btn-outline" onclick="ViewPerformanceReport.printCertificate('${t.id}')">Print Certificate</button>
-          <button class="btn btn-primary" onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewPerformanceReport.render()">← All Transformers</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewPerformanceReport.printCertificate('${t.id}')">Print Certificate</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
         </div>
       </div>
 
@@ -502,7 +502,7 @@ const ViewPerformanceReport = (() => {
               <div class="empty-state">
                 <p>No performance tests recorded for this transformer yet.</p>
                 <button class="btn btn-primary" style="margin-top:1rem"
-                  onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Record First Test</button>
+                  data-csp-onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Record First Test</button>
               </div>
              </div>`
           : `<div style="overflow-x:auto">
@@ -543,7 +543,7 @@ const ViewPerformanceReport = (() => {
                       <td style="font-size:.82rem">${_userName(r.testedById)}</td>
                       ${isAdmin
                         ? `<td><button class="btn btn-sm btn-danger"
-                             onclick="ViewPerformanceReport.deleteTest('${r.id}','${t.id}')">Del</button></td>`
+                             data-csp-onclick="ViewPerformanceReport.deleteTest('${r.id}','${t.id}')">Del</button></td>`
                         : ''}
                     </tr>`;
                   }).join('')}
@@ -568,7 +568,7 @@ const ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-tf">Transformer *</label>
             <select name="transformerId" id="prf-tf" required
-              onchange="ViewPerformanceReport._onTfChange(this.value)">
+              data-csp-onchange="ViewPerformanceReport._onTfChange(this.value)">
               <option value="">— Select —</option>
               ${transformers.map(t =>
                 `<option value="${t.id}" ${t.id === transformerId ? 'selected' : ''}>
@@ -642,7 +642,7 @@ const ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-imp-m">Impedance Measured (%)</label>
             <input type="number" name="impedance_pct_measured" step="any" id="prf-imp-m"
-              placeholder="e.g. 6.25" oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 6.25" data-csp-oninput="ViewPerformanceReport._onLossInput()">
           </div>
           <div class="form-group">
             <label for="prf-imp-s">Impedance Specified (%)</label>
@@ -654,17 +654,17 @@ const ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-nll">No-Load Loss (kW)</label>
             <input type="number" name="noLoadLoss_kW" step="any" id="prf-nll"
-              placeholder="e.g. 25.4" oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 25.4" data-csp-oninput="ViewPerformanceReport._onLossInput()">
           </div>
           <div class="form-group">
             <label for="prf-ll">Load Loss (kW)</label>
             <input type="number" name="loadLoss_kW" step="any" id="prf-ll"
-              placeholder="e.g. 180" oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 180" data-csp-oninput="ViewPerformanceReport._onLossInput()">
           </div>
           <div class="form-group">
             <label for="prf-tl">Total Loss (kW) <span id="prf-total-hint" style="color:var(--color-primary)"></span></label>
             <input type="number" name="totalLoss_kW" step="any" id="prf-tl"
-              placeholder="Auto-calc or enter" oninput="ViewPerformanceReport._onTotalInput()">
+              placeholder="Auto-calc or enter" data-csp-oninput="ViewPerformanceReport._onTotalInput()">
           </div>
         </div>
         <div class="form-group">
@@ -720,7 +720,7 @@ const ViewPerformanceReport = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test Record</button>
         </div>
       </form>

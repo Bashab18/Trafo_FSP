@@ -198,9 +198,9 @@ const ViewSync = (() => {
           <p class="page-sub">${lastSync ? `Last sync: ${new Date(lastSync).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}` : 'Never synced'}</p>
         </div>
         <div style="display:flex; gap:.5rem">
-          ${s.failed > 0 ? `<button class="btn btn-outline" onclick="ViewSync.retryFailed()">🔄 Retry Failed (${s.failed})</button>` : ''}
-          ${s.done > 0   ? `<button class="btn btn-outline" onclick="ViewSync.clearDone()">🗑 Clear Done (${s.done})</button>` : ''}
-          <button class="btn btn-primary" id="sync-btn" onclick="ViewSync.triggerSync()" ${(_syncing || s.pending === 0) ? 'disabled' : ''}>
+          ${s.failed > 0 ? `<button class="btn btn-outline" data-csp-onclick="ViewSync.retryFailed()">🔄 Retry Failed (${s.failed})</button>` : ''}
+          ${s.done > 0   ? `<button class="btn btn-outline" data-csp-onclick="ViewSync.clearDone()">🗑 Clear Done (${s.done})</button>` : ''}
+          <button class="btn btn-primary" id="sync-btn" data-csp-onclick="ViewSync.triggerSync()" ${(_syncing || s.pending === 0) ? 'disabled' : ''}>
             ↑ Sync Now ${s.pending > 0 ? `(${s.pending})` : ''}
           </button>
         </div>
@@ -314,5 +314,5 @@ const ViewSync = (() => {
     drawPage();
   }
 
-  return { render, triggerSync, retryFailed: retryFailedAction, clearDone: clearDoneAction, enqueue, pullFromServer };
+  return { render, triggerSync, retryFailed: retryFailedAction, clearDone: clearDoneAction, enqueue, pullFromServer, syncNow };
 })();

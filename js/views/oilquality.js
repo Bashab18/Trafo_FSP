@@ -217,7 +217,7 @@ const ViewOilQuality = (() => {
           <div class="page-sub">IEC 60296 / IEC 60422 / IS 335</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewOilQuality.openNewReport()">+ New Oil Quality Report</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewOilQuality.openNewReport()">+ New Oil Quality Report</button>
         </div>
       </div>
 
@@ -249,27 +249,27 @@ const ViewOilQuality = (() => {
       <div class="filter-bar" style="display:flex;gap:.75rem;flex-wrap:wrap;margin-bottom:1rem;align-items:flex-end">
         <div class="form-group" style="margin:0;min-width:180px">
           <label for="oq-tf-filter" style="font-size:.78rem">Transformer</label>
-          <select id="oq-tf-filter" onchange="ViewOilQuality.applyFilters()">
+          <select id="oq-tf-filter" data-csp-onchange="ViewOilQuality.applyFilters()">
             <option value="">All Transformers</option>
             ${transformers.map(t => `<option value="${t.id}" ${filterTf===t.id?'selected':''}>${t.tagNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin:0;min-width:160px">
           <label for="oq-result-filter" style="font-size:.78rem">Overall Result</label>
-          <select id="oq-result-filter" onchange="ViewOilQuality.applyFilters()">
+          <select id="oq-result-filter" data-csp-onchange="ViewOilQuality.applyFilters()">
             <option value="">All Results</option>
             ${OVERALL_RESULTS.map(r => `<option value="${r}" ${filterResult===r?'selected':''}>${r}</option>`).join('')}
           </select>
         </div>
         <div class="form-group" style="margin:0">
           <label for="oq-from-filter" style="font-size:.78rem">Date From</label>
-          <input type="date" id="oq-from-filter" value="${filterFrom}" onchange="ViewOilQuality.applyFilters()">
+          <input type="date" id="oq-from-filter" value="${filterFrom}" data-csp-onchange="ViewOilQuality.applyFilters()">
         </div>
         <div class="form-group" style="margin:0">
           <label for="oq-to-filter" style="font-size:.78rem">Date To</label>
-          <input type="date" id="oq-to-filter" value="${filterTo}" onchange="ViewOilQuality.applyFilters()">
+          <input type="date" id="oq-to-filter" value="${filterTo}" data-csp-onchange="ViewOilQuality.applyFilters()">
         </div>
-        <button class="btn btn-sm" onclick="ViewOilQuality.clearFilters()" style="margin-bottom:2px">Clear</button>
+        <button class="btn btn-sm" data-csp-onclick="ViewOilQuality.clearFilters()" style="margin-bottom:2px">Clear</button>
       </div>
 
       <!-- Table -->
@@ -310,7 +310,7 @@ const ViewOilQuality = (() => {
                     <td>${r.furanUgL  != null ? r.furanUgL  : '—'}</td>
                     <td>${resultBadge(r.overallResult)}</td>
                     <td>
-                      <button class="btn btn-sm btn-primary" onclick="Router.navigate('/oilquality/${r.id}')">View</button>
+                      <button class="btn btn-sm btn-primary" data-csp-onclick="Router.navigate('/oilquality/${r.id}')">View</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -365,7 +365,7 @@ const ViewOilQuality = (() => {
           <div class="page-sub">${tfName} · ${fmtDate(rec.sampleDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="window.print()">Print Report</button>
+          <button class="btn btn-secondary" data-csp-onclick="window.print()">Print Report</button>
         </div>
       </div>
 
@@ -393,11 +393,11 @@ const ViewOilQuality = (() => {
 
       <!-- Tabs -->
       <div class="tabs" id="oq-tabs">
-        <button class="tab-btn active" onclick="ViewOilQuality.switchTab('physical',this)">Physical Properties</button>
-        <button class="tab-btn" onclick="ViewOilQuality.switchTab('electrical',this)">Electrical Properties</button>
-        <button class="tab-btn" onclick="ViewOilQuality.switchTab('chemical',this)">Chemical Properties</button>
-        <button class="tab-btn" onclick="ViewOilQuality.switchTab('assessment',this)">IEC 60422 Assessment</button>
-        <button class="tab-btn" onclick="ViewOilQuality.switchTab('trending',this)">Trending (${allForTf.length})</button>
+        <button class="tab-btn active" data-csp-onclick="ViewOilQuality.switchTab('physical',this)">Physical Properties</button>
+        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('electrical',this)">Electrical Properties</button>
+        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('chemical',this)">Chemical Properties</button>
+        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('assessment',this)">IEC 60422 Assessment</button>
+        <button class="tab-btn" data-csp-onclick="ViewOilQuality.switchTab('trending',this)">Trending (${allForTf.length})</button>
       </div>
 
       <!-- Tab 1: Physical Properties -->
@@ -586,7 +586,7 @@ const ViewOilQuality = (() => {
                     </tr>
                     ${allForTf.map(h => `<tr>
                       <td>${fmtDate(h.sampleDate)}</td>
-                      <td><a href="#" onclick="Router.navigate('/oilquality/${h.id}');return false">${h.reportNo || '—'}</a></td>
+                      <td><a href="#" data-csp-onclick="Router.navigate('/oilquality/${h.id}');return false">${h.reportNo || '—'}</a></td>
                       <td>${h.bdvAvgKv  ?? '—'}</td>
                       <td>${h.waterPpm  ?? '—'}</td>
                       <td>${h.tanMgkohG ?? '—'}</td>
@@ -638,14 +638,14 @@ const ViewOilQuality = (() => {
     const newNo        = nextReportNo();
 
     Modal.open('New Oil Quality Report', `
-      <form id="oq-form" onsubmit="ViewOilQuality.submitReport(event)">
+      <form id="oq-form" data-csp-onsubmit="ViewOilQuality.submitReport(event)">
 
         <!-- Identification -->
         <div class="section-heading">Identification</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
             <label for="oq-tf-select">Transformer *</label>
-            <select name="transformerId" id="oq-tf-select" required onchange="ViewOilQuality.loadWOs(this.value)">
+            <select name="transformerId" id="oq-tf-select" required data-csp-onchange="ViewOilQuality.loadWOs(this.value)">
               <option value="">Select transformer</option>
               ${transformers.map(t => `<option value="${t.id}" ${t.id===presetTfId?'selected':''}>${t.tagNumber}${t.serialNumber?' — '+t.serialNumber:''}</option>`).join('')}
             </select>
@@ -722,12 +722,12 @@ const ViewOilQuality = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
             <label for="oilquality-bdvAvgKv-13">BDV Average (kV) <span class="chip" style="font-size:.7rem">≥ 70 new / ≥ 50 in-svc</span></label>
-            <input name="bdvAvgKv" type="number" step="any" min="0" placeholder="e.g. 65" oninput="ViewOilQuality.liveStatus(this,'bdv')" id="oilquality-bdvAvgKv-13">
+            <input name="bdvAvgKv" type="number" step="any" min="0" placeholder="e.g. 65" data-csp-oninput="ViewOilQuality.liveStatus(this,'bdv')" id="oilquality-bdvAvgKv-13">
             <div id="oq-live-bdv" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-waterPpm-14">Water Content, Karl Fischer (mg/kg) <span class="chip" style="font-size:.7rem">≤ 15 ppm</span></label>
-            <input name="waterPpm" type="number" step="any" min="0" placeholder="e.g. 12" oninput="ViewOilQuality.liveStatus(this,'water')" id="oilquality-waterPpm-14">
+            <input name="waterPpm" type="number" step="any" min="0" placeholder="e.g. 12" data-csp-oninput="ViewOilQuality.liveStatus(this,'water')" id="oilquality-waterPpm-14">
             <div id="oq-live-water" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
@@ -741,12 +741,12 @@ const ViewOilQuality = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group">
             <label for="oilquality-tanMgkohG-16">TAN / Acidity (mgKOH/g) <span class="chip" style="font-size:.7rem">≤ 0.01 new / ≤ 0.3 alarm</span></label>
-            <input name="tanMgkohG" type="number" step="any" min="0" placeholder="e.g. 0.05" oninput="ViewOilQuality.liveStatus(this,'tan')" id="oilquality-tanMgkohG-16">
+            <input name="tanMgkohG" type="number" step="any" min="0" placeholder="e.g. 0.05" data-csp-oninput="ViewOilQuality.liveStatus(this,'tan')" id="oilquality-tanMgkohG-16">
             <div id="oq-live-tan" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
             <label for="oilquality-iftMnM-17">IFT — Interfacial Tension (mN/m) <span class="chip" style="font-size:.7rem">≥ 22 alarm</span></label>
-            <input name="iftMnM" type="number" step="any" min="0" placeholder="e.g. 35" oninput="ViewOilQuality.liveStatus(this,'ift')" id="oilquality-iftMnM-17">
+            <input name="iftMnM" type="number" step="any" min="0" placeholder="e.g. 35" data-csp-oninput="ViewOilQuality.liveStatus(this,'ift')" id="oilquality-iftMnM-17">
             <div id="oq-live-ift" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
@@ -759,7 +759,7 @@ const ViewOilQuality = (() => {
           </div>
           <div class="form-group">
             <label for="oilquality-furanUgL-20">2-Furfural / Furan (μg/L) <span class="chip" style="font-size:.7rem">≤ 250 monitor / ≤ 1000 action</span></label>
-            <input name="furanUgL" type="number" step="any" min="0" placeholder="e.g. 100" oninput="ViewOilQuality.liveStatus(this,'furan')" id="oilquality-furanUgL-20">
+            <input name="furanUgL" type="number" step="any" min="0" placeholder="e.g. 100" data-csp-oninput="ViewOilQuality.liveStatus(this,'furan')" id="oilquality-furanUgL-20">
             <div id="oq-live-furan" style="margin-top:.3rem;font-size:.78rem"></div>
           </div>
           <div class="form-group">
@@ -785,7 +785,7 @@ const ViewOilQuality = (() => {
         </div>
 
         <div class="form-actions" style="margin-top:1.25rem">
-          <button type="button" class="btn" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
       </form>

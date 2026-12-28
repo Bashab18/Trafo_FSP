@@ -50,7 +50,7 @@ const ViewPostCharging = (() => {
           <div class="page-sub">Observations after energization and load application</div>
         </div>
         <div class="page-actions">
-          ${canEditPC() ? `<button class="btn btn-primary" onclick="ViewPostCharging.openAdd()">+ New Check</button>` : ''}
+          ${canEditPC() ? `<button class="btn btn-primary" data-csp-onclick="ViewPostCharging.openAdd()">+ New Check</button>` : ''}
         </div>
       </div>
 
@@ -70,12 +70,12 @@ const ViewPostCharging = (() => {
 
       <div class="filter-bar">
         <input type="search" id="pc-search" placeholder="Search transformer tag…"
-          oninput="ViewPostCharging.applyFilter()" style="min-width:220px">
-        <select id="pc-type" onchange="ViewPostCharging.applyFilter()">
+          data-csp-oninput="ViewPostCharging.applyFilter()" style="min-width:220px">
+        <select id="pc-type" data-csp-onchange="ViewPostCharging.applyFilter()">
           <option value="">All Check Types</option>
           ${CHECK_TYPES.map(t=>`<option value="${t.value}">${t.label}</option>`).join('')}
         </select>
-        <select id="pc-status" onchange="ViewPostCharging.applyFilter()">
+        <select id="pc-status" data-csp-onchange="ViewPostCharging.applyFilter()">
           <option value="">All Statuses</option>
           <option value="PASS">Pass</option><option value="FAIL">Fail</option>
           <option value="OBSERVATION">Observation</option><option value="PENDING">Pending</option>
@@ -114,7 +114,7 @@ const ViewPostCharging = (() => {
       <div class="page-header">
         <div><h2 class="page-title">Post-Charging Checks — ${t.tagNumber}</h2></div>
         <div class="page-actions">
-          ${canEditPC() ? `<button class="btn btn-primary" onclick="ViewPostCharging.openAdd('${tid}')">+ New Check</button>` : ''}
+          ${canEditPC() ? `<button class="btn btn-primary" data-csp-onclick="ViewPostCharging.openAdd('${tid}')">+ New Check</button>` : ''}
         </div>
       </div>
       <div class="card" style="padding:0;overflow-x:auto">
@@ -130,7 +130,7 @@ const ViewPostCharging = (() => {
                   <td>${c.loadPct??'—'}</td>
                   <td>${c.oilTempC??'—'}</td>
                   <td>${statusBadge(c.overallStatus)}</td>
-                  <td><button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.renderDetail('${c.id}')">View</button></td>
+                  <td><button class="btn btn-xs btn-secondary" data-csp-onclick="ViewPostCharging.renderDetail('${c.id}')">View</button></td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -152,8 +152,8 @@ const ViewPostCharging = (() => {
           <div class="page-sub">${t?.tagNumber||'—'} · ${Fmt.datetime(c.checkDateTime)}</div>
         </div>
         <div class="page-actions">
-          ${canEditPC() ? `<button class="btn btn-secondary" onclick="ViewPostCharging.openEdit('${id}')">Edit</button>` : ''}
-          ${canDelPC() ? `<button class="btn btn-danger"    onclick="ViewPostCharging.confirmDelete('${id}')">Delete</button>` : ''}
+          ${canEditPC() ? `<button class="btn btn-secondary" data-csp-onclick="ViewPostCharging.openEdit('${id}')">Edit</button>` : ''}
+          ${canDelPC() ? `<button class="btn btn-danger"    data-csp-onclick="ViewPostCharging.confirmDelete('${id}')">Delete</button>` : ''}
         </div>
       </div>
 
@@ -226,7 +226,7 @@ const ViewPostCharging = (() => {
     const now   = nd.toISOString().slice(0,16);
 
     Modal.open('New Post-Charging Check', `
-      <form id="pc-form" onsubmit="ViewPostCharging.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;max-height:70vh;overflow-y:auto;padding-right:.5rem">
+      <form id="pc-form" data-csp-onsubmit="ViewPostCharging.save(event)" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;max-height:70vh;overflow-y:auto;padding-right:.5rem">
 
         <div class="form-group">
           <label for="pc-transformerId">Transformer *</label>
@@ -292,7 +292,7 @@ const ViewPostCharging = (() => {
         </div>
 
         <div style="grid-column:1/-1;display:flex;justify-content:flex-end;gap:.75rem">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Check</button>
         </div>
       </form>`);
@@ -399,9 +399,9 @@ const ViewPostCharging = (() => {
         <td>${c.oilTempC??'—'}</td>
         <td>${statusBadge(c.overallStatus)}</td>
         <td style="white-space:nowrap">
-          <button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.renderDetail('${c.id}')">View</button>
-          ${canEditPC() ? `<button class="btn btn-xs btn-secondary" onclick="ViewPostCharging.openEdit('${c.id}')">Edit</button>` : ''}
-          ${canDelPC() ? `<button class="btn btn-xs btn-danger"    onclick="ViewPostCharging.confirmDelete('${c.id}')">Del</button>` : ''}
+          <button class="btn btn-xs btn-secondary" data-csp-onclick="ViewPostCharging.renderDetail('${c.id}')">View</button>
+          ${canEditPC() ? `<button class="btn btn-xs btn-secondary" data-csp-onclick="ViewPostCharging.openEdit('${c.id}')">Edit</button>` : ''}
+          ${canDelPC() ? `<button class="btn btn-xs btn-danger"    data-csp-onclick="ViewPostCharging.confirmDelete('${c.id}')">Del</button>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -417,8 +417,8 @@ const ViewPostCharging = (() => {
     Modal.open('Confirm Delete', `
       <p>Delete <strong>${typeMeta(c.checkType).label}</strong>?</p>
       <div style="display:flex;justify-content:flex-end;gap:.75rem;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"    onclick="ViewPostCharging._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger"    data-csp-onclick="ViewPostCharging._doDelete('${id}')">Delete</button>
       </div>`);
   }
 

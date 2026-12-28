@@ -282,7 +282,7 @@ const ViewFailureAnalysis = (() => {
           <div class="page-sub">RCA reports for transformer failures and near-misses</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewFailureAnalysis.openAddModal()">+ New RCA Report</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewFailureAnalysis.openAddModal()">+ New RCA Report</button>
         </div>
       </div>
 
@@ -322,14 +322,14 @@ const ViewFailureAnalysis = (() => {
                   const last = lastDate(t.id);
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewFailureAnalysis.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewFailureAnalysis.render('${t.id}')">${t.tagNumber}</td>
                     <td style="font-size:.82rem;font-family:monospace">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td><span style="font-weight:700">${cnt}</span></td>
                     <td style="font-size:.85rem">${last ? fmtD(last) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                     <td>${sev ? severityBadge(sev) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
                     <td>
-                      <button class="btn btn-sm btn-outline" onclick="ViewFailureAnalysis.render('${t.id}')">View</button>
+                      <button class="btn btn-sm btn-outline" data-csp-onclick="ViewFailureAnalysis.render('${t.id}')">View</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -390,8 +390,8 @@ const ViewFailureAnalysis = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${reports.length} report(s)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewFailureAnalysis.render()">All Transformers</button>
-          <button class="btn btn-primary" onclick="ViewFailureAnalysis.openAddModal('${t.id}')">+ New RCA Report</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewFailureAnalysis.render()">All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewFailureAnalysis.openAddModal('${t.id}')">+ New RCA Report</button>
         </div>
       </div>
 
@@ -399,15 +399,15 @@ const ViewFailureAnalysis = (() => {
 
       <!-- Filters -->
       <div class="filter-bar" style="margin-bottom:1rem;display:flex;gap:.6rem;flex-wrap:wrap">
-        <select onchange="ViewFailureAnalysis._setFilter('sev',this.value,'${t.id}')">
+        <select data-csp-onchange="ViewFailureAnalysis._setFilter('sev',this.value,'${t.id}')">
           <option value="">All Severities</option>
           ${SEVERITIES.map(s => `<option value="${s}" ${fSev===s?'selected':''}>${s}</option>`).join('')}
         </select>
-        <select onchange="ViewFailureAnalysis._setFilter('st',this.value,'${t.id}')">
+        <select data-csp-onchange="ViewFailureAnalysis._setFilter('st',this.value,'${t.id}')">
           <option value="">All Statuses</option>
           ${STATUSES.map(s => `<option value="${s}" ${fSt===s?'selected':''}>${s.replace(/_/g,' ')}</option>`).join('')}
         </select>
-        <select onchange="ViewFailureAnalysis._setFilter('mode',this.value,'${t.id}')">
+        <select data-csp-onchange="ViewFailureAnalysis._setFilter('mode',this.value,'${t.id}')">
           <option value="">All Modes</option>
           ${FAILURE_MODES.map(m => `<option value="${m}" ${fMode===m?'selected':''}>${modeLabel_(m)}</option>`).join('')}
         </select>
@@ -440,17 +440,17 @@ const ViewFailureAnalysis = (() => {
                     <td>
                       <div style="display:flex;gap:.3rem;flex-wrap:wrap">
                         <button class="btn btn-sm btn-outline"
-                          onclick="ViewFailureAnalysis.viewReport('${r.id}')">View</button>
+                          data-csp-onclick="ViewFailureAnalysis.viewReport('${r.id}')">View</button>
                         ${r.status !== 'CLOSED' || isAdmin ? `
                         <button class="btn btn-sm btn-secondary"
-                          onclick="ViewFailureAnalysis.openEditModal('${r.id}','${t.id}')">Edit</button>` : ''}
+                          data-csp-onclick="ViewFailureAnalysis.openEditModal('${r.id}','${t.id}')">Edit</button>` : ''}
                         ${r.status !== 'CLOSED' ? `
                         <button class="btn btn-sm btn-secondary"
-                          onclick="ViewFailureAnalysis.updateStatus('${r.id}','${t.id}')">Advance</button>` : ''}
+                          data-csp-onclick="ViewFailureAnalysis.updateStatus('${r.id}','${t.id}')">Advance</button>` : ''}
                         <button class="btn btn-sm btn-outline"
-                          onclick="ViewFailureAnalysis.printReport('${r.id}')">Print</button>
+                          data-csp-onclick="ViewFailureAnalysis.printReport('${r.id}')">Print</button>
                         ${isAdmin ? `<button class="btn btn-sm btn-danger"
-                          onclick="ViewFailureAnalysis.deleteReport('${r.id}','${t.id}')">Del</button>` : ''}
+                          data-csp-onclick="ViewFailureAnalysis.deleteReport('${r.id}','${t.id}')">Del</button>` : ''}
                       </div>
                     </td>
                   </tr>`;
@@ -526,8 +526,8 @@ const ViewFailureAnalysis = (() => {
       </div>` : ''}
 
       <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="ViewFailureAnalysis.printReport('${r.id}')">Print A4</button>
-        <button class="btn btn-primary" onclick="Modal.close()">Close</button>
+        <button class="btn btn-outline" data-csp-onclick="ViewFailureAnalysis.printReport('${r.id}')">Print A4</button>
+        <button class="btn btn-primary" data-csp-onclick="Modal.close()">Close</button>
       </div>
     `, 'lg');
   }
@@ -628,7 +628,7 @@ const ViewFailureAnalysis = (() => {
           <textarea name="lessonsLearned" class="form-control" rows="2" id="failureanalysis-lessonsLearned-14"></textarea>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.75rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Report</button>
         </div>
       </form>
@@ -713,7 +713,7 @@ const ViewFailureAnalysis = (() => {
           <textarea name="lessonsLearned" class="form-control" rows="2" id="fra-edit-lessonsLearned">${esc(r.lessonsLearned || '')}</textarea>
         </div>
         <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.75rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

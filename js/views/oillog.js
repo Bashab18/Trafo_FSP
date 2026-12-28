@@ -83,7 +83,7 @@ const ViewOilLog = (() => {
                   const quality  = latest && latest.bdvKv != null ? bdvQuality(latest.bdvKv) : null;
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewOilLog.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewOilLog.render('${t.id}')">${t.tagNumber}</td>
                     <td class="text-sm">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td>${Number(t.oilVolumeLitres).toLocaleString()} L</td>
@@ -104,8 +104,8 @@ const ViewOilLog = (() => {
                     </td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" onclick="ViewOilLog.render('${t.id}')">${iconEye()} View</button>
-                        ${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary btn-sm" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log</button>` : ''}
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewOilLog.render('${t.id}')">${iconEye()} View</button>
+                        ${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log</button>` : ''}
                       </div>
                     </td>
                   </tr>`;
@@ -141,9 +141,9 @@ const ViewOilLog = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${Number(t.oilVolumeLitres).toLocaleString()} L oil</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary btn-sm" onclick="ViewOilLog.exportCsv('${t.id}')">Export CSV</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewOilLog.exportCsv('${t.id}')">Export CSV</button>
           ${Print.btn(`Oil Log — ${t.tagNumber}`)}
-          ${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log Entry</button>` : ''}
+          ${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary" data-csp-onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log Entry</button>` : ''}
         </div>
       </div>
 
@@ -200,7 +200,7 @@ const ViewOilLog = (() => {
       <div class="card">
         <div class="card-header"><h3>Log Entries (${entries.length})</h3></div>
         ${entries.length === 0
-          ? `<div class="card-body"><div class="empty-state"><p>No oil log entries yet for this transformer</p>${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary mt-3" onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log First Entry</button>` : ''}</div></div>`
+          ? `<div class="card-body"><div class="empty-state"><p>No oil log entries yet for this transformer</p>${Auth.canDo('manageOilOps') ? `<button class="btn btn-primary mt-3" data-csp-onclick="ViewOilLog.openAddModal('${t.id}')">${iconPlus()} Log First Entry</button>` : ''}</div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
                  <th>Type</th><th>Date</th><th>BDV (kV)</th><th>Moisture (ppm)</th>
@@ -244,7 +244,7 @@ const ViewOilLog = (() => {
                      <td class="text-sm font-mono">${e.labReference || '<span style="color:var(--color-text-muted)">—</span>'}</td>
                      <td class="text-sm">${op ? op.fullName : '—'}</td>
                      <td class="text-sm" style="max-width:130px;white-space:normal">${e.notes || '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                     ${isAdmin ? `<td><button class="btn btn-danger btn-sm" onclick="ViewOilLog.deleteEntry('${e.id}','${t.id}')">${iconTrash()}</button></td>` : ''}
+                     ${isAdmin ? `<td><button class="btn btn-danger btn-sm" data-csp-onclick="ViewOilLog.deleteEntry('${e.id}','${t.id}')">${iconTrash()}</button></td>` : ''}
                    </tr>`;
                  }).join('')}
                </tbody>
@@ -356,7 +356,7 @@ const ViewOilLog = (() => {
         <div class="form-row">
           <div class="form-group">
             <label for="ol-entry-type">Entry Type *</label>
-            <select name="entryType" id="ol-entry-type" required onchange="ViewOilLog._onTypeChange()">
+            <select name="entryType" id="ol-entry-type" required data-csp-onchange="ViewOilLog._onTypeChange()">
               ${ENTRY_TYPES.map(t => `<option value="${t}">${ENTRY_ICONS[t]} ${t.replace(/_/g, ' ')}</option>`).join('')}
             </select>
           </div>
@@ -581,7 +581,7 @@ const ViewOilLog = (() => {
           <textarea name="notes" placeholder="Observations, conditions, remarks…" id="oillog-notes-31"></textarea>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Entry</button>
         </div>
       </form>

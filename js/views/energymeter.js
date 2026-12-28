@@ -93,7 +93,7 @@ const ViewEnergyMeter = (() => {
                   const latest   = readings[0] || null;
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewEnergyMeter.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewEnergyMeter.render('${t.id}')">${t.tagNumber}</td>
                     <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
                     <td style="text-align:center">
@@ -111,8 +111,8 @@ const ViewEnergyMeter = (() => {
                     </td>
                     <td>
                       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <button class="btn btn-sm btn-outline" onclick="ViewEnergyMeter.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewEnergyMeter.render('${t.id}')">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -146,7 +146,7 @@ const ViewEnergyMeter = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log Reading</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log Reading</button>
         </div>
       </div>
 
@@ -185,7 +185,7 @@ const ViewEnergyMeter = (() => {
           <h3 style="font-size:.9rem;margin:0;font-weight:600">All Readings (${readings.length})</h3>
         </div>
         ${readings.length === 0
-          ? `<div style="padding:2rem"><div class="empty-state"><p>No meter readings logged yet for this transformer</p><button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log First Reading</button></div></div>`
+          ? `<div style="padding:2rem"><div class="empty-state"><p>No meter readings logged yet for this transformer</p><button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log First Reading</button></div></div>`
           : `<div style="overflow-x:auto">
               <table class="data-table">
                 <thead>
@@ -228,7 +228,7 @@ const ViewEnergyMeter = (() => {
                       <td style="font-size:.82rem;max-width:160px;white-space:normal">
                         ${r.notes ? esc(r.notes) : `<span style="color:var(--color-text-muted)">—</span>`}
                       </td>
-                      ${isAdmin ? `<td><button class="btn btn-sm btn-danger" onclick="ViewEnergyMeter.deleteReading('${r.id}','${t.id}')">Delete</button></td>` : ''}
+                      ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="ViewEnergyMeter.deleteReading('${r.id}','${t.id}')">Delete</button></td>` : ''}
                     </tr>`).join('')}
                 </tbody>
               </table>
@@ -422,7 +422,7 @@ const ViewEnergyMeter = (() => {
         </div>
 
         <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Reading</button>
         </div>
       </form>

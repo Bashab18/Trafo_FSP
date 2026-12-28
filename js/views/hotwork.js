@@ -91,24 +91,24 @@ const ViewHotWork = (() => {
     const btns = [];
 
     if (p.status === 'DRAFT' && Auth.can(['ADMIN','SAFETY_OFFICER'])) {
-      btns.push(`<button class="btn btn-sm btn-outline" onclick="ViewHotWork.issueHWP('${p.id}')">Issue</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHotWork.issueHWP('${p.id}')">Issue</button>`);
     }
     if (p.status === 'ISSUED') {
-      btns.push(`<button class="btn btn-sm btn-primary" onclick="ViewHotWork.activateHWP('${p.id}')">Activate</button>`);
+      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="ViewHotWork.activateHWP('${p.id}')">Activate</button>`);
     }
     if (p.status === 'ACTIVE') {
-      btns.push(`<button class="btn btn-sm btn-outline" onclick="ViewHotWork.suspendHWP('${p.id}')">Suspend</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHotWork.suspendHWP('${p.id}')">Suspend</button>`);
     }
     if (p.status === 'SUSPENDED') {
-      btns.push(`<button class="btn btn-sm btn-primary" onclick="ViewHotWork.activateHWP('${p.id}')">Resume</button>`);
+      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="ViewHotWork.activateHWP('${p.id}')">Resume</button>`);
     }
     if (p.status === 'ACTIVE' || p.status === 'SUSPENDED' || p.status === 'ISSUED') {
-      btns.push(`<button class="btn btn-sm btn-outline" style="color:#22c55e;" onclick="ViewHotWork.closeHWP('${p.id}')">Close</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline" style="color:#22c55e;" data-csp-onclick="ViewHotWork.closeHWP('${p.id}')">Close</button>`);
     }
     if (p.status !== 'CLOSED' && p.status !== 'CANCELLED') {
-      btns.push(`<button class="btn btn-sm btn-outline" style="color:#ef4444;" onclick="ViewHotWork.cancelHWP('${p.id}')">Cancel</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline" style="color:#ef4444;" data-csp-onclick="ViewHotWork.cancelHWP('${p.id}')">Cancel</button>`);
     }
-    btns.push(`<button class="btn btn-sm btn-outline" onclick="ViewHotWork.printHWP('${p.id}')">Print</button>`);
+    btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHotWork.printHWP('${p.id}')">Print</button>`);
     return btns.join(' ');
   }
 
@@ -165,7 +165,7 @@ const ViewHotWork = (() => {
           <div class="page-title">Hot Work Permits — ${project.projectCode}</div>
           <div class="page-sub">${project.title} · ${project.clientName}</div>
         </div>
-        <button class="btn btn-primary" onclick="ViewHotWork.openAddModal('${projectId}')">+ New Hot Work Permit</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewHotWork.openAddModal('${projectId}')">+ New Hot Work Permit</button>
       </div>
 
       ${activeCard}
@@ -204,7 +204,7 @@ const ViewHotWork = (() => {
         ? pHWPs.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0]
         : null;
       return `
-        <tr style="cursor:pointer;" onclick="ViewHotWork.render('${p.id}')">
+        <tr style="cursor:pointer;" data-csp-onclick="ViewHotWork.render('${p.id}')">
           <td>
             <div class="font-mono" style="font-size:.8125rem; color:var(--color-text-muted);">${p.projectCode}</div>
             <div style="font-weight:600;">${p.title}</div>
@@ -340,8 +340,8 @@ const ViewHotWork = (() => {
         <textarea id="hwp-notes" class="form-control" rows="2" placeholder="Additional notes..."></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHotWork.createHWP('${projectId}')">Create Hot Work Permit</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewHotWork.createHWP('${projectId}')">Create Hot Work Permit</button>
       </div>
     `, 'lg');
   }
@@ -489,8 +489,8 @@ const ViewHotWork = (() => {
           placeholder="Any observations or actions taken..."></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHotWork._doClose('${id}')">Close Permit</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewHotWork._doClose('${id}')">Close Permit</button>
       </div>
     `, 'sm');
   }
@@ -539,8 +539,8 @@ const ViewHotWork = (() => {
         This will mark the permit as cancelled. This cannot be undone.
       </p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Keep Permit</button>
-        <button class="btn btn-danger" onclick="ViewHotWork._doCancel('${id}')">Cancel Permit</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Keep Permit</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewHotWork._doCancel('${id}')">Cancel Permit</button>
       </div>
     `, 'sm');
   }

@@ -93,7 +93,7 @@ const ViewRiskAssessment = (() => {
               : '<span style="color:var(--color-text-muted);font-size:.8rem">No RA</span>'
             }</td>
             <td>
-              <button class="btn btn-sm btn-primary" onclick="ViewRiskAssessment.render('${wo.id}')">View</button>
+              <button class="btn btn-sm btn-primary" data-csp-onclick="ViewRiskAssessment.render('${wo.id}')">View</button>
             </td>
           </tr>`;
         }).join('');
@@ -142,7 +142,7 @@ const ViewRiskAssessment = (() => {
             <td>${ra.hazards ? ra.hazards.length : 0}</td>
             <td>${statusBadge(ra.status)}</td>
             <td>
-              <button class="btn btn-sm btn-outline" onclick="ViewRiskAssessment.renderDetail('${ra.id}')">View</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="ViewRiskAssessment.renderDetail('${ra.id}')">View</button>
             </td>
           </tr>`).join('');
 
@@ -153,15 +153,15 @@ const ViewRiskAssessment = (() => {
           <div class="page-sub">JSA / RA records for this work order</div>
         </div>
         <div style="display:flex;gap:.5rem">
-          ${canCreate ? `<button class="btn btn-primary" onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ New Risk Assessment</button>` : ''}
-          <button class="btn btn-outline" onclick="ViewRiskAssessment.render()">← All WOs</button>
+          ${canCreate ? `<button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ New Risk Assessment</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewRiskAssessment.render()">← All WOs</button>
         </div>
       </div>
 
       ${ras.length === 0
         ? `<div class="empty-state">
              <p>No risk assessments for this work order.</p>
-             ${canCreate ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ Create Risk Assessment</button>` : ''}
+             ${canCreate ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewRiskAssessment.openCreateModal('${woId}')">+ Create Risk Assessment</button>` : ''}
            </div>`
         : (() => {
             const _worstLevel = ras.reduce((worst, ra) => {
@@ -222,7 +222,7 @@ const ViewRiskAssessment = (() => {
             <td style="font-size:.8rem">${h.responsible || '—'}</td>
             <td>
               ${ra.status === 'DRAFT'
-                ? `<button class="btn btn-sm btn-danger" onclick="ViewRiskAssessment.removeHazard('${raId}','${h.id}')">✕</button>`
+                ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRiskAssessment.removeHazard('${raId}','${h.id}')">✕</button>`
                 : ''}
             </td>
           </tr>`;
@@ -232,14 +232,14 @@ const ViewRiskAssessment = (() => {
       <div class="alert alert-warning" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
         <span><strong>Awaiting approval.</strong> Review hazards and controls before approving.</span>
         <div style="display:flex;gap:.5rem">
-          <button class="btn btn-primary" onclick="ViewRiskAssessment.approveRA('${raId}')">Approve RA</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.approveRA('${raId}')">Approve RA</button>
         </div>
       </div>` : '';
 
     const activateBar = ra.status === 'APPROVED' && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']) ? `
       <div class="alert alert-info" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
         <span>This RA is approved. Activate it to begin work.</span>
-        <button class="btn btn-primary" onclick="ViewRiskAssessment.activateRA('${raId}')">Activate RA</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.activateRA('${raId}')">Activate RA</button>
       </div>` : '';
 
     const _raAccentCls = ra.overallRiskLevel === 'CRITICAL' || ra.overallRiskLevel === 'HIGH' ? 'card-accent-red'
@@ -254,8 +254,8 @@ const ViewRiskAssessment = (() => {
         </div>
         <div style="display:flex;gap:.5rem;align-items:center">
           ${statusBadge(ra.status)}
-          <button class="btn btn-outline" onclick="ViewRiskAssessment.renderForWorkOrder('${ra.workOrderId}')">← Back</button>
-          ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewRiskAssessment.deleteRA('${raId}')">Delete</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewRiskAssessment.renderForWorkOrder('${ra.workOrderId}')">← Back</button>
+          ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewRiskAssessment.deleteRA('${raId}')">Delete</button>` : ''}
         </div>
       </div>
 
@@ -294,7 +294,7 @@ const ViewRiskAssessment = (() => {
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
         <div style="font-size:1rem;font-weight:600">Hazard Register</div>
         ${ra.status === 'DRAFT'
-          ? `<button class="btn btn-primary btn-sm" onclick="ViewRiskAssessment.openAddHazardModal('${raId}')">+ Add Hazard</button>`
+          ? `<button class="btn btn-primary btn-sm" data-csp-onclick="ViewRiskAssessment.openAddHazardModal('${raId}')">+ Add Hazard</button>`
           : ''}
       </div>
 
@@ -347,8 +347,8 @@ const ViewRiskAssessment = (() => {
         <input id="ra-date" class="form-control" type="date" value="${todayDate()}" required>
       </div>
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewRiskAssessment.createRA('${woId}')">Create RA</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.createRA('${woId}')">Create RA</button>
       </div>
     `, 'md');
   }
@@ -415,13 +415,13 @@ const ViewRiskAssessment = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group" style="margin:0">
             <label for="hz-likelihood" class="form-label">Likelihood (1–5) *</label>
-            <select id="hz-likelihood" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-likelihood" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
           <div class="form-group" style="margin:0">
             <label for="hz-severity" class="form-label">Severity (1–5) *</label>
-            <select id="hz-severity" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-severity" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
@@ -441,13 +441,13 @@ const ViewRiskAssessment = (() => {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
           <div class="form-group" style="margin:0">
             <label for="hz-res-likelihood" class="form-label">Residual Likelihood (1–5) *</label>
-            <select id="hz-res-likelihood" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-res-likelihood" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
           <div class="form-group" style="margin:0">
             <label for="hz-res-severity" class="form-label">Residual Severity (1–5) *</label>
-            <select id="hz-res-severity" class="form-control" oninput="ViewRiskAssessment._updatePreview()">
+            <select id="hz-res-severity" class="form-control" data-csp-oninput="ViewRiskAssessment._updatePreview()">
               ${likelihoodOptions}
             </select>
           </div>
@@ -463,8 +463,8 @@ const ViewRiskAssessment = (() => {
       </div>
 
       <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewRiskAssessment.addHazard('${raId}')">Add Hazard</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewRiskAssessment.addHazard('${raId}')">Add Hazard</button>
       </div>
     `, 'lg');
   }

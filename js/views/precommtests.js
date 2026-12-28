@@ -118,7 +118,7 @@ const ViewPreCommTests = (() => {
       const s = _stats(txTests);
       const barColor = s.failed ? '#ef4444' : s.pct === 100 ? '#10b981' : '#6366f1';
       return `
-        <div class="card card-hover" onclick="Router.navigate('/precommtests/${tx.id}')" style="cursor:pointer">
+        <div class="card card-hover" data-csp-onclick="Router.navigate('/precommtests/${tx.id}')" style="cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
             <div>
               <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
@@ -147,7 +147,7 @@ const ViewPreCommTests = (() => {
           <p class="page-subtitle">Procedure Part G — Electrical test records before energization</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="ViewPreCommTests.exportAll()">
+          <button class="btn btn-secondary" data-csp-onclick="ViewPreCommTests.exportAll()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
             Export
           </button>
@@ -190,8 +190,8 @@ const ViewPreCommTests = (() => {
                 </div>
                 <div style="display:flex;gap:.5rem;align-items:center;flex-shrink:0">
                   ${latest ? _resultBadge(latest.overallResult) : ''}
-                  <button class="btn btn-sm btn-primary" onclick="ViewPreCommTests.openAdd('${tx.id}','${item.value}')">+ Add</button>
-                  ${cnt ? `<button class="btn btn-sm btn-secondary" onclick="ViewPreCommTests.openHistory('${tx.id}','${item.value}')">History</button>` : ''}
+                  <button class="btn btn-sm btn-primary" data-csp-onclick="ViewPreCommTests.openAdd('${tx.id}','${item.value}')">+ Add</button>
+                  ${cnt ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="ViewPreCommTests.openHistory('${tx.id}','${item.value}')">History</button>` : ''}
                 </div>
               </div>`;
           }).join('')}
@@ -205,8 +205,8 @@ const ViewPreCommTests = (() => {
           <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="Router.navigate('/precommtests')">← All Transformers</button>
-          <button class="btn btn-primary" onclick="ViewPreCommTests.openAdd('${tx.id}')">+ Add Test</button>
+          <button class="btn btn-secondary" data-csp-onclick="Router.navigate('/precommtests')">← All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewPreCommTests.openAdd('${tx.id}')">+ Add Test</button>
         </div>
       </div>
 
@@ -245,7 +245,7 @@ const ViewPreCommTests = (() => {
       </div>
       <div class="form-group">
         <label for="pct-type">Test Type *</label>
-        <select id="pct-type" required onchange="ViewPreCommTests._onTypeChange(this.value)">${typeOpts}</select>
+        <select id="pct-type" required data-csp-onchange="ViewPreCommTests._onTypeChange(this.value)">${typeOpts}</select>
       </div>
     </div>
     <div class="form-row">
@@ -773,10 +773,10 @@ const ViewPreCommTests = (() => {
         Column labels &mdash; type a short identifier for each CT (e.g., "LV1 U CT1", "LV1 W CT1"). Leave unused columns empty.
       </div>
       <div class="form-row" style="margin-bottom:.75rem">
-        <div class="form-group"><label style="font-size:.75rem">CT-1 Label</label><input type="text" id="pct-ctf-ct1-label" placeholder="e.g. LV1 U CT1" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
-        <div class="form-group"><label style="font-size:.75rem">CT-2 Label</label><input type="text" id="pct-ctf-ct2-label" placeholder="e.g. LV1 W CT1" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
-        <div class="form-group"><label style="font-size:.75rem">CT-3 Label</label><input type="text" id="pct-ctf-ct3-label" placeholder="(optional)" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
-        <div class="form-group"><label style="font-size:.75rem">CT-4 Label</label><input type="text" id="pct-ctf-ct4-label" placeholder="(optional)" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+        <div class="form-group"><label style="font-size:.75rem">CT-1 Label</label><input type="text" id="pct-ctf-ct1-label" placeholder="e.g. LV1 U CT1" data-csp-oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+        <div class="form-group"><label style="font-size:.75rem">CT-2 Label</label><input type="text" id="pct-ctf-ct2-label" placeholder="e.g. LV1 W CT1" data-csp-oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+        <div class="form-group"><label style="font-size:.75rem">CT-3 Label</label><input type="text" id="pct-ctf-ct3-label" placeholder="(optional)" data-csp-oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+        <div class="form-group"><label style="font-size:.75rem">CT-4 Label</label><input type="text" id="pct-ctf-ct4-label" placeholder="(optional)" data-csp-oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
       </div>
 
       <!-- Test parameter matrix -->
@@ -1234,10 +1234,10 @@ const ViewPreCommTests = (() => {
           <label>Bushing Types Under Test</label>
           <div style="display:flex;gap:1.25rem;flex-wrap:wrap;padding:.5rem 0">
             <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
-              <input type="checkbox" id="pct-cb-type-oip" onchange="ViewPreCommTests._updateStandingReadiness()" /> OIP
+              <input type="checkbox" id="pct-cb-type-oip" data-csp-onchange="ViewPreCommTests._updateStandingReadiness()" /> OIP
             </label>
             <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
-              <input type="checkbox" id="pct-cb-type-rip" onchange="ViewPreCommTests._updateStandingReadiness()" /> RIP
+              <input type="checkbox" id="pct-cb-type-rip" data-csp-onchange="ViewPreCommTests._updateStandingReadiness()" /> RIP
             </label>
             <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
               <input type="checkbox" id="pct-cb-type-ris" /> RIS
@@ -1247,12 +1247,12 @@ const ViewPreCommTests = (() => {
         <div class="form-group">
           <label>Storage Duration at Site (days)</label>
           <input type="number" id="pct-cb-storage-days" min="0" placeholder="Enter total days"
-            oninput="ViewPreCommTests._updateStandingReadiness()" />
+            data-csp-oninput="ViewPreCommTests._updateStandingReadiness()" />
         </div>
         <div class="form-group">
           <label>If &gt; 180 days &mdash; Standing Time Given (hrs)</label>
           <input type="number" id="pct-cb-standing-hrs" min="0" step="0.5" placeholder="&ge; 12 hrs"
-            oninput="ViewPreCommTests._updateStandingReadiness()" />
+            data-csp-oninput="ViewPreCommTests._updateStandingReadiness()" />
         </div>
       </div>
 
@@ -1649,7 +1649,7 @@ const ViewPreCommTests = (() => {
           <label>Total Drums Delivered *</label>
           <input type="number" id="pct-oil-total-drums" min="0" step="1"
                  placeholder="Enter total no."
-                 oninput="ViewPreCommTests._updateOilSamples()" />
+                 data-csp-oninput="ViewPreCommTests._updateOilSamples()" />
         </div>
       </div>
 
@@ -2028,8 +2028,8 @@ const ViewPreCommTests = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-primary" onclick="ViewPreCommTests._save()">Save Test Record</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-primary" data-csp-onclick="ViewPreCommTests._save()">Save Test Record</button>`;
     body.appendChild(btn);
   }
 
@@ -2071,9 +2071,9 @@ const ViewPreCommTests = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-danger" onclick="ViewPreCommTests.confirmDelete('${id}')">Delete</button>
-      <button class="btn btn-primary" onclick="ViewPreCommTests._save('${id}')">Update</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+      <button class="btn btn-danger" data-csp-onclick="ViewPreCommTests.confirmDelete('${id}')">Delete</button>
+      <button class="btn btn-primary" data-csp-onclick="ViewPreCommTests._save('${id}')">Update</button>`;
     body.appendChild(btn);
   }
 
@@ -2086,7 +2086,7 @@ const ViewPreCommTests = (() => {
         <td>${r.witnessedBy || '—'}</td>
         <td>${_resultBadge(r.overallResult)}</td>
         <td>
-          <button class="btn btn-sm btn-secondary" onclick="Modal.close();ViewPreCommTests.openEdit('${r.id}')">Edit</button>
+          <button class="btn btn-sm btn-secondary" data-csp-onclick="Modal.close();ViewPreCommTests.openEdit('${r.id}')">Edit</button>
         </td>
       </tr>`).join('');
     const label = _typeLabel(testType);
@@ -2100,8 +2100,8 @@ const ViewPreCommTests = (() => {
   function confirmDelete(id) {
     Modal.setBody(`<p style="color:var(--gray-700)">Delete this test record? This cannot be undone.</p>
       <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewPreCommTests._doDelete('${id}')">Delete</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewPreCommTests._doDelete('${id}')">Delete</button>
       </div>`);
   }
 

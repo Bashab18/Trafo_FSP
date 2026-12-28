@@ -151,7 +151,7 @@ const ViewProcurement = (() => {
 
     const projects   = Projects.all();
     const projFilter = `
-      <select class="form-control" style="max-width:220px" onchange="ViewProcurement.setProjectFilter(this.value)">
+      <select class="form-control" style="max-width:220px" data-csp-onchange="ViewProcurement.setProjectFilter(this.value)">
         <option value="">All Projects</option>
         ${projects.map(p => `<option value="${p.id}" ${_activeProject === p.id ? 'selected' : ''}>${esc(p.title || p.projectCode || "Project")}</option>`).join('')}
       </select>`;
@@ -165,7 +165,7 @@ const ViewProcurement = (() => {
           </div>
         </div>
         <div style="display:flex;gap:.5rem">
-          ${canManage ? `<button class="btn btn-primary" onclick="ViewProcurement.openAddModal()">+ Raise PO</button>` : ''}
+          ${canManage ? `<button class="btn btn-primary" data-csp-onclick="ViewProcurement.openAddModal()">+ Raise PO</button>` : ''}
         </div>
       </div>
 
@@ -190,16 +190,16 @@ const ViewProcurement = (() => {
 
       <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap">
         ${projFilter}
-        <select class="form-control" style="max-width:180px" onchange="ViewProcurement.setStatusFilter(this.value)">
+        <select class="form-control" style="max-width:180px" data-csp-onchange="ViewProcurement.setStatusFilter(this.value)">
           <option value="">All Statuses</option>
           ${STATUSES.map(s => `<option value="${s}" ${_filterStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
-        <select class="form-control" style="max-width:200px" onchange="ViewProcurement.setCategoryFilter(this.value)">
+        <select class="form-control" style="max-width:200px" data-csp-onchange="ViewProcurement.setCategoryFilter(this.value)">
           <option value="">All Categories</option>
           ${CATEGORIES.map(c => `<option value="${c}" ${_filterCat === c ? 'selected' : ''}>${CATEGORY_LABELS[c] || c}</option>`).join('')}
         </select>
         ${(_filterStatus || _filterCat || _activeProject)
-          ? `<button class="btn btn-sm btn-outline" onclick="ViewProcurement.clearFilters()">Clear Filters</button>`
+          ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewProcurement.clearFilters()">Clear Filters</button>`
           : ''}
       </div>
 
@@ -227,7 +227,7 @@ const ViewProcurement = (() => {
     if (orders.length === 0) {
       return `<tr><td colspan="10"><div class="empty-state">
         <p>No procurement orders found.</p>
-        ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewProcurement.openAddModal()">+ Raise First PO</button>` : ''}
+        ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewProcurement.openAddModal()">+ Raise First PO</button>` : ''}
       </div></td></tr>`;
     }
 
@@ -259,15 +259,15 @@ const ViewProcurement = (() => {
         </td>
         <td>
           <div style="display:flex;gap:.3rem;flex-wrap:wrap">
-            ${canManage ? `<button class="btn btn-sm btn-outline" onclick="ViewProcurement.openEditModal('${po.id}')" title="Edit">Edit</button>` : ''}
+            ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewProcurement.openEditModal('${po.id}')" title="Edit">Edit</button>` : ''}
             ${progressNext && (progressNext === 'RAISED' ? canManage : canApprove || canManage)
-              ? `<button class="btn btn-sm btn-primary" onclick="ViewProcurement.advance('${po.id}','${progressNext}')"
+              ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewProcurement.advance('${po.id}','${progressNext}')"
                    title="${STATUS_NEXT_LABEL[progressNext] || progressNext}">
                    ${STATUS_NEXT_LABEL[progressNext] || progressNext}
                  </button>`
               : ''}
             ${canCancel
-              ? `<button class="btn btn-sm btn-danger" onclick="ViewProcurement.advance('${po.id}','CANCELLED')" title="Cancel PO">Cancel</button>`
+              ? `<button class="btn btn-sm btn-danger" data-csp-onclick="ViewProcurement.advance('${po.id}','CANCELLED')" title="Cancel PO">Cancel</button>`
               : ''}
           </div>
         </td>
@@ -372,7 +372,7 @@ const ViewProcurement = (() => {
         <div class="form-group">
           <label for="po-qty" class="form-label">Quantity</label>
           <input id="po-qty" type="number" min="0" step="any" class="form-control" value="${po?.qty || ''}"
-            oninput="ViewProcurement.updateTotal()">
+            data-csp-oninput="ViewProcurement.updateTotal()">
         </div>
         <div class="form-group">
           <label for="po-unit" class="form-label">Unit</label>
@@ -382,7 +382,7 @@ const ViewProcurement = (() => {
           <label for="po-unit-rate" class="form-label">Unit Rate (₹)</label>
           <input id="po-unit-rate" type="number" min="0" step="any" class="form-control"
             value="${po?.unitRate || ''}"
-            oninput="ViewProcurement.updateTotal()">
+            data-csp-oninput="ViewProcurement.updateTotal()">
         </div>
         <div class="form-group">
           <label for="po-total" class="form-label">Total Amount (₹)</label>
@@ -406,8 +406,8 @@ const ViewProcurement = (() => {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewProcurement.savePO('${po?.id || ''}')">
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewProcurement.savePO('${po?.id || ''}')">
           ${isEdit ? 'Save Changes' : 'Raise PO'}
         </button>
       </div>

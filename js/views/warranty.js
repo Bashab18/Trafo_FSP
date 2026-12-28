@@ -173,7 +173,7 @@ const ViewWarranty = (() => {
 
                   return `<tr>
                     <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewWarranty.render('${t.id}')">${t.tagNumber}</td>
+                        data-csp-onclick="ViewWarranty.render('${t.id}')">${t.tagNumber}</td>
                     <td class="text-sm">${t.serialNumber}</td>
                     <td class="text-sm">${proj ? proj.projectCode : '—'}</td>
                     <td style="text-align:center">
@@ -190,8 +190,8 @@ const ViewWarranty = (() => {
                     <td>${dlpBadge(dlpLeft)}</td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" onclick="ViewWarranty.render('${t.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm"   onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Claim</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewWarranty.render('${t.id}')">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm"   data-csp-onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Claim</button>
                       </div>
                     </td>
                   </tr>`;
@@ -247,8 +247,8 @@ const ViewWarranty = (() => {
           <div class="page-sub">${t.serialNumber} · ${proj ? proj.projectCode : ''} · Defect Liability Period Management</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="ViewWarranty.printClaimReport('${t.id}')">${typeof iconPrint === 'function' ? iconPrint() : '🖨'} Print Report</button>
-          <button class="btn btn-primary"   onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} New Claim</button>
+          <button class="btn btn-secondary" data-csp-onclick="ViewWarranty.printClaimReport('${t.id}')">${typeof iconPrint === 'function' ? iconPrint() : '🖨'} Print Report</button>
+          <button class="btn btn-primary"   data-csp-onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} New Claim</button>
         </div>
       </div>
 
@@ -290,26 +290,26 @@ const ViewWarranty = (() => {
           <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end">
             <div class="form-group" style="margin:0;min-width:160px">
               <label for="wty-filter-status" style="font-size:.78rem">Filter by Status</label>
-              <select id="wty-filter-status" onchange="ViewWarranty._filterChange()">
+              <select id="wty-filter-status" data-csp-onchange="ViewWarranty._filterChange()">
                 <option value="">All Statuses</option>
                 ${STATUSES.map(s => `<option value="${s}" ${_activeFilters.status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
             <div class="form-group" style="margin:0;min-width:140px">
               <label for="wty-filter-severity" style="font-size:.78rem">Filter by Severity</label>
-              <select id="wty-filter-severity" onchange="ViewWarranty._filterChange()">
+              <select id="wty-filter-severity" data-csp-onchange="ViewWarranty._filterChange()">
                 <option value="">All Severities</option>
                 ${SEVERITIES.map(s => `<option value="${s}" ${_activeFilters.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </div>
             <div class="form-group" style="margin:0;min-width:170px">
               <label for="wty-filter-category" style="font-size:.78rem">Filter by Category</label>
-              <select id="wty-filter-category" onchange="ViewWarranty._filterChange()">
+              <select id="wty-filter-category" data-csp-onchange="ViewWarranty._filterChange()">
                 <option value="">All Categories</option>
                 ${DEFECT_CATEGORIES.map(c => `<option value="${c}" ${_activeFilters.category === c ? 'selected' : ''}>${c.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="ViewWarranty._clearFilters('${t.id}')"
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewWarranty._clearFilters('${t.id}')"
                     style="align-self:flex-end;margin-bottom:0">Clear Filters</button>
           </div>
         </div>
@@ -321,7 +321,7 @@ const ViewWarranty = (() => {
         ${filtered.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>${total === 0 ? 'No warranty claims for this transformer' : 'No claims match the current filters'}</p>
-               ${total === 0 ? `<button class="btn btn-primary mt-3" onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Raise First Claim</button>` : ''}
+               ${total === 0 ? `<button class="btn btn-primary mt-3" data-csp-onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Raise First Claim</button>` : ''}
              </div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
@@ -355,12 +355,12 @@ const ViewWarranty = (() => {
                      <td class="text-sm">${fmtINR(c.estimatedCostINR)}</td>
                      <td>
                        <div class="table-action-cell">
-                         <button class="btn btn-secondary btn-sm" onclick="ViewWarranty.openDetailModal('${c.id}')">${iconEye()} View</button>
+                         <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewWarranty.openDetailModal('${c.id}')">${iconEye()} View</button>
                          ${transitions.length > 0
                            ? transitions.map(next => `<button class="btn btn-primary btn-sm"
-                               onclick="ViewWarranty.updateStatus('${c.id}','${next}','${t.id}')">→ ${next.replace(/_/g, ' ')}</button>`).join('')
+                               data-csp-onclick="ViewWarranty.updateStatus('${c.id}','${next}','${t.id}')">→ ${next.replace(/_/g, ' ')}</button>`).join('')
                            : ''}
-                         ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="ViewWarranty.deleteClaim('${c.id}','${t.id}')">${iconTrash()}</button>` : ''}
+                         ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewWarranty.deleteClaim('${c.id}','${t.id}')">${iconTrash()}</button>` : ''}
                        </div>
                      </td>
                    </tr>`;
@@ -460,7 +460,7 @@ const ViewWarranty = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Raise Claim</button>
         </div>
       </form>
@@ -592,7 +592,7 @@ const ViewWarranty = (() => {
       </div>` : ''}
 
       <div class="form-actions" style="margin-top:1.25rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Close</button>
+        <button class="btn btn-secondary" data-csp-onclick="Modal.close()">Close</button>
       </div>
     `, 'lg');
   }

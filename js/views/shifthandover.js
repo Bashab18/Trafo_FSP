@@ -142,7 +142,7 @@ const ViewShiftHandover = (() => {
                   return `<tr>
                     <td>
                       <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
-                           onclick="ViewShiftHandover.render('${p.id}')">${p.projectCode}</div>
+                           data-csp-onclick="ViewShiftHandover.render('${p.id}')">${p.projectCode}</div>
                       <div style="font-size:.8rem; color:var(--color-text-muted)">${p.title}</div>
                     </td>
                     <td style="font-size:.85rem">${p.clientName || '—'}</td>
@@ -156,8 +156,8 @@ const ViewShiftHandover = (() => {
                     <td style="font-size:.85rem">${latest}</td>
                     <td>
                       <div style="display:flex; gap:.4rem">
-                        <button class="btn btn-sm btn-outline" onclick="ViewShiftHandover.render('${p.id}')">Open →</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewShiftHandover.openAddModal('${p.id}')">+ Handover</button>
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="ViewShiftHandover.render('${p.id}')">Open →</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="ViewShiftHandover.openAddModal('${p.id}')">+ Handover</button>
                       </div>
                     </td>
                   </tr>`;
@@ -189,15 +189,15 @@ const ViewShiftHandover = (() => {
           <div class="page-sub">${project.title}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
         </div>
         <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewShiftHandover.render()">← All Projects</button>
-          <button class="btn btn-primary" onclick="ViewShiftHandover.openAddModal('${projectId}')">+ New Handover</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.render()">← All Projects</button>
+          <button class="btn btn-primary" data-csp-onclick="ViewShiftHandover.openAddModal('${projectId}')">+ New Handover</button>
         </div>
       </div>
 
       ${handovers.length === 0
         ? `<div class="empty-state">
              <p>No shift handovers recorded for this project yet.</p>
-             <button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewShiftHandover.openAddModal('${projectId}')">+ Create First Handover</button>
+             <button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewShiftHandover.openAddModal('${projectId}')">+ Create First Handover</button>
            </div>`
         : `<div style="display:flex; flex-direction:column; gap:1rem">
              ${handovers.map(h => {
@@ -223,11 +223,11 @@ const ViewShiftHandover = (() => {
                      </div>
                    </div>
                    <div style="display:flex; gap:.4rem; flex-wrap:wrap; align-items:flex-start">
-                     <button class="btn btn-sm btn-outline" onclick="ViewShiftHandover.renderDetail('${h.id}')">View</button>
-                     ${isDraft ? `<button class="btn btn-sm btn-outline" onclick="ViewShiftHandover.openEditModal('${h.id}')">Edit</button>` : ''}
-                     ${isDraft ? `<button class="btn btn-sm btn-primary" onclick="ViewShiftHandover.handOver('${h.id}')">Hand Over</button>` : ''}
-                     ${isHandedOver ? `<button class="btn btn-sm btn-primary" onclick="ViewShiftHandover.acknowledge('${h.id}')">Acknowledge</button>` : ''}
-                     <button class="btn btn-sm btn-outline" onclick="ViewShiftHandover.printHandover('${h.id}')">🖨 Print</button>
+                     <button class="btn btn-sm btn-outline" data-csp-onclick="ViewShiftHandover.renderDetail('${h.id}')">View</button>
+                     ${isDraft ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewShiftHandover.openEditModal('${h.id}')">Edit</button>` : ''}
+                     ${isDraft ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewShiftHandover.handOver('${h.id}')">Hand Over</button>` : ''}
+                     ${isHandedOver ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewShiftHandover.acknowledge('${h.id}')">Acknowledge</button>` : ''}
+                     <button class="btn btn-sm btn-outline" data-csp-onclick="ViewShiftHandover.printHandover('${h.id}')">🖨 Print</button>
                    </div>
                  </div>
                </div>`;
@@ -259,11 +259,11 @@ const ViewShiftHandover = (() => {
           <div class="page-sub">${project ? project.projectCode + ' · ' + project.title : h.projectId}${wo ? ' · WO: ' + wo.workOrderCode : ''}</div>
         </div>
         <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewShiftHandover.render('${h.projectId}')">← Back</button>
-          <button class="btn btn-outline" onclick="ViewShiftHandover.printHandover('${h.id}')">🖨 Print</button>
-          ${h.status === 'DRAFT' ? `<button class="btn btn-outline" onclick="ViewShiftHandover.openEditModal('${h.id}')">Edit</button>` : ''}
-          ${h.status === 'DRAFT' ? `<button class="btn btn-primary" onclick="ViewShiftHandover.handOver('${h.id}')">Hand Over</button>` : ''}
-          ${h.status === 'HANDED_OVER' ? `<button class="btn btn-primary" onclick="ViewShiftHandover.acknowledge('${h.id}')">Acknowledge Handover</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.render('${h.projectId}')">← Back</button>
+          <button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.printHandover('${h.id}')">🖨 Print</button>
+          ${h.status === 'DRAFT' ? `<button class="btn btn-outline" data-csp-onclick="ViewShiftHandover.openEditModal('${h.id}')">Edit</button>` : ''}
+          ${h.status === 'DRAFT' ? `<button class="btn btn-primary" data-csp-onclick="ViewShiftHandover.handOver('${h.id}')">Hand Over</button>` : ''}
+          ${h.status === 'HANDED_OVER' ? `<button class="btn btn-primary" data-csp-onclick="ViewShiftHandover.acknowledge('${h.id}')">Acknowledge Handover</button>` : ''}
         </div>
       </div>
 
@@ -366,7 +366,7 @@ const ViewShiftHandover = (() => {
     ).join('');
 
     Modal.open(`New Shift Handover — ${project.projectCode}`, `
-      <form id="sho-add-form" onsubmit="event.preventDefault(); ViewShiftHandover.createHandover('${projectId}')">
+      <form id="sho-add-form" data-csp-onsubmit="event.preventDefault(); ViewShiftHandover.createHandover('${projectId}')">
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
@@ -449,7 +449,7 @@ const ViewShiftHandover = (() => {
 
         <div class="form-group">
           <label class="form-label" style="display:flex; align-items:center; gap:.5rem; cursor:pointer">
-            <input id="sho-incidents" type="checkbox" onchange="document.getElementById('sho-incident-details-wrap').style.display=this.checked?'block':'none'">
+            <input id="sho-incidents" type="checkbox" data-csp-onchange="document.getElementById('sho-incident-details-wrap').style.display=this.checked?'block':'none'">
             Incidents occurred this shift
           </label>
         </div>
@@ -470,7 +470,7 @@ const ViewShiftHandover = (() => {
         </div>
 
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Handover</button>
         </div>
       </form>
@@ -560,7 +560,7 @@ const ViewShiftHandover = (() => {
     ).join('');
 
     Modal.open(`Edit Handover — ${h.handoverCode}`, `
-      <form id="sho-edit-form" onsubmit="event.preventDefault(); ViewShiftHandover.updateHandover('${handoverId}')">
+      <form id="sho-edit-form" data-csp-onsubmit="event.preventDefault(); ViewShiftHandover.updateHandover('${handoverId}')">
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
           <div class="form-group">
@@ -639,7 +639,7 @@ const ViewShiftHandover = (() => {
         <div class="form-group">
           <label class="form-label" style="display:flex; align-items:center; gap:.5rem; cursor:pointer">
             <input id="sho-e-incidents" type="checkbox" ${h.incidentsOccurred ? 'checked' : ''}
-              onchange="document.getElementById('sho-e-incident-wrap').style.display=this.checked?'block':'none'">
+              data-csp-onchange="document.getElementById('sho-e-incident-wrap').style.display=this.checked?'block':'none'">
             Incidents occurred this shift
           </label>
         </div>
@@ -660,7 +660,7 @@ const ViewShiftHandover = (() => {
         </div>
 
         <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

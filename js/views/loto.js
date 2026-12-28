@@ -46,8 +46,8 @@ const ViewLOTO = (() => {
             <td>
               <div class="table-action-cell">
                 ${!r.removedAt ? `
-                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
-                  <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
+                  <button class="btn btn-sm btn-outline" data-csp-onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline text-danger" data-csp-onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
                 ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
               </div>
             </td>
@@ -60,17 +60,17 @@ const ViewLOTO = (() => {
           <h2 class="page-title">LOTO Records</h2>
           <p class="page-sub">Lockout-Tagout equipment isolation records</p>
         </div>
-        <button class="btn btn-primary" onclick="ViewLOTO.openAddModal()">+ Add LOTO Record</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewLOTO.openAddModal()">+ Add LOTO Record</button>
       </div>
 
       <!-- Filter bar -->
       <div class="filter-bar" style="margin-bottom:1rem">
-        <select id="loto-filter-status" onchange="ViewLOTO.applyFilter()">
+        <select id="loto-filter-status" data-csp-onchange="ViewLOTO.applyFilter()">
           <option value="">All Records</option>
           <option value="active">Active Tags Only</option>
           <option value="removed">Removed Only</option>
         </select>
-        <select id="loto-filter-type" onchange="ViewLOTO.applyFilter()">
+        <select id="loto-filter-type" data-csp-onchange="ViewLOTO.applyFilter()">
           <option value="">All Types</option>
           ${LOCKOUT_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')}
         </select>
@@ -116,7 +116,7 @@ const ViewLOTO = (() => {
             <td>${fmtDateTime(r.taggedAt)}</td>
             <td>${r.removedAt
               ? `<span class="badge badge-green">Removed</span>`
-              : `<button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>`}</td>
+              : `<button class="btn btn-sm btn-outline text-danger" data-csp-onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>`}</td>
           </tr>`;
         }).join('');
 
@@ -126,7 +126,7 @@ const ViewLOTO = (() => {
           <h2 class="page-title">LOTO — ${permit.permitNumber || permit.ptwNumber || '—'}</h2>
           <p class="page-sub">${records.length} isolation point(s)</p>
         </div>
-        <button class="btn btn-primary" onclick="ViewLOTO.openAddModal('${permitId}')">+ Add Isolation Point</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewLOTO.openAddModal('${permitId}')">+ Add Isolation Point</button>
       </div>
       <div class="card" style="padding:0; overflow-x:auto">
         <table class="data-table">
@@ -165,8 +165,8 @@ const ViewLOTO = (() => {
         <textarea id="loto-notes" class="form-control" rows="2" placeholder="Isolation procedure details..."></textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewLOTO.createRecord()">Tag Equipment</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewLOTO.createRecord()">Tag Equipment</button>
       </div>
     `, 'sm');
   }
@@ -203,8 +203,8 @@ const ViewLOTO = (() => {
       <p>Equipment: <strong class="font-mono">${r.equipmentTag}</strong></p>
       <p style="margin-top:.5rem">Type: <strong>${r.lockoutType}</strong></p>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewLOTO.doRemove('${recordId}')">Confirm Remove</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="ViewLOTO.doRemove('${recordId}')">Confirm Remove</button>
       </div>
     `, 'sm');
   }
@@ -237,8 +237,8 @@ const ViewLOTO = (() => {
         <textarea id="loto-edit-notes" class="form-control" rows="4" placeholder="Isolation procedure details, safety observations…">${r.notes||''}</textarea>
       </div>
       <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewLOTO.saveNotes('${recordId}')">Save Changes</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewLOTO.saveNotes('${recordId}')">Save Changes</button>
       </div>
     `, 'sm');
   }
@@ -290,8 +290,8 @@ const ViewLOTO = (() => {
             <td>
               <div class="table-action-cell">
                 ${!r.removedAt ? `
-                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
-                  <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
+                  <button class="btn btn-sm btn-outline" data-csp-onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline text-danger" data-csp-onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
                 ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
               </div>
             </td>

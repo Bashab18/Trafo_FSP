@@ -39,14 +39,14 @@ const ViewDGA = (() => {
           </div>
         </div>
         <div class="page-actions">
-          ${canRecord ? `<button class="btn btn-primary" onclick="ViewDGA.openAddReading('${transformerId||''}')">${iconPlus()} Record DGA Sample</button>` : ''}
+          ${canRecord ? `<button class="btn btn-primary" data-csp-onclick="ViewDGA.openAddReading('${transformerId||''}')">${iconPlus()} Record DGA Sample</button>` : ''}
         </div>
       </div>
 
       <!-- Transformer filter (hidden for CUSTOMER_REP) -->
       ${!isCustomerRep ? `
       <div class="filter-bar">
-        <select id="dga-tf-filter" onchange="ViewDGA.filterByTransformer(this.value)">
+        <select id="dga-tf-filter" data-csp-onchange="ViewDGA.filterByTransformer(this.value)">
           <option value="">All Transformers</option>
           ${transformers.map(t => `<option value="${t.id}" ${transformerId===t.id?'selected':''}>${t.tagNumber} (${t.serialNumber})</option>`).join('')}
         </select>
@@ -79,9 +79,9 @@ const ViewDGA = (() => {
                     <td><span class="badge severity-${sev.level} ${sev.cls}" title="Driven by: ${std.drivers.join(', ') || 'all gases C1'}">Cond. ${std.condition}</span></td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" onclick="ViewDGA.showAnalysis('${r.id}')">Analyse</button>
-                        ${Auth.canDo('addTestRecord') ? `<button class="btn btn-outline btn-sm" onclick="ViewDGA.openEditReading('${r.id}')">${iconEdit()}</button>` : ''}
-                        ${Auth.can(['ADMIN']) ? `<button class="btn btn-danger btn-sm" onclick="ViewDGA.deleteReading('${r.id}')">${iconTrash()}</button>` : ''}
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="ViewDGA.showAnalysis('${r.id}')">Analyse</button>
+                        ${Auth.canDo('addTestRecord') ? `<button class="btn btn-outline btn-sm" data-csp-onclick="ViewDGA.openEditReading('${r.id}')">${iconEdit()}</button>` : ''}
+                        ${Auth.can(['ADMIN']) ? `<button class="btn btn-danger btn-sm" data-csp-onclick="ViewDGA.deleteReading('${r.id}')">${iconTrash()}</button>` : ''}
                       </div>
                     </td>
                   </tr>`;
@@ -426,7 +426,7 @@ const ViewDGA = (() => {
         <div class="form-group"><label for="dga-sampledByName-20">Sampled By (Name)</label><input name="sampledByName" placeholder="Name of technician who drew the sample" id="dga-sampledByName-20"></div>
         <div class="form-group"><label for="dga-notes-21">Notes / Observations</label><textarea name="notes" rows="2" placeholder="Visual observations, unusual conditions, equipment status…" id="dga-notes-21"></textarea></div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save & Analyse</button>
         </div>
       </form>
@@ -525,7 +525,7 @@ const ViewDGA = (() => {
         <div class="form-group"><label for="dga-sampledByName-41">Sampled By (Name)</label><input name="sampledByName" value="${r.sampledByName||''}" id="dga-sampledByName-41"></div>
         <div class="form-group"><label for="dga-notes-42">Notes / Observations</label><textarea name="notes" rows="2" id="dga-notes-42">${r.notes||''}</textarea></div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="Modal.close()">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

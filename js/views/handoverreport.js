@@ -114,7 +114,7 @@ const ViewHandoverReport = (() => {
       return `<tr>
         <td>
           <div style="font-weight:600;cursor:pointer;color:var(--color-primary)"
-               onclick="ViewHandoverReport.render('${p.id}')">${p.projectCode}</div>
+               data-csp-onclick="ViewHandoverReport.render('${p.id}')">${p.projectCode}</div>
           <div style="font-size:.8rem;color:var(--color-text-muted)">${p.title || ''}</div>
         </td>
         <td style="font-size:.85rem">${p.clientName || '—'}</td>
@@ -126,8 +126,8 @@ const ViewHandoverReport = (() => {
         <td style="font-size:.85rem">${latest ? _fmtDate(latest.generatedDate) : '—'}</td>
         <td>
           <div style="display:flex;gap:.4rem">
-            <button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.render('${p.id}')">Open →</button>
-            ${canEditReports() ? `<button class="btn btn-sm btn-primary" onclick="ViewHandoverReport.openCreateModal('${p.id}')">+ Report</button>` : ''}
+            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport.render('${p.id}')">Open →</button>
+            ${canEditReports() ? `<button class="btn btn-sm btn-primary" data-csp-onclick="ViewHandoverReport.openCreateModal('${p.id}')">+ Report</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -190,10 +190,10 @@ const ViewHandoverReport = (() => {
             ${r.remarks ? `<div style="font-size:.8rem;margin-top:.35rem;color:#374151">${r.remarks}</div>` : ''}
           </div>
           <div style="display:flex;flex-direction:column;gap:.4rem;align-items:flex-end">
-            <button class="btn btn-sm btn-primary" onclick="ViewHandoverReport.generatePreview('${r.id}','${projectId}')">Generate Preview</button>
-            ${canEdit && next ? `<button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')">${nextLabel}</button>` : ''}
-            ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.openEditModal('${r.id}','${projectId}')">Edit</button>` : ''}
-            ${canEdit && r.status === 'DRAFT' ? `<button class="btn btn-sm btn-outline" style="color:#ef4444;border-color:#ef4444" onclick="ViewHandoverReport.deleteReport('${r.id}','${projectId}')">Delete</button>` : ''}
+            <button class="btn btn-sm btn-primary" data-csp-onclick="ViewHandoverReport.generatePreview('${r.id}','${projectId}')">Generate Preview</button>
+            ${canEdit && next ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')">${nextLabel}</button>` : ''}
+            ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport.openEditModal('${r.id}','${projectId}')">Edit</button>` : ''}
+            ${canEdit && r.status === 'DRAFT' ? `<button class="btn btn-sm btn-outline" style="color:#ef4444;border-color:#ef4444" data-csp-onclick="ViewHandoverReport.deleteReport('${r.id}','${projectId}')">Delete</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -211,8 +211,8 @@ const ViewHandoverReport = (() => {
           <div class="page-sub">${project.title || ''} · ${project.clientName || ''}</div>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewHandoverReport.render()">← All Projects</button>
-          ${canEdit ? `<button class="btn btn-primary" onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ New Report</button>` : ''}
+          <button class="btn btn-outline" data-csp-onclick="ViewHandoverReport.render()">← All Projects</button>
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ New Report</button>` : ''}
         </div>
       </div>
 
@@ -238,7 +238,7 @@ const ViewHandoverReport = (() => {
       ${!reports.length
         ? `<div class="empty-state">
              <p>No handover reports yet for this project.</p>
-             ${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ Create First Report</button>` : ''}
+             ${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" data-csp-onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ Create First Report</button>` : ''}
            </div>`
         : `<div style="display:flex;flex-direction:column;gap:.75rem">${reportCards}</div>`}
     `);
@@ -288,8 +288,8 @@ const ViewHandoverReport = (() => {
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHandoverReport.createReport('${projectId}')">Create Report</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewHandoverReport.createReport('${projectId}')">Create Report</button>
       </div>
     `, 'lg');
   }
@@ -355,18 +355,18 @@ const ViewHandoverReport = (() => {
           <div id="hdr-om-list" style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:.4rem">
             ${(r.omManualChecklist || []).map((item, idx) => `
               <label style="display:flex;align-items:center;gap:.5rem;font-size:.88rem">
-                <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${item.item}
+                <input type="checkbox" ${item.checked ? 'checked' : ''} data-csp-onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${item.item}
               </label>`).join('')}
           </div>
           <div style="display:flex;gap:.5rem">
             <input type="text" id="hdr-om-new" class="form-input" placeholder="Add checklist item..." style="flex:1">
-            <button class="btn btn-sm btn-outline" onclick="ViewHandoverReport._addOmItem('${reportId}','${projectId}')">Add</button>
+            <button class="btn btn-sm btn-outline" data-csp-onclick="ViewHandoverReport._addOmItem('${reportId}','${projectId}')">Add</button>
           </div>
         </div>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHandoverReport.updateReport('${reportId}','${projectId}')">Save Changes</button>
+        <button class="btn btn-outline" data-csp-onclick="Modal.close()">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="ViewHandoverReport.updateReport('${reportId}','${projectId}')">Save Changes</button>
       </div>
     `, 'lg');
     // stash checklist in module state for editing
@@ -392,7 +392,7 @@ const ViewHandoverReport = (() => {
       const idx = _omChecklist.length - 1;
       const div = document.createElement('label');
       div.style.cssText = 'display:flex;align-items:center;gap:.5rem;font-size:.88rem';
-      div.innerHTML = `<input type="checkbox" onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${val}`;
+      div.innerHTML = `<input type="checkbox" data-csp-onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${val}`;
       list.appendChild(div);
     }
   }
@@ -804,11 +804,11 @@ const ViewHandoverReport = (() => {
     </div>
 
     <div class="no-print" style="text-align:center;padding:16px;background:#f8fafc">
-      <button onclick="window.print()"
+      <button data-csp-onclick="window.print()"
         style="padding:10px 24px;background:#1a1a1a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;margin-right:8px">
         Print / Save as PDF
       </button>
-      <button onclick="window.close()"
+      <button data-csp-onclick="window.close()"
         style="padding:10px 24px;background:#e2e8f0;color:#374151;border:none;border-radius:6px;cursor:pointer;font-size:13px">
         Close
       </button>
