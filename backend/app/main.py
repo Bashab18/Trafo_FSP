@@ -635,7 +635,24 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         elif model is None:
             result = reject("UNKNOWN_ENTITY")
         elif op.kind == "delete":
-            result = reject("UNSUPPORTED_OPERATION")
+            # Deletes are tenant-scoped tombstones, never physical deletes.  The
+            # tombstone is versioned and emitted so every device can converge.
+            if op.entity_type in {"project", "transformer"} and not ({ident["membership"].role, *(ident["membership"].extra_roles or [])} & {"ADMIN", "PROJECT_MANAGER"}):
+                result = reject("FORBIDDEN")
+            elif not row:
+                result = reject("UNKNOWN_ENTITY")
+            else:
+                row.deleted_at = utcnow()
+                row.version = (row.version or 0) + 1
+                db.flush()
+                tombstone = dump(row)
+                result = {"operation_id": op.operation_id, "status": "accepted",
+                          "server_version": row.version, "data": tombstone}
+                db.add(ChangeLog(tenant_id=tenant_id, entity_type=op.entity_type,
+                                 entity_id=row.id, kind="delete", version=row.version,
+                                 payload=tombstone, actor_id=ident["user"].id))
+                audit(db, ident, "sync.delete", op.entity_type, row.id,
+                      {"version": row.version, "source": "client_sync"})
         elif op.entity_type in {"project", "transformer"} and not ({ident["membership"].role, *(ident["membership"].extra_roles or [])} & {"ADMIN", "PROJECT_MANAGER"}):
             result = reject("FORBIDDEN")
         elif row and (row.tenant_id != tenant_id or row.deleted_at is not None or (isinstance(row, Record) and row.record_type != op.entity_type)):

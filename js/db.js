@@ -1028,6 +1028,17 @@ const DB = {
     return true;
   },
 
+  /** Apply a server tombstone without enqueueing a second delete operation. */
+  _applyServerDelete(table, id, version) {
+    if (!id || !Array.isArray(getStore()[table])) return false;
+    const s = getStore();
+    const idx = s[table].findIndex(row => row.id === id);
+    if (idx < 0) return false;
+    s[table].splice(idx, 1);
+    saveStore(s);
+    return true;
+  },
+
   /** Return list of all table names in the store. */
   _tableNames() { return Object.keys(getStore()); },
 };

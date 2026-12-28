@@ -70,7 +70,12 @@ const ViewSync = (() => {
       for (const item of page.items || []) {
         const table = RecordRegistryReverse[item.entity_type];
         const row = item.data || {};
-        if (!table || item.kind === 'delete') continue;
+        if (!table) throw new Error(`Unsupported server entity type: ${item.entity_type}`);
+        if (item.kind === 'delete') {
+          DB._applyServerDelete(table, item.entity_id, item.version);
+          count++;
+          continue;
+        }
         if (DB.filter('actionQueue', a => a.type === table && a.payload?.id === item.entity_id && a.status !== 'DONE').length) continue;
         const record = table === 'projects'
           ? { ...row.payload, id: item.entity_id, name: row.name, status: row.status }
