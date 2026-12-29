@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     frontend_origins: str = "http://localhost:8000,http://127.0.0.1:8000"
     max_attachment_bytes: int = 4 * 1024 * 1024
     max_request_bytes: int = 10 * 1024 * 1024
-    allowed_attachment_mime_types: str = "application/pdf,image/jpeg,image/png,text/plain"
+    allowed_attachment_mime_types: str = "application/pdf,image/jpeg,image/png,image/webp,text/plain"
     upload_dir: str = "./data/attachments"
     smtp_host: str = ""
     smtp_port: int = 1025

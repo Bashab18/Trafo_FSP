@@ -104,6 +104,22 @@ sequenceDiagram
 Stale versions return `409` with the current authorized row. The server decides
 the accepted version; client timestamps never win conflicts.
 
+### Files inside records
+
+Photos, signatures and documents are held in the browser as `data:` URLs. Before
+a record is pushed, each one is replaced by the marker
+`tfsp-attachment:sha256:<hash>`; the file itself is then uploaded to
+`/api/v1/attachments` for that record. Other devices list and download the files
+and restore the markers. Files are limited to `MAX_ATTACHMENT_BYTES` (4 MB) and
+to PDF, JPEG, PNG, WebP and plain text, checked by content as well as by name.
+
+File contents are stored on disk under `UPLOAD_DIR`; PostgreSQL holds only their
+metadata. **Production needs a persistent disk there** (on Render, attach a disk
+and set `UPLOAD_DIR` to a folder on its mount path) and the disk must be part of
+the backup plan. The default container disk is erased on every redeploy or
+restart. If that happens the API reports the affected files as unavailable, and
+they return only when a device that still holds them syncs that record again.
+
 ## Core data model
 
 ```mermaid
@@ -130,7 +146,7 @@ erDiagram
 | Transformers | `/api/v1/transformers` | Tenant-scoped asset list/create/update |
 | Records | `/api/v1/records/{record_type}` | Registered commissioning and safety records |
 | Sync | `/api/v1/sync/push`, `/pull` | Offline outbox submission and ordered change feed |
-| Attachments | `/api/v1/attachments/*` | Private file initialization, upload, and download |
+| Attachments | `/api/v1/attachments/*` | Private file initialization, upload, listing, and download |
 | Health | `/health/live`, `/health/ready` | Process and database checks |
 
 ## Verification

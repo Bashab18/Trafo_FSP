@@ -8,14 +8,15 @@ from pathlib import Path
 from secrets import token_urlsafe
 from uuid import uuid4
 from argon2 import PasswordHasher
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
-from . import access
+from . import access, attachments
 from .config import get_settings
 from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
@@ -25,7 +26,7 @@ from .record_validation import APPROVAL_ROLES, APPROVED_STATES, validate_record
 from .record_fields import InvalidRecordField, normalize_record_body, normalize_sync_data
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
 from .record_schemas import validate_payload
-from .policy import (GRANTABLE_ROLES, RELEASE_STATUSES, PROJECT_WRITE_ROLES, RECORD_WRITE_ROLES,
+from .policy import (GRANTABLE_ROLES, RELEASE_STATUSES, PROJECT_WRITE_ROLES,
                      TRANSFORMER_WRITE_ROLES, can_write_type, has_role, requires_release_gate)
 
 settings = get_settings()
@@ -253,17 +254,6 @@ def clear_rate_limit(db: DBSession, key: str):
     if row:
         db.delete(row)
         db.commit()
-def valid_attachment_signature(data: bytes, mime_type: str) -> bool:
-    mime = mime_type.lower()
-    if mime == "application/pdf":
-        return data.startswith(b"%PDF-")
-    if mime == "image/png":
-        return data.startswith(b"\x89PNG\r\n\x1a\n")
-    if mime == "image/jpeg":
-        return data.startswith(b"\xff\xd8\xff")
-    if mime == "text/plain":
-        return b"\x00" not in data
-    return False
 def issue_auth_token(db, user: User, purpose: str) -> str:
     raw = token_urlsafe(32)
     db.add(AuthToken(user_id=user.id, purpose=purpose, token_hash=sha256(raw.encode()).hexdigest(), expires_at=utcnow() + timedelta(minutes=settings.auth_token_ttl_minutes)))
@@ -1056,45 +1046,21 @@ def audit_events(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=
     return {"items": [access.audit_view(ident, dump(x)) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 
 @app.post("/api/v1/attachments/init")
-def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession=Depends(get_db)):
-    if bytes < 0 or bytes > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
-    if mime_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
-    if len(Path(filename).name) > 255: fail(422, "INVALID_FILENAME", "Filename is too long")
-    if len(sha256_hex) != 64 or any(c not in "0123456789abcdefABCDEF" for c in sha256_hex): fail(422, "INVALID_HASH", "SHA-256 must be a 64-character hexadecimal value")
-    owner_type = owner_type.lower()
-    if owner_type == "project":
-        owner = db.scalar(select(Project).where(Project.id == owner_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)))
-    elif owner_type == "transformer":
-        owner = db.scalar(select(Transformer).where(Transformer.id == owner_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
-    elif owner_type in ALLOWED_TYPES:
-        owner = db.scalar(select(Record).where(Record.id == owner_id, Record.tenant_id == ident["tenant"].id, Record.record_type == owner_type, Record.deleted_at.is_(None)))
-    else:
-        fail(422, "UNKNOWN_OWNER_TYPE", "Attachment owner type is not registered")
-    if not owner:
-        fail(404, "OWNER_NOT_FOUND", "Attachment owner is outside scope")
-    if owner.created_by != ident["user"].id and ident["membership"].role != "ADMIN":
-        fail(403, "NOT_OWNER", "Only the owner or an administrator can attach a file")
-    aid = uid(); key = f"{ident['tenant'].id}/{aid}/{Path(filename).name}"
-    from .models import Attachment
-    row = Attachment(id=aid, tenant_id=ident["tenant"].id, owner_type=owner_type, owner_id=owner_id, object_key=key, filename=Path(filename).name, mime_type=mime_type, bytes=bytes, sha256=sha256_hex)
-    db.add(row); db.commit(); return {"id": aid, "upload_url": f"/api/v1/attachments/{aid}/upload", "state": "PENDING"}
+def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
+    return attachments.init_attachment(db, ident, owner_type, owner_id, filename, mime_type, bytes, sha256_hex)
 
-@app.post("/api/v1/attachments/{attachment_id}/upload")
-async def attachment_upload(attachment_id: str, file: UploadFile=File(...), ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession=Depends(get_db)):
-    from .models import Attachment
-    row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == ident["tenant"].id))
-    if not row: fail(404, "ATTACHMENT_NOT_FOUND", "Attachment not found")
-    if file.content_type and file.content_type.lower() not in settings.allowed_mime_types: fail(422, "UNSUPPORTED_FILE_TYPE", "Attachment type is not allowed")
-    data = await file.read(settings.max_attachment_bytes + 1)
-    if len(data) > settings.max_attachment_bytes: fail(422, "FILE_TOO_LARGE", "Attachment exceeds configured limit")
-    if not valid_attachment_signature(data, row.mime_type): fail(422, "FILE_SIGNATURE_MISMATCH", "File contents do not match the declared type")
-    if sha256(data).hexdigest() != row.sha256: fail(422, "HASH_MISMATCH", "SHA-256 does not match initialization")
-    path = Path(settings.upload_dir) / row.object_key; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(data)
-    row.state = "COMPLETE"; db.commit(); return {"id": row.id, "state": row.state}
+@app.get("/api/v1/attachments")
+def attachment_list(owner_type: str, owner_id: str, ident=Depends(auth), db: DBSession=Depends(get_db)):
+    return attachments.list_attachments(db, ident, owner_type, owner_id)
+
+# The body is read by hand: a File(...) parameter would be parsed, without a
+# size limit, before the caller is authenticated.
+@app.post("/api/v1/attachments/{attachment_id}/upload", openapi_extra={"requestBody": {"required": True, "content": {"multipart/form-data": {
+    "schema": {"type": "object", "required": ["file"], "properties": {"file": {"type": "string", "format": "binary"}}}}}}})
+async def attachment_upload(attachment_id: str, request: Request, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
+    data, content_type = await attachments.read_upload(request)
+    return await run_in_threadpool(attachments.store_upload, db, ident, attachment_id, data, content_type)
 
 @app.get("/api/v1/attachments/{attachment_id}/download")
 def attachment_download(attachment_id: str, ident=Depends(auth), db: DBSession=Depends(get_db)):
-    from .models import Attachment
-    row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == ident["tenant"].id, Attachment.state == "COMPLETE"))
-    if not row: fail(404, "ATTACHMENT_NOT_FOUND", "Attachment not found")
-    return FileResponse(Path(settings.upload_dir) / row.object_key, media_type=row.mime_type, filename=row.filename)
+    return attachments.download_attachment(db, ident, attachment_id)
