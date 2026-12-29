@@ -54,11 +54,11 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
             ${signed ? '✓' : i + 1}
           </div>
           <div class="chain-step-body">
-            <div class="chain-step-title">${step.icon} ${step.label}</div>
+            <div class="chain-step-title">${esc(step.icon)} ${esc(step.label)}</div>
             ${signed ? `
               <div class="chain-step-meta">
-                Signed by <strong>${DB.find('users', step.signedById)?.fullName ?? '—'}</strong>
-                via ${step.method} · ${fmtDateTime(step.signedAt)}
+                Signed by <strong>${esc(DB.find('users', step.signedById)?.fullName ?? '—')}</strong>
+                via ${esc(step.method)} · ${fmtDateTime(step.signedAt)}
               </div>` : isCurrent ? `
               <div class="chain-step-meta text-blue">Awaiting signature</div>` : `
               <div class="chain-step-meta text-muted">Waiting for previous step</div>`
@@ -212,9 +212,9 @@ const ViewSignatures = globalThis.ViewSignatures = (() => {
 
     const sigRows = (sig?.signingChain || []).filter(s => s.status === 'SIGNED').map(s => `
       <tr>
-        <td>${s.label}</td>
-        <td>${DB.find('users', s.signedById)?.fullName ?? '—'}</td>
-        <td>${s.method}</td>
+        <td>${esc(s.label)}</td>
+        <td>${esc(DB.find('users', s.signedById)?.fullName ?? '—')}</td>
+        <td>${esc(s.method)}</td>
         <td>${s.signedAt ? fmtDateTime(s.signedAt) : '—'}</td>
       </tr>`).join('');
 

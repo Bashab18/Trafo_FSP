@@ -39,7 +39,7 @@ def world():
     password_hash = PasswordHasher().hash(PASSWORD)
     run = uid()[:8]
     people = {"creator": ("a", "FIELD_ENGINEER"), "reviewer": ("a", "QA_INSPECTOR"), "admin": ("a", "ADMIN"),
-              "viewer": ("a", "VIEWER"), "outsider": ("b", "ADMIN")}
+              "viewer": ("a", "VIEWER"), "customer": ("a", "CUSTOMER_REP"), "outsider": ("b", "ADMIN")}
     clients = {}
     with TestClient(app):
         with SessionLocal() as db:
@@ -126,6 +126,26 @@ def test_any_letter_case_of_the_owner_type_is_one_owner(world):
     assert init(world.admin, project, owner_type="PROJECT").status_code == 200
     assert code(init(world.creator, owner, owner_type="unknown")) == "UNKNOWN_OWNER_TYPE"
     assert code(init(world.creator, owner, owner_type="pdTests")) == "OWNER_NOT_FOUND"
+
+
+def test_no_new_files_once_the_record_is_locked(world):
+    for record_type, status in (("riskAssessments", "ACTIVE"), ("workOrders", "CLOSED"), ("vacuumLogs", "COMPLETED"),
+                                ("vacuumLogs", "approved ")):
+        owner = world.record(record_type=record_type, status=status)
+        for client in (world.creator, world.admin):
+            assert code(init(client, owner, owner_type=record_type)) == "RECORD_LOCKED"
+        proved = world.record({"photo": marker(PNG)}, record_type=record_type, status=status)
+        attach(world.creator, proved, owner_type=record_type)
+    attach(world.creator, world.record(record_type="workOrders", status="IN_PROGRESS"), owner_type="workOrders")
+
+
+def test_customer_cannot_probe_records_of_another_transformer(world):
+    hidden = world.record({"photo": marker(PNG)}, record_type="complaints")
+    for owner in (hidden, uid()):
+        assert init(world.customer, owner, owner_type="complaints").status_code == 404
+        assert code(init(world.customer, owner, owner_type="complaints")) == "OWNER_NOT_FOUND"
+    pending = init(world.creator, hidden, owner_type="complaints").json()["id"]
+    assert code(send(world.customer, pending)) == code(send(world.customer, uid())) == "ATTACHMENT_NOT_FOUND"
 
 
 def test_init_is_idempotent(world):

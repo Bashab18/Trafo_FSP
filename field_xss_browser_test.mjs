@@ -94,6 +94,32 @@ try {
     assert(result.text && !result.injected && !result.executed && result.printSafe, table + ' ' + field + ' ' + JSON.stringify(result));
     console.log(table + '.' + field + ': PASS');
   }
+
+  // Signature chains arrive from other people's devices, the customer's included.
+  await page.addScriptTag({ url: base + '/js/views/signatures.js' });
+  const chain = await page.evaluate(payload => {
+    const saved = [DB.filter, WorkOrders.find, Auth.currentUser, window.renderMain, window.setBreadcrumb, window.open];
+    const step = { role: 'CUSTOMER_REP', status: 'SIGNED', icon: payload, label: payload, method: payload, signedAt: '2026-01-01T00:00:00Z' };
+    let screen = '', print = '';
+    try {
+      DB.filter = table => (table === 'signatures' ? [{ id: 's', workOrderId: 'w', status: 'COMPLETED', currentStep: 1, signingChain: [step] }] : []);
+      WorkOrders.find = () => ({ id: 'w', workOrderCode: 'WO', type: 'TEST' });
+      Auth.currentUser = () => ({ id: 'u', role: 'ADMIN' });
+      window.renderMain = html => { screen = html; };
+      window.setBreadcrumb = () => {};
+      window.open = () => ({ document: { write: value => { print = value; }, close() {} }, print() {} });
+      ViewSignatures.render('w');
+      ViewSignatures.printReport('w');
+    } finally {
+      [DB.filter, WorkOrders.find, Auth.currentUser, window.renderMain, window.setBreadcrumb, window.open] = saved;
+    }
+    return [screen, print].map(html => {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      return doc.body.textContent.includes(payload) && !doc.querySelector('img[src="x"],svg[onload]');
+    });
+  }, payload);
+  assert.deepEqual(chain, [true, true], 'signature chain fields must be escaped');
+  console.log('signatures.signingChain: PASS');
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

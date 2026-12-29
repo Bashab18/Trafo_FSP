@@ -8,6 +8,7 @@ transformer link always reaches the scope checks wherever it was written.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from .record_registry import RECORD_TYPES, default_status
@@ -25,6 +26,16 @@ ENVELOPE_KEYS = frozenset({
     "tenant_id", "created_by", "record_type",
 })
 _AMBIGUOUS_KEYS = frozenset({"kind", "version", "entityId"})
+
+
+def readable_json(data: dict) -> dict:
+    """Replace half characters (a cut-off emoji), which no response could be encoded with."""
+    try:
+        json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
+        return data
+    except UnicodeEncodeError:
+        text = json.dumps(data, ensure_ascii=False)
+        return json.loads(text.encode("utf-16", "surrogatepass").decode("utf-16", "replace"))
 
 
 class InvalidRecordField(ValueError):
@@ -95,10 +106,9 @@ def normalize_sync_data(record_type: str, entity_id: str, kind: str, data: dict)
         given, value = _take(sources, (column, alias), MAX_ID)
         if given:
             result[column] = value
-    removed = {"status", *LINKS, *LINKS.values()}
     result["payload"] = {
         key: value for key, value in business.items()
-        if not (key in removed if nested else _is_envelope(key, value, record_type, entity_id, kind))
+        if not (key in ENVELOPE_KEYS if nested else _is_envelope(key, value, record_type, entity_id, kind))
     }
     return result
 
