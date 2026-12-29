@@ -1,7 +1,19 @@
 /**
- * sync.js — Offline action queue viewer + manual sync trigger
+ * sync.js — Offline action queue viewer + sync engine
  * The action queue stores mutations made offline; sync pushes them to the server.
- * Offline mode remains local; connected mode pushes the outbox to the FastAPI service.
+ *
+ * Rules the engine keeps:
+ *  - Every edit stays a separate full snapshot. Edits of one record go to the
+ *    server strictly in order, at most ONE per record in a request. Two in one
+ *    request would need a guessed version for the second, and if the first lost
+ *    to somebody else's change that guess could match theirs and overwrite it.
+ *  - `baseVersion` is the server version an edit was made on. It moves forward
+ *    only through our own accepted edits, so a foreign change always conflicts.
+ *  - The operation id is the server's idempotency key and the content is hashed
+ *    with it. An unclear outcome (timeout, reload) resends the same id with the
+ *    same content; a definite rejection is cached, so a new attempt has a new id.
+ *  - Photos are not copied into the queue. A placeholder with a fingerprint is
+ *    stored and the bytes are taken from the local record when sending.
  */
 
 const ViewSync = globalThis.ViewSync = (() => {
@@ -10,14 +22,72 @@ const ViewSync = globalThis.ViewSync = (() => {
   }
 
   const STATUS_COLOR = { PENDING: 'badge-warning', DONE: 'badge-success', FAILED: 'badge-danger', PROCESSING: 'badge-info' };
+  const MAX_QUEUE = 500;
+  const BATCH_OPERATIONS = 50;              // server limit per request
+  const BATCH_BYTES = 8 * 1024 * 1024;      // server limit is 10 MB
+  const CURSOR_OVERLAP = 50;                // re-read a little: commits can land out of order
+  const MARKER = 'tfsp-attachment:sha256:';
+  const LOCAL_FILE = 'tfsp-local-file:';
 
-  let _syncing = false;
+  // Rejections of the content itself: a later, corrected snapshot can replace them.
+  const CONTENT_REJECTIONS = ['INVALID_RECORD', 'INVALID_FIELD', 'INVALID_PAYLOAD', 'INVALID_OVERRIDE',
+    'ENGINEERING_DATA_REJECTED', 'ENGINEERING_REVIEW_REQUIRED', 'RELEASE_GATE_BLOCKED', 'TRANSFORMER_REQUIRED',
+    'PROJECT_NOT_FOUND', 'TRANSFORMER_NOT_FOUND', 'PROJECT_TRANSFORMER_MISMATCH', 'REQUEST_TOO_LARGE', 'HTTP_422'];
+  const ALREADY_ON_SERVER = ['ALREADY_EXISTS', 'ID_CONFLICT', 'IDEMPOTENCY_KEY_REUSE'];
+  const DELETED_ON_SERVER = ['SERVER_DELETED_CONFLICT', 'OUT_OF_SCOPE'];
+  const MESSAGES = {
+    conflict: 'Someone else changed this record after you opened it. Choose which version to keep.',
+    SERVER_DELETED_CONFLICT: 'This record was deleted on the server while you were editing it.',
+    OUT_OF_SCOPE: 'This record was deleted on the server, or you no longer have access to it.',
+    UNKNOWN_ENTITY: 'The server does not have this record.',
+    ALREADY_EXISTS: 'The server already has this record.',
+    ID_CONFLICT: 'The server already uses this record number.',
+    IDEMPOTENCY_KEY_REUSE: 'An earlier version of this change already reached the server.',
+    FORBIDDEN: 'Your role is not allowed to make this change.',
+    NOT_OWNER: 'Only the person who created this record, or an authorized reviewer, can change it.',
+    INVALID_RECORD: 'The server did not accept some values. Correct the record and save it again.',
+    INVALID_FIELD: 'A name, tag, status or link is empty, too long or not text. Correct the record and save it again.',
+    INVALID_PAYLOAD: 'The record could not be read by the server.',
+    INVALID_OVERRIDE: 'The engineering override is not valid.',
+    ENGINEERING_DATA_REJECTED: 'Engineering checks rejected this data. Correct the record and save it again.',
+    ENGINEERING_REVIEW_REQUIRED: 'Engineering checks need an administrator review before this can be saved.',
+    RELEASE_GATE_BLOCKED: 'The transformer data must be accepted before this record can be released.',
+    TRANSFORMER_REQUIRED: 'Select a transformer before releasing this record.',
+    PROJECT_NOT_FOUND: 'The project of this record is not on the server.',
+    TRANSFORMER_NOT_FOUND: 'The transformer of this record is not on the server.',
+    PROJECT_TRANSFORMER_MISMATCH: 'The transformer belongs to a different project.',
+    FILE_UPLOAD_REQUIRED: 'This record has photos or files that cannot be uploaded by this version of the app yet.',
+    FILE_TOO_LARGE: 'A photo or file is too large for the server.',
+    UNSUPPORTED_FILE_TYPE: 'The server does not accept this type of file.',
+    SERVER_TYPE_UNSUPPORTED: 'The server does not store this kind of record.',
+    UNKNOWN_OPERATION: 'This change could not be understood.',
+    NO_SERVER_ACK: 'The server did not confirm this change. Retry to send it again.',
+    HTTP_422: 'The server did not accept some values. Correct the record and save it again.',
+    FILE_READ_FAILED: 'A photo or file of this record could not be read.',
+    UPLOAD_FAILED: 'The record is saved on the server, but a photo or file could not be uploaded.',
+    REQUEST_TOO_LARGE: 'This record is too large for the server.',
+    NETWORK: 'The server could not be reached. This will be sent again automatically.',
+    AUTH_REQUIRED: 'Your session has expired. Sign out and sign in again to send this change.',
+    INVALID_SESSION: 'Your session has expired. Sign out and sign in again to send this change.',
+  };
 
   function onSyncPage() { return /^#\/?sync\/?$/.test(location.hash); }
+  function files() { return globalThis.AttachmentSync; }
+  function validVersion(v) { return Number.isInteger(v) && v > 0 ? v : null; }
 
-  const MAX_QUEUE = 500;
+  /* ── Queue row helpers ───────────────────────────────────────────── */
   function operationKind(operation) {
     return ({ INSERT: 'create', CREATE: 'create', UPDATE: 'update', DELETE: 'delete' })[String(operation).toUpperCase()] || null;
+  }
+  function entityId(a) { return a.payload?.id || a.payload?.entityId || a.id; }
+  function recordKey(type, id) { return type + '\n' + id; }
+  function patch(action, changes) {
+    DB.update('actionQueue', action.id, changes);
+    Object.assign(action, changes);
+  }
+  /* Queued edits of one record the server has not accepted, oldest first. */
+  function outstanding(type, id) {
+    return DB.filter('actionQueue', a => a.type === type && a.status !== 'DONE' && !a.accepted && entityId(a) === id);
   }
 
   function operationData(action) {
@@ -25,16 +95,45 @@ const ViewSync = globalThis.ViewSync = (() => {
     delete data.serverVersion;
     if (action.type === 'projects' && data.title != null && data.name == null) data.name = data.title;
     if (action.type === 'transformers' && data.tagNumber != null && data.tag == null) data.tag = data.tagNumber;
+    // Empty form fields: the server rejects '' for links and names.
+    ['projectId', 'transformerId'].forEach(k => { if (data[k] === '') data[k] = null; });
+    ['status', 'name', 'title', 'tag', 'tagNumber'].forEach(k => { if (data[k] === '') delete data[k]; });
     return data;
   }
   function baseVersion(action) {
+    if (action.baseVersion !== undefined) return action.baseVersion;
+    // Queue rows written before baseVersion existed.
     const payload = action.payload || {};
-    if (Number.isInteger(payload.serverVersion) && payload.serverVersion > 0) return payload.serverVersion;
-    if (action.type !== 'documents' && Number.isInteger(payload.version) && payload.version > 0) return payload.version;
+    if (validVersion(payload.serverVersion)) return payload.serverVersion;
+    if (action.type !== 'documents' && validVersion(payload.version)) return payload.version;
     return null;
   }
-  let _lastSyncMem = null;
 
+  /* base version -> version after our own accepted edit, per record. Needed when
+     a snapshot older than the last sync comes back (undo restores the old row). */
+  const _own = new Map();
+  function rememberOwn(key, from, to) {
+    if (from === to) return;
+    if (!_own.has(key)) _own.set(key, new Map());
+    _own.get(key).set(from, to);
+  }
+  function advance(key, version) {
+    const steps = _own.get(key);
+    const seen = new Set();
+    while (steps?.has(version) && !seen.has(version)) { seen.add(version); version = steps.get(version); }
+    return version;
+  }
+  /* Move this record's version from `from` to `to` for the waiting edits and the local row. */
+  function moveVersion(type, id, from, to, exceptId) {
+    rememberOwn(recordKey(type, id), from, to);
+    outstanding(type, id).forEach(a => {
+      if (a.id !== exceptId && baseVersion(a) === from) patch(a, { baseVersion: to });
+    });
+    const local = DB.find(type, id);
+    if (local && (validVersion(local.serverVersion) || 0) < to) DB._applyServerRecord(type, { id }, to);
+  }
+
+  let _lastSyncMem = null;
   function getLastSync() {
     try { return localStorage.getItem('tfsp_last_sync') || _lastSyncMem; } catch(e) { return _lastSyncMem; }
   }
@@ -43,19 +142,45 @@ const ViewSync = globalThis.ViewSync = (() => {
     try { localStorage.setItem('tfsp_last_sync', v); } catch(e) {}
   }
 
-  function slimPayload(v, depth) {
-    if (typeof v === 'string') return v.startsWith('data:') ? '[omitted]' : v;
-    if (!v || typeof v !== 'object' || (depth || 0) > 4) return v;
-    if (Array.isArray(v)) return v.map(x => slimPayload(x, (depth || 0) + 1));
+  /* ── Files inside records ────────────────────────────────────────── */
+  function mapStrings(v, fn) {
+    if (typeof v === 'string') return fn(v);
+    if (!v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(x => mapStrings(x, fn));
     const out = {};
-    Object.keys(v).forEach(k => { if (k !== 'passwordHash') out[k] = slimPayload(v[k], (depth || 0) + 1); });
+    Object.keys(v).forEach(k => { out[k] = mapStrings(v[k], fn); });
     return out;
   }
+  function someString(v, test) {
+    if (typeof v === 'string') return test(v);
+    return !!v && typeof v === 'object' && Object.values(v).some(x => someString(x, test));
+  }
+  const isDataUrl = s => /^data:[\w.+-]+\/[\w.+-]+[;,]/.test(s);   // not a note that begins "data: …"
+  const hasEmbeddedFile = v => someString(v, isDataUrl);
+  const hasPlaceholder = v => someString(v, s => s.startsWith(LOCAL_FILE));
+  const hasMarker = v => someString(v, s => s.startsWith(MARKER));
 
-  function hasEmbeddedFile(v) {
-    if (typeof v === 'string') return v.startsWith('data:');
-    if (!v || typeof v !== 'object') return false;
-    return Object.values(v).some(hasEmbeddedFile);
+  /* Cheap synchronous content fingerprint (not a security hash). */
+  function fingerprint(s) {
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
+    }
+    return LOCAL_FILE + s.length + ':' + (a >>> 0).toString(16) + (b >>> 0).toString(16);
+  }
+  function slimPayload(record) {
+    const slim = mapStrings(record, s => isDataUrl(s) ? fingerprint(s) : s);
+    if (slim && typeof slim === 'object') delete slim.passwordHash;
+    return slim;
+  }
+  /* Put the bytes back from the current local record. A photo that was replaced
+     or removed since has no bytes left; the later edit carries the final state. */
+  function restoreFiles(payload, local) {
+    const found = new Map();
+    someString(local, s => { if (isDataUrl(s)) found.set(fingerprint(s), s); return false; });
+    return mapStrings(payload, s => s.startsWith(LOCAL_FILE) ? (found.get(s) ?? null) : s);
   }
 
   function pruneQueue() {
@@ -68,124 +193,583 @@ const ViewSync = globalThis.ViewSync = (() => {
   }
 
   /* ── Enqueue a mutation ──────────────────────────────────────────── */
+  /* True when the server certainly does not have this record yet. */
+  function isUnsentCreate(a) {
+    return !!a && operationKind(a.operation) === 'create' && (a.attempted === false
+      || (a.status === 'FAILED' && a.serverRejected === true && !ALREADY_ON_SERVER.includes(a.errorMessage)));
+  }
+
+  /* A snapshot whose content was refused can never be accepted. The next full
+     snapshot contains the same edits plus the correction, so it takes over the
+     position — unless a status step would be skipped. */
+  function supersedeRejected(type, id) {
+    let [head, next] = outstanding(type, id);
+    while (head && next && head.status === 'FAILED' && head.serverRejected
+      && CONTENT_REJECTIONS.includes(head.errorMessage)) {
+      const deleting = operationKind(next.operation) === 'delete';
+      if (!deleting && head.payload?.status !== next.payload?.status) return;
+      patch(next, { baseVersion: baseVersion(head),
+        ...(!deleting && operationKind(head.operation) === 'create' ? { operation: 'INSERT' } : {}) });
+      DB.delete('actionQueue', head.id);
+      [head, next] = outstanding(type, id);
+    }
+  }
+
   function enqueue(entityType, operation, payload) {
-    const fullRecord = operation === 'DELETE' ? payload : DB.find(entityType, payload?.id);
-    const source = fullRecord || payload;
+    if (RecordLocalOnly.includes(entityType)) return null;
+    const kind = operationKind(operation);
+    const source = (kind === 'delete' ? null : DB.find(entityType, payload?.id)) || payload;
+    const id = source?.id;
+    const slim = slimPayload(source);
+    const key = recordKey(entityType, id);
+    const open = id ? outstanding(entityType, id) : [];
+    let base = advance(key, validVersion(source?.serverVersion));
+
+    if (kind === 'delete' && open.length
+      && (isUnsentCreate(open[0]) || open[0].errorMessage === 'SERVER_DELETED_CONFLICT')) {
+      // Nothing on the server to delete: drop the record's queued edits instead.
+      open.forEach(a => DB.delete('actionQueue', a.id));
+      refreshSyncBadge();
+      return null;
+    }
+    const last = open.at(-1);
+    if (kind === 'create' && last && operationKind(last.operation) === 'delete'
+      && (last.attempted === false || (last.status === 'FAILED' && last.serverRejected))) {
+      // Undo of a delete the server never applied: take the delete back.
+      base = baseVersion(last);
+      DB.delete('actionQueue', last.id);
+      if (base && DB.find(entityType, id)) DB._applyServerRecord(entityType, { id }, base);
+      if (JSON.stringify({ ...slim, serverVersion: 0 }) === JSON.stringify({ ...last.payload, serverVersion: 0 })) {
+        refreshSyncBadge();
+        return null;
+      }
+      operation = 'UPDATE';
+    } else if (kind === 'update' && base && DB.find(entityType, id)?.serverVersion !== base) {
+      DB._applyServerRecord(entityType, { id }, base);    // undo put an old version back
+    }
+
+    if (operationKind(operation) === 'create') base = null;
+    else if (base === null) base = open.length ? baseVersion(open.at(-1)) : undefined;   // undefined: see baseVersion()
     const queued = DB.insert('actionQueue', {
       type:            entityType,
       operation,
-      payload: slimPayload(source),
-      status:          hasEmbeddedFile(source) ? 'FAILED' : 'PENDING',
+      payload:         slim,
+      ...(base !== undefined ? { baseVersion: base } : {}),
+      status:          'PENDING',
+      attempted:       false,
       retryCount:      0,
       clientTimestamp: new Date().toISOString(),
-      errorMessage:    hasEmbeddedFile(source) ? 'FILE_UPLOAD_REQUIRED' : null,
+      errorMessage:    null,
     });
+    if (id) supersedeRejected(entityType, id);
     refreshSyncBadge();
     return queued;
   }
 
-  async function pullFromServer() {
-    if (typeof TFSPApi === 'undefined' || !TFSPApi.enabled()) return 0;
-    let cursor = 0, count = 0, hasMore;
-    do {
-      const page = await TFSPApi.pull(cursor);
-      for (const item of page.items || []) {
-        const table = RecordRegistryReverse[item.entity_type];
-        const row = item.data || {};
-        if (!table) throw new Error(`Unsupported server entity type: ${item.entity_type}`);
-        if (item.kind === 'delete') {
-          const localActions = DB.filter('actionQueue', a => a.type === table
-            && (a.payload?.id === item.entity_id || a.payload?.entityId === item.entity_id)
-            && a.status !== 'DONE');
-          if (localActions.length) {
-            localActions.forEach(a => DB.update('actionQueue', a.id, {
-              status: 'FAILED', errorMessage: 'SERVER_DELETED_CONFLICT', serverRejected: true,
-            }));
-            refreshSyncBadge();
-            continue;
-          }
-          DB._applyServerDelete(table, item.entity_id, item.version);
-          count++;
-          continue;
+  /* Repair rows left by a closed tab or an older version. Safe to repeat. */
+  function prepareQueue() {
+    DB.filter('actionQueue', a => RecordLocalOnly.includes(a.type)).forEach(a => DB.delete('actionQueue', a.id));
+    // Only the tab holding the sync lock processes rows, so these are leftovers.
+    // The outcome is unknown: keep the id, the server recognises a repeat.
+    DB.filter('actionQueue', a => a.status === 'PROCESSING').forEach(a => patch(a, { status: 'PENDING' }));
+    DB.filter('actionQueue', a => a.status === 'FAILED').forEach(a => {
+      const code = String(a.errorMessage || '');
+      const neverSent = (code === 'SERVER_TYPE_UNSUPPORTED' && RecordRegistry[a.type])
+        || (code === 'FILE_UPLOAD_REQUIRED' && files());
+      // Older versions marked network and HTTP failures FAILED with free text.
+      const oldTransport = a.attempted === undefined && a.serverRejected === undefined
+        && code !== 'conflict' && !/^[A-Z_]+$/.test(code);
+      if (!neverSent && !oldTransport) return;
+      const id = entityId(a);
+      if (a.attempted === undefined && operationKind(a.operation) === 'update') {
+        const rows = DB.filter('actionQueue', b => b.type === a.type && entityId(b) === id);
+        if (rows.slice(rows.findIndex(b => b.id === a.id) + 1).some(b => b.status === 'DONE')) {
+          DB.delete('actionQueue', a.id);   // a newer full snapshot was already accepted
+          return;
         }
-        if (DB.filter('actionQueue', a => a.type === table && a.payload?.id === item.entity_id && a.status !== 'DONE').length) continue;
-        const record = table === 'projects'
-          ? { ...row.payload, id: item.entity_id, name: row.name, status: row.status }
-          : table === 'transformers'
-            ? { ...row.payload, id: item.entity_id, tagNumber: row.tag, projectId: row.project_id, status: row.status }
-            : { ...(row.payload || {}), id: item.entity_id, status: row.status, projectId: row.project_id, transformerId: row.transformer_id };
-        if (DB._applyServerRecord(table, record, item.version)) count++;
       }
-      if (!page.items?.length || page.next_cursor <= cursor) break;
-      cursor = page.next_cursor;
-      hasMore = page.has_more;
-    } while (hasMore);
+      const changes = { status: 'PENDING', errorMessage: null };
+      if (neverSent && !a.accepted) changes.attempted = false;
+      if (neverSent && a.attempted === undefined) {
+        const relink = (v, local) => {
+          if (v === '[omitted]') return typeof local === 'string' && isDataUrl(local) ? fingerprint(local) : null;
+          if (!v || typeof v !== 'object') return v;
+          if (Array.isArray(v)) return v.map((x, i) => relink(x, local?.[i]));
+          return Object.fromEntries(Object.keys(v).map(k => [k, relink(v[k], local?.[k])]));
+        };
+        changes.payload = slimPayload(relink(a.payload, DB.find(a.type, id)));
+      }
+      patch(a, changes);
+    });
+    refreshSyncBadge();
+  }
+
+  /* ── Pull ────────────────────────────────────────────────────────── */
+  let _cursor = 0;
+
+  /* Newest state per record. Older versions in the log are never applied, so a
+     screen cannot show, or an edit start from, a state that is already history. */
+  async function fetchChanges(from) {
+    const latest = new Map();
+    let cursor = from, more = true, error = null;
+    try {
+      while (more) {
+        const page = await TFSPApi.pull(cursor);
+        for (const item of page.items || []) {
+          const key = item.entity_type + '\n' + item.entity_id;
+          latest.delete(key);
+          latest.set(key, item);
+        }
+        // A page can be empty (records you may not see) and still have more after it.
+        more = !!page.has_more && page.next_cursor > cursor;
+        if (page.next_cursor > cursor) cursor = page.next_cursor;
+      }
+    } catch (e) { error = e; }
+    return { latest, cursor, error };
+  }
+
+  function isoTime(value) {
+    if (!value) return null;
+    const text = String(value);
+    const date = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(text) ? text : text + 'Z');
+    return isNaN(date) ? null : date.toISOString();
+  }
+
+  function toLocalRecord(table, item, local) {
+    const row = item.data || {};
+    const record = { ...(row.payload || {}), id: item.entity_id, status: row.status };
+    if (table === 'projects') {
+      record.name = row.name;
+      record.title = record.title ?? row.name;
+    } else if (table === 'transformers') {
+      record.tagNumber = row.tag;
+      record.projectId = row.project_id;
+    } else {
+      record.projectId = row.project_id;
+      record.transformerId = row.transformer_id;
+    }
+    if (record.status === RecordUnsetStatus) delete record.status;
+    // Views sort with createdAt.localeCompare, so it must always be a string.
+    record.createdAt = isoTime(row.created_at) || local?.createdAt || isoTime(row.updated_at) || new Date().toISOString();
+    record.updatedAt = isoTime(row.updated_at) || record.createdAt;
+    return record;
+  }
+
+  const _downloads = [];
+  let _downloading = null;
+  /* Fetch photos after the records are on screen; a slow link must not hold up sign-in. */
+  function downloadFiles() {
+    _downloading = _downloading || (async () => {
+      while (_downloads.length) {
+        const { table, id, type } = _downloads.shift();
+        const before = DB.find(table, id);
+        if (!before || !hasMarker(before) || outstanding(table, id).length) continue;
+        const record = await files().hydrate(type, id, before, before);
+        const local = DB.find(table, id);
+        if (local && local.serverVersion === before.serverVersion && local.updatedAt === before.updatedAt
+          && !outstanding(table, id).length) DB._applyServerRecord(table, record, before.serverVersion);
+      }
+    })().catch(error => console.warn('File download failed', error)).finally(() => { _downloading = null; });
+    return _downloading;
+  }
+
+  /* Returns 'applied', 'skipped' (local edits waiting) or 'same'. */
+  async function applyItem(item, replace) {
+    if (!Object.prototype.hasOwnProperty.call(RecordRegistryReverse, item.entity_type)) {
+      console.warn('Ignored unknown server record type', item.entity_type);
+      return 'same';
+    }
+    const table = RecordRegistryReverse[item.entity_type];
+    const id = item.entity_id;
+    if (item.kind === 'delete') {
+      const open = outstanding(table, id);
+      if (operationKind(open.at(-1)?.operation) === 'delete') open.forEach(a => DB.delete('actionQueue', a.id));
+      else if (open.length) {
+        // A request in flight gets its own answer first; the next pull returns here.
+        open.filter(a => a.status !== 'PROCESSING').forEach(a => patch(a, {
+          status: 'FAILED', errorMessage: 'SERVER_DELETED_CONFLICT', serverRejected: true }));
+        refreshSyncBadge();
+        return 'skipped';
+      }
+      return DB._applyServerDelete(table, id, item.version) ? 'applied' : 'same';
+    }
+    if (outstanding(table, id).length) return 'skipped';
+    let local = DB.find(table, id);
+    if (!replace && local?.serverVersion > item.version) return 'same';
+    let record = toLocalRecord(table, item, local);
+    if (hasMarker(record)) {
+      if (!replace && local?.serverVersion === item.version && hasEmbeddedFile(local) && !hasMarker(local)) return 'same';
+      if (hasEmbeddedFile(local)) {
+        if (!files()) return 'same';        // never trade a local photo for a reference
+        record = await files().hydrate(item.entity_type, id, record, local);
+        local = DB.find(table, id);         // the user may have edited meanwhile
+        if (outstanding(table, id).length) return 'skipped';
+        if (!replace && local?.serverVersion > item.version) return 'same';
+      }
+      if (files() && hasMarker(record)) _downloads.push({ table, id, type: item.entity_type });
+    }
+    if (replace && local) DB._applyServerDelete(table, id, item.version);
+    return DB._applyServerRecord(table, record, item.version) ? 'applied' : 'same';
+  }
+
+  /* Full by default (sign-in, start): also picks up records that became visible
+     to this user. { full: false } continues from the last position. */
+  async function pullFromServer({ full = true } = {}) {
+    if (typeof TFSPApi === 'undefined' || !TFSPApi.enabled()) return 0;
+    const { latest, cursor, error } = await fetchChanges(full ? 0 : Math.max(0, _cursor - CURSOR_OVERLAP));
+    let count = 0, resume = cursor;
+    for (const item of latest.values()) {
+      let outcome = 'skipped';
+      try { outcome = await applyItem(item); }
+      catch (e) { console.warn('Server record could not be applied', item.entity_type, item.entity_id, e); }
+      if (outcome === 'applied') count++;
+      if (outcome === 'skipped' && Number.isInteger(item.cursor)) resume = Math.min(resume, item.cursor - 1);
+    }
+    _cursor = resume;
+    if (_downloads.length) downloadFiles();
+    if (error) throw error;
     return count;
   }
 
-  /* ── Sync pass: real server when enabled, deterministic local fallback otherwise ── */
-  async function syncNow(onProgress) {
-    const pending = DB.filter('actionQueue', a => a.status === 'PENDING');
-    if (pending.length === 0) return { processed: 0, failed: 0 };
+  /* ── Push ────────────────────────────────────────────────────────── */
+  function parentState(a, seen, creates) {
+    if (operationKind(a.operation) === 'delete') return 'ready';
+    let state = 'ready';
+    for (const [type, id] of [['projects', a.payload?.projectId], ['transformers', a.payload?.transformerId]]) {
+      if (!id || type === a.type) continue;
+      const parent = seen.get(recordKey(type, id));
+      const later = !parent && creates.get(recordKey(type, id));     // corrected and queued again after its children
+      if (later) { if (later.status === 'FAILED') return 'blocked'; state = 'waiting'; }
+      if (!parent) continue;
+      if (parent.create && parent.blocked) return 'blocked';
+      if (parent.create || (parent.live && !parent.blocked)) state = 'waiting';
+    }
+    return state;
+  }
 
-    if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
-      pending.forEach(a => DB.update('actionQueue', a.id, { status: 'PROCESSING' }));
-      refreshSyncBadge();
-      try {
-        const sendable = pending.filter(a => RecordRegistry[a.type] && operationKind(a.operation));
-        const unsupported = pending.filter(a => !RecordRegistry[a.type] || !operationKind(a.operation));
-        unsupported.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: RecordRegistry[a.type] ? 'UNKNOWN_OPERATION' : 'SERVER_TYPE_UNSUPPORTED' }));
-        refreshSyncBadge();
-        if (!sendable.length) return { processed: 0, failed: unsupported.length };
-        const result = await TFSPApi.push(sendable.map(a => ({
-          operation_id: a.operationId || a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
-          entity_type: RecordRegistry[a.type], entity_id: a.payload?.id || a.payload?.entityId || a.id,
-          kind: operationKind(a.operation),
-          base_version: baseVersion(a), data: operationData(a),
-        })));
-        let processed = 0, failed = unsupported.length;
-        const responses = new Map((result.results || []).map(r => [r.operation_id, r]));
-        sendable.forEach(a => {
-          const r = responses.get(a.operationId || a.id);
-          if (r?.status === 'accepted') { DB.update('actionQueue', a.id, { status: 'DONE', errorMessage: null }); processed++; }
-          else { DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1,
-            errorMessage: r?.error?.code || r?.status || 'NO_SERVER_ACK',
-            serverRejected: r?.status === 'rejected' || r?.status === 'conflict' }); failed++; }
-          refreshSyncBadge();
-          onProgress?.({ action: a, processed, total: pending.length });
-        });
-        if (processed) {
-          setLastSync(new Date().toISOString());
-          try { await pullFromServer(); } catch (error) { console.warn('Server pull failed after accepted push', error); }
+  /* The next edits that may go now, in queue order: the oldest open edit of each
+     record, once the project/transformer edits queued before it are through. */
+  function nextBatch(attempted, waiting) {
+    const seen = new Map();
+    const batch = [];
+    const open = DB.filter('actionQueue', x => x.status !== 'DONE' && !x.accepted);
+    const creates = new Map(open.filter(a => operationKind(a.operation) === 'create').map(a => [recordKey(a.type, entityId(a)), a]));
+    for (const a of open) {
+      const key = recordKey(a.type, entityId(a));
+      const rec = seen.get(key) || { first: true, blocked: false, create: false, live: false };
+      seen.set(key, rec);
+      const parents = parentState(a, seen, creates);
+      const send = rec.first && a.status === 'PENDING' && !attempted.has(a.id) && parents === 'ready'
+        && batch.length < BATCH_OPERATIONS;
+      if (a.status === 'FAILED' || parents === 'blocked') rec.blocked = true;
+      if (send) batch.push(a);
+      else {
+        if (a.status === 'PENDING' && rec.blocked) waiting?.set(a.id, rec.first ? 'parent' : 'earlier');
+        if (operationKind(a.operation) === 'create') rec.create = true;
+        rec.live = true;
+      }
+      rec.first = false;
+    }
+    return batch;
+  }
+
+  function byteLength(value) {
+    const text = JSON.stringify(value);
+    return typeof TextEncoder === 'function' ? new TextEncoder().encode(text).length : text.length * 3;
+  }
+
+  function fail(ctx, a, code, extra) {
+    patch(a, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: code, errorDetail: null, ...extra });
+    ctx.failed++;
+    ctx.report(a);
+  }
+
+  /* Build the wire operations; stops at the size limit and leaves the rest for the next request. */
+  async function buildOperations(ctx, batch) {
+    const rows = [];
+    let bytes = 0;
+    for (const a of batch) {
+      if (!RecordRegistry[a.type] || !operationKind(a.operation)) {
+        ctx.attempted.add(a.id);
+        fail(ctx, a, RecordRegistry[a.type] ? 'UNKNOWN_OPERATION' : 'SERVER_TYPE_UNSUPPORTED');
+        continue;
+      }
+      if (hasPlaceholder(a.payload)) {
+        const local = operationKind(a.operation) === 'delete' ? null : DB.find(a.type, entityId(a));
+        if (local && !files()) { ctx.attempted.add(a.id); fail(ctx, a, 'FILE_UPLOAD_REQUIRED'); continue; }
+        try {
+          const payload = restoreFiles(a.payload, local);
+          const extracted = hasEmbeddedFile(payload) ? await files().extract(payload) : { payload, files: [] };
+          ctx.files.set(a.id, extracted.files);
+          patch(a, { payload: extracted.payload });   // fixed from here on, so a resend is identical
+          ctx.flush = true;
+        } catch (e) {
+          ctx.attempted.add(a.id);
+          fail(ctx, a, e.code || 'FILE_READ_FAILED', { errorDetail: e.message || null });
+          continue;
         }
-        pruneQueue();
-        return { processed, failed };
+      }
+      const op = {
+        operation_id: a.operationId || a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
+        entity_type: RecordRegistry[a.type], entity_id: entityId(a),
+        kind: operationKind(a.operation), base_version: baseVersion(a), data: operationData(a),
+      };
+      const size = byteLength(op);
+      if (rows.length && bytes + size > BATCH_BYTES) break;
+      bytes += size;
+      rows.push({ a, op });
+    }
+    return rows;
+  }
+
+  function errorDetail(details) {
+    if (!details || typeof details !== 'object') return null;
+    const lines = Array.isArray(details.findings)
+      ? details.findings.map(f => f.message)
+      : Object.entries(details).filter(([, v]) => typeof v === 'string').map(([k, v]) => k === 'schema' ? v : `${k}: ${v}`);
+    return lines.filter(Boolean).join(' ').slice(0, 500) || null;
+  }
+
+  /* Names of my fields that differ from the server's current row. */
+  function differences(op, current) {
+    const theirs = { ...(current.payload || {}),
+      status: current.status === RecordUnsetStatus ? null : current.status, name: current.name, tag: current.tag,
+      projectId: current.project_id, transformerId: current.transformer_id };
+    const ignore = ['id', 'createdAt', 'updatedAt', 'version', 'serverVersion',
+      ...({ project: ['name'], transformer: ['tag'] }[op.entity_type] || [])];   // copies of title / tagNumber
+    const plain = v => JSON.stringify(v, (_, x) => x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.keys(x).sort().map(k => [k, x[k]])) : x);
+    return Object.keys(op.data).filter(k => !(ignore.includes(k) && (k !== 'version' || op.entity_type !== 'documents'))
+      && plain(op.data[k] ?? null) !== plain(theirs[k] ?? null));
+  }
+
+  function settle(ctx, a, op, version) {
+    const type = a.type, id = entityId(a), from = baseVersion(a);
+    const upload = op.kind !== 'delete' && hasMarker(a.payload);
+    patch(a, { status: upload ? 'PENDING' : 'DONE', accepted: true, errorMessage: null, errorDetail: null, serverRejected: false });
+    if (op.kind === 'delete') rememberOwn(recordKey(type, id), from, version);
+    else moveVersion(type, id, from, version, a.id);
+    ctx.accepted++;
+    ctx.serverErrors = 0;
+    if (!upload) { ctx.processed++; ctx.report(a); }
+  }
+
+  function parentCreateWaiting(a) {
+    return [['projects', a.payload?.projectId], ['transformers', a.payload?.transformerId]].some(([type, id]) =>
+      id && outstanding(type, id).some(p => operationKind(p.operation) === 'create'));
+  }
+
+  function handleResult(ctx, a, op, r) {
+    const code = r?.error?.code || r?.status || 'NO_SERVER_ACK';
+    if (r?.status === 'accepted' || (op.kind === 'delete' && code === 'UNKNOWN_ENTITY')) {   // already gone
+      settle(ctx, a, op, validVersion(r.server_version) || (op.kind === 'create' ? 1 : (op.base_version || 0) + 1));
+    } else if (r?.status === 'conflict') {
+      const fields = r.current ? differences(op, r.current) : [];
+      // The server already holds exactly this content, so there is nothing to decide.
+      if (r.current && op.kind === 'update' && !fields.length && !r.current.deleted_at) settle(ctx, a, op, r.current.version);
+      else fail(ctx, a, 'conflict', { serverRejected: true, conflictVersion: r.current?.version ?? null,
+        conflictFields: fields.slice(0, 8), conflictAt: r.current?.updated_at || null });
+    } else if (['PROJECT_NOT_FOUND', 'TRANSFORMER_NOT_FOUND'].includes(code) && parentCreateWaiting(a)) {
+      // Not this record's fault: it goes again, as a new operation, after its parent.
+      patch(a, { status: 'PENDING', attempted: false, operationId: uid(), errorMessage: null, errorDetail: null });
+    } else {
+      fail(ctx, a, code, { serverRejected: r?.status === 'rejected', errorDetail: errorDetail(r?.error?.details) });
+      supersedeRejected(a.type, entityId(a));
+    }
+  }
+
+  async function pushRows(ctx, rows) {
+    rows.forEach(({ a }) => { ctx.attempted.add(a.id); patch(a, { status: 'PROCESSING', attempted: true }); });
+    refreshSyncBadge();
+    let result;
+    try {
+      if (ctx.flush) { ctx.flush = false; await DB.flush?.(); }
+      result = await TFSPApi.push(rows.map(r => r.op));
+    } catch (e) {
+      const code = e.code || (e.status ? `HTTP_${e.status}` : 'NETWORK');
+      if (e.status === 500) ctx.serverErrors++;
+      const isolate = [400, 413, 422, 500].includes(e.status) && ctx.serverErrors < 8;
+      if (isolate && rows.length === 1) {
+        // A 500 may have happened after the save, so only that one keeps its id.
+        fail(ctx, rows[0].a, code, { serverRejected: e.status !== 500, errorDetail: e.message || null });
+        supersedeRejected(rows[0].a.type, entityId(rows[0].a));
+        return;
+      }
+      // Nothing is decided about these edits: they stay queued with the same id.
+      rows.forEach(({ a }) => patch(a, { status: 'PENDING',
+        errorMessage: isolate ? null : code, errorDetail: isolate ? null : e.message || null }));
+      if (isolate) {
+        // One bad operation refuses the whole request; halve it to find the culprit.
+        const half = Math.ceil(rows.length / 2);
+        await pushRows(ctx, rows.slice(0, half));
+        if (!ctx.stop) await pushRows(ctx, rows.slice(half));
+        return;
+      }
+      ctx.stop = code;
+      rows.forEach(({ a }) => patch(a, { retryCount: (a.retryCount || 0) + 1 }));
+      return;
+    }
+    const responses = new Map((result?.results || []).map(r => [r.operation_id, r]));
+    rows.forEach(({ a, op }) => { handleResult(ctx, a, op, responses.get(op.operation_id)); refreshSyncBadge(); });
+  }
+
+  /* Files of records the server accepted. Only the upload is repeated on failure. */
+  async function uploadFiles(ctx) {
+    for (const a of DB.filter('actionQueue', x => x.accepted && x.status === 'PENDING')) {
+      const local = DB.find(a.type, entityId(a));
+      try {
+        let list = ctx.files.get(a.id);
+        if (!list && hasEmbeddedFile(local)) {
+          if (!files()) { fail(ctx, a, 'FILE_UPLOAD_REQUIRED'); continue; }
+          list = (await files().extract(local)).files.filter(f => someString(a.payload, s => s === MARKER + f.sha256));
+        }
+        if (list?.length) await files().upload(RecordRegistry[a.type], entityId(a), list);
+        patch(a, { status: 'DONE', errorMessage: null, errorDetail: null });
+        ctx.processed++;
+        ctx.report(a);
       } catch (e) {
-        pending.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', retryCount: (a.retryCount || 0) + 1, errorMessage: e.message }));
-        refreshSyncBadge();
-        return { processed: 0, failed: pending.length };
+        const transient = e.network || e.code === 'NETWORK' || e.status === 401 || e.status === 429 || e.status >= 500;
+        const code = e.code || (e.status ? `HTTP_${e.status}` : 'UPLOAD_FAILED');
+        if (!transient) { fail(ctx, a, code, { serverRejected: false, errorDetail: e.message || null }); continue; }
+        patch(a, { errorMessage: code, errorDetail: e.message || null, retryCount: (a.retryCount || 0) + 1 });
+        ctx.stop = code;
+        return;
       }
     }
+  }
 
-    pending.forEach(a => DB.update('actionQueue', a.id, { status: 'FAILED', errorMessage: 'Server sync unavailable' }));
+  async function syncPass(onProgress) {
+    prepareQueue();
+    const total = DB.filter('actionQueue', a => a.status === 'PENDING').length;
+    const ctx = { processed: 0, failed: 0, accepted: 0, stop: null, serverErrors: 0, attempted: new Set(), files: new Map(),
+      report(a) { refreshSyncBadge(); onProgress?.({ action: a, processed: ctx.processed, total }); } };
+    while (!ctx.stop) {
+      const batch = nextBatch(ctx.attempted);
+      if (!batch.length) break;
+      const rows = await buildOperations(ctx, batch);
+      if (rows.length) await pushRows(ctx, rows);
+    }
+    if (!ctx.stop) await uploadFiles(ctx);
     refreshSyncBadge();
-    return { processed: 0, failed: pending.length };
+    if (ctx.accepted || ctx.processed) {
+      setLastSync(new Date().toISOString());
+      try { await pullFromServer({ full: false }); } catch (error) { console.warn('Server pull failed after accepted push', error); }
+    }
+    pruneQueue();
+    return ctx;
+  }
+
+  /* One sync at a time: callers in this tab share the run, other tabs hold the lock. */
+  let _inflight = null, _again = false;
+  function syncNow(onProgress) {
+    if (typeof TFSPApi === 'undefined' || !TFSPApi.enabled()) return Promise.resolve({ processed: 0, failed: 0 });
+    if (_inflight) { _again = true; return _inflight; }
+    const run = async () => {
+      const result = { processed: 0, failed: 0 };
+      do {
+        _again = false;
+        const ctx = await syncPass(onProgress);
+        result.processed += ctx.processed;
+        result.failed += ctx.failed;
+        if (ctx.stop) { result.stopped = ctx.stop; break; }
+      } while (_again && nextBatch(new Set()).length);
+      return result;
+    };
+    const locks = globalThis.navigator?.locks;
+    _inflight = (locks
+      ? locks.request('tfsp-sync', { ifAvailable: true }, lock => lock ? run() : { processed: 0, failed: 0, stopped: 'OTHER_TAB' })
+      : run()).finally(() => {
+        _inflight = null;
+        // The queue page has no form, so it can follow a sync that ran in the background.
+        if (onSyncPage() && document.getElementById('sync-queue-body')) drawPage();
+      });
+    return _inflight;
+  }
+
+  /* Background refresh: send what is waiting, then fetch what others changed.
+     Never redraws the page, so a form being filled in is not disturbed. */
+  async function refresh() {
+    const result = await syncNow();
+    if (!result.processed && !result.stopped) await pullFromServer({ full: false });
+    return result;
   }
 
   /* ── Retry failed actions ────────────────────────────────────────── */
+  function needsDecision(a) {
+    return a.errorMessage === 'SERVER_DELETED_CONFLICT' || (a.errorMessage === 'conflict' && a.conflictVersion != null);
+  }
   function retryFailed() {
-    const failed = DB.filter('actionQueue', a => a.status === 'FAILED'
-      && !['FILE_UPLOAD_REQUIRED', 'SERVER_DELETED_CONFLICT'].includes(a.errorMessage));
+    DB.filter('actionQueue', a => a.status === 'FAILED').forEach(a => supersedeRejected(a.type, entityId(a)));
+    const failed = DB.filter('actionQueue', a => a.status === 'FAILED' && !needsDecision(a)
+      && !(a.errorMessage === 'FILE_UPLOAD_REQUIRED' && !files()));
     failed.forEach(a => {
       // A definite rejection is cached by the server. A new attempt needs a
       // fresh id, while an ambiguous network failure must retain its id.
       const legacyRejection = a.serverRejected === undefined &&
         ['UNKNOWN_ENTITY', 'FORBIDDEN', 'OUT_OF_SCOPE', 'ALREADY_EXISTS', 'conflict'].includes(a.errorMessage);
-      DB.update('actionQueue', a.id, { status: 'PENDING', errorMessage: null, serverRejected: false,
-        ...((a.serverRejected || legacyRejection) ? { operationId: uid() } : {}) });
+      patch(a, { status: 'PENDING', errorMessage: null, errorDetail: null, serverRejected: false,
+        ...((a.serverRejected || legacyRejection) ? { operationId: uid(), attempted: false } : {}) });
     });
     refreshSyncBadge();
     return failed.length;
+  }
+
+  /* ── Resolve one rejected change ─────────────────────────────────── */
+  async function serverItem(a) {
+    const { latest, error } = await fetchChanges(0);
+    if (error) throw error;
+    return latest.get(RecordRegistry[a.type] + '\n' + entityId(a)) || null;
+  }
+  function failedRow(rowId) { return DB.filter('actionQueue', a => a.id === rowId && a.status === 'FAILED' && !a.accepted)[0]; }
+  function canCopy(a) { return !['projects', 'transformers'].includes(a.type) && !!DB.find(a.type, entityId(a)); }
+
+  /* Send my version on top of the server's current one. If the record changes
+     again before it arrives, that is a new conflict, not a silent overwrite. */
+  async function resolveMine(rowId) {
+    let a = failedRow(rowId);
+    if (!a) return false;
+    const id = entityId(a);
+    if (DELETED_ON_SERVER.includes(a.errorMessage)) {
+      // The server never revives a deleted id, so the work continues as a new record.
+      if (!canCopy(a)) return false;
+      const { id: _id, serverVersion, ...copy } = DB.find(a.type, id);
+      DB.insert(a.type, copy);                 // may refuse (step lock); then nothing is lost
+      outstanding(a.type, id).forEach(x => DB.delete('actionQueue', x.id));
+      DB._applyServerDelete(a.type, id);
+      return true;
+    }
+    let version = a.errorMessage === 'conflict' ? a.conflictVersion : null, operation = a.operation;
+    if (version == null) {
+      const item = await serverItem(a);
+      a = failedRow(rowId);
+      if (!a) return false;
+      if (item?.kind === 'delete') {
+        patch(a, { errorMessage: 'SERVER_DELETED_CONFLICT', serverRejected: true });
+        return false;
+      }
+      version = item ? item.version : null;
+      if (operationKind(operation) !== 'delete') operation = item ? 'UPDATE' : 'INSERT';
+    }
+    if (version != null) moveVersion(a.type, id, baseVersion(a), version, a.id);
+    patch(a, { status: 'PENDING', operation, baseVersion: version, operationId: uid(), attempted: false,
+      serverRejected: false, errorMessage: null, errorDetail: null });
+    refreshSyncBadge();
+    return true;
+  }
+
+  /* Drop my waiting edits of this record and show what the server has. */
+  async function resolveServer(rowId) {
+    const a = failedRow(rowId);
+    if (!a) return false;
+    const item = await serverItem(a);        // fails before anything is dropped
+    const id = entityId(a);
+    outstanding(a.type, id).forEach(x => DB.delete('actionQueue', x.id));
+    _own.delete(recordKey(a.type, id));
+    if (item && item.kind !== 'delete') await applyItem(item, true);
+    else DB._applyServerDelete(a.type, id);
+    if (_downloads.length) downloadFiles();
+    refreshSyncBadge();
+    return true;
   }
 
   /* ── Clear completed actions ─────────────────────────────────────── */
@@ -210,28 +794,54 @@ const ViewSync = globalThis.ViewSync = (() => {
   /* ── Render ──────────────────────────────────────────────────────── */
   function render() {
     setBreadcrumb([{ label: 'Sync Queue' }]);
-    if (!_syncing) {
-      DB.filter('actionQueue', a => a.status === 'PROCESSING')
-        .forEach(a => DB.update('actionQueue', a.id, { status: 'PENDING' }));
-    }
+    if (!_inflight) prepareQueue();
     drawPage();
+  }
+
+  function messageFor(a) {
+    const code = a.errorMessage;
+    if (!code) return a.accepted && a.status === 'PENDING' ? 'Saved on the server. Photos and files are still to be uploaded.' : '';
+    let text = MESSAGES[code] || (/^[A-Z_0-9]+$/.test(code) ? `The server could not process this change (${code}).` : code);
+    if (code === 'conflict' && a.conflictFields?.length) text += ` Different: ${a.conflictFields.join(', ')}.`;
+    if (a.errorDetail && !['NETWORK', 'conflict'].includes(code) && a.errorDetail !== text) text += ` ${a.errorDetail}`;
+    return text;
+  }
+
+  function actionButtons(a) {
+    if (a.status !== 'FAILED' || a.accepted || (!a.serverRejected && a.errorMessage !== 'conflict')) return '';
+    const deleted = DELETED_ON_SERVER.includes(a.errorMessage);
+    const mine = deleted ? canCopy(a)
+      : ['conflict', 'UNKNOWN_ENTITY', ...ALREADY_ON_SERVER].includes(a.errorMessage);
+    return `
+      ${mine ? `<button class="btn btn-outline btn-xs" data-csp-onclick="${sealDelegatedAction`ViewSync.keepMine('${a.id}')`}">${deleted ? 'Save mine as new record' : 'Keep mine'}</button>` : ''}
+      <button class="btn btn-outline btn-xs" data-csp-onclick="${sealDelegatedAction`ViewSync.useServer('${a.id}')`}">Use server's</button>`;
+  }
+
+  function recordName(p) {
+    const name = p && (p.title || p.name || p.tagNumber || p.projectCode || p.workOrderCode || p.documentTitle);
+    return typeof name === 'string' ? name.slice(0, 60) : '';
   }
 
   function queueRowsHtml() {
     const queue  = DB.all('actionQueue').slice().sort((a,b) => String(b.clientTimestamp || '').localeCompare(String(a.clientTimestamp || '')));
+    const waiting = new Map();
+    nextBatch(new Set(), waiting);
 
     return queue.length === 0
       ? `<tr><td colspan="5" class="text-center text-muted csp-style-42aa6d9c6f">No queued actions</td></tr>`
-      : queue.map(a => `
+      : queue.map(a => {
+          const message = messageFor(a) || ({ earlier: 'Waiting for an earlier change to this record.',
+            parent: 'Waiting for its project or transformer to be saved on the server.' })[waiting.get(a.id)] || '';
+          return `
           <tr>
-            <td><span class="badge badge-outline">${esc(a.type)}</span></td>
+            <td><span class="badge badge-outline">${esc(a.type)}</span> ${esc(recordName(a.payload))}</td>
             <td>${esc(a.operation)}</td>
-            <td><span class="badge ${STATUS_COLOR[a.status] || 'badge-outline'}">${a.status}</span></td>
-            <td class="text-muted csp-style-0da13144de">${a.retryCount > 0 ? `Retried ${a.retryCount}×` : '—'}</td>
+            <td><span class="badge ${STATUS_COLOR[a.status] || 'badge-outline'}">${esc(a.status)}</span></td>
+            <td class="text-muted csp-style-0da13144de">${a.retryCount > 0 ? `Retried ${Number(a.retryCount)}×` : '—'}</td>
             <td class="text-muted csp-style-0da13144de">${new Date(a.clientTimestamp).toLocaleString('en-IN', {dateStyle:'short',timeStyle:'short'})}</td>
           </tr>
-          ${a.errorMessage ? `<tr><td class="csp-style-b39f22065a" colspan="5">${esc(a.errorMessage)}</td></tr>` : ''}
-        `).join('');
+          ${message ? `<tr><td class="${a.status === 'FAILED' ? 'csp-style-b39f22065a' : 'text-muted csp-style-0da13144de'}" colspan="5">${esc(message)} ${actionButtons(a)}</td></tr>` : ''}
+        `; }).join('');
   }
 
   function drawPage() {
@@ -248,7 +858,7 @@ const ViewSync = globalThis.ViewSync = (() => {
         <div class="csp-style-dd5596e165">
           ${s.failed > 0 ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSync.retryFailed()`}">🔄 Retry Failed (${s.failed})</button>` : ''}
           ${s.done > 0   ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSync.clearDone()`}">🗑 Clear Done (${s.done})</button>` : ''}
-          <button class="btn btn-primary" id="sync-btn" data-csp-onclick="${sealDelegatedAction`ViewSync.triggerSync()`}" ${(_syncing || s.pending === 0) ? 'disabled' : ''}>
+          <button class="btn btn-primary" id="sync-btn" data-csp-onclick="${sealDelegatedAction`ViewSync.triggerSync()`}" ${(_inflight || s.pending === 0) ? 'disabled' : ''}>
             ↑ Sync Now ${s.pending > 0 ? `(${s.pending})` : ''}
           </button>
         </div>
@@ -290,22 +900,27 @@ const ViewSync = globalThis.ViewSync = (() => {
     if (status) status.textContent = TFSPApi.enabled() ? `Connected mode enabled: ${TFSPApi.url()}` : 'Offline mode: queued changes stay in this browser.';
   }
 
+  const STOP_MESSAGES = {
+    NETWORK: 'The server could not be reached. Your changes are kept and will be sent automatically.',
+    OTHER_TAB: 'Another tab of this app is syncing right now.',
+    AUTH_REQUIRED: MESSAGES.AUTH_REQUIRED, INVALID_SESSION: MESSAGES.INVALID_SESSION,
+  };
+
   async function triggerSync() {
-    if (_syncing) return;
-    _syncing = true;
+    if (_inflight) return;
     const btn = document.getElementById('sync-btn');
     if (btn) btn.disabled = true;
 
     const prog = document.getElementById('sync-progress');
     if (prog) prog.classList.remove('hidden');
 
-    const total = stats().pending;
+    const total = Math.max(1, stats().pending);
     let done = 0;
 
     let result;
     try {
       result = await syncNow(({ action }) => {
-        done++;
+        done = Math.min(total, done + 1);
         if (!onSyncPage()) return;
         const pct = Math.round((done / total) * 100);
         const bar  = document.getElementById('sync-progress-bar');
@@ -315,11 +930,13 @@ const ViewSync = globalThis.ViewSync = (() => {
         if (txt) txt.textContent = `Processing ${action.type} ${action.operation}… (${done}/${total})`;
         if (body) body.innerHTML = queueRowsHtml();
       });
-    } finally {
-      _syncing = false;
+    } catch (error) {
+      console.error('Sync failed', error);
+      result = { processed: 0, failed: 0, stopped: 'ERROR' };
     }
 
-    toast(`Sync complete: ${result.processed} processed, ${result.failed} failed`, result.failed ? 'warning' : 'success');
+    if (result.stopped) toast(STOP_MESSAGES[result.stopped] || 'Sync stopped before all changes were sent. They are kept and will be sent again.', 'warning', 6000);
+    else toast(`Sync complete: ${result.processed} processed, ${result.failed} failed`, result.failed ? 'warning' : 'success');
     if (onSyncPage()) drawPage();
   }
 
@@ -330,11 +947,30 @@ const ViewSync = globalThis.ViewSync = (() => {
     if (n) await triggerSync();
   }
 
+  async function decide(resolve, rowId, message) {
+    let changed = false;
+    try {
+      changed = await resolve(rowId);
+      toast(changed ? message : 'This change was already updated. Check the list again.', changed ? 'success' : 'warning');
+    } catch (error) {
+      toast(`Nothing was changed: ${error.message || 'the server could not be reached.'}`, 'danger', 6000);
+    }
+    if (onSyncPage()) drawPage();
+    if (changed) await triggerSync();
+  }
+  function keepMine(rowId) { return decide(resolveMine, rowId, 'Your version will be sent.'); }
+  function useServer(rowId) {
+    const go = () => decide(resolveServer, rowId, "The server's version is now shown.");
+    if (typeof Modal === 'undefined') return go();
+    Modal.confirmDanger("Use server's version", 'Your unsent changes to this record on this device will be discarded.', go, "Use server's");
+  }
+
   function clearDoneAction() {
     const n = clearDone();
     toast(`${n} completed action(s) cleared`, 'success');
     drawPage();
   }
 
-  return { render, triggerSync, retryFailed: retryFailedAction, clearDone: clearDoneAction, enqueue, pullFromServer, syncNow };
+  return { render, triggerSync, retryFailed: retryFailedAction, clearDone: clearDoneAction, enqueue, pullFromServer, syncNow,
+    keepMine, useServer, refresh, prepareQueue };
 })();

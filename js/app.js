@@ -1176,6 +1176,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     Router.navigate('/dashboard', true);
     Router.dispatch();
     if (syncError) toast(`Server records could not be loaded: ${syncError}`, 'danger', 7000);
+    _scheduleSync(0);
   } else {
     err.textContent = result.error;
     err.classList.remove('hidden');
@@ -1475,11 +1476,10 @@ function _setNetwork(online) {
   clearTimeout(bar._hideTimer);
   clearInterval(bar._offlineInterval);
   if (online) {
-    const q = _syncQueueCount();
-    // Nothing syncs automatically — the queue is drained only by the button on
-    // the Sync page. Claiming "syncing…" here left engineers believing field
-    // data had uploaded when it was still only on the tablet. Say what is true
-    // and give them the way to act on it.
+    const q = _syncQueueCount() + _syncFailedCount() + _syncProcessingCount();
+    // A sync starts by itself when the connection returns and this bar is drawn
+    // again when it ends. Until then the data is only on the tablet, so say how
+    // much is still waiting and link to it.
     bar.innerHTML = q > 0
       ? `<span>✓ Back online — ${q} change${q > 1 ? 's' : ''} waiting to sync. <a href="#/sync">Open Sync Queue</a></span>`
       : `<span>✓ Back online — all changes synced.</span>`;
@@ -1546,17 +1546,30 @@ App.showShortcuts = function() {
 };
 
 /* ── Wire sync queue to DB mutations ──────────────────────────────────── */
+function _scheduleSync(delay = 500) {
+  clearTimeout(window._tfspAutoSync);
+  window._tfspAutoSync = setTimeout(async () => {
+    try { if ((await ViewSync.syncNow()).stopped === 'OTHER_TAB') _scheduleSync(5000); }
+    catch (e) { console.warn('Automatic sync failed', e); }
+  }, delay);
+}
+/* Send waiting changes and fetch other people's. Only for a live, signed-in user. */
+async function _backgroundSync() {
+  if (!navigator.onLine || !Auth.isAuthenticated() || !Auth.currentUser()?.tenantId) return;
+  try { await ViewSync.refresh(); } catch (e) { console.warn('Background sync failed', e); }
+}
+window.addEventListener('online', async () => { await _backgroundSync(); if (navigator.onLine) _setNetwork(true); });
+setInterval(() => { if (document.visibilityState === 'visible') _backgroundSync(); }, 5 * 60 * 1000);
+
 onMutation((op, table, id, data) => {
+  if (RecordLocalOnly.includes(table)) return;      // stays on this device
   try {
     ViewSync.enqueue(table, op, data ? { id, ...data } : { id });
-  } catch(e) {}
+  } catch(e) { console.error('TFSP: change could not be queued for sync', e); }
   // The badge previously refreshed only on a network change, so saving a record
   // never updated the pending count the user was looking at.
   try { _updateSyncBadge(); } catch(e) {}
-  if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
-    clearTimeout(window._tfspAutoSync);
-    window._tfspAutoSync = setTimeout(() => ViewSync.syncNow().catch(() => {}), 500);
-  }
+  if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) _scheduleSync();
 });
 
 /* ── v5: standards-driven alerting ────────────────────────────────────────
@@ -1670,6 +1683,7 @@ document.addEventListener('click', e => {
   await DB.ready();   // v4: on the IndexedDB backend the store loads async
   if (Auth.isAuthenticated()) {
     let pullError = null;
+    ViewSync.prepareQueue();
     if (Auth.currentUser()?.tenantId) {
       try { await ViewSync.pullFromServer(); }
       catch (error) { pullError = error.message || 'Server records could not be loaded.'; }
@@ -1680,6 +1694,7 @@ document.addEventListener('click', e => {
     }
     Router.dispatch();
     if (pullError) toast(`Server records could not be loaded: ${pullError}`, 'danger', 7000);
+    if (Auth.currentUser()?.tenantId) _scheduleSync(0);   // changes left from the last visit
   } else {
     App.showLogin();
   }
