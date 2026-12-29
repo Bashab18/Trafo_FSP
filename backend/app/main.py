@@ -827,12 +827,9 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         def reject(code):
             return {"operation_id": op.operation_id, "status": "rejected", "error": {"code": code}}
 
-        if op.entity_type in ALLOWED_TYPES and "status" in op.data:
+        if op.entity_type in ALLOWED_TYPES and op.data.get("status", "") is None:
             # A snapshot may carry a null status, which means "not set", not "None".
-            sent = op.data["status"]
             op.data = {k: v for k, v in op.data.items() if k != "status"}
-            if sent is not None:
-                op.data["status"] = canonical_status(op.entity_type, sent) if isinstance(sent, str) else sent
 
         model = Project if op.entity_type == "project" else Transformer if op.entity_type == "transformer" else Record if op.entity_type in ALLOWED_TYPES else None
         row = db.scalar(select(model).where(model.id == op.entity_id, model.tenant_id == tenant_id).with_for_update()) if model else None
@@ -924,6 +921,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
 
         scope_changed = isinstance(row, Record) and (project_id != row.project_id or transformer_id != row.transformer_id)
         if result is None and op.entity_type in ALLOWED_TYPES:
+            if "status" in op.data:
+                op.data = {**op.data, "status": canonical_status(op.entity_type, op.data["status"])}
             status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
             if row is not None and not can_update_record(row, ident, status, payload, scope_changed):
                 result = reject("NOT_OWNER")
