@@ -258,7 +258,7 @@ const ViewDielectricTest = globalThis.ViewDielectricTest = (() => {
                        <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
                          <div class="csp-style-e81a0b93b6">
                            <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dielectrictest/${t.id}')`}">View</button>
-                           ${canManage ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewDielectricTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
+                           ${canManage && Auth.canDelete(t) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewDielectricTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -296,7 +296,7 @@ const ViewDielectricTest = globalThis.ViewDielectricTest = (() => {
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dielectrictest')`}">← Back to List</button>
-          ${canManage ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDielectricTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
+          ${canManage && Auth.canDelete(t) ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDielectricTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -898,7 +898,7 @@ const ViewDielectricTest = globalThis.ViewDielectricTest = (() => {
   function confirmDelete(id) {
     if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Permission denied', 'error'); return; }
     const t = DB.find('dielectricTests', id);
-    if (!t) return;
+    if (!t || Auth.refuseDelete(t)) return;
     Modal.open('Confirm Delete', `
       <p>Delete test <strong>${t.testCode || '—'}</strong> (${TYPE_SHORT[t.testType]} · ${fmtDate(t.testDate)})? This cannot be undone.</p>
       <div class="csp-style-40dd4327a2">

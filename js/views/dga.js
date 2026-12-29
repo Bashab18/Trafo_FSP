@@ -80,7 +80,7 @@ const ViewDGA = globalThis.ViewDGA = (() => {
                     <td>
                       <div class="table-action-cell">
                         <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDGA.showAnalysis('${r.id}')`}">Analyse</button>
-                        ${Auth.canDo('addTestRecord') ? `<button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDGA.openEditReading('${r.id}')`}">${iconEdit()}</button>` : ''}
+                        ${Auth.canDo('addTestRecord') && Auth.canDelete(r) ? `<button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDGA.openEditReading('${r.id}')`}">${iconEdit()}</button>` : ''}
                         ${Auth.can(['ADMIN']) ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDGA.deleteReading('${r.id}')`}">${iconTrash()}</button>` : ''}
                       </div>
                     </td>
@@ -469,6 +469,7 @@ const ViewDGA = globalThis.ViewDGA = (() => {
   function openEditReading(readingId) {
     const r = DGAReadings.all().find(x => x.id === readingId);
     if (!r) { toast('Reading not found', 'error'); return; }
+    if (!Auth.canDelete(r)) { toast('Only the person who entered this reading or an administrator can change it', 'error'); return; }
     const transformers = Transformers.all();
 
     Modal.open('Edit DGA Sample', `

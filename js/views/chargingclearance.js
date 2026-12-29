@@ -56,6 +56,7 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
     issue(id,actor){
       if (!_canIssue()) { toast('Only Admin or Safety Officer can issue a charging clearance.', 'error'); return null; }
       const c = DB.find('chargingClearances', id);
+      if (Auth.created(c)) { toast('Someone other than the person who prepared this clearance must issue it.', 'error'); return null; }
       const allPassed = CHECKLIST_ITEMS.every(item => c[item.key]);
       if (!allPassed) { toast('All checklist items must be checked before issuing clearance.', 'error'); return null; }
       const patch = { status: 'ISSUED', issuedAt: new Date().toISOString(), issuedBy: actor };
@@ -77,6 +78,10 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
   function _triggerWarrantyCalc(transformerId, issuedAt, actor) {
     const t = Transformers.find(transformerId);
     if (!t || t.energizationDate) return;
+    if (!Auth.canDo('manageTransformers')) {
+      toast('Ask a service or project manager to record the energisation date on the transformer.', 'warning');
+      return;
+    }
     const patch = { energizationDate: issuedAt };
     const months = parseInt((DB.find('projects', t.projectId) || {}).warrantyMonths, 10);
     if (!t.warrantyExpiryDate && months > 0) {
@@ -220,7 +225,7 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
         <div class="page-actions">
           ${!_isFinal(c) ? `
             <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.openEdit('${id}')`}">Edit</button>` : ''}
-          ${!_isFinal(c) && _canIssue() ? `
+          ${!_isFinal(c) && _canIssue() && !Auth.created(c) ? `
             <button class="btn btn-primary ${allPassed?'':'btn-disabled'}"
               data-csp-onclick="${sealDelegatedAction`ViewChargingClearance.issueNow('${id}')`}"
               ${allPassed?'':'disabled title="All checklist items must pass first"'}>
@@ -344,6 +349,10 @@ const ViewChargingClearance = globalThis.ViewChargingClearance = (() => {
       CHECKLIST_ITEMS.forEach(item => {
         const el = document.getElementById('cc-'+item.key);
         if (el) el.checked = !!c[item.key];
+      });
+      if (!Auth.canDelete(c)) ['clearanceNumber','transformerId','workOrderId'].forEach(f => {
+        const el = document.getElementById('cc-'+f);
+        if (el) el.disabled = true;   // a colleague completes the checklist, not the identity
       });
       const form = document.getElementById('cc-form');
       if (form) form.dataset.editId = id;

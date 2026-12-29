@@ -188,7 +188,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
           <div class="csp-style-966656f704">
             <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openDetail('${r.id}')`}">View</button>
             ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.confirmDelete('${r.id}')`}">✕</button>` : ''}
+            ${canEdit && Auth.canDelete(r) ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.confirmDelete('${r.id}')`}">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -407,6 +407,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
       && r.leakRatePass != null
       && (Number.isInteger(r.serverVersion) && r.serverVersion > 0 || Number.isInteger(r.version) && r.version > 0)
       && !r.resultOverride && Auth.can(['QA_INSPECTOR', 'PLANT_HEAD'])
+      && !Auth.wrote(r)   // whoever wrote the measurement cannot review it
       && !DB.filter('actionQueue', a => a.type === 'vacuumLogs' && a.payload?.id === r.id && a.status !== 'DONE').length;
   }
 
@@ -566,6 +567,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
     document.getElementById('vp-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = collectForm();
+      if (Auth.refuseMove(r, data.transformerId)) return;
       VL.update(id, data, Auth.currentUser().id);
       Modal.close();
       toast('Log updated ✓', 'success');
@@ -954,7 +956,7 @@ const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
   function confirmDelete(id) {
     if (!canEditLogs()) { toast('Permission denied', 'error'); return; }
     const r = VL.find(id);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.confirmDanger('Delete Log Entry', `Delete ${typeMeta(r.processType).label} log entry?`, () => {
       VL.delete(id, Auth.currentUser().id);
       toast('Log deleted', 'danger');

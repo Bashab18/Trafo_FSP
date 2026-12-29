@@ -91,7 +91,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     </svg>`;
   }
 
-  function _canMove(ns) {
+  function _canMove(ns, wo) {
+    if (ns === 'APPROVED' && Auth.created(wo)) return false;   // needs a second person
     return Auth.canDo(ns === 'APPROVED' || ns === 'CLOSED' ? 'approveWorkOrder' : 'createWorkOrder');
   }
 
@@ -143,6 +144,32 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     _WO_DEP_TABLES.forEach(([table]) => {
       DB.filter(table, r => r.workOrderId === id).forEach(r => DB.delete(table, r.id));
     });
+  }
+
+  function _isLocked(wo) { return ['APPROVED', 'CLOSED'].includes(wo.status); }
+
+  // Statuses in which the server still lets a controlled record go. Others must be kept.
+  const _DELETABLE = {
+    permitsToWork: ['DRAFT'], chargingClearances: ['DRAFT', 'PENDING'], workCertificates: ['DRAFT'],
+    handoverReports: ['DRAFT'], riskAssessments: ['DRAFT'], documents: ['DRAFT', 'UNDER_REVIEW', 'OBSOLETE'],
+    deviations: ['OPEN', 'PENDING_APPROVAL', 'REJECTED'],
+  };
+
+  /* Why this work order and everything linked to it cannot be deleted, or ''. */
+  function _deleteBlocker(id) {
+    const wo = WorkOrders.find(id);
+    if (!wo) return '';
+    if (_isLocked(wo)) return `${wo.workOrderCode} is approved and must be kept`;
+    const stepIds = DB.filter('commissioningSteps', s => s.workOrderId === id).map(s => s.id);
+    const linked = _WO_DEP_TABLES.flatMap(([table]) => DB.filter(table, r => r.workOrderId === id).map(r => [table, r]))
+      .concat(DB.filter('testRecords', t => stepIds.includes(t.stepId)).map(t => ['testRecords', t]));
+    if (![wo, ...linked.map(([, r]) => r)].every(Auth.canDelete)) {
+      return `${wo.workOrderCode} holds records of other people; only an administrator can delete it`;
+    }
+    const kept = linked.filter(([table, r]) => table === 'signatures'
+      ? (r.signingChain || []).some(s => s.status === 'SIGNED')
+      : _DELETABLE[table] && r.status && !_DELETABLE[table].includes(r.status)).length;
+    return kept ? `${wo.workOrderCode} has ${kept} approved, issued or signed record${kept > 1 ? 's' : ''} that must be kept` : '';
   }
 
   function _depSummary(parts) {
@@ -349,6 +376,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     if (!canDelete) { toast('Insufficient permissions', 'error'); return; }
 
     const ids = [..._selected];
+    const blocked = ids.map(_deleteBlocker).find(Boolean);
+    if (blocked) { toast(blocked, 'error'); return; }
     let depTotal = 0, nonDraft = 0;
     const depCounts = {};
     ids.forEach(id => {
@@ -449,7 +478,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
               <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${wo.id}')`}">
                 ${iconEye()} View
               </button>
-              ${canDelete ? `
+              ${canDelete && !_isLocked(wo) && Auth.canDelete(wo) ? `
                 <button class="btn btn-ghost btn-icon btn-sm" title="Delete"
                   data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.confirmDelete('${wo.id}')`}">
                   ${iconTrash()}
@@ -479,7 +508,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
     const pct   = steps.length ? Math.round((done / steps.length) * 100) : 0;
 
     const canCreate     = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
-    const nextStatuses  = (TRANSITIONS[wo.status] || []).filter(_canMove);
+    const nextStatuses  = (TRANSITIONS[wo.status] || []).filter(ns => _canMove(ns, wo));
 
     setBreadcrumb([
       { label: 'Work Orders', href: '/workorders' },
@@ -551,7 +580,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         <div class="card">
           <div class="card-header">
             <h3>Work Order Details</h3>
-            ${canCreate ? `<button class="btn btn-ghost btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openEdit('${id}')`}">${iconEdit()} Edit</button>` : ''}
+            ${canCreate && !_isLocked(wo) ? `<button class="btn btn-ghost btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openEdit('${id}')`}">${iconEdit()} Edit</button>` : ''}
           </div>
           <div class="card-body">
             <div class="info-grid csp-style-155a4936a1">
@@ -947,7 +976,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
       toast(`Cannot transition from ${wo.status} to ${newStatus}`, 'error');
       return;
     }
-    if (!_canMove(newStatus)) { toast('Permission denied', 'error'); return; }
+    if (!_canMove(newStatus, wo)) { toast(newStatus === 'APPROVED' && Auth.created(wo) ? 'Someone other than the creator must approve this work order' : 'Permission denied', 'error'); return; }
 
     const u    = Auth.currentUser();
     const prev = { ...wo };
@@ -993,8 +1022,15 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
 
     const canEdit = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
     if (!canEdit) { toast('Permission denied', 'error'); return; }
+    if (_isLocked(wo)) { toast('An approved work order cannot be changed', 'error'); return; }
 
     Modal.open('Edit Work Order', _buildForm(wo, wo.transformerId, wo.projectId), 'lg');
+    // A colleague plans the work; what the work is stays with its creator.
+    if (!Auth.canDelete(wo)) {
+      ['workOrderCode', 'type', 'sapOrderId', 'workInstructions'].forEach(name => {
+        document.querySelector(`#wo-form [name="${name}"]`).disabled = true;
+      });
+    }
     _bindFormEvents(wo, wo.transformerId, wo.projectId);
   }
 
@@ -1063,6 +1099,7 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         <label for="workorders-assignedToId-3">Assign To</label>
         <select name="assignedToId" id="workorders-assignedToId-3">
           <option value="">Select engineer…</option>
+          ${unlistedPerson(v.assignedToId, engineers)}
           ${engineers.map(e => `<option value="${e.id}" ${v.assignedToId === e.id ? 'selected' : ''}>${esc(e.fullName)} (${roleLabel ? roleLabel(e.role) : e.role})</option>`).join('')}
         </select>
       </div>
@@ -1165,7 +1202,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
       if (!transformerId) { toast('Please select a transformer', 'warning'); return; }
       if (!projectId)     { toast('Please select a project', 'warning'); return; }
 
-      const codeVal = String(fd.get('workOrderCode') || '').trim();
+      const own     = name => form.elements[name]?.disabled ? wo?.[name] : fd.get(name);
+      const codeVal = String(own('workOrderCode') || '').trim();
       if (WorkOrders.all().some(w => w.id !== wo?.id && String(w.workOrderCode || '').toLowerCase() === codeVal.toLowerCase())) {
         toast('Another work order already uses this code', 'warning'); return;
       }
@@ -1174,8 +1212,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
       if (dSched && dDue && dDue < dSched)   { toast('Due date must be on or after the scheduled date', 'warning'); return; }
 
       const data = {
-        workOrderCode:    fd.get('workOrderCode'),
-        type:             fd.get('type'),
+        workOrderCode:    own('workOrderCode'),
+        type:             own('type'),
         projectId,
         transformerId,
         assignedToId:     fd.get('assignedToId') || null,
@@ -1187,8 +1225,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
         standardDurationDays: parseFloat(fd.get('standardDurationDays')) || null,   // R1 review
         varianceReason:   (fd.get('varianceReason') || '').trim() || null,          // R1 review
         riskLevel:        fd.get('riskLevel') || 'LOW',
-        sapOrderId:       fd.get('sapOrderId') || null,
-        workInstructions: fd.get('workInstructions') || null,
+        sapOrderId:       own('sapOrderId') || null,
+        workInstructions: own('workInstructions') || null,
         notes:            fd.get('notes') || null,
       };
 
@@ -1217,6 +1255,8 @@ const ViewWorkOrders = globalThis.ViewWorkOrders = (() => {
   function confirmDelete(id) {
     const wo = WorkOrders.find(id);
     if (!wo) return;
+    const blocked = _deleteBlocker(id);
+    if (blocked) { toast(blocked, 'error'); return; }
     const deps = _woDependents(id);
     const statusNote = wo.status !== 'DRAFT' ? ` This work order is ${wo.status}.` : '';
     const message = deps.total

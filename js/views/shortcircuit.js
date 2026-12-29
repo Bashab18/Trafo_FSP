@@ -94,7 +94,7 @@ const ViewShortCircuit = globalThis.ViewShortCircuit = (() => {
               <td>${dz !== '—' ? deltaZBadge(parseFloat(dz), mva) : '—'}</td>
               <td>${r.sfraCompared ? '<span class="badge badge-blue">Done</span>' : '<span class="badge badge-gray">—</span>'}</td>
               <td>${badge(r.overallResult||'PENDING')}</td>
-              <td>${canManage ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`event.stopPropagation();ViewShortCircuit.deleteRecord('${r.id}')`}">Delete</button>` : ''}</td>
+              <td>${canManage && Auth.canDelete(r) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`event.stopPropagation();ViewShortCircuit.deleteRecord('${r.id}')`}">Delete</button>` : ''}</td>
             </tr>`;
           }).join('')}
         </tbody>
@@ -468,6 +468,7 @@ const ViewShortCircuit = globalThis.ViewShortCircuit = (() => {
 
   function deleteRecord(id) {
     if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
+    if (Auth.refuseDelete(DB.find('shortCircuitRecords', id))) return;
     Modal.confirmDanger('Delete Short Circuit Record', 'Delete this short circuit record?', () => {
       const u = Auth.currentUser();
       const rec = DB.find('shortCircuitRecords', id);

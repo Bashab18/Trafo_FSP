@@ -137,7 +137,7 @@ const ViewProcurement = globalThis.ViewProcurement = (() => {
         : [{ label: 'Procurement' }]
     );
 
-    const canManage  = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canManage  = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
     const canApprove = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     let orders = allOrders();
@@ -259,8 +259,8 @@ const ViewProcurement = globalThis.ViewProcurement = (() => {
         </td>
         <td>
           <div class="csp-style-7555b7c290">
-            ${canManage ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewProcurement.openEditModal('${po.id}')`}" title="Edit">Edit</button>` : ''}
-            ${progressNext && (progressNext === 'RAISED' ? canManage : canApprove || canManage)
+            ${canManage && po.status !== 'CANCELLED' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewProcurement.openEditModal('${po.id}')`}" title="Edit">Edit</button>` : ''}
+            ${progressNext && (progressNext === 'RAISED' ? canManage : canApprove || canManage) && !(progressNext === 'APPROVED' && Auth.wrote(po))
               ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewProcurement.advance('${po.id}','${progressNext}')`}"
                    title="${STATUS_NEXT_LABEL[progressNext] || progressNext}">
                    ${STATUS_NEXT_LABEL[progressNext] || progressNext}
@@ -309,6 +309,7 @@ const ViewProcurement = globalThis.ViewProcurement = (() => {
       toast('Invalid status transition', 'error');
       return;
     }
+    if (newStatus === 'APPROVED' && Auth.wrote(po)) { toast('Someone other than the author must approve this', 'error'); return; }
 
     const patch = { status: newStatus };
 
@@ -332,7 +333,10 @@ const ViewProcurement = globalThis.ViewProcurement = (() => {
   function openEditModal(poId) {
     const po = DB.find('procurementOrders', poId);
     if (!po) return;
+    if (po.status === 'CANCELLED') { toast('A cancelled PO cannot be changed', 'error'); return; }
     _renderPOModal(po);
+    // An approved order is fixed: only delivery date, invoice and notes stay open.
+    if (_isFixed(po)) FIXED_FIELD_IDS.forEach(id => { document.getElementById(id).disabled = true; });
   }
 
   function _renderPOModal(po) {
@@ -421,6 +425,10 @@ const ViewProcurement = globalThis.ViewProcurement = (() => {
     if (totalEl && qty && rate) totalEl.value = (qty * rate).toFixed(2);
   }
 
+  const FIXED_FIELD_IDS = ['po-desc', 'po-project', 'po-category', 'po-supplierName', 'po-qty', 'po-unit',
+    'po-unit-rate', 'po-total', 'po-raised-date'];
+  function _isFixed(po) { return !['DRAFT', 'RAISED'].includes(po.status || 'DRAFT'); }
+
   function savePO(poId) {
     const desc = document.getElementById('po-desc')?.value.trim();
     const proj = document.getElementById('po-project')?.value;
@@ -452,6 +460,9 @@ const ViewProcurement = globalThis.ViewProcurement = (() => {
 
     if (isEdit) {
       const prev = DB.find('procurementOrders', poId);
+      if (_isFixed(prev)) {
+        Object.keys(data).filter(k => !['requiredDate', 'invoiceRef', 'notes'].includes(k)).forEach(k => delete data[k]);
+      }
       DB.update('procurementOrders', poId, data);
       DB.audit(user?.id, 'procurementOrders', poId, 'UPDATE', prev, data);
       Modal.close();

@@ -504,6 +504,14 @@ const ViewTraining = globalThis.ViewTraining = (() => {
 
     // Delete existing record for this user+course to keep one active record
     const existing = recordFor(userId, courseId);
+    if (existing && !Auth.canDelete(existing)) {   // a colleague's record: renew it in place
+      DB.update('trainingRecords', existing.id, data);
+      DB.audit(u.id, 'TrainingRecord', existing.id, 'UPDATE', existing, { ...existing, ...data });
+      Modal.close();
+      toast('Training record updated ✓', 'success');
+      switchTab('matrix');
+      return;
+    }
     if (existing) {
       DB.audit(u.id, 'TrainingRecord', existing.id, 'DELETE', existing, null);
       DB.delete('trainingRecords', existing.id);

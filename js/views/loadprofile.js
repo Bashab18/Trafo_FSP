@@ -340,7 +340,7 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
             <td class="csp-style-752c50f381">${r.oilTempC != null ? Number(r.oilTempC).toFixed(1) + '°C' : '—'}</td>
             <td class="csp-style-752c50f381">${r.windingTempC != null ? Number(r.windingTempC).toFixed(1) + '°C' : '—'}</td>
             <td>
-              ${canDelete ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.deleteReading('${r.id}')`}">✕</button>` : ''}
+              ${canDelete && Auth.canDelete(r) ? `<button class="btn btn-sm btn-danger" aria-label="Delete reading" data-csp-onclick="${sealDelegatedAction`ViewLoadProfile.deleteReading('${r.id}')`}">✕</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -545,7 +545,7 @@ const ViewLoadProfile = globalThis.ViewLoadProfile = (() => {
   function deleteReading(readingId) {
     if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Insufficient permissions', 'danger'); return; }
     const r = DB.all('loadReadings').find(x => x.id === readingId);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.confirmDanger('Delete Reading', 'Delete this reading? This cannot be undone.', () => {
       DB.audit(Auth.currentUser().id, 'LoadReading', readingId, 'DELETE', r, null);
       DB.delete('loadReadings', readingId);

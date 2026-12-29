@@ -210,7 +210,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
                        <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
                          <div class="csp-style-e81a0b93b6">
                            <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/pdtest/${t.id}')`}">View</button>
-                           ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPDTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
+                           ${canDelete && Auth.canDelete(t) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPDTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -251,7 +251,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/pdtest')`}">← Back to List</button>
-          ${canDelete ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPDTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
+          ${canDelete && Auth.canDelete(t) ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPDTest.confirmDelete('${t.id}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -693,7 +693,7 @@ const ViewPDTest = globalThis.ViewPDTest = (() => {
   function confirmDelete(id) {
     if (!Auth.can(['ADMIN', 'SERVICE_MANAGER'])) { toast('Permission denied', 'error'); return; }
     const t = DB.find('pdTests', id);
-    if (!t) return;
+    if (!t || Auth.refuseDelete(t)) return;
     Modal.open('Confirm Delete', `
       <p>Delete PD Test <strong>${t.testCode}</strong> (${fmtDate(t.testDate)})? This cannot be undone.</p>
       <div class="csp-style-40dd4327a2">

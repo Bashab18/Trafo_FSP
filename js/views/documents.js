@@ -63,6 +63,27 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
   function canWrite()    { return Auth.can(WRITE_ROLES); }
   function isApprover()  { return Auth.can(APPROVER_ROLES); }
 
+  /* A document is written by its creator until it is approved; then only a new
+     revision changes it. Approval follows review, by somebody who did not write it. */
+  const OPEN_STATUSES = ['DRAFT', 'UNDER_REVIEW'];
+  const NEXT_STATUSES = {
+    DRAFT:        ['UNDER_REVIEW', 'SUPERSEDED', 'OBSOLETE'],
+    UNDER_REVIEW: ['DRAFT', 'APPROVED', 'SUPERSEDED', 'OBSOLETE'],
+    APPROVED:     ['SUPERSEDED', 'OBSOLETE'],
+    SUPERSEDED:   ['OBSOLETE'],
+    OBSOLETE:     [],
+  };
+  const STEP_FIELDS = { DRAFT: ['reviewedById'], UNDER_REVIEW: ['reviewedById'], APPROVED: ['reviewedById', 'issueDate'] };
+  let _opened = {};   // the form as it was opened, to tell what the user changed
+
+  function canApproveDoc(d) {
+    return isApprover() && d.preparedById !== Auth.currentUser()?.id && !Auth.wrote(d);
+  }
+  function statusChoices(d) {
+    if (!d) return OPEN_STATUSES;
+    return [d.status, ...(NEXT_STATUSES[d.status] || OPEN_STATUSES).filter(s => s !== 'APPROVED' || canApproveDoc(d))];
+  }
+
   function userName(id) {
     if (!id) return '—';
     const u = DB.find('users', id);
@@ -340,15 +361,15 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     const projects = Projects.all();
     const workOrders = WorkOrders.all();
 
-    const userOpts = users.map(u =>
+    const userOpts = unlistedPerson(v.preparedById || v.uploadedById, users) + users.map(u =>
       `<option value="${u.id}" ${(v.preparedById || v.uploadedById) === u.id ? 'selected' : ''}>${esc(u.fullName)} (${roleLabel(u.role)})</option>`
     ).join('');
 
-    const reviewerOpts = `<option value="">— None —</option>` + users.map(u =>
+    const reviewerOpts = `<option value="">— None —</option>` + unlistedPerson(v.reviewedById, users) + users.map(u =>
       `<option value="${u.id}" ${v.reviewedById === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`
     ).join('');
 
-    const approverOpts = `<option value="">— None —</option>` + users.map(u =>
+    const approverOpts = `<option value="">— None —</option>` + unlistedPerson(v.approvedById, users) + users.map(u =>
       `<option value="${u.id}" ${v.approvedById === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`
     ).join('');
 
@@ -366,7 +387,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       return `<option value="${t}" ${cur === t ? 'selected' : ''}>${m.icon} ${m.label}</option>`;
     }).join('');
 
-    const statusOpts = DOC_STATUSES.map(s =>
+    const statusOpts = statusChoices(d).map(s =>
       `<option value="${s}" ${v.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`
     ).join('');
 
@@ -489,7 +510,8 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     const data = collectForm();
     if (!data.title)       { toast('Title is required', 'danger'); return; }
     if (!data.preparedById){ toast('Prepared By is required', 'danger'); return; }
-    if (!isApprover() && (data.status === 'APPROVED' || data.approvedById)) {
+    if (!OPEN_STATUSES.includes(data.status)) { toast('A new document starts as DRAFT or UNDER REVIEW', 'danger'); return; }
+    if (!isApprover() && data.approvedById) {
       toast('Only approvers can approve documents', 'danger'); return;
     }
 
@@ -508,6 +530,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     if (!d) { toast('Document not found', 'danger'); return; }
 
     Modal.open(`Edit — ${d.docCode}`, docFormHtml(d), 'lg');
+    _opened = collectForm();
     document.getElementById('doc-form').addEventListener('submit', e => {
       e.preventDefault();
       updateDocument(id);
@@ -521,15 +544,18 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     const prev = DB.find('documents', id);
     if (!prev) { toast('Document not found', 'danger'); return; }
 
-    const patch = collectForm();
+    let patch = collectForm();
     if (!patch.title) { toast('Title is required', 'danger'); return; }
-    if (!isApprover() && ((patch.status === 'APPROVED' && prev.status !== 'APPROVED') ||
-                          (patch.approvedById || null) !== (prev.approvedById || null))) {
+    if (!statusChoices(prev).includes(patch.status)) { toast('You cannot set this status', 'danger'); return; }
+    if (!isApprover() && (patch.approvedById || null) !== (_opened.approvedById || null)) {
       toast('Only approvers can approve documents', 'danger'); return;
     }
 
     // Supersede flow: if revision changed, mark old as SUPERSEDED and create new
-    if (patch.revision && patch.revision !== prev.revision) {
+    if (patch.revision && patch.revision !== (prev.revision || 'A')) {
+      if (!NEXT_STATUSES[prev.status]?.includes('SUPERSEDED')) {
+        toast('This revision was already replaced. Open the latest revision instead.', 'danger'); return;
+      }
       const prevData = { ...prev };
       DB.update('documents', id, { status: 'SUPERSEDED', updatedAt: now() });
       DB.audit(u.id, 'Document', id, 'UPDATE', prevData, { ...prevData, status: 'SUPERSEDED' });
@@ -537,12 +563,33 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
       const newDoc = DB.insert('documents', {
         ...patch,
         docCode: prev.docCode,
-        status:    patch.status === 'SUPERSEDED' ? 'DRAFT' : patch.status,
+        // A revision is a new document: it needs its own review and approval.
+        status:       'DRAFT',
+        reviewedById: null,
+        approvedById: null,
       });
       DB.audit(u.id, 'Document', newDoc.id, 'CREATE', null, newDoc);
       Modal.close();
-      toast(`New revision ${patch.revision} registered; previous revision superseded ✓`, 'success');
+      toast(`New revision ${patch.revision} registered as DRAFT; previous revision superseded ✓`, 'success');
     } else {
+      const moved = patch.status !== prev.status;
+      if (!(Auth.canDelete(prev) && OPEN_STATUSES.includes(prev.status) && OPEN_STATUSES.includes(patch.status))) {
+        // Only the step itself may be recorded here; other changes would be refused.
+        const step    = (moved && STEP_FIELDS[patch.status]) || [];
+        const changed = Object.keys(patch).filter(k => k !== 'status' && patch[k] !== _opened[k]);
+        if (changed.some(k => !step.includes(k) && !(k === 'approvedById' && patch.status === 'APPROVED' && moved))) {
+          toast(OPEN_STATUSES.includes(prev.status)
+            ? 'Only the creator or an administrator can change the content, and not together with approval or closing'
+            : 'This document is locked. Enter a new revision to change it.', 'danger');
+          return;
+        }
+        patch = Object.fromEntries(['status', ...step.filter(k => changed.includes(k))].map(k => [k, patch[k]]));
+      }
+      if (moved && patch.status === 'APPROVED') {
+        const reviewer = 'reviewedById' in patch ? patch.reviewedById : prev.reviewedById;
+        if (!reviewer || reviewer === prev.preparedById) { toast('Select a reviewer other than the preparer before approving', 'danger'); return; }
+        patch.approvedById = u.id;
+      }
       DB.update('documents', id, patch);
       DB.audit(u.id, 'Document', id, 'UPDATE', prev, { ...prev, ...patch });
       Modal.close();

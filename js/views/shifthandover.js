@@ -86,9 +86,23 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
       wos.map(w => `<option value="${w.id}" ${selectedId === w.id ? 'selected' : ''}>${w.workOrderCode}</option>`).join('');
   }
 
+  /* Only people who can open this page can hand over or take over a shift. */
+  function _shiftUsers(selectedId) {
+    const allowed = Auth.roles('manageOperations');
+    return DB.all('users').filter(u => u.id === selectedId || (u.isActive
+      && (allowed.includes(u.role) || (u.extraRoles || []).some(r => r !== 'ADMIN' && allowed.includes(r)))));
+  }
+
+  function _canAcknowledge(h) {
+    const u = Auth.currentUser();
+    if (!u || h.status !== 'HANDED_OVER' || u.id === h.handingOverById) return false;
+    if (!h.handingOverById && Auth.wrote(h)) return false;
+    return !h.takingOverById || h.takingOverById === u.id || u.role === 'ADMIN';
+  }
+
   function userOptions(selectedId) {
-    const users = DB.all('users').filter(u => u.isActive);
-    return `<option value="">— None —</option>` +
+    const users = _shiftUsers(selectedId);
+    return `<option value="">— None —</option>` + unlistedPerson(selectedId, users) +
       users.map(u => `<option value="${u.id}" ${u.id === selectedId ? 'selected' : ''}>${esc(u.fullName)}</option>`).join('');
   }
 
@@ -202,7 +216,6 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
         : `<div class="csp-style-875c5d4f57">
              ${handovers.map(h => {
                const isDraft      = h.status === 'DRAFT';
-               const isHandedOver = h.status === 'HANDED_OVER';
                const shiftIcon    = SHIFT_ICONS[h.shiftType] || '';
                return `<div class="card" data-csp-style="padding:1.25rem; border-left:4px solid ${h.safetyStatus === 'HAZARD_PRESENT' ? 'var(--color-danger)' : h.safetyStatus === 'CAUTION' ? 'var(--color-warning)' : 'var(--color-success)'}">
                  <div class="csp-style-6fb81704d2">
@@ -226,7 +239,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
                      <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.renderDetail('${h.id}')`}">View</button>
                      ${isDraft ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.openEditModal('${h.id}')`}">Edit</button>` : ''}
                      ${isDraft ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.handOver('${h.id}')`}">Hand Over</button>` : ''}
-                     ${isHandedOver ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.acknowledge('${h.id}')`}">Acknowledge</button>` : ''}
+                     ${_canAcknowledge(h) ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.acknowledge('${h.id}')`}">Acknowledge</button>` : ''}
                      <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.printHandover('${h.id}')`}">🖨 Print</button>
                    </div>
                  </div>
@@ -263,7 +276,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
           <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.printHandover('${h.id}')`}">🖨 Print</button>
           ${h.status === 'DRAFT' ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.openEditModal('${h.id}')`}">Edit</button>` : ''}
           ${h.status === 'DRAFT' ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.handOver('${h.id}')`}">Hand Over</button>` : ''}
-          ${h.status === 'HANDED_OVER' ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.acknowledge('${h.id}')`}">Acknowledge Handover</button>` : ''}
+          ${_canAcknowledge(h) ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewShiftHandover.acknowledge('${h.id}')`}">Acknowledge Handover</button>` : ''}
         </div>
       </div>
 
@@ -383,7 +396,7 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
           <div class="form-group">
             <label for="sho-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-handing-over" class="form-control" required>
-              ${DB.all('users').filter(x => x.isActive).map(x =>
+              ${_shiftUsers(u.id).map(x =>
                 `<option value="${x.id}" ${x.id === u.id ? 'selected' : ''}>${esc(x.fullName)}</option>`
               ).join('')}
             </select>
@@ -535,8 +548,8 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
       updatedAt:         now,
     };
 
-    DB.insert('shiftHandovers', newRecord);
-    DB.audit(u.id, 'ShiftHandover', projectId, 'CREATE', null, newRecord);
+    const rec = DB.insert('shiftHandovers', newRecord);
+    DB.audit(u.id, 'ShiftHandover', rec.id, 'CREATE', null, newRecord);
     toast('Handover logged ✓', 'success');
     Modal.close();
     renderForProject(projectId);
@@ -577,7 +590,8 @@ const ViewShiftHandover = globalThis.ViewShiftHandover = (() => {
           <div class="form-group">
             <label for="sho-e-handing-over" class="form-label">Handing Over By *</label>
             <select id="sho-e-handing-over" class="form-control" required>
-              ${DB.all('users').filter(x => x.isActive).map(x =>
+              ${unlistedPerson(h.handingOverById, _shiftUsers(h.handingOverById))}
+              ${_shiftUsers(h.handingOverById).map(x =>
                 `<option value="${x.id}" ${x.id === h.handingOverById ? 'selected' : ''}>${esc(x.fullName)}</option>`
               ).join('')}
             </select>

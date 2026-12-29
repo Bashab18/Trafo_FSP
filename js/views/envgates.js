@@ -84,8 +84,8 @@ const ViewEnvGates = globalThis.ViewEnvGates = (() => {
               ${!canOverride ? '<span class="text-muted csp-style-0da13144de">Override: Admin / Plant Head</span>'
                 : !g.isCleared ? `
                 <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.simulateClear('${g.id}')`}">Override Clear</button>
-                <button class="btn btn-sm btn-outline text-danger csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.deleteGate('${g.id}')`}">✕</button>
-              ` : `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.deleteGate('${g.id}')`}">Remove</button>`}
+                ${Auth.canDelete(g) ? `<button class="btn btn-sm btn-outline text-danger csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.deleteGate('${g.id}')`}">✕</button>` : ''}
+              ` : Auth.canDelete(g) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.deleteGate('${g.id}')`}">Remove</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -269,7 +269,7 @@ const ViewEnvGates = globalThis.ViewEnvGates = (() => {
       'The environmental gate and its threshold configuration are deleted.',
       () => {
         const gate = DB.find('envGates', gateId);
-        if (!gate) return;
+        if (!gate || Auth.refuseDelete(gate)) return;
         const step = CommissioningSteps.find(gate.stepId);
         DB.delete('envGates', gateId);
         DB.audit(Auth.currentUser().id, 'EnvGate', gateId, 'DELETE', gate, null);
