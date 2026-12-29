@@ -889,7 +889,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             op.data = {k: v for k, v in op.data.items() if k != "status"}
 
         model = Project if op.entity_type == "project" else Transformer if op.entity_type == "transformer" else Record if op.entity_type in ALLOWED_TYPES else None
-        row = db.scalar(select(model).where(model.id == op.entity_id, model.tenant_id == tenant_id).with_for_update()) if model else None
+        row = db.scalar(select(model).where(model.id == op.entity_id, model.tenant_id == tenant_id).with_for_update()
+                        .execution_options(populate_existing=True)) if model else None
         result = None
         try:
             op.data = normalize_sync_data(op.entity_type, op.entity_id, op.kind, op.data)
@@ -1071,6 +1072,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 result = reject("ID_CONFLICT")
         db.add(SyncOperation(id=uid(), tenant_id=tenant_id, device_id=op.device_id,
                              operation_id=op.operation_id, result={**result, "_request_hash": request_hash}))
+        db.flush()  # a repeat later in the same batch must find this answer
         out.append(result)
     db.commit()
     return {"results": out}

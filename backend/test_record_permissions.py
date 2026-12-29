@@ -115,3 +115,15 @@ def test_customer_rep_cannot_change_or_delete_protected_records(site, record_typ
 def test_unknown_type_is_still_reported_as_unknown(site):
     assert site.admin.create("newTable", {}).status_code == 422
     assert site.admin.push("newTable", str(uuid4()), "create", {})["error"]["code"] == "UNKNOWN_ENTITY"
+
+
+def test_operation_repeated_within_one_batch(site):
+    entity_id, record = site.browser_record("photoLog")
+    first = {"operation_id": "repeat-" + entity_id, "device_id": "test", "entity_type": "photoLog",
+             "entity_id": entity_id, "kind": "create", "data": record}
+    changed = {**first, "data": {**record, "caption": "Changed"}}
+    response = site.admin.client.post("/api/v1/sync/push", json={"operations": [first, first, changed]})
+    assert response.status_code == 200, response.text
+    results = response.json()["results"]
+    assert [r["status"] for r in results] == ["accepted", "accepted", "rejected"]
+    assert results[2]["error"]["code"] == "IDEMPOTENCY_KEY_REUSE"
