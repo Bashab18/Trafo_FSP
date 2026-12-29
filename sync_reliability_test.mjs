@@ -51,6 +51,7 @@ class Server {
     const ok = r => ({ operation_id: op.operation_id, status: 'accepted', server_version: r.version, data: this.dump(r) });
     if (op.kind === 'delete') { if (!row.deleted_at) { row.deleted_at = 'x'; this.write(row, 'delete'); } return ok(row); }
     if (d.forbidden) return reject('FORBIDDEN');
+    if (this.refuse && op.kind === 'update') return reject(this.refuse);
     if (d.bad) return reject('INVALID_RECORD', { bad: 'Enter a number.' });
     for (const [field, type, code] of PARENTS) {
       if (d[field] && type !== op.entity_type && this.rows.get(d[field])?.type !== type) return reject(code);
@@ -738,6 +739,25 @@ test('work carried into a narrower scope keeps its order, versions and photos', 
   assert(server.uploads.has(sha(photo('M'))) && server.rows.has(mine.id));
   assert.deepEqual(a.open().map(q => [q.payload.id, q.status, q.errorMessage]), [[r.id, 'FAILED', 'FILES_NOT_HERE']]);
   assert.equal(server.rows.get(r.id).version, 1, 'photos are not replaced by nothing');
+});
+
+test('a refused step stays visible and nothing of that record runs ahead of it', async () => {
+  for (const code of ['NOT_OWNER', 'RECORD_LOCKED', 'INVALID_RECORD', 'FORBIDDEN']) {
+    const server = new Server(), timers = [], a = await device(server, { timers });
+    const p = a.DB.insert('permitsToWork', { title: 'Permit', status: 'DRAFT' });
+    a.DB.update('permitsToWork', p.id, { status: 'ISSUED' });
+    a.DB.update('permitsToWork', p.id, { status: 'ACTIVE' });
+    a.DB.delete('permitsToWork', p.id);
+    const other = a.DB.insert('projects', { title: 'Other' });
+    timers.length = 0;
+    server.refuse = code;
+    for (let i = 0; i < 3; i++) await a.sync.syncNow();
+    assert.deepEqual(a.open().map(q => [q.status, q.errorMessage]), [['FAILED', code], ['PENDING', null], ['PENDING', null]]);
+    assert.equal(server.requests.flat().filter(o => o.kind === 'update').length, 1, code + ' is not repeated');
+    assert.equal(timers.filter(t => t?.ms >= 5000).length, 0);
+    assert.equal(server.rows.get(p.id).status, 'DRAFT');
+    assert(server.rows.has(other.id), 'other records go on');
+  }
 });
 
 test('photos: upload errors carry their status in the cause', async () => {

@@ -29,6 +29,8 @@ with SessionLocal() as db:
     for email, name, role, tenant_id in (
         ("second@example.com", "Second Tester", "SERVICE_MANAGER", tenant.id),
         ("admin@example.com", "Admin Tester", "ADMIN", tenant.id),
+        ("safety@example.com", "Safety Tester", "SAFETY_OFFICER", tenant.id),
+        ("rep@example.com", "Customer Tester", "CUSTOMER_REP", tenant.id),
         ("other@example.com", "Other Tester", "ADMIN", other_tenant.id),
     ):
         extra = User(email=email, display_name=name, password_hash=user.password_hash)

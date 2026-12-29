@@ -70,7 +70,7 @@ const ViewSync = globalThis.ViewSync = (() => {
     FILE_READ_FAILED: 'A photo or file of this record could not be read.',
     INTERNAL_ERROR: 'The server had a problem with this change. Retry to send it again.',
     CRYPTO_UNAVAILABLE: 'Photos and files can only be sent when the app is opened over HTTPS.',
-    RECORD_LOCKED: 'The record is approved, so no new file can be added to it.',
+    RECORD_LOCKED: 'The record is approved or issued, so it can no longer be changed or deleted.',
     FILE_SIGNATURE_MISMATCH: 'A photo or file is damaged or not the type it claims to be.',
     FILES_NOT_HERE: 'The photos of this change are no longer on this device, so it was not sent.',
     UPLOAD_FAILED: 'The record is saved on the server, but a photo or file could not be uploaded.',
@@ -543,6 +543,7 @@ const ViewSync = globalThis.ViewSync = (() => {
           patch(a, { payload: extracted.payload });   // fixed from here on, so a resend is identical
           ctx.flush = true;
         } catch (e) {
+          if (accountChanged(e)) throw e;
           DB.assertAccount(ctx.token);
           ctx.attempted.add(a.id);
           fail(ctx, a, e.code || 'FILE_READ_FAILED', { errorDetail: e.message || null });
@@ -691,6 +692,7 @@ const ViewSync = globalThis.ViewSync = (() => {
         ctx.processed++;
         ctx.report(a);
       } catch (e) {
+        if (accountChanged(e)) throw e;
         DB.assertAccount(ctx.token);
         const code = e.code || (e.status ? `HTTP_${e.status}` : 'UPLOAD_FAILED');
         const signedOut = (e.status || e.cause?.status) === 401;
