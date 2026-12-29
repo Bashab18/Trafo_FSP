@@ -83,7 +83,11 @@ def test_matrix_is_enforced_on_direct_routes_and_sync(site, role):
         pushed = member.push(record_type, entity_id, "create", record)
         business = {k: v for k, v in record.items() if k not in {"id", "status", "createdAt", "updatedAt"}}
         created = member.create(record_type, {"status": record.get("status"), "payload": business})
-        if allowed:
+        if record_type == "workCertificates" and role == "CUSTOMER_REP":
+            # Customers may accept or reject a certificate, never issue one.
+            for response in (pushed["error"], created.json()["detail"]):
+                assert response["code"] == "INVALID_RECORD" and "record" in response["details"], response
+        elif allowed:
             assert pushed["status"] == "accepted", (record_type, pushed)
             assert created.status_code == 200, (record_type, created.text)
         else:

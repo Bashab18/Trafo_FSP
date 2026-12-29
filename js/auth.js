@@ -214,7 +214,7 @@ const Auth = (() => {
   };
 
   /* ── Session helpers ─────────────────────────────────────────────────── */
-  async function login(email, password, remember = false) {
+  async function login(email, password, remember = false, otp = '') {
     if (!cryptoAvailable()) return { ok: false, error: 'Open the app over HTTPS or localhost to sign in.' };
     const normEmail = email.trim().toLowerCase();
     if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
@@ -224,7 +224,7 @@ const Auth = (() => {
       const before = DB.accountToken();
       let signedIn = false, reload = false;
       try {
-        const remote = await TFSPApi.login(normEmail, password);
+        const remote = await TFSPApi.login(normEmail, password, otp);
         signedIn = true;
         DB._setServerAccount(remote);
         const user = await DB._useLiveUser(remote);
@@ -240,7 +240,7 @@ const Auth = (() => {
           try { await TFSPApi.logout(); } catch (e) { console.error('TFSP: server session could not be ended', e); }
           DB._setServerAccount(null);
         }
-        return { ok: false, error: error.message || 'Live sign-in failed.' };
+        return { ok: false, code: error.code || null, error: error.message || 'Live sign-in failed.' };
       } finally {
         if (!reload) release();
       }

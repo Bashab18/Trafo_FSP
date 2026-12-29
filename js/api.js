@@ -35,7 +35,7 @@ const TFSPApi = (() => {
     }
     throw apiError(errorText(data.detail, res.status), { status: res.status, code: data.detail?.code || null, details: data.detail?.details });
   }
-  async function login(email, password) { const data = await request('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); csrf = data.csrf_token; return data; }
+  async function login(email, password, otp) { const data = await request('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password, ...(otp ? { otp } : {}) }) }); csrf = data.csrf_token; return data; }
   async function ensureSession() { if (!csrf) { const data = await request('/api/v1/auth/me'); csrf = data.csrf_token; if (data.id && data.tenant) DB._setServerAccount(data); return data; } return null; }
   async function logout() { await ensureSession(); const data = await request('/api/v1/auth/logout', { method: 'POST' }); csrf = null; return data; }
   async function ready() { const res = await fetch(base() + '/health/ready', { credentials: 'include' }); return res.json(); }

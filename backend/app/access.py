@@ -123,6 +123,23 @@ def present(ident, entity_type: str, data: dict) -> dict:
     return {**data, "payload": payload, "validation_state": {}}
 
 
+def inherit_links(db, ident, record_type: str, payload: dict, project_id, transformer_id):
+    """Links for a new record that names only its work order.
+
+    The browser stores certificates and signature chains by work order alone, so
+    without this the customer who has to sign them could never see them.
+    """
+    order_id = payload.get("workOrderId")
+    if record_type not in {"signatures", "workCertificates"} or transformer_id or not isinstance(order_id, str):
+        return project_id, transformer_id
+    order = db.scalar(select(Record).where(
+        Record.id == order_id, Record.record_type == "workOrders",
+        Record.tenant_id == ident["tenant"].id, Record.deleted_at.is_(None)))
+    if order is None or (project_id and order.project_id and project_id != order.project_id):
+        return project_id, transformer_id
+    return project_id or order.project_id, order.transformer_id
+
+
 def denied_target(db, ident, project_id, transformer_id, payload=None, row=None) -> str | None:
     """Name the link ("PROJECT"/"TRANSFORMER") a scoped member may not write to.
 
