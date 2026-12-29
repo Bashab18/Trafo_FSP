@@ -29,7 +29,7 @@ const ViewSync = globalThis.ViewSync = (() => {
   const BATCH_OPERATIONS = 50;              // server limit per request
   const BATCH_BYTES = 8 * 1024 * 1024;      // server limit is 10 MB
   const SERVER_ERROR_TRIES = 3;             // then a repeated HTTP 500 is shown as a failure
-  const CURSOR_OVERLAP = 50;                // re-read a little: commits can land out of order
+  const CURSOR_OVERLAP = 200;               // re-read a little: whole requests of 50 can commit out of order
   const MARKER = 'tfsp-attachment:sha256:';
   const LOCAL_FILE = 'tfsp-local-file:';
 
@@ -222,12 +222,29 @@ const ViewSync = globalThis.ViewSync = (() => {
     }
   }
 
+  /* Saving a refused record again is the correction the message asks for. When a
+     status step already waits behind the refused snapshot, that snapshot must still
+     go first: give it, and those behind it, the values that were just changed. */
+  function correctRejected(type, id, queued) {
+    const open = outstanding(type, id).filter(a => a.id !== queued.id);
+    const head = open[0], last = open.at(-1)?.payload;
+    if (!last || head.status !== 'FAILED' || !head.serverRejected || !CONTENT_REJECTIONS.includes(head.errorMessage)) return;
+    const fix = Object.fromEntries(Object.entries(queued.payload).filter(([k, v]) => !['status', 'updatedAt', 'serverVersion'].includes(k)
+      && JSON.stringify(v) !== JSON.stringify(last[k])
+      && (last.status === queued.payload.status || last[k] != null)));     // not what a step made in the same save adds
+    if (!Object.keys(fix).length) return;
+    open.filter(a => a === head || a.attempted === false).forEach(a => patch(a, { payload: { ...a.payload, ...fix } }));
+    patch(head, { status: 'PENDING', operationId: uid(), attempted: false, serverRejected: false, errorMessage: null, errorDetail: null });
+  }
+
   function enqueue(entityType, operation, payload) {
     if (RecordLocalOnly.includes(entityType)) return null;
     const kind = operationKind(operation);
     const source = (kind === 'delete' ? null : DB.find(entityType, payload?.id)) || payload;
     const id = source?.id;
     const slim = slimPayload(source);
+    // JSON drops undefined and the server keeps fields that are not sent, so clear them explicitly.
+    if (kind === 'update') Object.keys(slim).forEach(k => { if (slim[k] === undefined && k !== 'status') slim[k] = null; });
     const key = recordKey(entityType, id);
     const open = id ? outstanding(entityType, id) : [];
     let base = advance(key, validVersion(source?.serverVersion));
@@ -269,6 +286,7 @@ const ViewSync = globalThis.ViewSync = (() => {
       errorMessage:    null,
     });
     if (id) supersedeRejected(entityType, id);
+    if (id && kind === 'update') correctRejected(entityType, id, queued);
     refreshSyncBadge();
     return queued;
   }
@@ -286,7 +304,6 @@ const ViewSync = globalThis.ViewSync = (() => {
       // Older versions marked network and HTTP failures FAILED with free text.
       const oldTransport = a.attempted === undefined && a.serverRejected === undefined
         && code !== 'conflict' && !/^[A-Z_]+$/.test(code);
-      if (!neverSent && !oldTransport) return;
       const id = entityId(a);
       if (a.attempted === undefined && operationKind(a.operation) === 'update') {
         const rows = DB.filter('actionQueue', b => b.type === a.type && entityId(b) === id);
@@ -295,6 +312,7 @@ const ViewSync = globalThis.ViewSync = (() => {
           return;
         }
       }
+      if (!neverSent && !oldTransport) return;
       const changes = { status: 'PENDING', errorMessage: null };
       if (neverSent && !a.accepted) changes.attempted = false;
       if (neverSent && a.attempted === undefined) {
@@ -392,7 +410,14 @@ const ViewSync = globalThis.ViewSync = (() => {
       .forEach(({ id }) => _downloads.push({ table, id, type: RecordRegistry[table], token })));
   }
 
-  /* Returns 'applied', 'skipped' (local edits waiting) or 'same'. */
+  /* A form holds the values it was opened with. If the record moved on underneath,
+     saving would put those old values over somebody else's change without a conflict. */
+  function formOpen() {
+    const overlay = document.getElementById('modal-overlay');
+    return !!overlay && !overlay.classList.contains('hidden');
+  }
+
+  /* Returns 'applied', 'skipped' (local edits waiting, or a form is open) or 'same'. */
   async function applyItem(item, token, replace) {
     if (!Object.prototype.hasOwnProperty.call(RecordRegistryReverse, item.entity_type)) {
       console.warn('Ignored unknown server record type', item.entity_type);
@@ -413,14 +438,19 @@ const ViewSync = globalThis.ViewSync = (() => {
         refreshSyncBadge();
         return 'skipped';
       }
+      if (!replace && DB.find(table, id) && formOpen()) return 'skipped';
       return DB._applyServerDelete(table, id, item.version) ? 'applied' : 'same';
     }
     if (outstanding(table, id).length) return 'skipped';
     let local = DB.find(table, id);
     if (!replace && local?.serverVersion > item.version) return 'same';
+    if (!replace && local && local.serverVersion !== item.version && formOpen()) return 'skipped';
     let record = toLocalRecord(table, item, local);
     if (hasMarker(record)) {
-      if (!replace && local?.serverVersion === item.version && hasEmbeddedFile(local) && !hasMarker(local)) return 'same';
+      // Hashing photos is slow, so look first whether anything beside them is new.
+      if (!replace && local?.serverVersion === item.version && hasEmbeddedFile(local) && !hasMarker(local)
+        && Object.keys(record).every(k => ['createdAt', 'updatedAt'].includes(k) || hasMarker(record[k])
+          || JSON.stringify(record[k] ?? null) === JSON.stringify(local[k] ?? null))) return 'same';
       if (hasEmbeddedFile(local)) {
         if (!files()) return 'same';        // never trade a local photo for a reference
         record = await files().hydrate(item.entity_type, id, record, local);
