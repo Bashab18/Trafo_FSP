@@ -165,7 +165,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
       ${c.notes ? `<div class="csp-style-d393dd7480">${esc(c.notes)}</div>` : ''}
       ${canWrite() ? `<div class="csp-style-74271ebe60">
         <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.openEditModal('${c.id}')`}">Edit</button>
-        ${canDelete() ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.deleteContact('${c.id}')`}">Delete</button>` : ''}
+        ${canDelete() && Auth.canDelete(c) ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewContacts.deleteContact('${c.id}')`}">Delete</button>` : ''}
       </div>` : ''}
     </div>`;
   }
@@ -354,6 +354,7 @@ const ViewContacts = globalThis.ViewContacts = (() => {
     if (!canDelete()) { toast('You do not have permission to delete contacts', 'danger'); return; }
     const c = DB.find('contacts', contactId);
     if (!c) { toast('Contact not found', 'danger'); return; }
+    if (Auth.refuseDelete(c)) return;
     Modal.open('Delete Contact', `
       <p>Are you sure you want to delete <strong>${esc(contactName(c))}</strong>?</p>
       <p class="csp-style-5ca265cc6e">This action cannot be undone.</p>

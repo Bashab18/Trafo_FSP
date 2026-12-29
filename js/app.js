@@ -53,6 +53,9 @@ const Modal = globalThis.Modal = {
     document.getElementById('app-shell')?.setAttribute('aria-hidden', 'true');
     // UX: focus the first editable field so keyboard entry can start immediately
     setTimeout(() => {
+      // Somebody quick is already typing: moving the focus now would put the rest
+      // of their text into another field.
+      if (document.getElementById('modal-body').contains(document.activeElement)) return;
       const el = document.querySelector(
         '#modal-body input:not([type="hidden"]):not([disabled]):not([readonly]), #modal-body select:not([disabled]), #modal-body textarea:not([disabled])');
       // confirmDanger() renders no input at all — focus the box itself so focus
@@ -431,6 +434,13 @@ const App = globalThis.App = {
     Notifications.updateBadge();
     _updateSyncBadge();
     App.showLoadFault();
+  },
+
+  /** Send what this account left unsent last time, and say what else is kept here. */
+  async afterSignIn() {
+    if (DB.filter('actionQueue', a => a.status === 'PENDING').length) ViewSync.syncNow().catch(() => {});
+    try { (await ParkedStores.notices()).forEach(text => toast(text, 'default', 10000)); }
+    catch (e) { console.warn('TFSP: parked data could not be checked', e); }
   },
 
   /** A database that failed to load renders as a normal *empty* app — every
@@ -1164,22 +1174,37 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   const pass     = document.getElementById('login-password').value;
   const remember = document.getElementById('login-remember')?.checked ?? false;
   const err      = document.getElementById('login-error');
+  const otpGroup = document.getElementById('login-otp-group');
+  const otp      = document.getElementById('login-otp');
   const btn      = e.target.querySelector('button[type="submit"]');
   btn.disabled = true; btn.textContent = 'Signing in…';
-  const result = await Auth.login(email, pass, remember);   // v3: async (PBKDF2 verify)
+  const result = await Auth.login(email, pass, remember, otp.value.trim());   // v3: async (PBKDF2 verify)
   btn.disabled = false; btn.textContent = 'Sign In';
   if (result.ok) {
     err.classList.add('hidden');
+    otp.value = ''; otp.required = false; otpGroup.classList.add('hidden');
+    if (result.reload) {
+      try { sessionStorage.setItem('tfsp_just_signed_in', '1'); } catch (e) {}
+      history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
+      location.reload();
+      return;
+    }
     let syncError = null;
     try { await ViewSync.pullFromServer(); }
     catch (error) { syncError = error.message || 'Server records could not be loaded.'; }
     Router.navigate('/dashboard', true);
     Router.dispatch();
     if (syncError) toast(`Server records could not be loaded: ${syncError}`, 'danger', 7000);
+    _scheduleSync(0);
+    App.afterSignIn();
   } else {
     err.textContent = result.error;
     err.classList.remove('hidden');
-    document.getElementById('login-password').focus();
+    // Two-step login: the server asks for the code only once the password is right.
+    const needsCode = result.code === 'MFA_REQUIRED';
+    if (needsCode && otpGroup.classList.contains('hidden')) err.textContent = 'Enter the 6-digit code from your authenticator app.';
+    otp.value = ''; otp.required = needsCode; otpGroup.classList.toggle('hidden', !needsCode);
+    (needsCode ? otp : document.getElementById('login-password')).focus();
   }
 });
 
@@ -1195,12 +1220,13 @@ document.querySelectorAll('.demo-btn').forEach(btn => {
 });
 
 // Logout
-document.getElementById('logout-btn').addEventListener('click', () => {
+document.getElementById('logout-btn').addEventListener('click', async () => {
   // Order matters. Clear the session first, then wipe what is on screen, then
   // reload. Hiding #app-shell is not enough on its own: it only sets
   // display:none, so the previous user's rendered records — and their name in
   // the footer — stay in the DOM for whoever picks the tablet up next.
-  try { Auth.logout(); } catch (e) { console.error('TFSP: logout failed', e); }
+  let ended;
+  try { ended = Auth.logout(); } catch (e) { console.error('TFSP: logout failed', e); }
   try {
     ['main-content', 'user-chip', 'breadcrumb', 'sidebar-nav'].forEach(id => {
       const el = document.getElementById(id);
@@ -1208,8 +1234,11 @@ document.getElementById('logout-btn').addEventListener('click', () => {
     });
     document.getElementById('db-fault-bar')?.remove();
     Modal.close();
+    // The reload below would wipe whatever the next person has typed by then.
+    document.getElementById('login-form').classList.add('hidden');
     App.showLogin();
   } catch (e) { console.error('TFSP: logout cleanup failed', e); }
+  await ended;
   // Full reload drops any in-memory state a view still holds. Data lives in
   // storage, so nothing is lost by it.
   try {
@@ -1475,11 +1504,10 @@ function _setNetwork(online) {
   clearTimeout(bar._hideTimer);
   clearInterval(bar._offlineInterval);
   if (online) {
-    const q = _syncQueueCount();
-    // Nothing syncs automatically — the queue is drained only by the button on
-    // the Sync page. Claiming "syncing…" here left engineers believing field
-    // data had uploaded when it was still only on the tablet. Say what is true
-    // and give them the way to act on it.
+    const q = _syncQueueCount() + _syncFailedCount() + _syncProcessingCount();
+    // A sync starts by itself when the connection returns and this bar is drawn
+    // again when it ends. Until then the data is only on the tablet, so say how
+    // much is still waiting and link to it.
     bar.innerHTML = q > 0
       ? `<span>✓ Back online — ${q} change${q > 1 ? 's' : ''} waiting to sync. <a href="#/sync">Open Sync Queue</a></span>`
       : `<span>✓ Back online — all changes synced.</span>`;
@@ -1546,17 +1574,30 @@ App.showShortcuts = function() {
 };
 
 /* ── Wire sync queue to DB mutations ──────────────────────────────────── */
+function _scheduleSync(delay = 500) {
+  clearTimeout(window._tfspAutoSync);
+  window._tfspAutoSync = setTimeout(async () => {
+    try { await ViewSync.syncNow(); }        // plans its own retry when it could not finish
+    catch (e) { console.warn('Automatic sync failed', e); }
+  }, delay);
+}
+/* Send waiting changes and fetch other people's. Only for a live, signed-in user. */
+async function _backgroundSync() {
+  if (!navigator.onLine || !Auth.isAuthenticated() || !Auth.currentUser()?.tenantId) return;
+  try { await ViewSync.refresh(); } catch (e) { console.warn('Background sync failed', e); }
+}
+window.addEventListener('online', async () => { await _backgroundSync(); if (navigator.onLine) _setNetwork(true); });
+setInterval(() => { if (document.visibilityState === 'visible') _backgroundSync(); }, 5 * 60 * 1000);
+
 onMutation((op, table, id, data) => {
+  if (RecordLocalOnly.includes(table)) return;      // stays on this device
   try {
     ViewSync.enqueue(table, op, data ? { id, ...data } : { id });
-  } catch(e) {}
+  } catch(e) { console.error('TFSP: change could not be queued for sync', e); }
   // The badge previously refreshed only on a network change, so saving a record
   // never updated the pending count the user was looking at.
   try { _updateSyncBadge(); } catch(e) {}
-  if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
-    clearTimeout(window._tfspAutoSync);
-    window._tfspAutoSync = setTimeout(() => ViewSync.syncNow().catch(() => {}), 500);
-  }
+  if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) _scheduleSync();
 });
 
 /* ── v5: standards-driven alerting ────────────────────────────────────────
@@ -1670,6 +1711,7 @@ document.addEventListener('click', e => {
   await DB.ready();   // v4: on the IndexedDB backend the store loads async
   if (Auth.isAuthenticated()) {
     let pullError = null;
+    ViewSync.prepareQueue();
     if (Auth.currentUser()?.tenantId) {
       try { await ViewSync.pullFromServer(); }
       catch (error) { pullError = error.message || 'Server records could not be loaded.'; }
@@ -1680,6 +1722,10 @@ document.addEventListener('click', e => {
     }
     Router.dispatch();
     if (pullError) toast(`Server records could not be loaded: ${pullError}`, 'danger', 7000);
+    if (Auth.currentUser()?.tenantId) _scheduleSync(0);   // changes left from the last visit
+    let justSignedIn = false;
+    try { justSignedIn = !!sessionStorage.getItem('tfsp_just_signed_in'); sessionStorage.removeItem('tfsp_just_signed_in'); } catch (e) {}
+    if (justSignedIn) App.afterSignIn();
   } else {
     App.showLogin();
   }

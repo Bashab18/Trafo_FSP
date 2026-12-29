@@ -197,7 +197,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.openEdit('${id}')`}">Edit</button>
-          <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.confirmDelete('${id}')`}">Delete</button>
+          ${Auth.canDelete(item) ? `<button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.confirmDelete('${id}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -437,7 +437,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
         <td class="csp-style-86abdab991">
           <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.renderDetail('${item.id}')`}">View</button>
           <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.openEdit('${item.id}')`}">Edit</button>
-          <button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.confirmDelete('${item.id}')`}">Del</button>
+          ${Auth.canDelete(item) ? `<button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewTandPInventory.confirmDelete('${item.id}')`}">Del</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -447,7 +447,7 @@ const ViewTandPInventory = globalThis.ViewTandPInventory = (() => {
 
   function confirmDelete(id) {
     const item = TandPItems.find(id);
-    if (!item) return;
+    if (!item || Auth.refuseDelete(item)) return;
     Modal.open('Confirm Delete', `
       <p>Delete <strong>${esc(item.itemName)}</strong> (${item.itemCode || id})?</p>
       <div class="csp-style-b28325de19">

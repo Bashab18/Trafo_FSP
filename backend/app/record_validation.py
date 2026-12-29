@@ -4,6 +4,9 @@ from datetime import datetime, timezone
 from math import isfinite
 import re
 
+from .approval_rules import (APPROVED_STATES, RESULT_STATES, VACUUM_REVIEW_FIELDS, WORKFLOWS, changed_fields, create_errors,
+                             status_key, update_errors)
+from .record_registry import FIELD_RECORD_TYPES
 from .validation_catalogue import validate_by_rule
 
 
@@ -11,24 +14,9 @@ def validate_catalogue_field(rule_id: str, value, *, required: bool = False) -> 
     """Server-side entry point for the canonical field/rule catalogue."""
     return validate_by_rule(rule_id, value, required=required)
 
-RELEASE_STATUSES = {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}
-APPROVED_STATES = {"APPROVED", "ISSUED", "RELEASED", "ENERGISED", "ENERGIZED"}
-APPROVAL_ROLES = {
-    "documents": {"ADMIN", "SERVICE_MANAGER", "PLANT_HEAD"},
-    "protectionSettings": {"ADMIN", "PLANT_HEAD"},
-    "permit_to_work": {"ADMIN", "SAFETY_OFFICER"},
-    "hotWorkPermits": {"ADMIN", "SAFETY_OFFICER"},
-    "chargingClearances": {"ADMIN", "PLANT_HEAD"},
-}
-TRANSITIONS = {
-    "documents": {"DRAFT": {"UNDER_REVIEW"}, "UNDER_REVIEW": {"APPROVED", "DRAFT"},
-                  "APPROVED": {"SUPERSEDED", "OBSOLETE"}},
-    "protectionSettings": {"DRAFT": {"PENDING REVIEW"},
-                            "PENDING REVIEW": {"APPROVED", "DRAFT"},
-                            "APPROVED": {"SUPERSEDED"}},
-    "permit_to_work": {"DRAFT": {"ISSUED", "CLOSED"}, "ISSUED": {"ACTIVE", "CLOSED"},
-                       "ACTIVE": {"SUSPENDED", "CLOSED"}, "SUSPENDED": {"CLOSED"}},
-}
+# Who may approve each controlled type, read from its workflow.
+APPROVAL_ROLES = {kind: frozenset().union(*(step.roles for step in flow.steps.values() if step.approval))
+                  for kind, flow in WORKFLOWS.items()}
 BOUNDS = {
     "humidity": 100, "relativeHumidity": 100, "powerFactor": 1, "pf": 1,
     "slope1Pct": 100, "slope2Pct": 100, "oilLevelAlarmPct": 100,
@@ -82,22 +70,27 @@ def _validate_vacuum_result(payload, errors):
 
 def validate_record(record_type: str, payload: dict, status: str, *, creating: bool,
                     creator_id: str | None, actor_id: str, previous_status: str | None = None,
-                    actor_roles: set[str] | None = None, previous_payload: dict | None = None) -> dict[str, str]:
-    errors: dict[str, str] = {}
-    status = status.upper()
-    previous_status = previous_status.upper() if previous_status else None
-    if creating and status in RELEASE_STATUSES | APPROVED_STATES:
-        errors["status"] = "Create a draft before release or approval."
-    elif previous_status and status != previous_status and record_type in TRANSITIONS:
-        if status not in TRANSITIONS[record_type].get(previous_status, set()):
-            errors["status"] = "This status transition is not permitted."
+                    actor_roles: set[str] | None = None, previous_payload: dict | None = None,
+                    authors: set[str] | None = None, scope_changed: bool = False) -> dict[str, str]:
+    """Check one write. `authors` are people who wrote the content and so cannot approve it.
 
-    approving = status in APPROVED_STATES and status != previous_status
-    if approving:
-        if creator_id == actor_id:
+    The approval workflow itself lives in approval_rules; the rest here is field rules.
+    """
+    if record_type in WORKFLOWS:
+        # The row holds the status. A second copy here could show a false approval.
+        payload.pop("status", None)
+    if creating:
+        errors = create_errors(record_type, payload, status, actor_id=actor_id, roles=actor_roles)
+    else:
+        errors = update_errors(record_type, previous_payload, payload, previous_status, status,
+                               owner=creator_id == actor_id, actor_id=actor_id, roles=actor_roles,
+                               authors=(authors or set()) | {creator_id}, scope_changed=scope_changed)
+    moved = status_key(status) != status_key(previous_status)
+    status = status_key(status)
+
+    if moved and status in APPROVED_STATES:
+        if creator_id == actor_id and record_type not in WORKFLOWS and record_type not in FIELD_RECORD_TYPES:
             errors["status"] = "The creator cannot approve or release their own record."
-        if actor_roles is not None and record_type in APPROVAL_ROLES and not (actor_roles & APPROVAL_ROLES[record_type]):
-            errors["status"] = "Your role cannot approve or issue this record."
         if record_type in {"documents", "protectionSettings"}:
             preparer = payload.get("preparedById") or creator_id
             reviewer = payload.get("reviewedById")
@@ -119,7 +112,9 @@ def validate_record(record_type: str, payload: dict, status: str, *, creating: b
         if override is not None and override != old:
             if not isinstance(override, dict) or set(override) - {"result", "reason"}:
                 errors["resultOverride"] = "Submit only a result and reason."
-            elif not actor_roles or not actor_roles.intersection({"PLANT_HEAD", "QA_INSPECTOR"}) or creating or actor_id == creator_id:
+            elif not actor_roles or not actor_roles.intersection({"PLANT_HEAD", "QA_INSPECTOR"}) or creating \
+                    or actor_id in {creator_id, *(authors or ())} \
+                    or changed_fields(previous_payload or {}, payload) - VACUUM_REVIEW_FIELDS:
                 errors["resultOverride"] = "A separate authorized reviewer must record the override."
             elif not isinstance(override.get("result"), bool) or not isinstance(override.get("reason"), str) or not 10 <= len(override["reason"].strip()) <= 500:
                 errors["resultOverride"] = "Provide a boolean result and a reason of 10–500 characters."
@@ -132,7 +127,8 @@ def validate_record(record_type: str, payload: dict, status: str, *, creating: b
             errors["resultOverride"] = "An audited override cannot be removed."
         if old and previous_payload and payload.get("vacuumLeakRate") != previous_payload.get("vacuumLeakRate"):
             errors["vacuumLeakRate"] = "An overridden measurement cannot be changed. Create a new record."
-        if (override or old) and status in RELEASE_STATUSES | APPROVED_STATES:
+        # A finished log may be reviewed, but an override cannot then turn it into a pass.
+        if (override or old) and (status in APPROVED_STATES or (moved and status in RESULT_STATES)):
             errors["status"] = "An overridden result cannot release or approve a record."
 
     if record_type == "protectionSettings":
@@ -141,7 +137,7 @@ def validate_record(record_type: str, payload: dict, status: str, *, creating: b
                 _number(payload[key], key, errors)
         for key in ("ctRatioHV", "ctRatioLV", "refCtRatio", "hvCtRatio", "lvCtRatio"):
             value = payload.get(key)
-            if value and not re.fullmatch(r"\s*\d+(?:\.\d+)?\s*/\s*[1-9]\d*(?:\.\d+)?\s*", str(value)):
+            if value and not re.fullmatch(r"\s*\d+(?:\.\d+)?\s*/\s*[1-9]\d*(?:\.\d+)?\s*[Aa]?\s*", str(value)):
                 errors[key] = "Enter a positive CT ratio such as 600/1."
         for alarm, trip in (("otiAlarmC", "otiTripC"), ("wtiAlarmC", "wtiTripC")):
             a, b = payload.get(alarm), payload.get(trip)
@@ -155,7 +151,7 @@ def validate_record(record_type: str, payload: dict, status: str, *, creating: b
             except ValueError:
                 errors["datePrepared"] = "Enter a valid preparation date."
 
-    if record_type == "permit_to_work" and status in {"ISSUED", "ACTIVE"}:
+    if record_type == "permit_to_work" and moved and status in {"ISSUED", "ACTIVE"}:
         if not (payload.get("hazards") or payload.get("hazardType")):
             errors["hazardType"] = "Identify hazards before issuing the permit."
         valid_to = payload.get("validTo")

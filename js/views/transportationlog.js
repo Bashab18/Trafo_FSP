@@ -59,7 +59,7 @@ const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
     all()         { return DB.all('transportationLogs').sort((a,b) => (b.eventDate||b.createdAt||'').localeCompare(a.eventDate||a.createdAt||'')); },
     find(id)      { return DB.find('transportationLogs', id); },
     forTx(tid)    { return TL.all().filter(l => l.transformerId === tid); },
-    create(d)     { return DB.insert('transportationLogs', d); },
+    create(d)     { return DB.insert('transportationLogs', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id, d) { return DB.update('transportationLogs', id, d); },
     remove(id)    { return DB.delete('transportationLogs', id); },
   };
@@ -778,6 +778,7 @@ const ViewTransportationLog = globalThis.ViewTransportationLog = (() => {
 
   function confirmDelete(id, tid) {
     if (!Auth.canDo('manageOperations')) { toast('Permission denied', 'error'); return; }
+    if (Auth.refuseDelete(TL.find(id))) return;
     Modal.confirmDanger('Delete Entry', 'Delete this transport log entry?', () => _doDelete(id, tid));
   }
 

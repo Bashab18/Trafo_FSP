@@ -206,7 +206,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
                        <td>
                          <div class="csp-style-e81a0b93b6">
                            <button class="btn btn-sm" data-csp-onclick="${sealDelegatedAction`ViewLoadingGuide.viewDetail('${c.id}')`}">Detail</button>
-                           ${Auth.canDo('manageProjects') ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewLoadingGuide.deleteCalc('${c.id}')`}">Del</button>` : ''}
+                           ${Auth.canDo('manageProjects') && Auth.canDelete(c) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewLoadingGuide.deleteCalc('${c.id}')`}">Del</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -752,6 +752,7 @@ const ViewLoadingGuide = globalThis.ViewLoadingGuide = (() => {
     if (!Auth.canDo('manageProjects')) { toast('You do not have permission to delete thermal calculations', 'danger'); return; }
     const c = DB.find('loadingCalculations', id);
     if (!c) { toast('Calculation not found', 'danger'); return; }
+    if (Auth.refuseDelete(c)) return;
     Modal.confirmDanger('Delete Calculation', `Delete calculation ${c.code}? This cannot be undone.`, () => {
       const user = Auth.currentUser();
       if (user) DB.audit(user.id, 'LoadingCalculation', id, 'DELETE', c, null);

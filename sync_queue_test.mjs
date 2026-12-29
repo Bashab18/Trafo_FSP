@@ -7,6 +7,7 @@ const records = [];
 const pushes = [];
 let rejectNext = false;
 let nextId = 0;
+const syncState = {};
 const DB = {
   insert: (_, row) => { const saved = { id: String(rows.length + 1), ...row }; rows.push(saved); return saved; },
   all: () => rows,
@@ -14,6 +15,12 @@ const DB = {
   update: (_, id, patch) => Object.assign(rows.find(row => row.id === id), patch),
   delete: (_, id) => rows.splice(rows.findIndex(row => row.id === id), 1),
   find: () => null,
+  accountReady: () => true,
+  accountToken: () => 1,
+  assertAccount: () => {},
+  deviceId: () => 'device-1',
+  syncState: key => syncState[key] ?? null,
+  setSyncState: (key, value) => { syncState[key] = value; },
   _applyServerRecord: (table, record, version) => { records.push({ table, record, version }); return true; },
 };
 const context = {
@@ -22,6 +29,8 @@ const context = {
   location: { hash: '' },
   document: { getElementById: () => null },
   toast: () => {},
+  setTimeout: () => 0,
+  clearTimeout: () => {},
   uid: () => 'retry-' + ++nextId,
   esc: value => String(value ?? ''),
   sealDelegatedAction: () => 'token',
@@ -75,3 +84,17 @@ assert.equal(records.length, 2);
 assert.equal(records[0].record.title, 'Project Alpha');
 assert.equal(records[0].record.id, 'remote-1');
 assert.equal(records[1].record.name, 'Remote name');
+// Device-only tables never enter the queue, and one unknown server type is skipped.
+const queued = rows.length;
+for (const table of ['auditTrail', 'notifications', 'users']) assert.equal(context.queue.enqueue(table, 'INSERT', { id: 'x' }), null);
+assert.equal(rows.length, queued);
+context.console = { warn: () => {} };
+context.TFSPApi.pull = async cursor => cursor === 0 ? { items: [], next_cursor: 5, has_more: true } : { items: [
+  { cursor: 6, entity_type: 'constructor', entity_id: 'u', kind: 'create', version: 1, data: {} },
+  { cursor: 7, entity_type: 'tankChecks', entity_id: 'tank-1', kind: 'create', version: 1,
+    data: { status: 'UNSET', created_at: '2026-01-02T03:04:05', updated_at: null, payload: { result: 'OK' } } },
+], next_cursor: 7, has_more: false };
+await context.queue.pullFromServer();
+assert.equal(records.length, 3);
+assert.equal(records[2].record.createdAt, '2026-01-02T03:04:05.000Z');
+assert(!('status' in records[2].record));

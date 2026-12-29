@@ -84,6 +84,7 @@ const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
         </div>
       </div>
     `);
+    if (_tab === 'data') loadParked();
   }
 
   function switchTab(id) {
@@ -829,15 +830,27 @@ const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
           </button>
         </div>
 
+        <!-- Other accounts' data -->
+        <div class="csp-style-0c3019a925">
+          <h3 class="csp-style-75f9811c8d">Data kept for other accounts</h3>
+          <p class="csp-style-7e53cf9f76">
+            Each account has its own data on this device. When somebody else signs in, the previous
+            account's data is set aside here, including changes that were not sent yet. It comes back,
+            and is sent, when that person signs in again.
+          </p>
+          <div id="ap-parked"><em>Loading…</em></div>
+        </div>
+
         <!-- Factory reset -->
         <div class="csp-style-737855f19a">
           <h3 class="csp-style-b493158852">Factory Reset</h3>
           <p class="csp-style-10ebd808b5">
-            <strong>Danger zone.</strong> Wipes ALL data including users, projects, transformers and
-            every record. Admin settings are also cleared. This cannot be undone.
+            <strong>Danger zone.</strong> Wipes all of your account's data from this device, including
+            changes that were not sent to the server. Admin settings are also cleared. This cannot be
+            undone. Records on the server are not deleted. Data kept for other accounts stays.
           </p>
           <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewAdminPanel.factoryReset()`}">
-            ⚠ Factory Reset — Wipe Everything
+            ⚠ Factory Reset — Wipe My Data on This Device
           </button>
         </div>
 
@@ -935,30 +948,142 @@ const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
     const names = [..._selectedTables].join(', ');
     Modal.confirmDanger(
       'Clear Tables',
-      `This will permanently delete all records in: ${names}. Continue?`,
+      `This removes all records in these tables from this device: ${names}. Records on the server are not deleted and may be downloaded again.` +
+        (_selectedTables.has('actionQueue') && unsentCount() ? ` ${unsentCount()} change(s) waiting to be sent will be lost.` : '') + ' Continue?',
       () => {
         DB._clearTables([..._selectedTables]);
         _selectedTables.clear();
         document.getElementById('ap-content').innerHTML = renderTab('data');
+        loadParked();
         toast('Selected tables cleared', 'success');
       },
       'Clear Records'
     );
   }
 
+  function unsentCount() { return DB.filter('actionQueue', a => a.status !== 'DONE').length; }
+
   function factoryReset() {
+    const unsent = unsentCount();
     Modal.confirmDanger(
       'Factory Reset',
-      'This will permanently delete EVERYTHING — all users, projects, transformers, records and settings. The page will reload to the initial demo state. There is NO undo.',
+      "This permanently deletes all of your account's data and settings on this device and signs you out. " +
+        (unsent ? `${unsent} change(s) that were not sent to the server will be lost. ` : '') +
+        'Records already on the server are not deleted. Data kept for other accounts stays on this device. There is NO undo.',
       async () => {
+        const ended = Auth.logout();
         await DB._wipe();   // v4: clears both localStorage and IndexedDB backends
         localStorage.removeItem('tfsp_admin_settings');
         localStorage.removeItem('tfsp_nav_collapsed');
         toast('Factory reset complete — reloading…', 'success');
+        await ended;
         setTimeout(() => location.reload(), 1200);
       },
       '⚠ Factory Reset'
     );
+  }
+
+  /* ── Data kept for other accounts ────────────────────────────────────── */
+  const fmtWhen = iso => iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+
+  async function loadParked() {
+    const el = document.getElementById('ap-parked');
+    if (!el) return;
+    let list;
+    try { list = await ParkedStores.list(); }
+    catch (e) { el.innerHTML = '<em>This browser does not allow access to the stored copies.</em>'; return; }
+    if (!list.length) { el.innerHTML = '<em>Nothing is kept for other accounts.</em>'; return; }
+    el.innerHTML = `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Owner</th><th>Set aside</th><th>Last change</th><th>Records</th><th>Unsent changes</th><th></th></tr></thead>
+        <tbody>
+          ${list.map(p => {
+            const preLive = p.kind === 'pre-live';
+            // Another organization's data is not this administrator's to read.
+            const readable = preLive || p.sameTenant;
+            const label = !readable ? 'Account in another organization' : p.label + (p.archived ? ' (earlier access)' : '');
+            return `
+            <tr>
+              <td>${esc(label)}${p.importedAt ? `<br><small>Imported ${esc(fmtWhen(p.importedAt))}</small>` : ''}</td>
+              <td>${esc(fmtWhen(p.parkedAt))}</td>
+              <td>${esc(fmtWhen(p.lastChange))}</td>
+              <td>${Number(p.records)}${preLive ? ` (${Number(p.entered)} not demo)` : ''}</td>
+              <td>${Number(p.unsent)}</td>
+              <td class="csp-style-54c2afb7ba">
+                ${readable ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewAdminPanel.parkedDownload('${p.key}')`}">Download a copy</button>` : ''}
+                ${preLive ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewAdminPanel.parkedImport('${p.key}')`}">Import into my account</button>` : ''}
+                <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewAdminPanel.parkedDelete('${p.key}', ${Number(p.unsent)})`}">Delete</button>
+              </td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table></div>`;
+  }
+
+  async function parkedDownload(key) {
+    try {
+      ExportUtils.json(await ParkedStores.copy(key), `tfsp-kept-data-${new Date().toISOString().slice(0, 10)}.json`);
+    } catch (e) { toast('Download failed: ' + e.message, 'danger'); }
+  }
+
+  function parkedDelete(key, unsent) {
+    Modal.confirmDanger('Delete this data?',
+      (unsent ? `It contains ${unsent} change(s) that were never sent to the server. ` : '') +
+        'The data is removed from this device permanently and cannot be recovered.',
+      async () => {
+        try { await ParkedStores.remove(key); toast('Data deleted', 'success'); }
+        catch (e) { toast('Delete failed: ' + e.message, 'danger'); }
+        loadParked();
+      });
+  }
+
+  const rowLabel = r => String(r.title || r.name || r.tagNumber || r.workOrderCode || r.projectCode || r.serialNumber || r.description || r.id).slice(0, 60);
+
+  async function parkedImport(key) {
+    let preview;
+    try { preview = await ParkedStores.preview(key); }
+    catch (e) { toast('Import is not possible: ' + e.message, 'danger'); return; }
+    const count = pick => preview.tables.reduce((n, t) => n + pick(t), 0);
+    const changed = count(t => t.changed.length), demo = count(t => t.demo), present = count(t => t.present);
+    const rows = preview.tables.filter(t => t.real.length || t.changed.length);
+    if (!rows.length) {
+      toast(present ? 'These records are already in your account.' : 'There are no records to import, only demo data.', 'default', 6000);
+      return;
+    }
+    const names = list => esc(list.slice(0, 5).map(rowLabel).join(', ')) + (list.length > 5 ? ` and ${list.length - 5} more` : '');
+    Modal.open('Import into my account', `
+      <p>The records you tick are added to your account and sent to the server under your name.
+        ${demo ? `${demo} built-in demo records are left out.` : ''} ${present ? `${present} records are already in your account.` : ''}</p>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Table</th><th>Entered by people</th><th>Edited demo records</th></tr></thead>
+        <tbody>
+          ${rows.map(t => `<tr>
+            <td><label><input type="checkbox" class="ap-import-table" value="${esc(t.table)}" checked> ${esc(t.table)}</label></td>
+            <td>${t.real.length}${t.real.length ? `<br><small>${names(t.real)}</small>` : ''}</td>
+            <td>${t.changed.length}${t.changed.length ? `<br><small>${names(t.changed)}</small>` : ''}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>
+      ${changed ? `<p><label><input type="checkbox" id="ap-import-changed"> Also import the ${changed} edited demo records. Tick this only if they describe real equipment or work.</label></p>` : ''}
+      <p class="text-muted">Records that belong to a project, transformer or work order that is not imported are left out. The original data stays on this device until you delete it.</p>
+      <div class="csp-style-1bbabd1ac3">
+        <button class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewAdminPanel.parkedRunImport('${key}')`}">Import</button>
+      </div>`, 'lg');
+  }
+
+  async function parkedRunImport(key) {
+    const tables = [...document.querySelectorAll('.ap-import-table:checked')].map(box => box.value);
+    const includeChanged = !!document.getElementById('ap-import-changed')?.checked;
+    if (!tables.length) { toast('No tables selected', 'warning'); return; }
+    Modal.close();
+    try {
+      const { imported, leftBehind } = await ParkedStores.importPreLive(key, { tables, includeChanged });
+      toast(`${imported} record(s) imported and queued for upload.` +
+        (leftBehind ? ` ${leftBehind} left out because their project, transformer or work order was not imported.` : ''),
+        leftBehind ? 'warning' : 'success', 9000);
+    } catch (e) { toast('Import failed: ' + e.message, 'danger'); }
+    if (_tab === 'data' && document.getElementById('ap-parked')) render('data');
   }
 
   /* ── Utility ─────────────────────────────────────────────────────────── */
@@ -983,5 +1108,6 @@ const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
     saveSystem, resetSystem,
     // Data
     exportData, importData, toggleTableChip, clearSelected, factoryReset,
+    parkedDownload, parkedDelete, parkedImport, parkedRunImport,
   };
 })();

@@ -166,7 +166,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
         </div>
         <div class="page-actions">
           <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.openEdit('${id}')`}">Edit</button>
-          <button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.confirmDelete('${id}')`}">Delete</button>
+          ${Auth.canDelete(c) ? `<button class="btn btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.confirmDelete('${id}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -484,7 +484,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
         <td class="csp-style-86abdab991">
           <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.renderDetail('${c.id}')`}">View</button>
           <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.openEdit('${c.id}')`}">Edit</button>
-          <button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.confirmDelete('${c.id}')`}">Del</button>
+          ${Auth.canDelete(c) ? `<button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewFoundationCheck.confirmDelete('${c.id}')`}">Del</button>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -492,7 +492,7 @@ const ViewFoundationCheck = globalThis.ViewFoundationCheck = (() => {
 
   function confirmDelete(id) {
     const c = FoundationChecks.find(id);
-    if (!c) return;
+    if (!c || Auth.refuseDelete(c)) return;
     Modal.open('Confirm Delete', `
       <p>Delete foundation check <strong>${typeMeta(c.checkType).label}</strong> on <strong>${fmtDate(c.checkDate)}</strong>?</p>
       <p class="text-muted csp-style-097602c1e9">This action cannot be undone.</p>

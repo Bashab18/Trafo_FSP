@@ -112,7 +112,7 @@ const ViewCalibration = globalThis.ViewCalibration = (() => {
           <td>
             <div class="csp-style-a72071ae38">
               <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewCalibration.openEditModal('${inst.id}')`}">Edit</button>
-              ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCalibration.deleteInstrument('${inst.id}')`}">Delete</button>` : ''}
+              ${canDelete && Auth.canDelete(inst) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCalibration.deleteInstrument('${inst.id}')`}">Delete</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -335,7 +335,7 @@ const ViewCalibration = globalThis.ViewCalibration = (() => {
       return;
     }
     const inst = DB.find('instruments', id);
-    if (!inst) return;
+    if (!inst || Auth.refuseDelete(inst)) return;
     Modal.open('Delete Instrument', `
       <div class="alert alert-danger csp-style-363cdaa22c">
         <strong>Warning:</strong> This action cannot be undone.

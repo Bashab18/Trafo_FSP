@@ -56,7 +56,7 @@ const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
     all()       { return DB.all('preCommTests').sort((a,b) => (b.testDate||'').localeCompare(a.testDate||'')); },
     find(id)    { return DB.find('preCommTests', id); },
     forTx(tid)  { return PCT.all().filter(t => t.transformerId === tid); },
-    create(d)   { return DB.insert('preCommTests', d); },
+    create(d)   { return DB.insert('preCommTests', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('preCommTests', id, d); },
     remove(id)  { return DB.delete('preCommTests', id); },
   };
@@ -2072,7 +2072,7 @@ const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
     btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
-      <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests.confirmDelete('${id}')`}">Delete</button>
+      ${Auth.canDelete(rec) ? `<button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests.confirmDelete('${id}')`}">Delete</button>` : ''}
       <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests._save('${id}')`}">Update</button>`;
     body.appendChild(btn);
   }
@@ -2098,6 +2098,7 @@ const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
   }
 
   function confirmDelete(id) {
+    if (Auth.refuseDelete(PCT.find(id))) return;
     Modal.setBody(`<p class="csp-style-3a065eb2bc">Delete this test record? This cannot be undone.</p>
       <div class="csp-style-e3dc0f36a5">
         <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
@@ -2156,6 +2157,8 @@ const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
     if (type === 'VECTOR_GROUP' && _v('pct-vg-match') === 'NO' && result === 'PASS') {
       toast('Vector group mismatch cannot be recorded as PASS', 'error'); return;
     }
+
+    if (editId && Auth.refuseMove(PCT.find(editId), tx)) return;
 
     /* ── Calibration expiry gate ──────────────────────────────────────── */
     const calDate = _v('pct-cal-date');

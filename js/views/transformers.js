@@ -543,7 +543,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
           </div>
         </div>
       </div>
-      ${canManage ? `
+      ${canManage && Auth.canDelete(t) ? `
         <div class="csp-style-7984e33716">
           <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTransformers.confirmDelete('${t.id}')`}">
             ${iconTrash()} Delete Transformer
@@ -860,7 +860,7 @@ const ViewTransformers = globalThis.ViewTransformers = (() => {
 
   function confirmDelete(id) {
     const t = Transformers.find(id);
-    if (!t) return;
+    if (!t || Auth.refuseDelete(t)) return;
     const woCount = WorkOrders.byTransformer(id).length;
     if (woCount) {
       toast(`Reassign or delete ${woCount} work order(s) first`, 'danger');

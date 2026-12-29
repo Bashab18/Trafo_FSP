@@ -102,13 +102,16 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
     return map;
   }
 
+  // A cost without a status has not been approved yet; the server reads it the same way.
+  function _isPending(a) { return (a.status || 'PENDING') === 'PENDING'; }
+
   function statusBadge(status) {
     const map = {
       PENDING:  '<span class="badge badge-warning">PENDING</span>',
       APPROVED: '<span class="badge badge-success">APPROVED</span>',
       REJECTED: '<span class="badge badge-danger">REJECTED</span>',
     };
-    return map[status || 'APPROVED'] || `<span class="badge badge-outline">${status}</span>`;
+    return map[status || 'PENDING'] || `<span class="badge badge-outline">${status}</span>`;
   }
 
   function categoryOptions(selectedCat) {
@@ -469,9 +472,9 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
             </td>
             <td>
               <div class="csp-style-5079165275">
-                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.approveActual('${a.id}')`}">Approve</button>` : ''}
-                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.rejectActual('${a.id}')`}">Reject</button>` : ''}
-                ${isAdmin && a.status === 'PENDING' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.deleteActual('${a.id}')`}">✕</button>` : ''}
+                ${canApprove && _isPending(a) && !Auth.wrote(a) ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.approveActual('${a.id}')`}">Approve</button>` : ''}
+                ${canApprove && _isPending(a) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.rejectActual('${a.id}')`}">Reject</button>` : ''}
+                ${isAdmin && _isPending(a) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.deleteActual('${a.id}')`}">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
@@ -672,8 +675,8 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
       updatedAt:       now,
     };
 
-    DB.insert('costActuals', newActual);
-    DB.audit(u.id, 'CostActual', projectId, 'CREATE', null, newActual);
+    const rec = DB.insert('costActuals', newActual);
+    DB.audit(u.id, 'CostActual', rec.id, 'CREATE', null, newActual);
     toast('Actual cost recorded ✓', 'success');
     Modal.close();
     _activeTab = 'actuals';
@@ -689,7 +692,8 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
     }
     const a = DB.find('costActuals', id);
     if (!a) { toast('Record not found', 'danger'); return; }
-    if (a.status !== 'PENDING') { toast('Only PENDING actuals can be approved', 'danger'); return; }
+    if (!_isPending(a)) { toast('Only PENDING actuals can be approved', 'danger'); return; }
+    if (Auth.wrote(a)) { toast('Someone other than the author must approve this', 'error'); return; }
 
     const u = Auth.currentUser();
     const prev = { ...a };
@@ -710,7 +714,7 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
     }
     const a = DB.find('costActuals', id);
     if (!a) { toast('Record not found', 'danger'); return; }
-    if (a.status !== 'PENDING') { toast('Only PENDING actuals can be rejected', 'danger'); return; }
+    if (!_isPending(a)) { toast('Only PENDING actuals can be rejected', 'danger'); return; }
 
     const u = Auth.currentUser();
     const prev = { ...a };
@@ -731,7 +735,7 @@ const ViewCostTracker = globalThis.ViewCostTracker = (() => {
     }
     const a = DB.find('costActuals', id);
     if (!a) { toast('Record not found', 'danger'); return; }
-    if (a.status !== 'PENDING') {
+    if (!_isPending(a)) {
       toast('Only PENDING actuals can be deleted', 'danger');
       return;
     }

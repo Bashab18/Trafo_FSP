@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.record_registry import LOCAL_RECORD_TYPES, RECORD_TYPES
+from app.record_registry import FIELD_RECORD_TYPES, LOCAL_RECORD_TYPES, RECORD_TYPES
 from app.record_schemas import (
     FIELD_TYPES,
     PAYLOAD_SCHEMAS,
@@ -50,7 +50,8 @@ def test_verified_family_fields_are_typed_and_unknown_fields_survive(record_type
 
 
 def test_registry_only_aliases_have_no_verified_browser_payload_keys():
-    assert set(FIELD_TYPES) == set(PAYLOAD_SCHEMAS) - {"commissioning", "post_commissioning"}
+    # Field records are stored as the browser sends them, without typed fields.
+    assert set(FIELD_TYPES) == set(PAYLOAD_SCHEMAS) - {"commissioning", "post_commissioning"} - FIELD_RECORD_TYPES
 
 
 def test_every_canonical_family_has_distinct_typed_schema():

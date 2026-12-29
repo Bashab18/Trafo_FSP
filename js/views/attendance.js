@@ -282,7 +282,7 @@ const ViewAttendance = globalThis.ViewAttendance = (() => {
         <td class="csp-style-86abdab991">
           ${onSiteNow ? `<button class="btn btn-xs btn-primary" data-csp-onclick="${sealDelegatedAction`ViewAttendance.quickCheckout('${r.id}')`}">Check Out</button>` : ''}
           <button class="btn btn-xs btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewAttendance.openEdit('${r.id}')`}">Edit</button>
-          <button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewAttendance.confirmDelete('${r.id}')`}">Del</button>
+          ${Auth.canDelete(r) ? `<button class="btn btn-xs btn-danger"    data-csp-onclick="${sealDelegatedAction`ViewAttendance.confirmDelete('${r.id}')`}">Del</button>` : ''}
         </td>
       </tr>`;
     }).join('');
@@ -298,7 +298,7 @@ const ViewAttendance = globalThis.ViewAttendance = (() => {
 
   function confirmDelete(id) {
     const r = AttendanceRecords.find(id);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.open('Confirm Delete', `
       <p>Delete attendance record for <strong>${r.personName}</strong> on <strong>${Fmt.date(r.date)}</strong>?</p>
       <div class="csp-style-b28325de19">

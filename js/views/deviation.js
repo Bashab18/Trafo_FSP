@@ -44,8 +44,8 @@ const ViewDeviation = globalThis.ViewDeviation = (() => {
   };
 
   function canApprove() { return Auth.can(['ADMIN', 'SERVICE_MANAGER']); }
-  function canDeleteDev(d) { return Auth.can(['ADMIN']) || d.status === 'OPEN'; }
-  function isOwnDev(d, actor) { return d.submittedBy === actor || d.reportedById === actor; }
+  function canDeleteDev(d) { return Auth.canDelete(d) && ['OPEN', ...(Auth.can(['ADMIN']) ? ['PENDING_APPROVAL', 'REJECTED'] : [])].includes(d.status || 'OPEN'); }
+  function isOwnDev(d, actor) { return d.submittedBy === actor || d.reportedById === actor || Auth.wrote(d); }
 
   let _devNum = 0;
   function nextDevNum() {

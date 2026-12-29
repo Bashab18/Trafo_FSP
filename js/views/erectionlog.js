@@ -450,7 +450,7 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
           <div class="csp-style-c05c6a6a21">
             <div data-csp-style="font-size:.85rem;font-weight:700;color:${CATEGORY_COLORS[l.activityCategory] || '#6366f1'}">${l.completionPercent || 0}%</div>
             <div class="csp-style-2e62f17f77">${l.logCode || '—'}</div>
-            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.deleteLog('${l.id}','${transformerId}')`}">Delete</button>` : ''}
+            ${canEdit && Auth.canDelete(l) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewErectionLog.deleteLog('${l.id}','${transformerId}')`}">Delete</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -781,6 +781,7 @@ const ViewErectionLog = globalThis.ViewErectionLog = (() => {
   }
 
   function deleteLog(logId, transformerId) {
+    if (Auth.refuseDelete(DB.find('erectionLogs', logId))) return;
     Modal.confirmDanger('Delete Log Entry', 'Delete this log entry? This cannot be undone.', () => {
       const actor = Auth.currentUser();
       const prev  = DB.find('erectionLogs', logId);

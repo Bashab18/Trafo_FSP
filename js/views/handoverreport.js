@@ -193,7 +193,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
             <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.generatePreview('${r.id}','${projectId}')`}">Generate Preview</button>
             ${canEdit && next ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')`}">${nextLabel}</button>` : ''}
             ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openEditModal('${r.id}','${projectId}')`}">Edit</button>` : ''}
-            ${canEdit && r.status === 'DRAFT' ? `<button class="btn btn-sm btn-outline csp-style-212b3f8360" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.deleteReport('${r.id}','${projectId}')`}">Delete</button>` : ''}
+            ${canEdit && r.status === 'DRAFT' && Auth.canDelete(r) ? `<button class="btn btn-sm btn-outline csp-style-212b3f8360" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.deleteReport('${r.id}','${projectId}')`}">Delete</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -496,6 +496,7 @@ const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
 
   function deleteReport(reportId, projectId) {
     if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
+    if (Auth.refuseDelete(DB.find('handoverReports', reportId))) return;
     Modal.confirmDanger('Delete Handover Report', 'Delete this handover report? This cannot be undone.', () => {
       const actor = Auth.currentUser();
       const prev  = DB.find('handoverReports', reportId);

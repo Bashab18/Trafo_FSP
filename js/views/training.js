@@ -133,7 +133,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
     return `<div class="tab-bar csp-style-3ffdc92604">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('${t.key}')`}">${t.label}</div>`
+              data-tab="${t.key}" data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('${t.key}')`}">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -302,8 +302,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
   function switchTab(tab) {
     _activeTab = tab;
     document.querySelectorAll('.tab-item').forEach(el => {
-      const m = el.getAttribute('onclick')?.match(/'([^']+)'/);
-      if (m) el.classList.toggle('active', m[1] === tab);
+      el.classList.toggle('active', el.dataset.tab === tab);
     });
     const content = document.getElementById('training-tab-content');
     if (content) content.innerHTML = _tabContent(tab);
@@ -504,6 +503,14 @@ const ViewTraining = globalThis.ViewTraining = (() => {
 
     // Delete existing record for this user+course to keep one active record
     const existing = recordFor(userId, courseId);
+    if (existing && !Auth.canDelete(existing)) {   // a colleague's record: renew it in place
+      DB.update('trainingRecords', existing.id, data);
+      DB.audit(u.id, 'TrainingRecord', existing.id, 'UPDATE', existing, { ...existing, ...data });
+      Modal.close();
+      toast('Training record updated ✓', 'success');
+      switchTab('matrix');
+      return;
+    }
     if (existing) {
       DB.audit(u.id, 'TrainingRecord', existing.id, 'DELETE', existing, null);
       DB.delete('trainingRecords', existing.id);

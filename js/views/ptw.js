@@ -109,7 +109,7 @@ const ViewPTW = globalThis.ViewPTW = (() => {
             <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.openViewDetails('${p.id}')`}">${iconEye()} View</button>
             ${Auth.canDo('issuePTW') && p.status === 'DRAFT' ? `<button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.openEdit('${p.id}')`}">${iconEdit()} Edit</button>` : ''}
             ${Auth.canDo('issuePTW') && p.status !== 'CLOSED' ? `
-              ${p.status === 'DRAFT' ? `<button class="btn btn-success btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','ISSUED','${p.workOrderId}')`}">Issue</button>` : ''}
+              ${p.status === 'DRAFT' && !Auth.wrote(p) ? `<button class="btn btn-success btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','ISSUED','${p.workOrderId}')`}">Issue</button>` : ''}
               ${p.status === 'ISSUED' ? `<button class="btn btn-success btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','ACTIVE','${p.workOrderId}')`}">Activate</button>` : ''}
               ${p.status === 'ACTIVE' ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','SUSPENDED','${p.workOrderId}')`}">Suspend</button>` : ''}
               ${p.status !== 'CLOSED' ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewPTW.updateStatus('${p.id}','CLOSED','${p.workOrderId}')`}">Close</button>` : ''}
@@ -264,6 +264,8 @@ const ViewPTW = globalThis.ViewPTW = (() => {
     if (!cur) return;
     const NEXT = { DRAFT: ['ISSUED', 'CLOSED'], ISSUED: ['ACTIVE', 'CLOSED'], ACTIVE: ['SUSPENDED', 'CLOSED'], SUSPENDED: ['CLOSED'] };
     if (!(NEXT[cur.status] || []).includes(newStatus)) { toast('Invalid status change', 'danger'); render(); return; }
+    if (newStatus === 'ISSUED' && Auth.wrote(cur)) { toast('Someone other than the person who prepared this permit must issue it', 'danger'); return; }
+    if (newStatus === 'ISSUED' && !cur.hazardType?.length) { toast('Identify the hazards before issuing the permit', 'danger'); return; }
     if ((newStatus === 'ISSUED' || newStatus === 'ACTIVE') && cur.validTo && new Date(cur.validTo) < new Date()) {
       toast('Permit validity has expired - edit Valid To before issuing/activating', 'danger');
       return;

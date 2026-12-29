@@ -228,7 +228,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
           </tr>`;
         }).join('');
 
-    const approvalBar = canApprove && ra.status === 'DRAFT' && hazards.length > 0 ? `
+    const approvalBar = canApprove && !Auth.wrote(ra) && ra.status === 'DRAFT' && hazards.length > 0 ? `
       <div class="alert alert-warning csp-style-e28308fbe9">
         <span><strong>Awaiting approval.</strong> Review hazards and controls before approving.</span>
         <div class="csp-style-80cb878caf">
@@ -255,7 +255,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
         <div class="csp-style-f6f98eee07">
           ${statusBadge(ra.status)}
           <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.renderForWorkOrder('${ra.workOrderId}')`}">← Back</button>
-          ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.deleteRA('${raId}')`}">Delete</button>` : ''}
+          ${Auth.can(['ADMIN']) && ra.status === 'DRAFT' ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewRiskAssessment.deleteRA('${raId}')`}">Delete</button>` : ''}
         </div>
       </div>
 
@@ -565,6 +565,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
     if (!ra) return;
     if (ra.status !== 'DRAFT') { toast('Only DRAFT RAs can be approved', 'danger'); return; }
     if (!(ra.hazards || []).length) { toast('Add at least one hazard before approving', 'danger'); return; }
+    if (Auth.wrote(ra)) { toast('Someone other than the author must approve this', 'error'); return; }
 
     const u = Auth.currentUser();
     const now = nowISO();
@@ -607,6 +608,7 @@ const ViewRiskAssessment = globalThis.ViewRiskAssessment = (() => {
     if (!Auth.can(['ADMIN'])) { toast('Insufficient permissions', 'danger'); return; }
     const ra = DB.find('riskAssessments', raId);
     if (!ra) return;
+    if (ra.status !== 'DRAFT') { toast('Only DRAFT risk assessments can be deleted - supersede this one instead', 'danger'); return; }
     Modal.confirmDanger('Delete Risk Assessment', `Delete risk assessment ${ra.raCode}? This cannot be undone.`, () => {
       const woId = ra.workOrderId;
       DB.audit(Auth.currentUser().id, 'RiskAssessment', raId, 'DELETE', ra, null);

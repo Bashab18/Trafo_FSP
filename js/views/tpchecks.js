@@ -84,7 +84,7 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
     all()       { return DB.all('tpReadinessChecks').sort((a,b) => (b.checkDate||b.createdAt||'').localeCompare(a.checkDate||a.createdAt||'')); },
     find(id)    { return DB.find('tpReadinessChecks', id); },
     forTx(tid)  { return TPC.all().filter(c => c.transformerId === tid); },
-    create(d)   { return DB.insert('tpReadinessChecks', d); },
+    create(d)   { return DB.insert('tpReadinessChecks', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('tpReadinessChecks', id, d); },
     remove(id)  { return DB.delete('tpReadinessChecks', id); },
   };
@@ -178,7 +178,7 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
         <td>${c.checkedBy || '—'}</td>
         <td>
           <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.openForm('${tx.id}','${c.id}')`}">Edit</button>
-          <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>
+          ${Auth.canDelete(c) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -457,6 +457,7 @@ const ViewTPChecks = globalThis.ViewTPChecks = (() => {
   }
 
   function confirmDelete(id, tid) {
+    if (Auth.refuseDelete(TPC.find(id))) return;
     Modal.confirmDanger('Delete T&P Check', 'Delete this T&amp;P readiness check?', () => _doDelete(id, tid));
   }
 

@@ -31,11 +31,39 @@ function issuedPassword(label, password) {
   box.append(title, value);
   box.hidden = false;
 }
+async function allTransformers() {
+  const found = [];
+  for (let offset = '0'; offset !== null;) {
+    const page = await api(`transformers?offset=${encodeURIComponent(offset)}`);
+    found.push(...page.items);
+    offset = page.next_cursor;
+  }
+  return found;
+}
+function assignmentControl(user, transformers) {
+  const label = document.createElement('label'); label.textContent = 'Assigned transformer ';
+  const select = document.createElement('select');
+  select.append(new Option('— Not assigned —', ''));
+  for (const transformer of transformers) select.append(new Option(transformer.tag, transformer.id));
+  if (user.assigned_transformer_id && !transformers.some(t => t.id === user.assigned_transformer_id)) {
+    select.append(new Option('Current assignment (deleted transformer)', user.assigned_transformer_id));
+  }
+  select.value = user.assigned_transformer_id || '';
+  select.addEventListener('change', async () => {
+    select.disabled = true;
+    try { await api(`admin/users/${encodeURIComponent(user.id)}/assigned-transformer`, 'PUT', { transformer_id: select.value || null }); await refreshUsers(); notice('Assignment saved; existing sessions were revoked.'); }
+    catch (error) { select.value = user.assigned_transformer_id || ''; select.disabled = false; notice(String(error.message)); }
+  });
+  label.append(select);
+  return label;
+}
 async function refreshUsers() {
   const users = (await api('admin/users')).items;
+  const transformers = users.some(user => user.role === 'CUSTOMER_REP') ? await allTransformers() : [];
   $('users').replaceChildren();
   for (const user of users) {
-    const li = item($('users'), `${user.display_name} · ${user.email}`, `${user.role} · ${user.is_active ? 'Active' : 'Inactive'}`);
+    const unassigned = user.role === 'CUSTOMER_REP' && !user.extra_roles.length && !user.assigned_transformer_id;
+    const li = item($('users'), `${user.display_name} · ${user.email}`, `${user.role} · ${user.is_active ? 'Active' : 'Inactive'}${unassigned ? ' · No transformer assigned: sees only their own records' : ''}`);
     if (user.id === currentUser.id || !user.is_active) continue;
     const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset password';
     reset.addEventListener('click', async () => {
@@ -48,6 +76,7 @@ async function refreshUsers() {
       try { await api(`admin/users/${encodeURIComponent(user.id)}/deactivate`, 'POST'); await refreshUsers(); notice('Tester deactivated.'); }
       catch (error) { notice(String(error.message)); }
     });
+    if (user.role === 'CUSTOMER_REP') li.append(assignmentControl(user, transformers));
     li.append(reset, disable);
   }
 }

@@ -109,6 +109,19 @@ try {
   await page.getByText('QA Document <b>literal</b>', { exact: true }).waitFor();
   await page.getByRole('link', { name: 'Projects', exact: true }).first().click();
   await page.getByRole('button', { name: 'Table view' }).click();
+  // Opening a dialog focuses its first field a moment later. Somebody who is already
+  // typing elsewhere in it must keep the focus, or the text lands in the wrong field.
+  const focused = await page.evaluate(async () => {
+    Modal.open('Focus', '<input name="first"><input name="second">');
+    const first = await new Promise(done => setTimeout(() => done(document.activeElement.name), 200));
+    Modal.close();
+    Modal.open('Focus', '<input name="first"><input name="second">');
+    document.querySelector('#modal-body [name="second"]').focus();
+    const second = await new Promise(done => setTimeout(() => done(document.activeElement.name), 200));
+    Modal.close();
+    return [first, second];
+  });
+  assert.deepEqual(focused, ['first', 'second']);
   await page.locator('button[title="Edit"]').click();
   await page.getByRole('textbox', { name: 'Project Title *' }).fill('QA  Project Updated');
   await page.getByRole('button', { name: 'Save Changes' }).click();
@@ -136,5 +149,5 @@ try {
   child.kill();
   await exited;
   await close(web);
-  await rm(temp, { recursive: true, force: true });
+  await rm(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });   // Windows frees the file late
 }

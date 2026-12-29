@@ -360,8 +360,8 @@ const ViewProjects = globalThis.ViewProjects = (() => {
                     ${canManage ? `
                       <button class="btn btn-secondary btn-sm btn-icon" title="Edit"
                         data-csp-onclick="${sealDelegatedAction`ViewProjects.openEdit('${p.id}')`}">${iconEdit()}</button>
-                      <button class="btn btn-danger btn-sm btn-icon" title="Delete"
-                        data-csp-onclick="${sealDelegatedAction`ViewProjects.confirmDelete('${p.id}')`}">${iconTrash()}</button>
+                      ${Auth.canDelete(p) ? `<button class="btn btn-danger btn-sm btn-icon" title="Delete"
+                        data-csp-onclick="${sealDelegatedAction`ViewProjects.confirmDelete('${p.id}')`}">${iconTrash()}</button>` : ''}
                     ` : ''}
                   </div>
                 </td>
@@ -797,7 +797,7 @@ const ViewProjects = globalThis.ViewProjects = (() => {
 
   function confirmDelete(id) {
     const p = Projects.find(id);
-    if (!p) return;
+    if (!p || Auth.refuseDelete(p)) return;
     const tCount = Transformers.byProject(id).length;
     const woCount = wosByProject(id).length;
     if (tCount || woCount) {

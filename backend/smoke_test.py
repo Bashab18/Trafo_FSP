@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import time
 from hashlib import sha256
 from uuid import uuid4
 
@@ -96,10 +97,12 @@ with TestClient(app) as client:
     assert oversized.status_code == 413 and oversized.headers["x-request-id"]
     malformed = client.post("/api/v1/projects", data="{", headers={"Content-Type":"application/json", "X-CSRF-Token":csrf})
     assert malformed.status_code == 422 and "Traceback" not in malformed.text and malformed.headers["x-request-id"]
-    enroll = client.post("/api/v1/auth/mfa/enroll", headers={"X-CSRF-Token":csrf})
+    assert client.post("/api/v1/auth/mfa/enroll", headers={"X-CSRF-Token":csrf}).status_code == 422
+    enroll = client.post("/api/v1/auth/mfa/enroll", json={"current_password":"SmokePass-123!"}, headers={"X-CSRF-Token":csrf})
     assert enroll.status_code == 200, enroll.text
     mfa_secret = enroll.json()["secret"]
-    verify_mfa = client.post("/api/v1/auth/mfa/verify", json={"otp":totp_code(mfa_secret)}, headers={"X-CSRF-Token":csrf})
+    # Each code works once, so this flow walks through the allowed clock drift.
+    verify_mfa = client.post("/api/v1/auth/mfa/verify", json={"otp":totp_code(mfa_secret, int(time.time()) - 30)}, headers={"X-CSRF-Token":csrf})
     assert verify_mfa.status_code == 200, verify_mfa.text
     assert client.post("/api/v1/auth/logout", headers={"X-CSRF-Token":csrf}).status_code == 200
     blocked_mfa_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
@@ -110,7 +113,7 @@ with TestClient(app) as client:
     mfa_login = client.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!", "otp":totp_code(mfa_secret)})
     assert mfa_login.status_code == 200
     csrf = mfa_login.json()["csrf_token"]
-    disabled_mfa = client.post("/api/v1/auth/mfa/disable", json={"otp":totp_code(mfa_secret)}, headers={"X-CSRF-Token":csrf})
+    disabled_mfa = client.post("/api/v1/auth/mfa/disable", json={"current_password":"SmokePass-123!", "otp":totp_code(mfa_secret, int(time.time()) + 30)}, headers={"X-CSRF-Token":csrf})
     assert disabled_mfa.status_code == 200, disabled_mfa.text
     second = TestClient(app)
     second_login = second.post("/api/v1/auth/login", json={"email":user.email, "password":"SmokePass-123!"})
