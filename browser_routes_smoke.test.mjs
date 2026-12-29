@@ -97,6 +97,27 @@ try {
     assert.notEqual(await toggle.getAttribute('aria-expanded'), before);
     await toggle.click();
   });
+  for (const route of ['documents', 'training', 'equipment', 'materials']) {
+    await check(route + ' tabs', async () => {
+      errors.length = 0;
+      await page.evaluate(route => Router.navigate('/' + route), route);
+      const tabs = page.locator('#main-content [data-tab]');
+      await tabs.last().click();
+      const look = tab => tab.evaluate(el => el.className + '|' + el.style.color);
+      const selected = await look(tabs.last());
+      assert.notEqual(selected, await look(tabs.first()));
+      await tabs.first().click();
+      assert.equal(await look(tabs.first()), selected);
+      assert.deepEqual(errors, []);
+    });
+  }
+  await check('warranty filter', async () => {
+    errors.length = 0;
+    await page.evaluate(() => Router.navigate('/warranty/' + DB.all('transformers')[0].id));
+    await page.locator('#wty-filter-status').selectOption({ index: 1 });
+    assert(await page.locator('#wty-filter-status').inputValue());
+    assert.deepEqual(errors, []);
+  });
   for (const route of pages) {
     await check(route, async () => {
       errors.length = 0;

@@ -83,12 +83,12 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
       </div>
 
       <div class="csp-style-2e663a95e3">
-        <button data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('catalog')`}"
+        <button data-tab="catalog" data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('catalog')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='catalog' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Catalog
         </button>
-        <button data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('issues')`}"
+        <button data-tab="issues" data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('issues')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='issues' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Issues &amp; Returns
@@ -114,9 +114,9 @@ const ViewMaterials = globalThis.ViewMaterials = (() => {
     const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     // Update tab button styles
-    const tabs = document.querySelectorAll('[onclick^="ViewMaterials.switchTab"]');
+    const tabs = document.querySelectorAll('button[data-tab]');
     tabs.forEach(btn => {
-      const t = btn.getAttribute('onclick').includes("'catalog'") ? 'catalog' : 'issues';
+      const t = btn.dataset.tab;
       btn.style.borderBottom   = t === tab ? '2px solid var(--color-primary)' : '2px solid transparent';
       btn.style.color          = t === tab ? 'var(--color-primary)' : 'var(--color-text-muted)';
       btn.style.marginBottom   = t === tab ? '-2px' : '0';

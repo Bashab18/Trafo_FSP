@@ -132,12 +132,12 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
       </div>
 
       <div class="csp-style-2e663a95e3">
-        <button data-csp-onclick="${sealDelegatedAction`ViewEquipment.switchTab('list')`}"
+        <button data-tab="list" data-csp-onclick="${sealDelegatedAction`ViewEquipment.switchTab('list')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                  border-bottom:${_activeTab === 'list' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
           Equipment List
         </button>
-        <button data-csp-onclick="${sealDelegatedAction`ViewEquipment.switchTab('log')`}"
+        <button data-tab="log" data-csp-onclick="${sealDelegatedAction`ViewEquipment.switchTab('log')`}"
           data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;font-size:.9rem;
                  border-bottom:${_activeTab === 'log' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'}">
           Equipment Log
@@ -156,9 +156,9 @@ const ViewEquipment = globalThis.ViewEquipment = (() => {
     const el = document.getElementById('equipment-content');
     if (!el) { render(); return; }
 
-    const tabs = document.querySelectorAll('[onclick^="ViewEquipment.switchTab"]');
+    const tabs = document.querySelectorAll('button[data-tab]');
     tabs.forEach(btn => {
-      const t = btn.getAttribute('onclick').includes("'list'") ? 'list' : 'log';
+      const t = btn.dataset.tab;
       btn.style.borderBottom = t === tab ? '2px solid var(--color-primary)' : '2px solid transparent';
       btn.style.color        = t === tab ? 'var(--color-primary)' : 'var(--color-text-muted)';
       btn.style.marginBottom = t === tab ? '-2px' : '0';

@@ -205,7 +205,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     return `<div class="tab-bar csp-style-3ffdc92604">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              data-csp-onclick="${sealDelegatedAction`ViewDocuments.switchTab('${t.key}')`}">${t.label}</div>`
+              data-tab="${t.key}" data-csp-onclick="${sealDelegatedAction`ViewDocuments.switchTab('${t.key}')`}">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -332,8 +332,7 @@ const ViewDocuments = globalThis.ViewDocuments = (() => {
     _activeTab = tab;
     // Update tab-bar active state
     document.querySelectorAll('.tab-item').forEach(el => {
-      const key = el.getAttribute('onclick').match(/'([^']+)'/)?.[1];
-      el.classList.toggle('active', key === tab);
+      el.classList.toggle('active', el.dataset.tab === tab);
     });
     const content = document.getElementById('doc-tab-content');
     if (content) content.innerHTML = _tabContent(tab);

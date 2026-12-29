@@ -133,7 +133,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
     return `<div class="tab-bar csp-style-3ffdc92604">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('${t.key}')`}">${t.label}</div>`
+              data-tab="${t.key}" data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('${t.key}')`}">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -302,8 +302,7 @@ const ViewTraining = globalThis.ViewTraining = (() => {
   function switchTab(tab) {
     _activeTab = tab;
     document.querySelectorAll('.tab-item').forEach(el => {
-      const m = el.getAttribute('onclick')?.match(/'([^']+)'/);
-      if (m) el.classList.toggle('active', m[1] === tab);
+      el.classList.toggle('active', el.dataset.tab === tab);
     });
     const content = document.getElementById('training-tab-content');
     if (content) content.innerHTML = _tabContent(tab);

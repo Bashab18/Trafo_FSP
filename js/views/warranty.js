@@ -290,21 +290,21 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
           <div class="csp-style-40331baef8">
             <div class="form-group csp-style-ee8e482c82">
               <label class="csp-style-f63147b2ed" for="wty-filter-status">Filter by Status</label>
-              <select id="wty-filter-status" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange()`}">
+              <select id="wty-filter-status" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange('${t.id}')`}">
                 <option value="">All Statuses</option>
                 ${STATUSES.map(s => `<option value="${s}" ${_activeFilters.status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
             <div class="form-group csp-style-305b194240">
               <label class="csp-style-f63147b2ed" for="wty-filter-severity">Filter by Severity</label>
-              <select id="wty-filter-severity" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange()`}">
+              <select id="wty-filter-severity" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange('${t.id}')`}">
                 <option value="">All Severities</option>
                 ${SEVERITIES.map(s => `<option value="${s}" ${_activeFilters.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </div>
             <div class="form-group csp-style-65b1b30682">
               <label class="csp-style-f63147b2ed" for="wty-filter-category">Filter by Category</label>
-              <select id="wty-filter-category" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange()`}">
+              <select id="wty-filter-category" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange('${t.id}')`}">
                 <option value="">All Categories</option>
                 ${DEFECT_CATEGORIES.map(c => `<option value="${c}" ${_activeFilters.category === c ? 'selected' : ''}>${c.replace(/_/g, ' ')}</option>`).join('')}
               </select>
@@ -372,16 +372,11 @@ const ViewWarranty = globalThis.ViewWarranty = (() => {
   }
 
   /* ── Filter handlers ─────────────────────────────────────────────────── */
-  function _filterChange() {
+  function _filterChange(transformerId) {
     _activeFilters.status   = (document.getElementById('wty-filter-status')   || {}).value || '';
     _activeFilters.severity = (document.getElementById('wty-filter-severity') || {}).value || '';
     _activeFilters.category = (document.getElementById('wty-filter-category') || {}).value || '';
-    // Find current transformer id from breadcrumb or re-render with stored state
-    const btn = document.querySelector('[onclick^="ViewWarranty.openAddModal"]');
-    if (btn) {
-      const match = btn.getAttribute('onclick').match(/'([^']+)'/);
-      if (match) { renderForTransformer(match[1]); }
-    }
+    renderForTransformer(transformerId);
   }
 
   function _clearFilters(transformerId) {
