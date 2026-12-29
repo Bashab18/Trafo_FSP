@@ -1,5 +1,6 @@
 """Who may read, and link records to, which rows inside one organisation."""
 
+import json
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -7,6 +8,7 @@ import pytest
 
 from api_test_support import Member, TenantSettingGuard, make_tenant
 from app import access, policy
+from app.approval_rules import SIGNING_ROLES
 from app.db import SessionLocal
 from app.models import ChangeLog
 
@@ -120,6 +122,25 @@ def test_scoped_member_cannot_link_outside_the_scope(org):
     assert org.rep.ok("PATCH", f"records/complaints/{own}", {"base_version": 2, "payload": {"title": "y"}})["version"] == 3
 
 
+@pytest.mark.parametrize("record_type", ["signatures", "complaints"])
+def test_work_order_of_another_transformer_looks_like_a_missing_one(org, record_type):
+    mine, theirs, loose = (record(org.admin, unit, "workOrders") for unit in (org.ta, org.tb, None))
+    for link in ({}, {"transformer_id": org.ta}):
+        for order in (theirs, loose, str(uuid4())):
+            body = {"record_type": record_type, "payload": {"workOrderId": order}, **link}
+            assert code(org.rep.call("POST", f"records/{record_type}", body)) == (404, "TRANSFORMER_NOT_FOUND")
+            pushed = org.rep.push(record_type, str(uuid4()), "create", {"workOrderId": order, **link})
+            assert pushed["error"]["code"] == "TRANSFORMER_NOT_FOUND"
+        assert record(org.rep, record_type=record_type, payload={"workOrderId": mine}, **({"transformer": org.ta} if link else {}))
+
+
+@pytest.mark.parametrize("kind", ["create", "update", "delete"])
+def test_hidden_projects_and_transformers_answer_as_missing(org, kind):
+    for entity_type, hidden in (("project", org.pb), ("transformer", org.tb)):
+        answers = [org.rep.push(entity_type, entity_id, kind, {"name": "x"})["error"] for entity_id in (hidden, str(uuid4()))]
+        assert answers[0] == answers[1] == {"code": "FORBIDDEN"}
+
+
 def test_scoped_roles_cannot_write_projects_or_transformers():
     # The project and transformer write routes rely on this and have no scope check.
     for roles in (policy.PROJECT_WRITE_ROLES, policy.TRANSFORMER_WRITE_ROLES):
@@ -143,6 +164,51 @@ def test_moved_record_is_withdrawn_without_its_new_content(org):
     final = [item for item in org.rep.pull()[0] if item["entity_id"] == moved]
     assert final[-1]["kind"] == "update" and final[-1]["data"]["payload"]["title"] == "back"
     assert "SECRET" not in str(final)
+
+
+def test_pull_does_not_parse_stored_payloads_in_the_database(org):
+    # PostgreSQL's ->> refuses a payload with a \\u0000 escape, which would end the customer's sync for good.
+    from sqlalchemy import event
+    from app.db import engine
+    moved = record(org.admin, org.ta, payload={"title": "a\x00b"})
+    org.admin.ok("PATCH", f"records/complaints/{moved}", {"base_version": 1, "transformer_id": org.tb})
+    statements = []
+    listener = lambda _connection, _cursor, statement, *_: statements.append(statement)  # noqa: E731
+    event.listen(engine, "before_cursor_execute", listener)
+    try:
+        items = org.rep.pull()[0]
+    finally:
+        event.remove(engine, "before_cursor_execute", listener)
+    assert [item["kind"] for item in items if item["entity_id"] == moved] == ["delete"]
+    assert not any("JSON_EXTRACT" in statement.upper() for statement in statements)
+
+
+def test_half_a_character_cannot_break_reading_for_everybody(org):
+    # A cut-off emoji: valid JSON, but no response holding it can be encoded.
+    def send(member, path, body):  # as the browser does, with the half character as an escape
+        response = member.client.post(f"/api/v1/{path}", content=json.dumps(body),
+                                      headers={**member.headers, "Content-Type": "application/json"})
+        assert response.status_code == 200, response.text
+        return response.json()
+    own = send(org.rep, "records/complaints", {"record_type": "complaints", "payload": {"title": "Oil \ud83d"}})
+    assert own["payload"]["title"] == "Oil \ufffd"
+    pushed = send(org.rep, "sync/push", {"operations": [{
+        "operation_id": uuid4().hex, "device_id": "test", "entity_type": "complaints", "entity_id": str(uuid4()),
+        "kind": "create", "data": {"title": "\ud83d", "notes": "\U0001f600"}}]})["results"][0]
+    assert pushed["data"]["payload"] == {"title": "\ufffd", "notes": "\U0001f600"}
+    assert send(org.admin, "projects", {"name": "P", "payload": {"title": "\ud83d"}})["payload"]["title"] == "\ufffd"
+    assert own["id"] in {item["entity_id"] for item in org.admin.pull()[0]}
+
+
+def test_record_id_of_another_organisation_is_a_conflict_not_a_crash(org, monkeypatch):
+    # PostgreSQL row security hides the other row from the lookup, so only the insert notices.
+    from sqlalchemy.orm import Session
+    from app.models import Record
+    taken = record(Member(make_tenant(), "ADMIN"))
+    real = Session.get
+    monkeypatch.setattr(Session, "get", lambda self, entity, *args, **kw: None if entity is Record else real(self, entity, *args, **kw))
+    answer = org.admin.call("POST", "records/complaints", {"record_type": "complaints", "id": taken, "payload": {}})
+    assert code(answer) == (409, "ID_CONFLICT")
 
 
 def test_tombstones_follow_the_scope(org):
@@ -261,7 +327,7 @@ def test_files_on_a_project_are_not_for_scoped_members(org):
 @pytest.mark.parametrize("path", ["direct", "sync"])
 def test_records_of_a_work_order_reach_the_customer(org, record_type, path):
     payload = {"certCode": "WC-1"} if record_type == "workCertificates" else {
-        "currentStep": 0, "events": [], "signingChain": [{"role": "CUSTOMER_REP", "status": "PENDING"}]}
+        "currentStep": 0, "events": [], "signingChain": [{"role": role, "status": "PENDING"} for role in SIGNING_ROLES]}
     seen = {}
     for name, unit in (("mine", org.ta), ("theirs", org.tb)):
         data = {**payload, "workOrderId": record(org.admin, unit, "workOrders")}

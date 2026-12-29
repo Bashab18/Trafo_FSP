@@ -77,9 +77,12 @@ def test_only_commercial_and_dispatch_data_is_read_restricted():
 @pytest.mark.parametrize("role", sorted(ALL_ROLES))
 def test_matrix_is_enforced_on_direct_routes_and_sync(site, role):
     member = site.member(role)
+    order = site.admin.create("workOrders", {"transformer_id": site.transformer_id}).json()["id"]
     for record_type in sorted(RECORD_TYPES):
         allowed = role in RECORD_TYPE_WRITERS[record_type]
         entity_id, record = site.browser_record(record_type)
+        if role == "CUSTOMER_REP" and record.get("workOrderId"):
+            record["workOrderId"] = order  # customers can only name an order they can see
         pushed = member.push(record_type, entity_id, "create", record)
         business = {k: v for k, v in record.items() if k not in {"id", "status", "createdAt", "updatedAt"}}
         created = member.create(record_type, {"status": record.get("status"), "payload": business})

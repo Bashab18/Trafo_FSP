@@ -254,6 +254,8 @@ WORKFLOWS: dict[str, Workflow] = {
             ("HANDED_OVER", "ACKNOWLEDGED"): Step(ANYONE, _set("takingOverById", "acknowledgedAt")),
         }),
 }
+# The sign-off order of a work order (CHAIN_ROLES in js/views/signatures.js).
+SIGNING_ROLES = ["MANUFACTURER_ENGINEER", "QA_INSPECTOR", "CUSTOMER_REP", "THIRD_PARTY_INSPECTOR"]
 # A signature chain is controlled too, but by who signed which step, not by status.
 CONTROLLED_TYPES = frozenset(WORKFLOWS) | {"signatures"}
 
@@ -273,7 +275,7 @@ GATE_OVERRIDE_FIELDS = _set("isCleared", "clearedBy", "clearedAt", "overrideReas
 GATE_OVERRIDE_ROLES = _set("ADMIN", "PLANT_HEAD")
 
 # Transport keys: held on the row, so never business content.
-_ENVELOPE = _set("status", "id", "entityId", "serverVersion", "createdAt", "updatedAt", "deletedAt",
+_ENVELOPE = _set("status", "id", "serverVersion", "createdAt", "updatedAt", "deletedAt",
                  "created_at", "updated_at", "deleted_at", "projectId", "project_id",
                  "transformerId", "transformer_id")
 
@@ -380,6 +382,8 @@ def _signature_errors(before: dict | None, after: dict, status, previous_status,
     if not isinstance(chain, list) or not all(isinstance(item, dict) for item in chain):
         return {"signingChain": "Submit the signing chain as a list of steps."}
     signed = [status_key(item.get("status")) == "SIGNED" for item in chain]
+    if chain and not (before or {}).get("signingChain") and [item.get("role") for item in chain] != SIGNING_ROLES:
+        return {"signingChain": "The chain must hold every signing role once, in order."}
     if before is None:
         if status_key(status) not in {"PENDING", UNSET_STATUS}:
             return {"status": "A signature chain starts as PENDING."}
@@ -397,8 +401,7 @@ def _signature_errors(before: dict | None, after: dict, status, previous_status,
         return {"signingChain": "Signing steps cannot be added or removed."}
     for index, item in enumerate(chain):
         prior = old[index] if old else {**item, "status": "PENDING", "signedById": None, "signedAt": None, "method": None}
-        delta = changed_fields(prior, item) | ({"status"} if signed[index] != (
-            status_key(prior.get("status")) == "SIGNED") else set())
+        delta = changed_fields(prior, item) | {key for key in _ENVELOPE if prior.get(key) != item.get(key)}
         if not delta:
             continue
         if status_key(prior.get("status")) == "SIGNED":
@@ -469,6 +472,8 @@ def update_errors(record_type: str, before: dict | None, payload: dict, previous
     step = None
     if previous not in flow.statuses:
         # Written before these rules existed: it may only be put back to a first step.
+        if previous in APPROVED_STATES and (changed or scope_changed):
+            errors["record"] = "This record is locked. Create a new record or revision to change it."
         if key != previous and key not in {status_key(name) for name in flow.initial}:
             errors["status"] = "This status transition is not permitted."
         return errors
@@ -529,6 +534,13 @@ def _uncontrolled_errors(record_type, before, payload, previous, key, changed, a
     return {}
 
 
+def is_locked(record_type: str, status) -> bool:
+    """Whether the content of a record in this status can no longer be edited."""
+    if record_type in WORKFLOWS:
+        return workflow_key(record_type, status) not in WORKFLOWS[record_type].open
+    return status_key(status) in APPROVED_STATES | RESULT_STATES
+
+
 def deletion_blocked(record_type: str, status, payload: dict | None, *, roles: set[str]) -> bool:
     """Whether the record must be kept. Ownership is checked separately."""
     payload = payload or {}
@@ -539,7 +551,7 @@ def deletion_blocked(record_type: str, status, payload: dict | None, *, roles: s
         flow = WORKFLOWS[record_type]
         key = workflow_key(record_type, status)
         free = flow.open if flow.deletable is None else flow.deletable
-        return key in flow.statuses and key not in free and not ("ADMIN" in roles and key in flow.admin_deletable)
+        return key in {*flow.statuses, *APPROVED_STATES} and key not in free and not ("ADMIN" in roles and key in flow.admin_deletable)
     if record_type in FIELD_RECORD_TYPES:
         return False
     if record_type == "commissioningChecklists" and payload.get("finalised"):

@@ -5,6 +5,7 @@ import os
 from hashlib import sha256
 import smtplib
 from pathlib import Path
+from typing import Annotated
 from secrets import token_urlsafe
 from uuid import uuid4
 from argon2 import PasswordHasher
@@ -12,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
@@ -25,7 +26,7 @@ from .intelligence import RULE_SET_VERSION, decision, validate_project, validate
 from .approval_rules import (WORKFLOWS, canonical_status, changed_fields, deletion_blocked, is_approval, may_update,
                              needs_release_gate, record_authors, status_key)
 from .record_validation import validate_record
-from .record_fields import InvalidRecordField, normalize_record_body, normalize_sync_data
+from .record_fields import InvalidRecordField, normalize_record_body, normalize_sync_data, readable_json
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
 from .record_schemas import validate_payload
 from .policy import GRANTABLE_ROLES, PROJECT_WRITE_ROLES, TRANSFORMER_WRITE_ROLES, can_write_type, has_role
@@ -64,6 +65,7 @@ async def security_middleware(request: Request, call_next):
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     return response
 
+JsonObject = Annotated[dict, AfterValidator(readable_json)]
 class Credentials(BaseModel):
     email: str
     password: str
@@ -102,13 +104,13 @@ class ManagedUserAssignmentInput(BaseModel):
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
-    payload: dict = {}
+    payload: JsonObject = {}
     override_confirmations: int = Field(default=0, ge=0, le=2)
     override_reason: str | None = Field(default=None, max_length=500)
 class ProjectPatch(BaseModel):
     name: str | None = None
     status: str | None = None
-    payload: dict | None = None
+    payload: JsonObject | None = None
     base_version: int | None = None
     override_confirmations: int = Field(default=0, ge=0, le=2)
     override_reason: str | None = Field(default=None, max_length=500)
@@ -116,14 +118,14 @@ class TransformerInput(BaseModel):
     tag: str = Field(min_length=1, max_length=120)
     project_id: str | None = None
     status: str = "PLANNED"
-    payload: dict = {}
+    payload: JsonObject = {}
     override_confirmations: int = Field(default=0, ge=0, le=2)
     override_reason: str | None = Field(default=None, max_length=500)
 class TransformerPatch(BaseModel):
     tag: str | None = None
     project_id: str | None = None
     status: str | None = None
-    payload: dict | None = None
+    payload: JsonObject | None = None
     base_version: int | None = None
     override_confirmations: int = Field(default=0, ge=0, le=2)
     override_reason: str | None = Field(default=None, max_length=500)
@@ -133,10 +135,10 @@ class RecordInput(BaseModel):
     transformer_id: str | None = None
     project_id: str | None = None
     status: str | None = None
-    payload: dict = {}
+    payload: JsonObject = {}
 class RecordPatch(BaseModel):
     status: str | None = None
-    payload: dict | None = None
+    payload: JsonObject | None = None
     transformer_id: str | None = None
     project_id: str | None = None
     base_version: int = Field(ge=1)
@@ -149,7 +151,7 @@ class SyncItem(BaseModel):
     entity_id: str = Field(min_length=1, max_length=36)
     kind: str = Field(default="update", pattern="^(create|update|delete)$")
     base_version: int | None = Field(default=None, ge=1)
-    data: dict = {}
+    data: JsonObject = {}
 class SyncBatch(BaseModel):
     operations: list[SyncItem] = Field(max_length=50)
 
@@ -750,7 +752,12 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
         fail(422, "INVALID_RECORD", "Record validation failed", errors)
     row_id = body.id or uid()
     if db.get(Record, row_id): fail(409, "ID_CONFLICT", "Record ID already exists")
-    row = Record(id=row_id, tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row); db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
+    row = Record(id=row_id, tenant_id=ident["tenant"].id, record_type=record_type, transformer_id=body.transformer_id, project_id=body.project_id, status=body.status, payload=body.payload, created_by=ident["user"].id); db.add(row)
+    try: db.flush()
+    except IntegrityError:
+        # Row security hides another organisation's record from the check above.
+        db.rollback(); fail(409, "ID_CONFLICT", "Record ID already exists")
+    db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id, kind="create", version=1, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "record.create", record_type, row.id); db.commit(); return dump(row)
 
 @app.get("/api/v1/records/{record_type}/{record_id}")
 def get_record(record_type: str, record_id: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
@@ -902,6 +909,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             result = reject("UNKNOWN_ENTITY")
         elif op.entity_type in ALLOWED_TYPES and not can_write_type(membership.role, membership.extra_roles, op.entity_type):
             result = reject("FORBIDDEN")
+        elif op.entity_type in write_roles and not has_role(membership.role, membership.extra_roles, set(write_roles[op.entity_type])):
+            result = reject("FORBIDDEN")
         elif row and not access.can_read_row(db, ident, op.entity_type, row):
             result = reject("ID_CONFLICT" if op.kind == "create" else "UNKNOWN_ENTITY")
         elif row and (isinstance(row, Record) and row.record_type != op.entity_type):
@@ -911,9 +920,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         elif op.kind == "delete":
             # Deletes are tenant-scoped tombstones, never physical deletes.  The
             # tombstone is versioned and emitted so every device can converge.
-            if op.entity_type in write_roles and not has_role(membership.role, membership.extra_roles, set(write_roles[op.entity_type])):
-                result = reject("FORBIDDEN")
-            elif not row:
+            if not row:
                 result = reject("UNKNOWN_ENTITY")
             elif row.created_by != ident["user"].id and membership.role != "ADMIN":
                 result = reject("NOT_OWNER")
@@ -938,8 +945,6 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 audit(db, ident, "sync.delete", op.entity_type, row.id,
                       {"version": row.version, "source": "client_sync",
                        "before": before, "after": tombstone})
-        elif op.entity_type in write_roles and not has_role(membership.role, membership.extra_roles, set(write_roles[op.entity_type])):
-            result = reject("FORBIDDEN")
         elif op.kind == "create" and row:
             result = reject("ALREADY_EXISTS")
         elif op.kind == "update" and not row:

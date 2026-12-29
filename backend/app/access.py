@@ -151,6 +151,8 @@ def denied_target(db, ident, project_id, transformer_id, payload=None, row=None)
     payload = payload or {}
     before = (row.payload or {}) if row is not None else {}
     links = [
+        # First, and reported like the others, so a hidden order looks like a missing one.
+        ("TRANSFORMER", Record, payload.get("workOrderId"), before.get("workOrderId")),
         ("TRANSFORMER", Transformer, transformer_id, getattr(row, "transformer_id", None)),
         ("PROJECT", Project, project_id, getattr(row, "project_id", None)),
         *(("TRANSFORMER", Transformer, payload.get(key), before.get(key)) for key in ("transformerId", "transformer_id")),
@@ -160,7 +162,7 @@ def denied_target(db, ident, project_id, transformer_id, payload=None, row=None)
         if not target or target == current:
             continue
         found = db.scalar(select(model).where(model.id == target, model.tenant_id == ident["tenant"].id)) if isinstance(target, str) else None
-        if found is None or not can_read_row(db, ident, name.lower(), found):
+        if found is None or not can_read_row(db, ident, model.__name__.lower(), found):
             return name
     return None
 
@@ -201,14 +203,20 @@ def _visible_items(db, ident, changes, dump) -> list[dict]:
     tenant_id, me, assigned = ident["tenant"].id, ident["user"].id, _assigned(ident)
     others = {c.entity_id for c in changes
               if c.entity_type not in {"project", "transformer"} and c.payload.get("created_by") != me}
+    # Position before each change that shows the record somewhere else.
+    left = {(c.entity_id, c.version - 1) for c in changes
+            if c.entity_id in others and c.payload.get("transformer_id") != assigned}
     here_now, here_versions = set(), set()
     if others and assigned:
         # A snapshot is only shown while the record is still on the transformer.
         here_now = set(db.scalars(select(Record.id).where(
             Record.tenant_id == tenant_id, Record.id.in_(others), Record.transformer_id == assigned)))
-        here_versions = {tuple(found) for found in db.execute(select(ChangeLog.entity_id, ChangeLog.version).where(
-            ChangeLog.tenant_id == tenant_id, ChangeLog.entity_id.in_(others),
-            ChangeLog.payload["transformer_id"].as_string() == assigned))}
+        # Compared here, because PostgreSQL's ->> fails on a payload holding a \u0000 escape.
+        here_versions = {(row.entity_id, row.version) for row in db.execute(select(
+            ChangeLog.entity_id, ChangeLog.version, ChangeLog.payload).where(
+            ChangeLog.tenant_id == tenant_id, ChangeLog.entity_id.in_({entity for entity, _ in left}),
+            ChangeLog.version.in_({version for _, version in left})))
+            if row.payload.get("transformer_id") == assigned}
     items, project_sent = [], False
     for c in changes:
         data = c.payload

@@ -16,10 +16,9 @@ from sqlalchemy import select
 from . import access
 from .config import get_settings
 from .models import Attachment, Project, Record, Transformer, uid
-from .policy import (PROJECT_WRITE_ROLES, RELEASE_STATUSES, TRANSFORMER_WRITE_ROLES,
-                     can_write_type, has_role)
+from .approval_rules import is_locked
+from .policy import PROJECT_WRITE_ROLES, TRANSFORMER_WRITE_ROLES, can_write_type, has_role
 from .record_registry import RECORD_TYPES
-from .record_validation import APPROVED_STATES
 
 settings = get_settings()
 
@@ -28,7 +27,6 @@ MARKER_PREFIX = "tfsp-attachment:sha256:"
 MULTIPART_OVERHEAD = 64 * 1024
 OWNER_MODELS = {"project": Project, "transformer": Transformer, **{name: Record for name in RECORD_TYPES}}
 OWNER_TYPES_BY_LOWERCASE = {name.lower(): name for name in OWNER_MODELS}
-LOCKED_STATUSES = RELEASE_STATUSES | APPROVED_STATES
 
 
 def _fail(status: int, code: str, message: str):
@@ -86,7 +84,7 @@ def require_write(ident, owner_type: str, owner, digest: str):
         return
     if owner.created_by != ident["user"].id and membership.role != "ADMIN":
         _fail(403, "NOT_OWNER", "Only the owner or an administrator can attach a file the record does not reference")
-    if isinstance(owner, Record) and (owner.status or "").upper() in LOCKED_STATUSES:
+    if isinstance(owner, Record) and is_locked(owner.record_type, owner.status):
         _fail(423, "RECORD_LOCKED", "An approved record accepts only files it already references")
 
 
@@ -162,7 +160,7 @@ def init_attachment(db, ident, owner_type: str, owner_id: str, filename: str, mi
     owner_type = resolve_owner_type(owner_type)
     # The lock makes simultaneous retries for one owner reuse a single row.
     owner = find_owner(db, ident, owner_type, owner_id, lock=True)
-    if not owner:
+    if not owner or not can_read_attachments(db, ident, owner_type, owner):
         _fail(404, "OWNER_NOT_FOUND", "Attachment owner is outside scope")
     require_write(ident, owner_type, owner, digest)
     existing = db.scalars(select(Attachment).where(
@@ -210,7 +208,7 @@ async def read_upload(request: Request) -> tuple[bytes, str]:
 def store_upload(db, ident, attachment_id: str, data: bytes, content_type: str):
     row = db.scalar(select(Attachment).where(Attachment.id == attachment_id, Attachment.tenant_id == ident["tenant"].id))
     owner = find_owner(db, ident, row.owner_type, row.owner_id) if row and row.owner_type in OWNER_MODELS else None
-    if not owner:
+    if not owner or not can_read_attachments(db, ident, row.owner_type, owner):
         _fail(404, "ATTACHMENT_NOT_FOUND", "Attachment not found")
     require_write(ident, row.owner_type, owner, row.sha256.lower())
     if content_type and content_type not in settings.allowed_mime_types:

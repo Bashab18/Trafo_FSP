@@ -17,7 +17,7 @@ from sqlalchemy import select
 from app.approval_rules import CONTROLLED_TYPES, FIELD_RECORD_TYPES, WORKFLOWS, status_key
 from app.db import Base, SessionLocal, engine
 from app.main import app
-from app.models import AuditEvent, Project, Tenant, TenantMembership, Transformer, User
+from app.models import AuditEvent, Project, Record, Tenant, TenantMembership, Transformer, User
 
 PASSWORD = "TestPassword-123!"
 ROLES = ["ADMIN", "ADMIN", "PROJECT_MANAGER", "SERVICE_MANAGER", "SERVICE_MANAGER", "PLANT_HEAD", "PLANT_HEAD",
@@ -427,6 +427,49 @@ def test_signature_chain(api):
             refused(api.delete("tpi", row), "RECORD_LOCKED")
     refused(api.update("admin", row, "PENDING"))
     refused(api.delete("admin", row), "RECORD_LOCKED")
+
+
+def test_signature_chain_needs_every_role(api):
+    for roles in (["QA_INSPECTOR"], ["QA_INSPECTOR"] * 4, CHAIN[::-1], [*CHAIN, "QA_INSPECTOR"]):
+        chain = [{"role": role, "status": "PENDING"} for role in roles]
+        refused(api.create("qa", "signatures", "PENDING", {"signingChain": chain}, api.world.accepted), "INVALID_RECORD")
+        empty = ok(api.create("qa", "signatures", "PENDING", {"signingChain": []}, api.world.accepted))
+        refused(api.update("qa", empty, signingChain=chain), "INVALID_RECORD")
+
+
+def test_recorded_signature_cannot_be_respelled(api):
+    chain = [{"role": role, "status": "PENDING"} for role in CHAIN]
+    row = ok(api.create("qa", "signatures", "PENDING", {"signingChain": chain, "currentStep": 0, "events": []}, api.world.accepted))
+    row = ok(api.update("me", row, **_signed(row, 0, api.world.ids["me"])))
+    for index, change in ((0, {"status": "signed "}), (0, {"updatedAt": NOW}), (1, {"status": "REJECTED"})):
+        altered = [dict(step) for step in row["payload"]["signingChain"]]
+        altered[index].update(change)
+        refused(api.update("cust", row, signingChain=altered), "INVALID_RECORD")
+
+
+def test_transport_keys_cannot_be_written_into_approved_content(world):
+    row = walk(Api(world, "direct"), "permit_to_work", "ISSUED")
+    smuggled = {"deletedAt": NOW, "id": "other", "createdAt": NOW, "serverVersion": 9}
+    direct = world.clients["so2"].patch(f"/api/v1/records/permit_to_work/{row['id']}", json={"base_version": 2, "payload": smuggled})
+    assert direct.json()["payload"] == row["payload"]
+    pushed = ok(Api(world, "sync")._push("so2", {"entity_type": "permit_to_work", "entity_id": row["id"], "kind": "update",
+                                               "data": {"payload": smuggled}}))
+    assert pushed["payload"] == row["payload"]
+    refused(Api(world, "sync").update("so2", pushed, entityId="asset-9"))
+
+
+def test_earlier_approval_in_an_unlisted_status_is_locked(api):
+    with SessionLocal() as db:
+        legacy = Record(tenant_id=api.world.tenant, record_type="chargingClearances", status="APPROVED",
+                        payload={"clearanceNumber": "CC-1"}, created_by=api.world.ids["me"],
+                        transformer_id=api.world.accepted)
+        db.add(legacy)
+        db.commit()
+        row = {"id": legacy.id, "record_type": "chargingClearances", "version": 1, "status": "APPROVED",
+               "payload": {"clearanceNumber": "CC-1"}, "project_id": None, "transformer_id": api.world.accepted}
+    for name in ("me", "admin"):
+        refused(api.update(name, row, clearanceNumber="CC-2"), "INVALID_RECORD")
+        refused(api.delete(name, row), "RECORD_LOCKED")
 
 
 LOG_TYPES = ["vacuumLogs", "preCommTests", "postChargingChecks", "test", "dielectricTests", "dga", "oil_quality",
