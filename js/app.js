@@ -1171,12 +1171,15 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   const pass     = document.getElementById('login-password').value;
   const remember = document.getElementById('login-remember')?.checked ?? false;
   const err      = document.getElementById('login-error');
+  const otpGroup = document.getElementById('login-otp-group');
+  const otp      = document.getElementById('login-otp');
   const btn      = e.target.querySelector('button[type="submit"]');
   btn.disabled = true; btn.textContent = 'Signing in…';
-  const result = await Auth.login(email, pass, remember);   // v3: async (PBKDF2 verify)
+  const result = await Auth.login(email, pass, remember, otp.value.trim());   // v3: async (PBKDF2 verify)
   btn.disabled = false; btn.textContent = 'Sign In';
   if (result.ok) {
     err.classList.add('hidden');
+    otp.value = ''; otp.required = false; otpGroup.classList.add('hidden');
     if (result.reload) {
       try { sessionStorage.setItem('tfsp_just_signed_in', '1'); } catch (e) {}
       history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
@@ -1194,7 +1197,11 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   } else {
     err.textContent = result.error;
     err.classList.remove('hidden');
-    document.getElementById('login-password').focus();
+    // Two-step login: the server asks for the code only once the password is right.
+    const needsCode = result.code === 'MFA_REQUIRED';
+    if (needsCode && otpGroup.classList.contains('hidden')) err.textContent = 'Enter the 6-digit code from your authenticator app.';
+    otp.value = ''; otp.required = needsCode; otpGroup.classList.toggle('hidden', !needsCode);
+    (needsCode ? otp : document.getElementById('login-password')).focus();
   }
 });
 
