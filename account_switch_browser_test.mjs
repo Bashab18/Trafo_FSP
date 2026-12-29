@@ -153,6 +153,7 @@ try {
   await signedIn();
   for (let i = 0; i < 60 && !(await remote())?.includes(swapped); i++) await sleep(200);
   assert((await remote()).includes(swapped), 'the work of A was not sent after signing in again');
+  await page.evaluate(() => ViewSync.syncNow());       // a pass still running would send the next record as A
 
   // 5. A's session runs out without a reload and B signs in on the same page while
   //    A's automatic sync is still due: it must not go out with B's session.
@@ -193,6 +194,9 @@ try {
   for (let i = 0; i < 60 && !(await remote())?.includes(kept); i++) await sleep(200);
   assert((await remote()).includes(kept));
   assert((await remote()).includes(late));
+  for (const x of [swapped, late, kept]) {
+    assert.equal(await page.evaluate(async ([url, x]) => (await (await fetch(url + '/api/v1/projects/' + x, { credentials: 'include' })).json()).created_by, [api, x]), creator);
+  }
   console.log('Account switch on a shared device: PASS');
 } finally {
   await browser?.close();

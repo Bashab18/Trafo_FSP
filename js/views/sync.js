@@ -224,14 +224,18 @@ const ViewSync = globalThis.ViewSync = (() => {
 
   /* Saving a refused record again is the correction the message asks for. When a
      status step already waits behind the refused snapshot, that snapshot must still
-     go first: give it, and those behind it, the values that were just changed. */
+     go first: give it, and those behind it, the values corrected since. */
   function correctRejected(type, id, queued) {
     const open = outstanding(type, id).filter(a => a.id !== queued.id);
-    const head = open[0], last = open.at(-1)?.payload;
-    if (!last || head.status !== 'FAILED' || !head.serverRejected || !CONTENT_REJECTIONS.includes(head.errorMessage)) return;
-    const fix = Object.fromEntries(Object.entries(queued.payload).filter(([k, v]) => !['status', 'updatedAt', 'serverVersion'].includes(k)
-      && JSON.stringify(v) !== JSON.stringify(last[k])
-      && (last.status === queued.payload.status || last[k] != null)));     // not what a step made in the same save adds
+    const head = open[0], fix = {};
+    if (!head || head.status !== 'FAILED' || !head.serverRejected || !CONTENT_REJECTIONS.includes(head.errorMessage)) return;
+    [...open, queued].forEach(({ payload }, i, rows) => {
+      const before = rows[i - 1]?.payload;
+      if (before) Object.keys(payload).forEach(k => {
+        if (!['status', 'updatedAt', 'serverVersion'].includes(k) && JSON.stringify(payload[k]) !== JSON.stringify(before[k])
+          && (before.status === payload.status || before[k] != null)) fix[k] = queued.payload[k] ?? null;   // not what a step itself adds
+      });
+    });
     if (!Object.keys(fix).length) return;
     open.filter(a => a === head || a.attempted === false).forEach(a => patch(a, { payload: { ...a.payload, ...fix } }));
     patch(head, { status: 'PENDING', operationId: uid(), attempted: false, serverRejected: false, errorMessage: null, errorDetail: null });
