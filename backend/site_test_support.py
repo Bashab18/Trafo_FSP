@@ -26,13 +26,14 @@ _HASH = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash(_PASSWORD
 class Member:
     """A signed-in user of a test tenant."""
 
-    def __init__(self, tenant_id: str, role: str, extra_roles: list[str]):
+    def __init__(self, tenant_id: str, role: str, extra_roles: list[str], assigned: str | None = None):
         email = f"{uuid4().hex}@example.com"
         with SessionLocal() as db:
             user = User(email=email, display_name=role, password_hash=_HASH)
             db.add(user)
             db.flush()
-            db.add(TenantMembership(tenant_id=tenant_id, user_id=user.id, role=role, extra_roles=extra_roles))
+            db.add(TenantMembership(tenant_id=tenant_id, user_id=user.id, role=role, extra_roles=extra_roles,
+                                    assigned_transformer_id=assigned))
             db.commit()
             self.id = user.id
         self.client = TestClient(app)
@@ -72,7 +73,9 @@ class Site:
             self.project_id, self.transformer_id = project.id, transformer.id
 
     def member(self, role: str, extra_roles: list[str] | None = None) -> Member:
-        return Member(self.tenant_id, role, extra_roles or [])
+        # A customer representative can only link records to the assigned transformer.
+        assigned = self.transformer_id if role == "CUSTOMER_REP" else None
+        return Member(self.tenant_id, role, extra_roles or [], assigned)
 
     def browser_record(self, record_type: str) -> tuple[str, dict]:
         """The flat record the browser queues, linked to this site's rows."""

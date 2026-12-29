@@ -23,7 +23,7 @@ def org():
                            rep=Member(tenant, "CUSTOMER_REP", assigned=units[0]))
 
 
-def record(member, transformer=None, record_type="documents", **body):
+def record(member, transformer=None, record_type="complaints", **body):
     return member.ok("POST", f"records/{record_type}", {"record_type": record_type, "transformer_id": transformer,
                                                         "payload": {"title": "Note"}, **body})["id"]
 
@@ -41,9 +41,9 @@ def test_representative_reads_only_the_assigned_transformer(org):
     own = record(org.rep)
     assert ids(org.rep, "transformers") == {org.ta}
     assert ids(org.rep, "projects") == {org.pa}
-    assert ids(org.rep, "records/documents") == {mine, own}
-    assert org.rep.call("GET", f"records/documents/{mine}").status_code == 200
-    for path, expected in [(f"records/documents/{theirs}", "RECORD_NOT_FOUND"), (f"records/documents/{loose}", "RECORD_NOT_FOUND"),
+    assert ids(org.rep, "records/complaints") == {mine, own}
+    assert org.rep.call("GET", f"records/complaints/{mine}").status_code == 200
+    for path, expected in [(f"records/complaints/{theirs}", "RECORD_NOT_FOUND"), (f"records/complaints/{loose}", "RECORD_NOT_FOUND"),
                            (f"transformers/{org.tb}", "TRANSFORMER_NOT_FOUND"), (f"projects/{org.pb}", "PROJECT_NOT_FOUND")]:
         assert code(org.rep.call("GET", path)) == (404, expected)
     pulled = {item["entity_id"] for item in org.rep.pull()[0]}
@@ -65,7 +65,7 @@ def test_without_assignment_only_own_records(org):
     record(org.admin, org.ta), record(org.admin)
     own = record(rep)
     assert ids(rep, "transformers") == ids(rep, "projects") == set()
-    assert ids(rep, "records/documents") == {own}
+    assert ids(rep, "records/complaints") == {own}
     assert {item["entity_id"] for item in rep.pull()[0]} == {own}
 
 
@@ -73,7 +73,7 @@ def test_internal_extra_role_widens_the_scope(org):
     theirs = record(org.admin, org.tb)
     wide = Member(org.tenant, "CUSTOMER_REP", ["QA_INSPECTOR"], org.ta)
     assert ids(wide, "transformers") == {org.ta, org.tb}
-    assert theirs in ids(wide, "records/documents")
+    assert theirs in ids(wide, "records/complaints")
     assert wide.ok("GET", f"projects/{org.pb}")["payload"]["budget"] == 250.5
     # ADMIN is never honoured as an extra role, and unknown roles grant nothing.
     for role, extra in [("CUSTOMER_REP", ["ADMIN"]), ("CUSTOMER_REP", ["NEW_ROLE"]), ("NEW_ROLE", [])]:
@@ -82,39 +82,42 @@ def test_internal_extra_role_widens_the_scope(org):
 
 def test_indirectly_linked_records_stay_hidden(org):
     order = record(org.admin, org.ta, "workOrders")
-    child = record(org.admin, None, "checklistItems", payload={"workOrderId": order, "transformerId": org.ta})
+    child = record(org.admin, None, "checklistItems", payload={"workOrderId": order})
+    direct = record(org.admin, None, "checklistItems", payload={"workOrderId": order, "transformerId": org.ta})
     assert org.rep.call("GET", f"records/workOrders/{order}").status_code == 200
     assert org.rep.call("GET", f"records/checklistItems/{child}").status_code == 404
-    assert child not in {item["entity_id"] for item in org.rep.pull()[0]}
+    # A transformer link inside the business data is lifted to the envelope, so it counts as a direct link.
+    pulled = {item["entity_id"] for item in org.rep.pull()[0]}
+    assert child not in pulled and direct in pulled
 
 
 def test_scoped_writes_answer_as_not_found(org):
     theirs = record(org.admin, org.tb)
-    path = f"records/documents/{theirs}"
+    path = f"records/complaints/{theirs}"
     assert code(org.rep.call("PATCH", path, {"base_version": 99})) == (404, "RECORD_NOT_FOUND")
     assert code(org.rep.call("DELETE", path, {"base_version": 99})) == (404, "RECORD_NOT_FOUND")
     for kind in ("update", "delete"):
-        result = org.rep.push("documents", theirs, kind, {"title": "x"}, version=99)
+        result = org.rep.push("complaints", theirs, kind, {"title": "x"}, version=99)
         assert result["error"]["code"] == "UNKNOWN_ENTITY" and "current" not in result
-        assert result["error"] == org.rep.push("documents", str(uuid4()), kind, {"title": "x"}, version=99)["error"]
-    assert "current" not in org.rep.push("documents", theirs, "create", {"title": "x"})
+        assert result["error"] == org.rep.push("complaints", str(uuid4()), kind, {"title": "x"}, version=99)["error"]
+    assert "current" not in org.rep.push("complaints", theirs, "create", {"title": "x"})
     vacuum = record(org.admin, org.tb, "vacuumLogs", payload={"vacuumLeakRate": 160})
     override = {"result": True, "reason": "Independent retest verified", "version": 99}
     assert code(org.rep.call("POST", f"records/vacuumLogs/{vacuum}/result-override", override)) == (404, "RECORD_NOT_FOUND")
 
 
 def test_scoped_member_cannot_link_outside_the_scope(org):
-    base = {"record_type": "documents", "payload": {"title": "x"}}
+    base = {"record_type": "complaints", "payload": {"title": "x"}}
     for link, expected in [({"transformer_id": org.tb}, "TRANSFORMER_NOT_FOUND"), ({"project_id": org.pb}, "PROJECT_NOT_FOUND"),
                            ({"payload": {"transformerId": org.tb}}, "TRANSFORMER_NOT_FOUND")]:
-        assert code(org.rep.call("POST", "records/documents", {**base, **link})) == (404, expected)
-        assert org.rep.push("documents", str(uuid4()), "create", {"payload": {"title": "x"}, **link})["error"]["code"] == expected
+        assert code(org.rep.call("POST", "records/complaints", {**base, **link})) == (404, expected)
+        assert org.rep.push("complaints", str(uuid4()), "create", {"payload": {"title": "x"}, **link})["error"]["code"] == expected
     own = record(org.rep, org.ta, project_id=org.pa)
-    assert code(org.rep.call("PATCH", f"records/documents/{own}", {"base_version": 1, "transformer_id": org.tb, "project_id": None})) == (404, "TRANSFORMER_NOT_FOUND")
-    assert org.rep.push("documents", own, "update", {"transformerId": org.tb, "projectId": org.pb}, 1)["error"]["code"] == "TRANSFORMER_NOT_FOUND"
+    assert code(org.rep.call("PATCH", f"records/complaints/{own}", {"base_version": 1, "transformer_id": org.tb, "project_id": None})) == (404, "TRANSFORMER_NOT_FOUND")
+    assert org.rep.push("complaints", own, "update", {"transformerId": org.tb, "projectId": org.pb}, 1)["error"]["code"] == "TRANSFORMER_NOT_FOUND"
     # Somebody else moved it: the creator can still read and edit it where it is.
-    org.admin.ok("PATCH", f"records/documents/{own}", {"base_version": 1, "transformer_id": org.tb, "project_id": org.pb})
-    assert org.rep.ok("PATCH", f"records/documents/{own}", {"base_version": 2, "payload": {"title": "y"}})["version"] == 3
+    org.admin.ok("PATCH", f"records/complaints/{own}", {"base_version": 1, "transformer_id": org.tb, "project_id": org.pb})
+    assert org.rep.ok("PATCH", f"records/complaints/{own}", {"base_version": 2, "payload": {"title": "y"}})["version"] == 3
 
 
 def test_scoped_roles_cannot_write_projects_or_transformers():
@@ -128,15 +131,15 @@ def test_moved_record_is_withdrawn_without_its_new_content(org):
     items, _ = org.rep.pull()
     assert moved in {item["entity_id"] for item in items}
     cursor = items[-1]["cursor"]
-    org.admin.ok("PATCH", f"records/documents/{moved}", {"base_version": 1, "transformer_id": org.tb, "payload": {"title": "SECRET"}})
-    org.admin.ok("PATCH", f"records/documents/{moved}", {"base_version": 2, "payload": {"title": "SECRET 2"}})
-    assert org.rep.call("GET", f"records/documents/{moved}").status_code == 404
+    org.admin.ok("PATCH", f"records/complaints/{moved}", {"base_version": 1, "transformer_id": org.tb, "payload": {"title": "SECRET"}})
+    org.admin.ok("PATCH", f"records/complaints/{moved}", {"base_version": 2, "payload": {"title": "SECRET 2"}})
+    assert org.rep.call("GET", f"records/complaints/{moved}").status_code == 404
     later, _ = org.rep.pull(cursor=cursor)
     assert [(i["entity_id"], i["kind"], i["version"], i["data"]) for i in later] == [(moved, "delete", 2, {"id": moved, "version": 2})]
     # A new device gets no trace of the content, not even the old copy.
     assert all(item["kind"] == "delete" for item in org.rep.pull()[0] if item["entity_id"] == moved)
     # Moving it back makes it readable again.
-    org.admin.ok("PATCH", f"records/documents/{moved}", {"base_version": 3, "transformer_id": org.ta, "payload": {"title": "back"}})
+    org.admin.ok("PATCH", f"records/complaints/{moved}", {"base_version": 3, "transformer_id": org.ta, "payload": {"title": "back"}})
     final = [item for item in org.rep.pull()[0] if item["entity_id"] == moved]
     assert final[-1]["kind"] == "update" and final[-1]["data"]["payload"]["title"] == "back"
     assert "SECRET" not in str(final)
@@ -145,7 +148,7 @@ def test_moved_record_is_withdrawn_without_its_new_content(org):
 def test_tombstones_follow_the_scope(org):
     mine, theirs = record(org.admin, org.ta), record(org.admin, org.tb)
     for row in (mine, theirs):
-        org.admin.ok("DELETE", f"records/documents/{row}", {"base_version": 1})
+        org.admin.ok("DELETE", f"records/complaints/{row}", {"base_version": 1})
     items = org.rep.pull()[0]
     assert [i["kind"] for i in items if i["entity_id"] == mine] == ["create", "delete"]
     assert theirs not in {item["entity_id"] for item in items}
@@ -167,21 +170,21 @@ def test_paging_over_mixed_rows_loses_and_repeats_nothing(org):
     expected = [rows[n] for n in shown]
     listed, offset = [], "0"
     while offset is not None:
-        page = org.rep.ok("GET", f"records/documents?limit=4&offset={offset}")
+        page = org.rep.ok("GET", f"records/complaints?limit=4&offset={offset}")
         assert len(page["items"]) == 4 or page["next_cursor"] is None
         listed += [row["id"] for row in page["items"]]
         offset = page["next_cursor"]
     assert listed == expected
     for limit in (1, 3, 7, 100):
         items, _ = org.rep.pull(limit=limit)
-        assert [i["entity_id"] for i in items if i["entity_type"] == "documents"] == expected, limit
+        assert [i["entity_id"] for i in items if i["entity_type"] == "complaints"] == expected, limit
 
 
 def test_long_hidden_stretch_gives_an_empty_page_and_then_the_visible_row(org):
     hidden = record(org.admin, org.tb)
     with SessionLocal() as db:
-        payload = org.admin.ok("GET", f"records/documents/{hidden}")
-        db.add_all([ChangeLog(tenant_id=org.tenant, entity_type="documents", entity_id=hidden, kind="update", version=n,
+        payload = org.admin.ok("GET", f"records/complaints/{hidden}")
+        db.add_all([ChangeLog(tenant_id=org.tenant, entity_type="complaints", entity_id=hidden, kind="update", version=n,
                               payload=payload, actor_id=org.admin.id) for n in range(2, 60)])
         db.commit()
     start = org.rep.pull()[0][-1]["cursor"]
@@ -196,20 +199,20 @@ def test_type_limits_apply_to_every_other_role(org, monkeypatch):
     engineer = Member(org.tenant, "FIELD_ENGINEER")
     manager = Member(org.tenant, "SERVICE_MANAGER")
     foreign, own = record(org.admin, org.ta), record(engineer, org.ta)
-    org.admin.ok("DELETE", f"records/documents/{record(org.admin)}", {"base_version": 1})
-    monkeypatch.setattr(access, "can_read_type", lambda primary, extra, kind: primary == "ADMIN" or kind != "documents")
-    assert ids(engineer, "records/documents") == {own}
-    assert engineer.call("GET", f"records/documents/{foreign}").status_code == 404
-    assert {i["entity_id"] for i in engineer.pull()[0] if i["entity_type"] == "documents"} == {own}
-    assert engineer.push("documents", foreign, "update", {"title": "x"}, 99)["error"]["code"] == "UNKNOWN_ENTITY"
-    events = [e for e in manager.ok("GET", "audit")["items"] if e["entity_type"] == "documents"]
+    org.admin.ok("DELETE", f"records/complaints/{record(org.admin)}", {"base_version": 1})
+    monkeypatch.setattr(access, "can_read_type", lambda primary, extra, kind: primary == "ADMIN" or kind != "complaints")
+    assert ids(engineer, "records/complaints") == {own}
+    assert engineer.call("GET", f"records/complaints/{foreign}").status_code == 404
+    assert {i["entity_id"] for i in engineer.pull()[0] if i["entity_type"] == "complaints"} == {own}
+    assert engineer.push("complaints", foreign, "update", {"title": "x"}, 99)["error"]["code"] == "UNKNOWN_ENTITY"
+    events = [e for e in manager.ok("GET", "audit")["items"] if e["entity_type"] == "complaints"]
     assert events and all(event["details"] == {"redacted": True} for event in events)
-    assert any("before" in e["details"] for e in org.admin.ok("GET", "audit")["items"] if e["entity_type"] == "documents")
+    assert any("before" in e["details"] for e in org.admin.ok("GET", "audit")["items"] if e["entity_type"] == "complaints")
 
 
 def test_replayed_push_result_is_checked_again(org):
     engineer = Member(org.tenant, "FIELD_ENGINEER")
-    args = ("documents", str(uuid4()), "create", {"title": "SECRET", "transformer_id": org.tb})
+    args = ("complaints", str(uuid4()), "create", {"title": "SECRET", "transformer_id": org.tb})
     first = engineer.push(*args, operation_id="same-op")
     assert engineer.push(*args, operation_id="same-op") == first
     replay = org.rep.push(*args, operation_id="same-op")

@@ -1,8 +1,6 @@
 """Attachment ownership, idempotency, recovery and file safety on a temporary database."""
 import asyncio
-import os
 import shutil
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
@@ -12,10 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 TMP = Path(mkdtemp(prefix="tfsp-attachments-"))
-if "app.config" not in sys.modules:
-    os.environ["DATABASE_URL"] = f"sqlite:///{(TMP / 'attachments.sqlite').as_posix()}"
-    os.environ["APP_ENV"] = "development"
-
+import api_test_support  # noqa: E402,F401 (selects the temporary database)
 from argon2 import PasswordHasher  # noqa: E402
 from fastapi import HTTPException, Request  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
