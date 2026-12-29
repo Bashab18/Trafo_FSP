@@ -145,6 +145,8 @@ try {
       contacts: DB.all('contacts').length, failed: DB.all('actionQueue').length };
   });
   assert.deepEqual(received, { serial: 'IR-OFFLINE-7', linked: true, dates: true, contacts: 60, failed: 0 });
+  assert(await b.page.evaluate(() => Auth.created(DB.all('projects')[0]) && Auth.canDelete(DB.all('contacts')[0])),
+    'The creator must be recognised on a second device');
 
   /* ── Both change the project; A decides ─────────────────────────── */
   const edit = (page, patch) => page.evaluate(p => { DB.update('projects', DB.all('projects')[0].id, p); }, patch);

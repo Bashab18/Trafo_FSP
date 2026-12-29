@@ -86,7 +86,7 @@ jobs:
         run: >-
           python -m pytest -q
           test_policy.py test_record_schemas.py test_registry_contract.py test_record_permissions.py
-          test_approval_integrity.py test_read_scope.py test_mfa_reauth.py test_attachments.py
+          test_approval_integrity.py test_screen_workflows.py test_read_scope.py test_mfa_reauth.py test_attachments.py
 
       - name: Compile Python sources
         working-directory: backend
@@ -130,6 +130,7 @@ jobs:
           node browser_sync_integration.mjs
           node browser_sync_multidevice.mjs
           node browser_sync_roles.mjs
+          node screen_workflow_browser_test.mjs
           node account_switch_browser_test.mjs
           node login_mfa_browser_test.mjs
 

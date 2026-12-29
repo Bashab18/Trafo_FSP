@@ -347,6 +347,7 @@ const ViewSync = globalThis.ViewSync = (() => {
   function toLocalRecord(table, item, local) {
     const row = item.data || {};
     const record = { ...(row.payload || {}), id: item.entity_id, status: row.status };
+    if (row.created_by) record.created_by = row.created_by;   // Auth.created() on another device
     if (table === 'projects') {
       record.name = row.name;
       record.title = record.title ?? row.name;
