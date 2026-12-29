@@ -124,13 +124,16 @@ function fakeAttachments(server) {
   };
 }
 
-async function device(server, { storage = new Map(), attachments = null, locks } = {}) {
+/* js/db.js takes locks of its own; only the sync lock is under test here. */
+const syncLock = grant => ({ request: (name, ...rest) => name === 'tfsp-sync' ? grant(rest.at(-1)) : rest.at(-1)({}) });
+
+async function device(server, { storage = new Map(), attachments = null, locks, timers } = {}) {
   const localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)), removeItem: k => storage.delete(k) };
   const warnings = [];
   const context = createContext({
     window: { addEventListener() {} }, document: { addEventListener() {}, getElementById: () => null, visibilityState: 'visible' },
     localStorage, location: { hash: '' }, crypto: { randomUUID }, TextEncoder, navigator: { locks },
-    console: { ...console, warn: (...a) => warnings.push(a) }, setTimeout: () => 0, clearTimeout() {},
+    console: { ...console, warn: (...a) => warnings.push(a) }, setTimeout: (f, ms) => timers ? timers.push({ f, ms }) : 0, clearTimeout(id) { if (timers && id) timers[id - 1] = null; },
     toast() {}, esc: v => String(v ?? ''), renderMain(html) { context.html = html; }, setBreadcrumb() {}, sealDelegatedAction: (s, ...a) => s.raw.join('|') + a,
     TFSPApi: { enabled: () => true, url: () => 'http://test', push: ops => server.push(ops), pull: c => server.pull(c) },
     AttachmentSync: attachments || undefined,
@@ -284,6 +287,9 @@ test('a refused request is split until only the bad operation fails', async () =
     const server = new Server(), a = await device(server);
     for (let i = 0; i < 60; i++) a.DB.insert('receiptInspections', { notes: 'n' + i, ...(i === 17 ? poison : {}) });
     const result = await a.sync.syncNow();
+    if (poison.crash) {                                  // a 500 is tried three times before it counts as a failure
+      for (let n = 0; n < 2; n++) result.failed += (await a.sync.syncNow()).failed;
+    }
     assert.deepEqual(plain(result), { processed: 59, failed: 1 });
     assert.equal(server.rows.size, 59);
   }
@@ -357,7 +363,7 @@ test('calls at the same time share one run; an edit during the final pull is sti
 
 test('a second tab does not sync while the first holds the lock', async () => {
   const server = new Server();
-  const a = await device(server, { locks: { request: async (_, __, run) => run(null) } });
+  const a = await device(server, { locks: syncLock(async run => run(null)) });
   a.DB.insert('projects', { title: 'One' });
   assert.equal((await a.sync.syncNow()).stopped, 'OTHER_TAB');
   assert.equal(a.open()[0].status, 'PENDING');
@@ -562,9 +568,215 @@ test('pull never steps a record back through its history', async () => {
   assert.deepEqual(seen, [3]);
 });
 
+const pause = (ms = 20) => new Promise(resolve => setTimeout(resolve, ms));
+
+test('an edit made while the sync lock is being released is still sent', async () => {
+  const server = new Server();
+  let releasing = null;
+  const locks = syncLock(async run => { const result = await run({}); await releasing?.(); return result; });
+  const a = await device(server, { locks });
+  const p = a.DB.insert('projects', { title: 'One' });
+  let second;
+  releasing = async () => {
+    releasing = null;
+    a.DB.update('projects', p.id, { title: 'Two' });
+    second = a.sync.syncNow();
+    await pause();
+  };
+  await a.sync.syncNow();
+  await second;
+  assert.equal(server.rows.get(p.id).name, 'Two');
+  assert.equal(a.open().length, 0);
+});
+
+test('waiting work is retried without another edit', async () => {
+  const runTimer = async timers => { const [due] = timers.splice(0).filter(t => t?.ms >= 5000); assert(due, 'a retry must be planned'); due.f(); await pause(); };
+  for (const error of [networkError(), httpError(503), httpError(500, 'INTERNAL_ERROR')]) {
+    const server = new Server(), timers = [], a = await device(server, { timers });
+    a.DB.insert('projects', { title: 'One' });
+    timers.length = 0;
+    server.before = () => { server.before = null; throw error; };
+    assert.equal((await a.sync.syncNow()).failed, 0);
+    assert.equal(a.open()[0].status, 'PENDING');
+    await runTimer(timers);
+    assert.equal(server.log.length, 1);
+    assert.equal(timers.filter(t => t?.ms >= 5000).length, 0, 'nothing is planned once the queue is empty');
+  }
+  const server = new Server(), timers = [];
+  let busy = true;
+  const a = await device(server, { timers, locks: syncLock(async run => run(busy ? null : {})) });
+  a.DB.insert('projects', { title: 'One' });
+  timers.length = 0;
+  await a.sync.syncNow();
+  busy = false;
+  await runTimer(timers);
+  assert.equal(server.log.length, 1);
+});
+
+/* Another person signs in: their store becomes the active one (as in js/db.js). */
+function switchAccount(a) {
+  runInContext('globalThis.previous = _storeCache; _storeCache = _emptyStore(); _generation++;', a.context);
+  a.DB.insert('contacts', { name: 'of the other person' });
+  a.DB.setSyncState('cursor', 7);
+  const other = () => runInContext('JSON.stringify(_storeCache)', a.context);
+  const before = other();
+  return () => {
+    assert.equal(other(), before, 'the store of the other person is untouched');
+    runInContext('_requeueInterrupted(previous); _storeCache = previous; _generation++;', a.context);
+  };
+}
+
+test('an account change during any request leaves both stores intact', async () => {
+  for (const stage of ['push', 'refused push', 'pull', 'extract', 'upload', 'refused upload', 'hydrate', 'download']) {
+    const server = new Server(), attachments = fakeAttachments(server), a = await device(server, { attachments });
+    let back = null;
+    const change = () => { if (!back) { back = switchAccount(a); server.before = server.after = null; } };
+    const wrap = (name, fail) => { const run = attachments[name]; attachments[name] = async function (...args) {
+      const result = await run.apply(this, args); const first = !back; change(); if (fail && first) throw networkError(); return result; }; };
+    const r = a.DB.insert('receiptInspections', { photos: [photo('A')] });
+    if (stage === 'push') server.after = change;
+    if (stage === 'refused push') server.after = () => { change(); throw networkError(); };
+    if (stage === 'extract') wrap('extract');
+    if (stage.endsWith('upload')) wrap('upload', stage === 'refused upload');
+    const pull = server.pull;
+    if (stage === 'pull') server.pull = async function (c) { const page = await pull.call(this, c); change(); return page; };
+    if (['hydrate', 'download'].includes(stage)) {
+      await a.sync.syncNow();
+      if (stage === 'download') a.DB._applyServerDelete('receiptInspections', r.id);
+      server.foreign(r.id, { payload: { notes: 'theirs' } });
+      wrap('hydrate');
+      await a.sync.pullFromServer();
+    } else {
+      const result = await a.sync.syncNow();
+      assert.equal(result.failed, 0, stage);
+    }
+    await pause();
+    assert(back, stage + ' was reached');
+    back();
+    assert(a.queue().every(q => ['PENDING', 'DONE'].includes(q.status)), stage + ': no change is shown as failed');
+    await a.sync.syncNow();
+    await a.sync.pullFromServer();
+    await pause();
+    assert.equal(a.open().length, 0, stage);
+    assert.equal(server.log.filter(l => l.kind === 'create').length, 1, stage + ': sent once');
+    assert.equal(server.uploads.size, 1, stage);
+    assert.equal(a.DB.find('receiptInspections', r.id).photos[0], photo('A'), stage);
+  }
+});
+
+test('nothing is sent or fetched while the account is changing', async () => {
+  const server = new Server(), a = await device(server);
+  a.DB.insert('projects', { title: 'One' });
+  runInContext('_switching++', a.context);
+  assert.equal((await a.sync.syncNow()).stopped, 'ACCOUNT_CHANGED');
+  assert.equal(await a.sync.pullFromServer(), 0);
+  assert.equal(server.requests.length + server.pulls.length, 0);
+  assert.equal(a.open()[0].status, 'PENDING');
+});
+
+test('the pull position belongs to the account and survives a reload', async () => {
+  const server = new Server();
+  let a = await device(server);
+  for (let i = 0; i < 80; i++) server.foreign('c' + i, { type: 'contacts', payload: {} });
+  await a.sync.pullFromServer();
+  a = await a.reload();
+  server.pulls.length = 0;
+  await a.sync.pullFromServer({ full: false });
+  assert.equal(server.pulls[0], 30);
+  switchAccount(a);
+  a.DB.setSyncState('cursor', null);
+  server.pulls.length = 0;
+  await a.sync.pullFromServer({ full: false });
+  assert.equal(server.pulls[0], 0);
+  assert.equal(a.DB.all('contacts').length, 81);
+});
+
+test('the device id is stable per operation', async () => {
+  const server = new Server(), a = await device(server);
+  a.DB.insert('projects', { title: 'New' });
+  a.DB.insert('actionQueue', { type: 'projects', operation: 'INSERT', status: 'PENDING', payload: { id: 'old', title: 'Queued by an older version' } });
+  server.after = () => { server.after = null; throw networkError(); };
+  await a.sync.syncNow();
+  await a.sync.syncNow();
+  assert.deepEqual(server.requests[0].map(o => o.device_id), [a.DB.deviceId(), 'browser']);
+  assert.deepEqual(server.requests[1], server.requests[0]);
+});
+
+test('a record that left the scope is dropped, and returns with a higher version', async () => {
+  const server = new Server(), b = await device(server);
+  server.foreign('r', { type: 'receiptInspections', payload: { notes: 'v1' } });
+  await b.sync.pullFromServer();
+  const scoped = (version, kind, data = { id: 'r', version }) =>
+    server.log.push({ cursor: server.log.length + 1, entity_type: 'receiptInspections', entity_id: 'r', kind, version, data });
+  scoped(2, 'delete');
+  await b.sync.pullFromServer({ full: false });
+  assert.equal(b.DB.find('receiptInspections', 'r') ?? null, null);
+  scoped(3, 'update', { payload: { notes: 'v3' } });
+  await b.sync.pullFromServer({ full: false });
+  assert.equal(b.DB.find('receiptInspections', 'r').notes, 'v3');
+  scoped(2, 'delete');                                    // older news, sent again beside something else
+  await b.sync.pullFromServer({ full: false });
+  assert.equal(b.DB.find('receiptInspections', 'r')?.notes, 'v3');
+  const fresh = await device(server);
+  await fresh.sync.pullFromServer();
+  assert.equal(fresh.DB.find('receiptInspections', 'r')?.notes, 'v3');
+});
+
+test('work carried into a narrower scope keeps its order, versions and photos', async () => {
+  const server = new Server(), attachments = fakeAttachments(server), a = await device(server, { attachments });
+  const p = a.DB.insert('projects', { title: 'One' });
+  const r = a.DB.insert('receiptInspections', { notes: 'x', transformerId: null });
+  await a.sync.syncNow();
+  a.DB.update('projects', p.id, { title: 'Two' });
+  a.DB.update('projects', p.id, { title: 'Three' });
+  const mine = a.DB.insert('receiptInspections', { photos: [photo('M')] });
+  a.DB.update('receiptInspections', r.id, { photos: [photo('A')] });
+  runInContext(`_storeCache = _carryUnsent(_storeCache, { role: 'CUSTOMER_REP', extraRoles: [], assignedTransformerId: 'T' }); _generation++;`, a.context);
+  assert.equal(a.DB.find('receiptInspections', r.id) ?? null, null, 'db.js keeps only the queue row of this one');
+  await a.sync.syncNow();
+  assert.deepEqual(server.log.filter(l => l.entity_id === p.id).map(l => [l.version, l.data.name]), [[1, 'One'], [2, 'Two'], [3, 'Three']]);
+  assert(server.uploads.has(sha(photo('M'))) && server.rows.has(mine.id));
+  assert.deepEqual(a.open().map(q => [q.payload.id, q.status, q.errorMessage]), [[r.id, 'FAILED', 'FILES_NOT_HERE']]);
+  assert.equal(server.rows.get(r.id).version, 1, 'photos are not replaced by nothing');
+});
+
+test('photos: upload errors carry their status in the cause', async () => {
+  for (const [status, planned] of [[401, false], [503, true]]) {
+    const server = new Server(), attachments = fakeAttachments(server), timers = [], a = await device(server, { attachments, timers });
+    a.DB.insert('receiptInspections', { photos: [photo('A')] });
+    timers.length = 0;
+    attachments.fail = Object.assign(new Error('x'), { code: 'HTTP_' + status, cause: httpError(status) });
+    assert.equal((await a.sync.syncNow()).failed, 0);
+    assert.equal(a.open()[0].status, 'PENDING');
+    assert.equal(timers.some(t => t?.ms >= 5000), planned);
+    attachments.fail = null;
+    await a.sync.syncNow();
+    assert.equal(server.uploads.size, 1);
+  }
+});
+
+test('photos that arrive on the server late are still fetched', async () => {
+  const server = new Server(), attachments = fakeAttachments(server);
+  const a = await device(server, { attachments }), b = await device(server, { attachments });
+  const r = a.DB.insert('receiptInspections', { photos: [photo('A')] });
+  attachments.fail = networkError();
+  await a.sync.syncNow();
+  await b.sync.pullFromServer();
+  await pause();
+  assert.match(b.DB.find('receiptInspections', r.id).photos[0], /^tfsp-attachment:/);
+  for (let i = 0; i < 60; i++) server.foreign('c' + i, { type: 'contacts', payload: {} });
+  await b.sync.pullFromServer({ full: false });
+  attachments.fail = null;
+  await a.sync.syncNow();
+  await b.sync.pullFromServer({ full: false });
+  await pause();
+  assert.equal(b.DB.find('receiptInspections', r.id).photos[0], photo('A'));
+});
+
 test('api.js: readable 422, status and code, network failures', async () => {
   let respond;
-  const context = createContext({ location: { hostname: 'localhost' }, localStorage: { getItem: () => null }, fetch: (...a) => respond(...a), AbortSignal });
+  const DB = { accountToken: () => 1, accountReady: () => true, assertAccount() {}, _setServerAccount() {} };
+  const context = createContext({ location: { hostname: 'localhost' }, localStorage: { getItem: () => null }, fetch: (...a) => respond(...a), AbortSignal, DB });
   runInContext(load('./js/api.js') + ';globalThis.api = TFSPApi;', context);
   const reply = (status, body) => ({ ok: status < 400, status, json: async () => body });
   const caught = async () => { try { await context.api.pull(0); } catch (e) { return e; } };

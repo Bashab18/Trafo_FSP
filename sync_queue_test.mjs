@@ -7,6 +7,7 @@ const records = [];
 const pushes = [];
 let rejectNext = false;
 let nextId = 0;
+const syncState = {};
 const DB = {
   insert: (_, row) => { const saved = { id: String(rows.length + 1), ...row }; rows.push(saved); return saved; },
   all: () => rows,
@@ -14,6 +15,12 @@ const DB = {
   update: (_, id, patch) => Object.assign(rows.find(row => row.id === id), patch),
   delete: (_, id) => rows.splice(rows.findIndex(row => row.id === id), 1),
   find: () => null,
+  accountReady: () => true,
+  accountToken: () => 1,
+  assertAccount: () => {},
+  deviceId: () => 'device-1',
+  syncState: key => syncState[key] ?? null,
+  setSyncState: (key, value) => { syncState[key] = value; },
   _applyServerRecord: (table, record, version) => { records.push({ table, record, version }); return true; },
 };
 const context = {
@@ -22,6 +29,8 @@ const context = {
   location: { hash: '' },
   document: { getElementById: () => null },
   toast: () => {},
+  setTimeout: () => 0,
+  clearTimeout: () => {},
   uid: () => 'retry-' + ++nextId,
   esc: value => String(value ?? ''),
   sealDelegatedAction: () => 'token',

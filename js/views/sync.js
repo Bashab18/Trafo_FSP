@@ -14,6 +14,9 @@
  *    same content; a definite rejection is cached, so a new attempt has a new id.
  *  - Photos are not copied into the queue. A placeholder with a fingerprint is
  *    stored and the bytes are taken from the local record when sending.
+ *  - The signed-in account can change during any await. Everything that touches
+ *    the store afterwards checks its account token first; interrupted work stays
+ *    queued in its own account's store.
  */
 
 const ViewSync = globalThis.ViewSync = (() => {
@@ -25,6 +28,7 @@ const ViewSync = globalThis.ViewSync = (() => {
   const MAX_QUEUE = 500;
   const BATCH_OPERATIONS = 50;              // server limit per request
   const BATCH_BYTES = 8 * 1024 * 1024;      // server limit is 10 MB
+  const SERVER_ERROR_TRIES = 3;             // then a repeated HTTP 500 is shown as a failure
   const CURSOR_OVERLAP = 50;                // re-read a little: commits can land out of order
   const MARKER = 'tfsp-attachment:sha256:';
   const LOCAL_FILE = 'tfsp-local-file:';
@@ -37,7 +41,7 @@ const ViewSync = globalThis.ViewSync = (() => {
   const DELETED_ON_SERVER = ['SERVER_DELETED_CONFLICT', 'OUT_OF_SCOPE'];
   const MESSAGES = {
     conflict: 'Someone else changed this record after you opened it. Choose which version to keep.',
-    SERVER_DELETED_CONFLICT: 'This record was deleted on the server while you were editing it.',
+    SERVER_DELETED_CONFLICT: 'This record was deleted on the server, or is no longer shared with you, while you were editing it.',
     OUT_OF_SCOPE: 'This record was deleted on the server, or you no longer have access to it.',
     UNKNOWN_ENTITY: 'The server does not have this record.',
     ALREADY_EXISTS: 'The server already has this record.',
@@ -64,6 +68,11 @@ const ViewSync = globalThis.ViewSync = (() => {
     NO_SERVER_ACK: 'The server did not confirm this change. Retry to send it again.',
     HTTP_422: 'The server did not accept some values. Correct the record and save it again.',
     FILE_READ_FAILED: 'A photo or file of this record could not be read.',
+    INTERNAL_ERROR: 'The server had a problem with this change. Retry to send it again.',
+    CRYPTO_UNAVAILABLE: 'Photos and files can only be sent when the app is opened over HTTPS.',
+    RECORD_LOCKED: 'The record is approved, so no new file can be added to it.',
+    FILE_SIGNATURE_MISMATCH: 'A photo or file is damaged or not the type it claims to be.',
+    FILES_NOT_HERE: 'The photos of this change are no longer on this device, so it was not sent.',
     UPLOAD_FAILED: 'The record is saved on the server, but a photo or file could not be uploaded.',
     REQUEST_TOO_LARGE: 'This record is too large for the server.',
     NETWORK: 'The server could not be reached. This will be sent again automatically.',
@@ -73,6 +82,7 @@ const ViewSync = globalThis.ViewSync = (() => {
 
   function onSyncPage() { return /^#\/?sync\/?$/.test(location.hash); }
   function files() { return globalThis.AttachmentSync; }
+  function accountChanged(error) { return error?.code === 'ACCOUNT_CHANGED'; }
   function validVersion(v) { return Number.isInteger(v) && v > 0 ? v : null; }
 
   /* ── Queue row helpers ───────────────────────────────────────────── */
@@ -112,13 +122,19 @@ const ViewSync = globalThis.ViewSync = (() => {
   /* base version -> version after our own accepted edit, per record. Needed when
      a snapshot older than the last sync comes back (undo restores the old row). */
   const _own = new Map();
+  let _ownToken = null;
+  function ownSteps() {
+    if (_ownToken !== DB.accountToken()) { _own.clear(); _ownToken = DB.accountToken(); }
+    return _own;
+  }
   function rememberOwn(key, from, to) {
     if (from === to) return;
-    if (!_own.has(key)) _own.set(key, new Map());
-    _own.get(key).set(from, to);
+    const own = ownSteps();
+    if (!own.has(key)) own.set(key, new Map());
+    own.get(key).set(from, to);
   }
   function advance(key, version) {
-    const steps = _own.get(key);
+    const steps = ownSteps().get(key);
     const seen = new Set();
     while (steps?.has(version) && !seen.has(version)) { seen.add(version); version = steps.get(version); }
     return version;
@@ -131,15 +147,6 @@ const ViewSync = globalThis.ViewSync = (() => {
     });
     const local = DB.find(type, id);
     if (local && (validVersion(local.serverVersion) || 0) < to) DB._applyServerRecord(type, { id }, to);
-  }
-
-  let _lastSyncMem = null;
-  function getLastSync() {
-    try { return localStorage.getItem('tfsp_last_sync') || _lastSyncMem; } catch(e) { return _lastSyncMem; }
-  }
-  function setLastSync(v) {
-    _lastSyncMem = v;
-    try { localStorage.setItem('tfsp_last_sync', v); } catch(e) {}
   }
 
   /* ── Files inside records ────────────────────────────────────────── */
@@ -155,7 +162,7 @@ const ViewSync = globalThis.ViewSync = (() => {
     if (typeof v === 'string') return test(v);
     return !!v && typeof v === 'object' && Object.values(v).some(x => someString(x, test));
   }
-  const isDataUrl = s => /^data:[\w.+-]+\/[\w.+-]+[;,]/.test(s);   // not a note that begins "data: …"
+  const isDataUrl = s => /^data:([\w.+-]+\/[\w.+-]+)?(;[^;,]*)*,/i.test(s);   // not a note that begins "data: …"
   const hasEmbeddedFile = v => someString(v, isDataUrl);
   const hasPlaceholder = v => someString(v, s => s.startsWith(LOCAL_FILE));
   const hasMarker = v => someString(v, s => s.startsWith(MARKER));
@@ -305,18 +312,19 @@ const ViewSync = globalThis.ViewSync = (() => {
   }
 
   /* ── Pull ────────────────────────────────────────────────────────── */
-  let _cursor = 0;
-
   /* Newest state per record. Older versions in the log are never applied, so a
      screen cannot show, or an edit start from, a state that is already history. */
-  async function fetchChanges(from) {
+  async function fetchChanges(from, token) {
     const latest = new Map();
     let cursor = from, more = true, error = null;
     try {
       while (more) {
         const page = await TFSPApi.pull(cursor);
+        DB.assertAccount(token);
         for (const item of page.items || []) {
           const key = item.entity_type + '\n' + item.entity_id;
+          // Pages follow the log, but a project can be sent again beside its transformer.
+          if (latest.get(key)?.version > item.version) continue;
           latest.delete(key);
           latest.set(key, item);
         }
@@ -325,6 +333,7 @@ const ViewSync = globalThis.ViewSync = (() => {
         if (page.next_cursor > cursor) cursor = page.next_cursor;
       }
     } catch (e) { error = e; }
+    DB.assertAccount(token);
     return { latest, cursor, error };
   }
 
@@ -361,10 +370,12 @@ const ViewSync = globalThis.ViewSync = (() => {
   function downloadFiles() {
     _downloading = _downloading || (async () => {
       while (_downloads.length) {
-        const { table, id, type } = _downloads.shift();
+        const { table, id, type, token } = _downloads.shift();
+        if (!DB.accountReady(token)) continue;
         const before = DB.find(table, id);
         if (!before || !hasMarker(before) || outstanding(table, id).length) continue;
         const record = await files().hydrate(type, id, before, before);
+        if (!DB.accountReady(token)) continue;
         const local = DB.find(table, id);
         if (local && local.serverVersion === before.serverVersion && local.updatedAt === before.updatedAt
           && !outstanding(table, id).length) DB._applyServerRecord(table, record, before.serverVersion);
@@ -373,8 +384,16 @@ const ViewSync = globalThis.ViewSync = (() => {
     return _downloading;
   }
 
+  /* A record can arrive before the other device has finished uploading its photos. */
+  function queueMissingFiles(token) {
+    if (!files()) return;
+    const queued = new Set(_downloads.map(d => recordKey(d.table, d.id)));
+    Object.keys(RecordRegistry).forEach(table => DB.filter(table, row => hasMarker(row) && !queued.has(recordKey(table, row.id)))
+      .forEach(({ id }) => _downloads.push({ table, id, type: RecordRegistry[table], token })));
+  }
+
   /* Returns 'applied', 'skipped' (local edits waiting) or 'same'. */
-  async function applyItem(item, replace) {
+  async function applyItem(item, token, replace) {
     if (!Object.prototype.hasOwnProperty.call(RecordRegistryReverse, item.entity_type)) {
       console.warn('Ignored unknown server record type', item.entity_type);
       return 'same';
@@ -382,6 +401,9 @@ const ViewSync = globalThis.ViewSync = (() => {
     const table = RecordRegistryReverse[item.entity_type];
     const id = item.entity_id;
     if (item.kind === 'delete') {
+      // Also sent when a record leaves this user's scope. It can come back with a
+      // higher version, so an older delete says nothing about the current row.
+      if (!replace && DB.find(table, id)?.serverVersion > item.version) return 'same';
       const open = outstanding(table, id);
       if (operationKind(open.at(-1)?.operation) === 'delete') open.forEach(a => DB.delete('actionQueue', a.id));
       else if (open.length) {
@@ -402,11 +424,12 @@ const ViewSync = globalThis.ViewSync = (() => {
       if (hasEmbeddedFile(local)) {
         if (!files()) return 'same';        // never trade a local photo for a reference
         record = await files().hydrate(item.entity_type, id, record, local);
+        DB.assertAccount(token);
         local = DB.find(table, id);         // the user may have edited meanwhile
         if (outstanding(table, id).length) return 'skipped';
         if (!replace && local?.serverVersion > item.version) return 'same';
       }
-      if (files() && hasMarker(record)) _downloads.push({ table, id, type: item.entity_type });
+      if (files() && hasMarker(record)) _downloads.push({ table, id, type: item.entity_type, token });
     }
     if (replace && local) DB._applyServerDelete(table, id, item.version);
     return DB._applyServerRecord(table, record, item.version) ? 'applied' : 'same';
@@ -414,18 +437,27 @@ const ViewSync = globalThis.ViewSync = (() => {
 
   /* Full by default (sign-in, start): also picks up records that became visible
      to this user. { full: false } continues from the last position. */
-  async function pullFromServer({ full = true } = {}) {
-    if (typeof TFSPApi === 'undefined' || !TFSPApi.enabled()) return 0;
-    const { latest, cursor, error } = await fetchChanges(full ? 0 : Math.max(0, _cursor - CURSOR_OVERLAP));
+  async function pullFromServer(options) {
+    if (typeof TFSPApi === 'undefined' || !TFSPApi.enabled() || !DB.accountReady()) return 0;
+    try { return await pull(DB.accountToken(), options); }
+    catch (error) { if (accountChanged(error)) return 0; throw error; }   // nothing went wrong; the other account pulls for itself
+  }
+
+  async function pull(token, { full = true } = {}) {
+    const { latest, cursor, error } = await fetchChanges(full ? 0 : Math.max(0, (DB.syncState('cursor') || 0) - CURSOR_OVERLAP), token);
     let count = 0, resume = cursor;
     for (const item of latest.values()) {
       let outcome = 'skipped';
-      try { outcome = await applyItem(item); }
-      catch (e) { console.warn('Server record could not be applied', item.entity_type, item.entity_id, e); }
+      try { outcome = await applyItem(item, token); }
+      catch (e) {
+        if (accountChanged(e)) throw e;
+        console.warn('Server record could not be applied', item.entity_type, item.entity_id, e);
+      }
       if (outcome === 'applied') count++;
       if (outcome === 'skipped' && Number.isInteger(item.cursor)) resume = Math.min(resume, item.cursor - 1);
     }
-    _cursor = resume;
+    DB.setSyncState('cursor', resume);
+    queueMissingFiles(token);
     if (_downloads.length) downloadFiles();
     if (error) throw error;
     return count;
@@ -496,21 +528,30 @@ const ViewSync = globalThis.ViewSync = (() => {
       }
       if (hasPlaceholder(a.payload)) {
         const local = operationKind(a.operation) === 'delete' ? null : DB.find(a.type, entityId(a));
+        if (!local && !outstanding(a.type, entityId(a)).some(x => operationKind(x.operation) === 'delete')) {
+          // Sending now would erase the photos on the server.
+          ctx.attempted.add(a.id);
+          fail(ctx, a, 'FILES_NOT_HERE', { serverRejected: true });
+          continue;
+        }
         if (local && !files()) { ctx.attempted.add(a.id); fail(ctx, a, 'FILE_UPLOAD_REQUIRED'); continue; }
         try {
           const payload = restoreFiles(a.payload, local);
           const extracted = hasEmbeddedFile(payload) ? await files().extract(payload) : { payload, files: [] };
+          DB.assertAccount(ctx.token);
           ctx.files.set(a.id, extracted.files);
           patch(a, { payload: extracted.payload });   // fixed from here on, so a resend is identical
           ctx.flush = true;
         } catch (e) {
+          DB.assertAccount(ctx.token);
           ctx.attempted.add(a.id);
           fail(ctx, a, e.code || 'FILE_READ_FAILED', { errorDetail: e.message || null });
           continue;
         }
       }
       const op = {
-        operation_id: a.operationId || a.id, device_id: localStorage.getItem('tfsp_device_id') || 'browser',
+        // The device id is part of the idempotency key. Rows from older versions were sent as 'browser'.
+        operation_id: a.operationId || a.id, device_id: a.deviceId || (a.attempted === undefined ? 'browser' : DB.deviceId()),
         entity_type: RecordRegistry[a.type], entity_id: entityId(a),
         kind: operationKind(a.operation), base_version: baseVersion(a), data: operationData(a),
       };
@@ -579,16 +620,30 @@ const ViewSync = globalThis.ViewSync = (() => {
   }
 
   async function pushRows(ctx, rows) {
-    rows.forEach(({ a }) => { ctx.attempted.add(a.id); patch(a, { status: 'PROCESSING', attempted: true }); });
+    // Reading files and earlier requests take time: skip edits that were dropped or
+    // re-based meanwhile. If still queued they are picked again with their new state.
+    rows = rows.filter(({ a, op }) => DB.filter('actionQueue', q => q.id === a.id && q.status === 'PENDING'
+      && (q.operationId || q.id) === op.operation_id && baseVersion(q) === op.base_version).length);
+    if (!rows.length) return;
+    rows.forEach(({ a, op }) => { ctx.attempted.add(a.id); patch(a, { status: 'PROCESSING', attempted: true, deviceId: op.device_id }); });
     refreshSyncBadge();
     let result;
     try {
-      if (ctx.flush) { ctx.flush = false; await DB.flush?.(); }
+      if (ctx.flush) { ctx.flush = false; await DB.flush?.(); DB.assertAccount(ctx.token); }
       result = await TFSPApi.push(rows.map(r => r.op));
+      DB.assertAccount(ctx.token);
     } catch (e) {
+      if (accountChanged(e)) throw e;
+      DB.assertAccount(ctx.token);
       const code = e.code || (e.status ? `HTTP_${e.status}` : 'NETWORK');
       if (e.status === 500) ctx.serverErrors++;
       const isolate = [400, 413, 422, 500].includes(e.status) && ctx.serverErrors < 8;
+      if (isolate && e.status === 500 && rows.length === 1 && (rows[0].a.serverErrors || 0) + 1 < SERVER_ERROR_TRIES) {
+        // Often passes by itself (a busy database, a restart): try again shortly.
+        patch(rows[0].a, { status: 'PENDING', serverErrors: (rows[0].a.serverErrors || 0) + 1, errorMessage: code, errorDetail: null });
+        ctx.retry = true;
+        return;
+      }
       if (isolate && rows.length === 1) {
         // A 500 may have happened after the save, so only that one keeps its id.
         fail(ctx, rows[0].a, code, { serverRejected: e.status !== 500, errorDetail: e.message || null });
@@ -606,11 +661,17 @@ const ViewSync = globalThis.ViewSync = (() => {
         return;
       }
       ctx.stop = code;
+      ctx.retry = isTransient(e);
       rows.forEach(({ a }) => patch(a, { retryCount: (a.retryCount || 0) + 1 }));
       return;
     }
     const responses = new Map((result?.results || []).map(r => [r.operation_id, r]));
     rows.forEach(({ a, op }) => { handleResult(ctx, a, op, responses.get(op.operation_id)); refreshSyncBadge(); });
+  }
+
+  function isTransient(e, code = e.code) {
+    const status = e.status || e.cause?.status || 0;      // an upload error wraps the original one
+    return !!e.network || code === 'NETWORK' || (!status && !code) || status === 408 || status === 429 || status >= 500;
   }
 
   /* Files of records the server accepted. Only the upload is repeated on failure. */
@@ -623,67 +684,103 @@ const ViewSync = globalThis.ViewSync = (() => {
           if (!files()) { fail(ctx, a, 'FILE_UPLOAD_REQUIRED'); continue; }
           list = (await files().extract(local)).files.filter(f => someString(a.payload, s => s === MARKER + f.sha256));
         }
+        DB.assertAccount(ctx.token);
         if (list?.length) await files().upload(RecordRegistry[a.type], entityId(a), list);
+        DB.assertAccount(ctx.token);
         patch(a, { status: 'DONE', errorMessage: null, errorDetail: null });
         ctx.processed++;
         ctx.report(a);
       } catch (e) {
-        const transient = e.network || e.code === 'NETWORK' || e.status === 401 || e.status === 429 || e.status >= 500;
+        DB.assertAccount(ctx.token);
         const code = e.code || (e.status ? `HTTP_${e.status}` : 'UPLOAD_FAILED');
-        if (!transient) { fail(ctx, a, code, { serverRejected: false, errorDetail: e.message || null }); continue; }
+        const signedOut = (e.status || e.cause?.status) === 401;
+        if (!signedOut && !isTransient(e, code)) { fail(ctx, a, code, { serverRejected: false, errorDetail: e.message || null }); continue; }
         patch(a, { errorMessage: code, errorDetail: e.message || null, retryCount: (a.retryCount || 0) + 1 });
         ctx.stop = code;
+        ctx.retry = !signedOut;
         return;
       }
     }
   }
 
   async function syncPass(onProgress) {
+    const token = DB.accountToken();
+    if (!DB.accountReady(token)) return { processed: 0, failed: 0, stop: 'ACCOUNT_CHANGED' };
     prepareQueue();
     const total = DB.filter('actionQueue', a => a.status === 'PENDING').length;
-    const ctx = { processed: 0, failed: 0, accepted: 0, stop: null, serverErrors: 0, attempted: new Set(), files: new Map(),
+    const ctx = { processed: 0, failed: 0, accepted: 0, stop: null, retry: false, serverErrors: 0, token, attempted: new Set(), files: new Map(),
       report(a) { refreshSyncBadge(); onProgress?.({ action: a, processed: ctx.processed, total }); } };
-    while (!ctx.stop) {
-      const batch = nextBatch(ctx.attempted);
-      if (!batch.length) break;
-      const rows = await buildOperations(ctx, batch);
-      if (rows.length) await pushRows(ctx, rows);
+    try {
+      while (!ctx.stop) {
+        const batch = nextBatch(ctx.attempted);
+        if (!batch.length) break;
+        const rows = await buildOperations(ctx, batch);
+        if (rows.length) await pushRows(ctx, rows);
+      }
+      if (!ctx.stop) await uploadFiles(ctx);
+      refreshSyncBadge();
+      if (ctx.accepted || ctx.processed) {
+        DB.setSyncState('lastSync', new Date().toISOString());
+        try { await pull(token, { full: false }); }
+        catch (error) { if (accountChanged(error)) throw error; console.warn('Server pull failed after accepted push', error); }
+      }
+      pruneQueue();
+    } catch (error) {
+      if (!accountChanged(error)) throw error;
+      ctx.stop = 'ACCOUNT_CHANGED';
+      // A sign-in that did not go through leaves this store active: put its rows back
+      // in line. Otherwise they are in the parked store, which does that when it returns.
+      ctx.retry = DB.accountToken() === token;
+      if (ctx.retry) prepareQueue();
     }
-    if (!ctx.stop) await uploadFiles(ctx);
-    refreshSyncBadge();
-    if (ctx.accepted || ctx.processed) {
-      setLastSync(new Date().toISOString());
-      try { await pullFromServer({ full: false }); } catch (error) { console.warn('Server pull failed after accepted push', error); }
-    }
-    pruneQueue();
     return ctx;
   }
 
   /* One sync at a time: callers in this tab share the run, other tabs hold the lock. */
-  let _inflight = null, _again = false;
+  let _inflight = null, _wanted = false;
   function syncNow(onProgress) {
     if (typeof TFSPApi === 'undefined' || !TFSPApi.enabled()) return Promise.resolve({ processed: 0, failed: 0 });
-    if (_inflight) { _again = true; return _inflight; }
-    const run = async () => {
-      const result = { processed: 0, failed: 0 };
-      do {
-        _again = false;
-        const ctx = await syncPass(onProgress);
-        result.processed += ctx.processed;
-        result.failed += ctx.failed;
-        if (ctx.stop) { result.stopped = ctx.stop; break; }
-      } while (_again && nextBatch(new Set()).length);
-      return result;
-    };
-    const locks = globalThis.navigator?.locks;
-    _inflight = (locks
-      ? locks.request('tfsp-sync', { ifAvailable: true }, lock => lock ? run() : { processed: 0, failed: 0, stopped: 'OTHER_TAB' })
-      : run()).finally(() => {
-        _inflight = null;
-        // The queue page has no form, so it can follow a sync that ran in the background.
-        if (onSyncPage() && document.getElementById('sync-queue-body')) drawPage();
-      });
+    if (!DB.accountReady()) return Promise.resolve({ processed: 0, failed: 0, stopped: 'ACCOUNT_CHANGED' });
+    _wanted = true;
+    if (!_inflight) _inflight = drain(onProgress);
     return _inflight;
+  }
+
+  async function drain(onProgress) {
+    const locks = globalThis.navigator?.locks;
+    const result = { processed: 0, failed: 0 };
+    let retry = false;
+    try {
+      // A call during a pass asks for one more. Releasing the lock takes time too, so
+      // `_wanted` is read after it, in the same step that clears _inflight: a call
+      // either gets another pass here or starts its own run, and is never swallowed.
+      while (_wanted) {
+        _wanted = false;
+        const pass = locks
+          ? await locks.request('tfsp-sync', { ifAvailable: true }, lock => lock ? syncPass(onProgress) : { processed: 0, failed: 0, stop: 'OTHER_TAB', retry: true })
+          : await syncPass(onProgress);
+        result.processed += pass.processed;
+        result.failed += pass.failed;
+        retry = !!pass.retry;
+        if (pass.stop) result.stopped = pass.stop; else delete result.stopped;
+        if (pass.stop && !(pass.stop === 'ACCOUNT_CHANGED' && DB.accountReady())) break;
+      }
+    } finally {
+      _inflight = null;
+      planRetry(retry, result.stopped);
+    }
+    // The queue page has no form, so it can follow a sync that ran in the background.
+    if (onSyncPage() && document.getElementById('sync-queue-body')) drawPage();
+    return result;
+  }
+
+  /* Nobody may be editing any more, so waiting work must not depend on the next edit. */
+  let _retryTimer = null, _retries = 0;
+  function planRetry(needed, reason) {
+    clearTimeout(_retryTimer);
+    if (!needed) { _retries = 0; return; }
+    const delay = reason === 'OTHER_TAB' ? 5000 : Math.min(5 * 60 * 1000, 5000 * 3 ** _retries++);
+    _retryTimer = setTimeout(() => syncNow().catch(e => console.warn('Automatic sync failed', e)), delay);
   }
 
   /* Background refresh: send what is waiting, then fetch what others changed.
@@ -707,7 +804,7 @@ const ViewSync = globalThis.ViewSync = (() => {
       // fresh id, while an ambiguous network failure must retain its id.
       const legacyRejection = a.serverRejected === undefined &&
         ['UNKNOWN_ENTITY', 'FORBIDDEN', 'OUT_OF_SCOPE', 'ALREADY_EXISTS', 'conflict'].includes(a.errorMessage);
-      patch(a, { status: 'PENDING', errorMessage: null, errorDetail: null, serverRejected: false,
+      patch(a, { status: 'PENDING', errorMessage: null, errorDetail: null, serverRejected: false, serverErrors: 0,
         ...((a.serverRejected || legacyRejection) ? { operationId: uid(), attempted: false } : {}) });
     });
     refreshSyncBadge();
@@ -716,7 +813,7 @@ const ViewSync = globalThis.ViewSync = (() => {
 
   /* ── Resolve one rejected change ─────────────────────────────────── */
   async function serverItem(a) {
-    const { latest, error } = await fetchChanges(0);
+    const { latest, error } = await fetchChanges(0, DB.accountToken());
     if (error) throw error;
     return latest.get(RecordRegistry[a.type] + '\n' + entityId(a)) || null;
   }
@@ -764,8 +861,8 @@ const ViewSync = globalThis.ViewSync = (() => {
     const item = await serverItem(a);        // fails before anything is dropped
     const id = entityId(a);
     outstanding(a.type, id).forEach(x => DB.delete('actionQueue', x.id));
-    _own.delete(recordKey(a.type, id));
-    if (item && item.kind !== 'delete') await applyItem(item, true);
+    ownSteps().delete(recordKey(a.type, id));
+    if (item && item.kind !== 'delete') await applyItem(item, DB.accountToken(), true);
     else DB._applyServerDelete(a.type, id);
     if (_downloads.length) downloadFiles();
     refreshSyncBadge();
@@ -846,7 +943,7 @@ const ViewSync = globalThis.ViewSync = (() => {
 
   function drawPage() {
     const s      = stats();
-    const lastSync = getLastSync();
+    const lastSync = DB.syncState('lastSync');
     const rows   = queueRowsHtml();
 
     renderMain(`
@@ -902,6 +999,7 @@ const ViewSync = globalThis.ViewSync = (() => {
 
   const STOP_MESSAGES = {
     NETWORK: 'The server could not be reached. Your changes are kept and will be sent automatically.',
+    ACCOUNT_CHANGED: 'Sync is paused while the signed-in account changes. Your changes are kept.',
     OTHER_TAB: 'Another tab of this app is syncing right now.',
     AUTH_REQUIRED: MESSAGES.AUTH_REQUIRED, INVALID_SESSION: MESSAGES.INVALID_SESSION,
   };

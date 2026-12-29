@@ -53,6 +53,9 @@ const Modal = globalThis.Modal = {
     document.getElementById('app-shell')?.setAttribute('aria-hidden', 'true');
     // UX: focus the first editable field so keyboard entry can start immediately
     setTimeout(() => {
+      // Somebody quick is already typing: moving the focus now would put the rest
+      // of their text into another field.
+      if (document.getElementById('modal-body').contains(document.activeElement)) return;
       const el = document.querySelector(
         '#modal-body input:not([type="hidden"]):not([disabled]):not([readonly]), #modal-body select:not([disabled]), #modal-body textarea:not([disabled])');
       // confirmDanger() renders no input at all — focus the box itself so focus
@@ -1563,7 +1566,7 @@ App.showShortcuts = function() {
 function _scheduleSync(delay = 500) {
   clearTimeout(window._tfspAutoSync);
   window._tfspAutoSync = setTimeout(async () => {
-    try { if ((await ViewSync.syncNow()).stopped === 'OTHER_TAB') _scheduleSync(5000); }
+    try { await ViewSync.syncNow(); }        // plans its own retry when it could not finish
     catch (e) { console.warn('Automatic sync failed', e); }
   }, delay);
 }
