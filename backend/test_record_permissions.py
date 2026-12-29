@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from api_test_support import Site
+from site_test_support import Site
 from app.policy import ALL_ROLES, RECORD_TYPE_READERS, RECORD_TYPE_WRITERS, can_read_type, can_write_type
 from app.record_registry import RECORD_TYPES
 from app.record_validation import APPROVAL_ROLES

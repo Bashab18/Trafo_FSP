@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from api_test_support import RECORDS, Site
+from site_test_support import RECORDS, Site
 from app.policy import UI_PERMS
 from app.record_registry import (FIELD_RECORD_TYPES, LOCAL_ONLY_TABLES, RECORD_TYPES, UNSET_STATUS, default_status)
 

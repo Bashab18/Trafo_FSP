@@ -1,0 +1,254 @@
+"""Who may read, and link records to, which rows inside one organisation."""
+
+from types import SimpleNamespace
+from uuid import uuid4
+
+import pytest
+
+from api_test_support import Member, TenantSettingGuard, make_tenant
+from app import access, policy
+from app.db import SessionLocal
+from app.models import ChangeLog
+
+SECRETS = {"budget": 250.5, "contractNumber": "CNT-SECRET", "sapProjectId": "SAP-SECRET", "notes": "Internal margin note"}
+
+
+@pytest.fixture
+def org():
+    tenant = make_tenant()
+    admin = Member(tenant, "ADMIN")
+    projects = [admin.ok("POST", "projects", {"name": f"Project {n}", "payload": {"title": f"P{n}", **SECRETS}})["id"] for n in "AB"]
+    units = [admin.ok("POST", "transformers", {"tag": f"T-{n}", "project_id": projects[n]})["id"] for n in (0, 1)]
+    return SimpleNamespace(tenant=tenant, admin=admin, pa=projects[0], pb=projects[1], ta=units[0], tb=units[1],
+                           rep=Member(tenant, "CUSTOMER_REP", assigned=units[0]))
+
+
+def record(member, transformer=None, record_type="documents", **body):
+    return member.ok("POST", f"records/{record_type}", {"record_type": record_type, "transformer_id": transformer,
+                                                        "payload": {"title": "Note"}, **body})["id"]
+
+
+def ids(member, path):
+    return {row["id"] for row in member.ok("GET", path)["items"]}
+
+
+def code(response):
+    return response.status_code, response.json()["detail"]["code"]
+
+
+def test_representative_reads_only_the_assigned_transformer(org):
+    mine, theirs, loose = record(org.admin, org.ta), record(org.admin, org.tb), record(org.admin)
+    own = record(org.rep)
+    assert ids(org.rep, "transformers") == {org.ta}
+    assert ids(org.rep, "projects") == {org.pa}
+    assert ids(org.rep, "records/documents") == {mine, own}
+    assert org.rep.call("GET", f"records/documents/{mine}").status_code == 200
+    for path, expected in [(f"records/documents/{theirs}", "RECORD_NOT_FOUND"), (f"records/documents/{loose}", "RECORD_NOT_FOUND"),
+                           (f"transformers/{org.tb}", "TRANSFORMER_NOT_FOUND"), (f"projects/{org.pb}", "PROJECT_NOT_FOUND")]:
+        assert code(org.rep.call("GET", path)) == (404, expected)
+    pulled = {item["entity_id"] for item in org.rep.pull()[0]}
+    assert pulled == {org.ta, org.pa, mine, own}
+
+
+def test_project_is_shown_without_commercial_fields(org):
+    record(org.admin, org.ta)
+    pulled = [item["data"] for item in org.rep.pull()[0] if item["entity_type"] == "project"]
+    rows = [org.rep.ok("GET", f"projects/{org.pa}"), *org.rep.ok("GET", "projects")["items"], *pulled]
+    assert len(rows) >= 3
+    for row in rows:
+        assert row["payload"] == {"title": "PA"} and row["validation_state"] == {}
+    assert org.admin.ok("GET", f"projects/{org.pa}")["payload"]["budget"] == 250.5
+
+
+def test_without_assignment_only_own_records(org):
+    rep = Member(org.tenant, "CUSTOMER_REP")
+    record(org.admin, org.ta), record(org.admin)
+    own = record(rep)
+    assert ids(rep, "transformers") == ids(rep, "projects") == set()
+    assert ids(rep, "records/documents") == {own}
+    assert {item["entity_id"] for item in rep.pull()[0]} == {own}
+
+
+def test_internal_extra_role_widens_the_scope(org):
+    theirs = record(org.admin, org.tb)
+    wide = Member(org.tenant, "CUSTOMER_REP", ["QA_INSPECTOR"], org.ta)
+    assert ids(wide, "transformers") == {org.ta, org.tb}
+    assert theirs in ids(wide, "records/documents")
+    assert wide.ok("GET", f"projects/{org.pb}")["payload"]["budget"] == 250.5
+    # ADMIN is never honoured as an extra role, and unknown roles grant nothing.
+    for role, extra in [("CUSTOMER_REP", ["ADMIN"]), ("CUSTOMER_REP", ["NEW_ROLE"]), ("NEW_ROLE", [])]:
+        assert access.is_transformer_scoped(SimpleNamespace(role=role, extra_roles=extra))
+
+
+def test_indirectly_linked_records_stay_hidden(org):
+    order = record(org.admin, org.ta, "workOrders")
+    child = record(org.admin, None, "checklistItems", payload={"workOrderId": order, "transformerId": org.ta})
+    assert org.rep.call("GET", f"records/workOrders/{order}").status_code == 200
+    assert org.rep.call("GET", f"records/checklistItems/{child}").status_code == 404
+    assert child not in {item["entity_id"] for item in org.rep.pull()[0]}
+
+
+def test_scoped_writes_answer_as_not_found(org):
+    theirs = record(org.admin, org.tb)
+    path = f"records/documents/{theirs}"
+    assert code(org.rep.call("PATCH", path, {"base_version": 99})) == (404, "RECORD_NOT_FOUND")
+    assert code(org.rep.call("DELETE", path, {"base_version": 99})) == (404, "RECORD_NOT_FOUND")
+    for kind in ("update", "delete"):
+        result = org.rep.push("documents", theirs, kind, {"title": "x"}, version=99)
+        assert result["error"]["code"] == "UNKNOWN_ENTITY" and "current" not in result
+        assert result["error"] == org.rep.push("documents", str(uuid4()), kind, {"title": "x"}, version=99)["error"]
+    assert "current" not in org.rep.push("documents", theirs, "create", {"title": "x"})
+    vacuum = record(org.admin, org.tb, "vacuumLogs", payload={"vacuumLeakRate": 160})
+    override = {"result": True, "reason": "Independent retest verified", "version": 99}
+    assert code(org.rep.call("POST", f"records/vacuumLogs/{vacuum}/result-override", override)) == (404, "RECORD_NOT_FOUND")
+
+
+def test_scoped_member_cannot_link_outside_the_scope(org):
+    base = {"record_type": "documents", "payload": {"title": "x"}}
+    for link, expected in [({"transformer_id": org.tb}, "TRANSFORMER_NOT_FOUND"), ({"project_id": org.pb}, "PROJECT_NOT_FOUND"),
+                           ({"payload": {"transformerId": org.tb}}, "TRANSFORMER_NOT_FOUND")]:
+        assert code(org.rep.call("POST", "records/documents", {**base, **link})) == (404, expected)
+        assert org.rep.push("documents", str(uuid4()), "create", {"payload": {"title": "x"}, **link})["error"]["code"] == expected
+    own = record(org.rep, org.ta, project_id=org.pa)
+    assert code(org.rep.call("PATCH", f"records/documents/{own}", {"base_version": 1, "transformer_id": org.tb, "project_id": None})) == (404, "TRANSFORMER_NOT_FOUND")
+    assert org.rep.push("documents", own, "update", {"transformerId": org.tb, "projectId": org.pb}, 1)["error"]["code"] == "TRANSFORMER_NOT_FOUND"
+    # Somebody else moved it: the creator can still read and edit it where it is.
+    org.admin.ok("PATCH", f"records/documents/{own}", {"base_version": 1, "transformer_id": org.tb, "project_id": org.pb})
+    assert org.rep.ok("PATCH", f"records/documents/{own}", {"base_version": 2, "payload": {"title": "y"}})["version"] == 3
+
+
+def test_scoped_roles_cannot_write_projects_or_transformers():
+    # The project and transformer write routes rely on this and have no scope check.
+    for roles in (policy.PROJECT_WRITE_ROLES, policy.TRANSFORMER_WRITE_ROLES):
+        assert set(roles) <= access.ORGANISATION_ROLES
+
+
+def test_moved_record_is_withdrawn_without_its_new_content(org):
+    moved = record(org.admin, org.ta, payload={"title": "before"})
+    items, _ = org.rep.pull()
+    assert moved in {item["entity_id"] for item in items}
+    cursor = items[-1]["cursor"]
+    org.admin.ok("PATCH", f"records/documents/{moved}", {"base_version": 1, "transformer_id": org.tb, "payload": {"title": "SECRET"}})
+    org.admin.ok("PATCH", f"records/documents/{moved}", {"base_version": 2, "payload": {"title": "SECRET 2"}})
+    assert org.rep.call("GET", f"records/documents/{moved}").status_code == 404
+    later, _ = org.rep.pull(cursor=cursor)
+    assert [(i["entity_id"], i["kind"], i["version"], i["data"]) for i in later] == [(moved, "delete", 2, {"id": moved, "version": 2})]
+    # A new device gets no trace of the content, not even the old copy.
+    assert all(item["kind"] == "delete" for item in org.rep.pull()[0] if item["entity_id"] == moved)
+    # Moving it back makes it readable again.
+    org.admin.ok("PATCH", f"records/documents/{moved}", {"base_version": 3, "transformer_id": org.ta, "payload": {"title": "back"}})
+    final = [item for item in org.rep.pull()[0] if item["entity_id"] == moved]
+    assert final[-1]["kind"] == "update" and final[-1]["data"]["payload"]["title"] == "back"
+    assert "SECRET" not in str(final)
+
+
+def test_tombstones_follow_the_scope(org):
+    mine, theirs = record(org.admin, org.ta), record(org.admin, org.tb)
+    for row in (mine, theirs):
+        org.admin.ok("DELETE", f"records/documents/{row}", {"base_version": 1})
+    items = org.rep.pull()[0]
+    assert [i["kind"] for i in items if i["entity_id"] == mine] == ["create", "delete"]
+    assert theirs not in {item["entity_id"] for item in items}
+
+
+def test_transformer_joining_a_project_brings_that_project_along(org):
+    cursor = org.rep.pull()[0][-1]["cursor"]
+    org.admin.ok("PATCH", f"transformers/{org.ta}", {"project_id": org.pb, "base_version": 1})
+    items, _ = org.rep.pull(cursor=cursor)
+    assert [(i["entity_type"], i["entity_id"]) for i in items] == [("transformer", org.ta), ("project", org.pb)]
+    assert items[1]["data"]["payload"] == {"title": "PB"}
+    assert ids(org.rep, "projects") == {org.pb}
+
+
+def test_paging_over_mixed_rows_loses_and_repeats_nothing(org):
+    # Irregular gaps, so a skipped position cannot always land on a hidden row.
+    shown = [n for n in range(60) if n % 5 in (0, 3) or n % 7 == 0]
+    rows = [record(org.admin, org.ta if n in shown else org.tb) for n in range(60)]
+    expected = [rows[n] for n in shown]
+    listed, offset = [], "0"
+    while offset is not None:
+        page = org.rep.ok("GET", f"records/documents?limit=4&offset={offset}")
+        assert len(page["items"]) == 4 or page["next_cursor"] is None
+        listed += [row["id"] for row in page["items"]]
+        offset = page["next_cursor"]
+    assert listed == expected
+    for limit in (1, 3, 7, 100):
+        items, _ = org.rep.pull(limit=limit)
+        assert [i["entity_id"] for i in items if i["entity_type"] == "documents"] == expected, limit
+
+
+def test_long_hidden_stretch_gives_an_empty_page_and_then_the_visible_row(org):
+    hidden = record(org.admin, org.tb)
+    with SessionLocal() as db:
+        payload = org.admin.ok("GET", f"records/documents/{hidden}")
+        db.add_all([ChangeLog(tenant_id=org.tenant, entity_type="documents", entity_id=hidden, kind="update", version=n,
+                              payload=payload, actor_id=org.admin.id) for n in range(2, 60)])
+        db.commit()
+    start = org.rep.pull()[0][-1]["cursor"]
+    visible = record(org.admin, org.ta)
+    page = org.rep.ok("GET", f"sync/pull?cursor={start}&limit=2")
+    assert page["items"] == [] and page["has_more"] is True and page["next_cursor"] > start
+    items, _ = org.rep.pull(limit=2, cursor=start)
+    assert [item["entity_id"] for item in items] == [visible]
+
+
+def test_type_limits_apply_to_every_other_role(org, monkeypatch):
+    engineer = Member(org.tenant, "FIELD_ENGINEER")
+    manager = Member(org.tenant, "SERVICE_MANAGER")
+    foreign, own = record(org.admin, org.ta), record(engineer, org.ta)
+    org.admin.ok("DELETE", f"records/documents/{record(org.admin)}", {"base_version": 1})
+    monkeypatch.setattr(access, "can_read_type", lambda primary, extra, kind: primary == "ADMIN" or kind != "documents")
+    assert ids(engineer, "records/documents") == {own}
+    assert engineer.call("GET", f"records/documents/{foreign}").status_code == 404
+    assert {i["entity_id"] for i in engineer.pull()[0] if i["entity_type"] == "documents"} == {own}
+    assert engineer.push("documents", foreign, "update", {"title": "x"}, 99)["error"]["code"] == "UNKNOWN_ENTITY"
+    events = [e for e in manager.ok("GET", "audit")["items"] if e["entity_type"] == "documents"]
+    assert events and all(event["details"] == {"redacted": True} for event in events)
+    assert any("before" in e["details"] for e in org.admin.ok("GET", "audit")["items"] if e["entity_type"] == "documents")
+
+
+def test_replayed_push_result_is_checked_again(org):
+    engineer = Member(org.tenant, "FIELD_ENGINEER")
+    args = ("documents", str(uuid4()), "create", {"title": "SECRET", "transformer_id": org.tb})
+    first = engineer.push(*args, operation_id="same-op")
+    assert engineer.push(*args, operation_id="same-op") == first
+    replay = org.rep.push(*args, operation_id="same-op")
+    assert replay == {"operation_id": "same-op", "status": "accepted", "server_version": 1}
+
+
+def test_assignment_is_admin_only_validated_audited_and_revokes_sessions(org):
+    other = Member(make_tenant(), "ADMIN")
+    foreign_unit = other.ok("POST", "transformers", {"tag": "FOREIGN"})["id"]
+    path = f"admin/users/{org.rep.id}/assigned-transformer"
+    assert org.rep.login().json()["assigned_transformer_id"] == org.ta
+    assert org.rep.ok("GET", "auth/me")["assigned_transformer_id"] == org.ta
+    assert org.rep.call("PUT", path, {"transformer_id": org.tb}).status_code == 403
+    assert Member(org.tenant, "SERVICE_MANAGER").call("PUT", path, {"transformer_id": org.tb}).status_code == 403
+    assert code(org.admin.call("PUT", path, {"transformer_id": foreign_unit})) == (404, "TRANSFORMER_NOT_FOUND")
+    assert other.call("PUT", path, {"transformer_id": foreign_unit}).status_code == 404
+    assert org.admin.call("PUT", path, {}).status_code == 422
+    assert org.rep.call("GET", "auth/me").status_code == 200
+    with TenantSettingGuard() as guard:
+        saved = guard.request(org.admin, "PUT", path, {"transformer_id": org.tb})
+    assert saved.json()["user"]["assigned_transformer_id"] == org.tb
+    assert org.rep.call("GET", "auth/me").status_code == 401
+    assert org.rep.login().json()["assigned_transformer_id"] == org.tb
+    assert ids(org.rep, "transformers") == {org.tb}
+    assert org.admin.ok("PUT", path, {"transformer_id": None})["user"]["assigned_transformer_id"] is None
+    assert any(u["id"] == org.rep.id and u["assigned_transformer_id"] is None for u in org.admin.ok("GET", "admin/users")["items"])
+    changes = [e["details"] for e in org.admin.ok("GET", "audit")["items"] if e["action"] == "user.assigned_transformer_change"]
+    assert {"old_transformer_id": org.ta, "new_transformer_id": org.tb} in changes and len(changes) == 2
+
+
+def test_files_on_a_project_are_not_for_scoped_members(org):
+    with SessionLocal() as db:
+        from app.models import Project, TenantMembership, Transformer, User
+        from sqlalchemy import select
+        def ident(member):
+            return {"user": db.get(User, member.id), "tenant": SimpleNamespace(id=org.tenant),
+                    "membership": db.scalar(select(TenantMembership).where(TenantMembership.user_id == member.id))}
+        project, unit, other = db.get(Project, org.pa), db.get(Transformer, org.ta), db.get(Transformer, org.tb)
+        assert access.can_read_owner(db, ident(org.rep), "transformer", unit)
+        assert not access.can_read_owner(db, ident(org.rep), "transformer", other)
+        assert not access.can_read_owner(db, ident(org.rep), "project", project)
+        assert access.can_read_owner(db, ident(org.admin), "project", project)
