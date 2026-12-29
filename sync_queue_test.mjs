@@ -75,3 +75,17 @@ assert.equal(records.length, 2);
 assert.equal(records[0].record.title, 'Project Alpha');
 assert.equal(records[0].record.id, 'remote-1');
 assert.equal(records[1].record.name, 'Remote name');
+// Device-only tables never enter the queue, and one unknown server type is skipped.
+const queued = rows.length;
+for (const table of ['auditTrail', 'notifications', 'users']) assert.equal(context.queue.enqueue(table, 'INSERT', { id: 'x' }), null);
+assert.equal(rows.length, queued);
+context.console = { warn: () => {} };
+context.TFSPApi.pull = async cursor => cursor === 0 ? { items: [], next_cursor: 5, has_more: true } : { items: [
+  { cursor: 6, entity_type: 'constructor', entity_id: 'u', kind: 'create', version: 1, data: {} },
+  { cursor: 7, entity_type: 'tankChecks', entity_id: 'tank-1', kind: 'create', version: 1,
+    data: { status: 'UNSET', created_at: '2026-01-02T03:04:05', updated_at: null, payload: { result: 'OK' } } },
+], next_cursor: 7, has_more: false };
+await context.queue.pullFromServer();
+assert.equal(records.length, 3);
+assert.equal(records[2].record.createdAt, '2026-01-02T03:04:05.000Z');
+assert(!('status' in records[2].record));

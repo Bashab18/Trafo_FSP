@@ -17,7 +17,7 @@ from . import access
 from .config import get_settings
 from .models import Attachment, Project, Record, Transformer, uid
 from .policy import (PROJECT_WRITE_ROLES, RELEASE_STATUSES, TRANSFORMER_WRITE_ROLES,
-                     can_read_type, can_write_type, has_role)
+                     can_write_type, has_role)
 from .record_registry import RECORD_TYPES
 from .record_validation import APPROVED_STATES
 
