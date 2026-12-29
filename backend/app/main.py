@@ -1,11 +1,7 @@
 from datetime import timedelta
-import base64
-import hmac
 import json
 import logging
 import os
-import struct
-import time
 from hashlib import sha256
 import smtplib
 from pathlib import Path
@@ -19,9 +15,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
+from . import access
 from .config import get_settings
 from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
+from .mfa import consume_totp, matching_counter, new_secret, totp_code  # noqa: F401 (totp_code is used by tests)
 from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
 from .record_validation import APPROVAL_ROLES, APPROVED_STATES, validate_record
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
@@ -72,6 +70,14 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=12, max_length=256)
 class AccountDeactivate(BaseModel):
     current_password: str = Field(min_length=1, max_length=256)
+class MfaEnroll(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    otp: str | None = Field(default=None, max_length=16)
+class MfaDisable(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    otp: str = Field(max_length=16)
+class MfaVerify(BaseModel):
+    otp: str = Field(max_length=16)
 class PasswordResetRequest(BaseModel):
     email: str = Field(min_length=3, max_length=320)
 class PasswordReset(BaseModel):
@@ -88,6 +94,8 @@ class ManagedUserRoleInput(BaseModel):
 class ManagedUserExtraRolesInput(BaseModel):
     role: str = Field(pattern="^(VIEWER|FIELD_ENGINEER|QA_INSPECTOR|MANUFACTURER_ENGINEER|PROJECT_MANAGER|SERVICE_MANAGER|PLANT_HEAD|SAFETY_OFFICER|CUSTOMER_REP|THIRD_PARTY_INSPECTOR)$")
     roles: list[str] = Field(max_length=10)
+class ManagedUserAssignmentInput(BaseModel):
+    transformer_id: str | None = Field(max_length=36)
 class ProjectInput(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     status: str = "ACTIVE"
@@ -256,16 +264,26 @@ def consume_auth_token(db, raw: str, purpose: str):
     if not row or expires <= utcnow(): fail(400, "INVALID_TOKEN", "Token is invalid or expired")
     row.used_at = utcnow()
     return row
-def totp_code(secret: str, timestamp: int | None = None) -> str:
-    counter = int((timestamp or time.time()) // 30)
-    key = base64.b32decode(secret + "=" * ((8 - len(secret) % 8) % 8), casefold=True)
-    digest = hmac.new(key, struct.pack(">Q", counter), "sha1").digest()
-    offset = digest[-1] & 0x0F
-    value = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 1_000_000
-    return f"{value:06d}"
-def valid_totp(secret: str, otp: str) -> bool:
-    now = int(time.time())
-    return any(hmac.compare_digest(totp_code(secret, now + drift * 30), otp) for drift in (-1, 0, 1))
+def reauthenticate(db: DBSession, ident, password: str, otp: str | None = None, require_otp: bool = False):
+    """Check the password (and code) again before an account security change.
+
+    A failure commits only the attempt counter. On success nothing is committed:
+    a commit would end the transaction that carries the PostgreSQL tenant setting,
+    and the audit event the caller adds next would be refused by row security.
+    """
+    user = ident["user"]
+    # One attempt at a time per account, so parallel guesses are all counted.
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    rate = check_rate_limit(db, f"reauth:{user.id}")
+    try: valid = ph.verify(user.password_hash, password)
+    except Exception: valid = False
+    if not valid:
+        record_rate_limit(db, rate)
+        fail(401, "INVALID_PASSWORD", "Current password is incorrect")
+    if require_otp and not consume_totp(db, user, otp):
+        record_rate_limit(db, rate)
+        fail(422, "INVALID_MFA_CODE", "A valid, unused authenticator code is required")
+    db.delete(rate)
 def auth(request: Request, db: DBSession = Depends(get_db)):
     sid = request.cookies.get(settings.session_cookie)
     s = db.get(Session, sid) if sid else None
@@ -329,7 +347,7 @@ def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)
     if not valid:
         record_rate_limit(db, rate)
         fail(401, "INVALID_LOGIN", "Invalid email or password")
-    if user.mfa_enabled and (not body.otp or not valid_totp(user.mfa_secret or "", body.otp)):
+    if user.mfa_enabled and not consume_totp(db, user, body.otp):
         record_rate_limit(db, rate)
         fail(401, "MFA_REQUIRED", "A valid authenticator code is required")
     clear_rate_limit(db, f"login:{key}")
@@ -345,16 +363,16 @@ def login(body: Credentials, response: Response, db: DBSession = Depends(get_db)
         samesite=settings.session_cookie_samesite,
         max_age=settings.session_ttl_hours * 3600,
     )
-    return {"id": user.id, "email": user.email, "display_name": user.display_name, "tenant": {"id": tenant.id, "name": tenant.name}, "role": membership.role, "extra_roles": membership.extra_roles or [], "csrf_token": csrf}
+    return {"id": user.id, "email": user.email, "display_name": user.display_name, "tenant": {"id": tenant.id, "name": tenant.name}, "role": membership.role, "extra_roles": membership.extra_roles or [], "assigned_transformer_id": membership.assigned_transformer_id, "csrf_token": csrf}
 @app.post("/api/v1/auth/logout")
 def logout(response: Response, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
     ident["session"].revoked_at = utcnow(); db.commit(); response.delete_cookie(settings.session_cookie); return {"ok": True}
 @app.get("/api/v1/auth/me")
-def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "extra_roles": ident["membership"].extra_roles or [], "csrf_token": ident["session"].csrf_token}
+def me(ident=Depends(auth)): return {"id": ident["user"].id, "email": ident["user"].email, "tenant": {"id": ident["tenant"].id, "name": ident["tenant"].name}, "role": ident["membership"].role, "extra_roles": ident["membership"].extra_roles or [], "assigned_transformer_id": ident["membership"].assigned_transformer_id, "csrf_token": ident["session"].csrf_token}
 
 def managed_user_view(user: User, membership: TenantMembership) -> dict:
     return {"id": user.id, "email": user.email, "display_name": user.display_name,
-            "role": membership.role, "extra_roles": membership.extra_roles or [], "is_active": user.is_active, "created_at": user.created_at.isoformat()}
+            "role": membership.role, "extra_roles": membership.extra_roles or [], "assigned_transformer_id": membership.assigned_transformer_id, "is_active": user.is_active, "created_at": user.created_at.isoformat()}
 
 @app.get("/api/v1/admin/users")
 def list_managed_users(ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
@@ -427,6 +445,22 @@ def update_managed_user_extra_roles(user_id: str, body: ManagedUserExtraRolesInp
         db.commit()
     return {"user": managed_user_view(user, membership)}
 
+@app.put("/api/v1/admin/users/{user_id}/assigned-transformer")
+def update_managed_user_assignment(user_id: str, body: ManagedUserAssignmentInput, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
+    user = scoped_managed_user(db, ident, user_id)
+    membership = db.scalar(select(TenantMembership).where(TenantMembership.user_id == user.id, TenantMembership.tenant_id == ident["tenant"].id))
+    if body.transformer_id is not None and not db.scalar(select(Transformer.id).where(
+        Transformer.id == body.transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None))):
+        fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    old_id = membership.assigned_transformer_id
+    if old_id != body.transformer_id:
+        membership.assigned_transformer_id = body.transformer_id
+        for session in db.scalars(select(Session).where(Session.user_id == user.id, Session.tenant_id == ident["tenant"].id, Session.revoked_at.is_(None))):
+            session.revoked_at = utcnow()
+        audit(db, ident, "user.assigned_transformer_change", "user", user.id, {"old_transformer_id": old_id, "new_transformer_id": body.transformer_id})
+        db.commit()
+    return {"user": managed_user_view(user, membership)}
+
 @app.post("/api/v1/admin/users/{user_id}/reset-password")
 def reset_managed_user_password(user_id: str, response: Response, ident=Depends(role("ADMIN")), db: DBSession = Depends(get_db)):
     user = scoped_managed_user(db, ident, user_id)
@@ -449,28 +483,40 @@ def deactivate_managed_user(user_id: str, ident=Depends(role("ADMIN")), db: DBSe
     db.commit()
     return {"ok": True}
 @app.post("/api/v1/auth/mfa/enroll")
-def enroll_mfa(ident=Depends(write_auth), db: DBSession = Depends(get_db)):
-    secret = base64.b32encode(token_urlsafe(20).encode()[:20]).decode().rstrip("=")
-    ident["user"].mfa_secret = secret
-    ident["user"].mfa_enabled = False
+def enroll_mfa(body: MfaEnroll, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    user = ident["user"]
+    reauthenticate(db, ident, body.current_password, body.otp, require_otp=user.mfa_enabled)
+    # The active secret keeps protecting the account until the new one is verified.
+    secret = user.mfa_pending_secret = new_secret()
+    audit(db, ident, "auth.mfa_enroll", "user", user.id, {"replaces_active": user.mfa_enabled})
     db.commit()
-    label = f"Transformer FSP:{ident['user'].email}"
+    label = f"Transformer FSP:{user.email}"
     issuer = "Transformer FSP"
     uri = f"otpauth://totp/{label}?secret={secret}&issuer={issuer}&algorithm=SHA1&digits=6&period=30"
-    return {"secret": secret, "otpauth_uri": uri, "enabled": False}
+    return {"secret": secret, "otpauth_uri": uri, "enabled": user.mfa_enabled, "pending": True}
 @app.post("/api/v1/auth/mfa/verify")
-def verify_mfa(body: dict, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
-    otp = str(body.get("otp", ""))
-    if not ident["user"].mfa_secret or not valid_totp(ident["user"].mfa_secret, otp): fail(422, "INVALID_MFA_CODE", "Invalid authenticator code")
-    ident["user"].mfa_enabled = True
+def verify_mfa(body: MfaVerify, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    user = ident["user"]
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    rate = check_rate_limit(db, f"reauth:{user.id}")
+    counter = matching_counter(user.mfa_pending_secret, body.otp)
+    if counter is None:
+        record_rate_limit(db, rate)
+        fail(422, "INVALID_MFA_CODE", "Invalid authenticator code")
+    audit(db, ident, "auth.mfa_enable", "user", user.id, {"replaced_active": user.mfa_enabled})
+    user.mfa_secret, user.mfa_pending_secret, user.mfa_last_counter = user.mfa_pending_secret, None, counter
+    user.mfa_enabled = True
+    db.delete(rate)
     db.commit()
     return {"ok": True, "enabled": True}
 @app.post("/api/v1/auth/mfa/disable")
-def disable_mfa(body: dict, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
-    otp = str(body.get("otp", ""))
-    if not ident["user"].mfa_secret or not valid_totp(ident["user"].mfa_secret, otp): fail(422, "INVALID_MFA_CODE", "Invalid authenticator code")
-    ident["user"].mfa_enabled = False
-    ident["user"].mfa_secret = None
+def disable_mfa(body: MfaDisable, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    user = ident["user"]
+    if not user.mfa_enabled: fail(409, "MFA_NOT_ENABLED", "Two-step login is not enabled")
+    reauthenticate(db, ident, body.current_password, body.otp, require_otp=True)
+    user.mfa_enabled = False
+    user.mfa_secret = user.mfa_pending_secret = None
+    audit(db, ident, "auth.mfa_disable", "user", user.id)
     db.commit()
     return {"ok": True, "enabled": False}
 @app.get("/api/v1/auth/sessions")
@@ -500,9 +546,7 @@ def revoke_session(session_id: str, response: Response, request: Request, ident=
     return {"ok": True}
 @app.post("/api/v1/auth/password")
 def change_password(body: PasswordChange, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
-    try: valid = ph.verify(ident["user"].password_hash, body.current_password)
-    except Exception: valid = False
-    if not valid: fail(401, "INVALID_PASSWORD", "Current password is incorrect")
+    reauthenticate(db, ident, body.current_password)
     if body.current_password == body.new_password: fail(422, "PASSWORD_REUSED", "New password must differ from the current password")
     ident["user"].password_hash = ph.hash(body.new_password)
     audit(db, ident, "auth.password_change", "user", ident["user"].id)
@@ -511,9 +555,7 @@ def change_password(body: PasswordChange, ident=Depends(write_auth), db: DBSessi
 
 @app.post("/api/v1/auth/deactivate")
 def deactivate_account(body: AccountDeactivate, response: Response, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
-    try: valid = ph.verify(ident["user"].password_hash, body.current_password)
-    except Exception: valid = False
-    if not valid: fail(401, "INVALID_PASSWORD", "Current password is incorrect")
+    reauthenticate(db, ident, body.current_password)
     ident["user"].is_active = False
     db.query(Session).filter(Session.user_id == ident["user"].id, Session.revoked_at.is_(None)).update({Session.revoked_at: utcnow()})
     audit(db, ident, "auth.account_deactivate", "user", ident["user"].id)
@@ -562,8 +604,8 @@ def verify_email(body: EmailVerification, db: DBSession = Depends(get_db)):
 
 @app.get("/api/v1/projects")
 def projects(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
-    rows = db.scalars(select(Project).where(Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
-    return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
+    rows = db.scalars(select(Project).where(Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None), access.visible_clause(db, ident, "project")).order_by(Project.created_at, Project.id).offset(offset).limit(limit + 1)).all()
+    return {"items": [access.present(ident, "project", dump(x)) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/projects")
 def create_project(body: ProjectInput, ident=Depends(role(*PROJECT_WRITE_ROLES)), db: DBSession = Depends(get_db)):
     guard = guard_intelligence(validate_project(body.payload), ident, body.override_confirmations, body.override_reason)
@@ -580,7 +622,7 @@ def patch_project(project_id: str, body: ProjectPatch, ident=Depends(role(*PROJE
     persist_validation(row, guard); row.version += 1; db.flush(); db.add(ChangeLog(tenant_id=row.tenant_id, entity_type="project", entity_id=row.id, kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id)); audit(db, ident, "project.update", "project", row.id, {"guardrail": guard}); db.commit(); return dump(row)
 @app.get("/api/v1/transformers")
 def transformers(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
-    rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
+    rows = db.scalars(select(Transformer).where(Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None), access.visible_clause(db, ident, "transformer")).order_by(Transformer.created_at, Transformer.id).offset(offset).limit(limit + 1)).all()
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/transformers")
 def create_transformer(body: TransformerInput, ident=Depends(role(*TRANSFORMER_WRITE_ROLES)), db: DBSession = Depends(get_db)):
@@ -617,8 +659,8 @@ def patch_transformer(transformer_id: str, body: TransformerPatch, ident=Depends
 @app.get("/api/v1/projects/{project_id}")
 def get_project(project_id: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
     row = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None)))
-    if not row: fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
-    return dump(row)
+    if not row or not access.can_read_row(db, ident, "project", row): fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
+    return access.present(ident, "project", dump(row))
 
 @app.delete("/api/v1/projects/{project_id}")
 def delete_project(project_id: str, body: DeleteInput | None = None, ident=Depends(role(*PROJECT_WRITE_ROLES)), db: DBSession = Depends(get_db)):
@@ -631,7 +673,7 @@ def delete_project(project_id: str, body: DeleteInput | None = None, ident=Depen
 @app.get("/api/v1/transformers/{transformer_id}")
 def get_transformer(transformer_id: str, ident=Depends(auth), db: DBSession = Depends(get_db)):
     row = db.scalar(select(Transformer).where(Transformer.id == transformer_id, Transformer.tenant_id == ident["tenant"].id, Transformer.deleted_at.is_(None)))
-    if not row: fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
+    if not row or not access.can_read_row(db, ident, "transformer", row): fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
     return dump(row)
 
 @app.delete("/api/v1/transformers/{transformer_id}")
@@ -656,7 +698,7 @@ ALLOWED_TYPES = RECORD_TYPES
 @app.get("/api/v1/records/{record_type}")
 def records(record_type: str, offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(auth), db: DBSession = Depends(get_db)):
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
-    rows = db.scalars(select(Record).where(Record.tenant_id == ident["tenant"].id, Record.record_type == record_type, Record.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
+    rows = db.scalars(select(Record).where(Record.tenant_id == ident["tenant"].id, Record.record_type == record_type, Record.deleted_at.is_(None), access.visible_clause(db, ident, record_type)).order_by(Record.created_at, Record.id).offset(offset).limit(limit + 1)).all()
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/records/{record_type}")
 def create_record(record_type: str, body: RecordInput, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession = Depends(get_db)):
@@ -666,6 +708,8 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(role(*RECOR
         validate_payload(record_type, body.payload)
     except ValueError as exc:
         fail(422, "INVALID_RECORD", "Record payload does not match its schema", {"schema": str(exc)})
+    denied = access.denied_target(db, ident, body.project_id, body.transformer_id, body.payload)
+    if denied: fail(404, f"{denied}_NOT_FOUND", f"{denied.capitalize()} is outside scope")
     if body.project_id and not db.scalar(select(Project).where(Project.id == body.project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None))):
         fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     transformer = None
@@ -690,7 +734,7 @@ def get_record(record_type: str, record_id: str, ident=Depends(auth), db: DBSess
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
     row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
                                          Record.tenant_id == ident["tenant"].id, Record.deleted_at.is_(None)))
-    if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
+    if not row or not access.can_read_row(db, ident, record_type, row): fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
     return dump(row)
 
 @app.patch("/api/v1/records/{record_type}/{record_id}")
@@ -698,7 +742,7 @@ def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depe
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
     row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
                                          Record.tenant_id == ident["tenant"].id, Record.deleted_at.is_(None)).with_for_update())
-    if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
+    if not row or not access.can_read_row(db, ident, record_type, row): fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
     if body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Record has changed", {"current": dump(row)})
     status = body.status if body.status is not None else row.status
     payload = {**(row.payload or {}), **body.payload} if body.payload is not None else dict(row.payload or {})
@@ -713,6 +757,8 @@ def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depe
         and (project_id != row.project_id or transformer_id != row.transformer_id)
     ):
         fail(403, "NOT_OWNER", "Only the creator or an authorized reviewer can change this record")
+    denied = access.denied_target(db, ident, project_id, transformer_id, payload, row)
+    if denied: fail(404, f"{denied}_NOT_FOUND", f"{denied.capitalize()} is outside scope")
     if project_id and not db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == row.tenant_id, Project.deleted_at.is_(None))):
         fail(404, "PROJECT_NOT_FOUND", "Project is outside scope")
     transformer = None
@@ -745,7 +791,7 @@ def delete_record(record_type: str, record_id: str, body: DeleteInput | None = N
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
     row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
                                          Record.tenant_id == ident["tenant"].id).with_for_update())
-    if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
+    if not row or not access.can_read_row(db, ident, record_type, row): fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
     result = delete_entity(db, ident, row, record_type, body.base_version if body else None, "record")
     db.commit()
     return result
@@ -760,7 +806,7 @@ class VacuumOverrideInput(BaseModel):
 def override_vacuum_result(record_id: str, body: VacuumOverrideInput, ident=Depends(write_auth), db: DBSession=Depends(get_db)):
     row = db.scalar(select(Record).where(Record.id == record_id, Record.tenant_id == ident["tenant"].id,
                                         Record.record_type == "vacuumLogs", Record.deleted_at.is_(None)).with_for_update())
-    if not row:
+    if not row or not access.can_read_row(db, ident, "vacuumLogs", row):
         fail(404, "RECORD_NOT_FOUND", "Vacuum record not found")
     if row.version != body.version:
         fail(409, "VERSION_CONFLICT", "Record has changed")
@@ -800,7 +846,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             stored = dict(previous.result)
             prior_hash = stored.pop("_request_hash", None)
             out.append({"operation_id": op.operation_id, "status": "rejected",
-                        "error": {"code": "IDEMPOTENCY_KEY_REUSE"}} if prior_hash and prior_hash != request_hash else stored)
+                        "error": {"code": "IDEMPOTENCY_KEY_REUSE"}} if prior_hash and prior_hash != request_hash
+                       else access.replayed_result(db, ident, op.entity_type, stored))
             continue
 
         def reject(code):
@@ -819,6 +866,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             result = reject("INVALID_FIELD")
         elif model is None:
             result = reject("UNKNOWN_ENTITY")
+        elif row and not access.can_read_row(db, ident, op.entity_type, row):
+            result = reject("ID_CONFLICT" if op.kind == "create" else "UNKNOWN_ENTITY")
         elif op.entity_type in ALLOWED_TYPES and not has_role(membership.role, membership.extra_roles, set(RECORD_WRITE_ROLES)):
             result = reject("FORBIDDEN")
         elif row and (isinstance(row, Record) and row.record_type != op.entity_type):
@@ -877,6 +926,10 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
 
         project_id = op.data.get("project_id", op.data.get("projectId", getattr(row, "project_id", None)))
         transformer_id = op.data.get("transformer_id", op.data.get("transformerId", getattr(row, "transformer_id", None)))
+        if result is None and op.entity_type in ALLOWED_TYPES:
+            denied = access.denied_target(db, ident, project_id, transformer_id, payload, row)
+            if denied:
+                result = reject(f"{denied}_NOT_FOUND")
         if result is None and op.entity_type in {"transformer", *ALLOWED_TYPES} and project_id:
             project = db.scalar(select(Project).where(Project.id == project_id, Project.tenant_id == tenant_id, Project.deleted_at.is_(None)))
             if not project:
@@ -978,16 +1031,12 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
 @app.get("/api/v1/sync/pull")
 def sync_pull(cursor: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100),
               ident=Depends(auth), db: DBSession = Depends(get_db)):
-    rows = db.scalars(select(ChangeLog).where(ChangeLog.tenant_id == ident["tenant"].id,
-                                              ChangeLog.sequence > cursor).order_by(ChangeLog.sequence).limit(limit)).all()
-    return {"items": [{"cursor": r.sequence, "entity_type": r.entity_type, "entity_id": r.entity_id,
-                       "kind": r.kind, "version": r.version, "data": r.payload} for r in rows],
-            "next_cursor": rows[-1].sequence if rows else cursor, "has_more": len(rows) == limit}
+    return access.pull_page(db, ident, cursor, limit, dump)
 
 @app.get("/api/v1/audit")
 def audit_events(offset: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=100), ident=Depends(role("ADMIN", "SERVICE_MANAGER", "PLANT_HEAD")), db: DBSession = Depends(get_db)):
-    rows = db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == ident["tenant"].id).order_by(AuditEvent.created_at.desc()).offset(offset).limit(limit + 1)).all()
-    return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
+    rows = db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == ident["tenant"].id).order_by(AuditEvent.created_at.desc(), AuditEvent.id).offset(offset).limit(limit + 1)).all()
+    return {"items": [access.audit_view(ident, dump(x)) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 
 @app.post("/api/v1/attachments/init")
 def attachment_init(owner_type: str, owner_id: str, filename: str, mime_type: str, bytes: int, sha256_hex: str, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession=Depends(get_db)):
