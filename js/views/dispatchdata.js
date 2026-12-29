@@ -103,7 +103,7 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
               <button class="btn btn-xs btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openView('${r.id}')`}">👁 View</button>
               ${_canWrite() ? `
               <button class="btn btn-xs btn-outline csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openEdit('${r.id}')`}">✏️ Edit</button>
-              <button class="btn btn-xs btn-danger csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.confirmDelete('${r.id}')`}">🗑</button>` : ''}
+              ${Auth.canDelete(r) ? `<button class="btn btn-xs btn-danger csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.confirmDelete('${r.id}')`}">🗑</button>` : ''}` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -561,7 +561,7 @@ const ViewDispatchData = globalThis.ViewDispatchData = (() => {
 
   function confirmDelete(id) {
     const r = FDD.find(id);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.confirmDanger(
       'Delete Dispatch Record',
       `Delete dispatch record "${r.dispatchRefNo}"? This cannot be undone.`,

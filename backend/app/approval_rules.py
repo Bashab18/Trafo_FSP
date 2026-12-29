@@ -267,7 +267,15 @@ COLLABORATION: dict[str, tuple[frozenset, frozenset | None]] = {
     # Everyone may submit a complaint, but only handlers (manageComplaints) process one.
     "complaints": (_SENIOR | _ACCESS_SAFETY, None),
     "commissioningChecklists": (_ENGINEERING | {"QA_INSPECTOR", "THIRD_PARTY_INSPECTOR"}, None),
+    # Logs that run over several shifts, so a colleague completes them. They hold
+    # results, not approvals; whoever wrote a vacuum log cannot review its result.
+    "vacuumLogs": (_ENGINEERING | {"QA_INSPECTOR"}, None),
+    "preCommTests": (_ENGINEERING | {"QA_INSPECTOR", "THIRD_PARTY_INSPECTOR"}, None),
+    "postCommLogs": (_ENGINEERING | {"QA_INSPECTOR", "THIRD_PARTY_INSPECTOR"}, None),
+    "postChargingChecks": (_ENGINEERING | {"QA_INSPECTOR", "THIRD_PARTY_INSPECTOR"}, None),
 }
+# Written by the reviewer of a vacuum result (or derived), so not measurement content.
+VACUUM_REVIEW_FIELDS = _set("resultOverride", "leakRatePass")
 # Clearing an environmental gate without a reading is an override (gateOverride).
 GATE_OVERRIDE_FIELDS = _set("isCleared", "clearedBy", "clearedAt", "overrideReason")
 GATE_OVERRIDE_ROLES = _set("ADMIN", "PLANT_HEAD")
@@ -554,8 +562,10 @@ def record_authors(record_type: str, creator_id: str | None, payload: dict, hist
     """
     flow = WORKFLOWS.get(record_type)
     authors = {creator_id} if creator_id else set()
-    if flow is None:
+    if flow is None and record_type != "vacuumLogs":
         return authors
+    if flow is None:
+        flow = Workflow(initial=(), steps={}, open=frozenset(), shared=VACUUM_REVIEW_FIELDS)
     authors |= {payload[name] for name in flow.author_fields if isinstance(payload.get(name), str)}
     neutral = flow.shared | flow.evidence | {"raisedById"} | set(flow.author_fields)
     before = None

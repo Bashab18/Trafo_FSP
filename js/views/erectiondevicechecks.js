@@ -70,7 +70,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
     all()       { return DB.all('erectionDeviceChecks').sort((a,b) => (b.checkDate||b.createdAt||'').localeCompare(a.checkDate||a.createdAt||'')); },
     find(id)    { return DB.find('erectionDeviceChecks', id); },
     forTx(tid)  { return EDC.all().filter(c => c.transformerId === tid); },
-    create(d)   { return DB.insert('erectionDeviceChecks', d); },
+    create(d)   { return DB.insert('erectionDeviceChecks', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('erectionDeviceChecks', id, d); },
     remove(id)  { return DB.delete('erectionDeviceChecks', id); },
   };
@@ -165,7 +165,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
           </td>
           <td>
             <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')`}">Edit</button>
-            <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>
+            ${Auth.canDelete(c) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>` : ''}
           </td>
         </tr>`;
     }).join('');
@@ -634,6 +634,7 @@ const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
   }
 
   function confirmDelete(id, tid) {
+    if (Auth.refuseDelete(EDC.find(id))) return;
     Modal.confirmDanger('Delete Device Check', 'Delete this device check record?', () => _doDelete(id, tid));
   }
 

@@ -363,6 +363,7 @@ const ViewPostCharging = globalThis.ViewPostCharging = (() => {
     });
     if (!valid) { Validate.showErrors(errors, document.getElementById('pc-form')); return; }
 
+    if (editId && Auth.refuseMove(PostChargingChecks.find(editId), data.transformerId)) return;
     if (editId) { PostChargingChecks.update(editId, data, actor); toast('Check updated.', 'success'); }
     else        { PostChargingChecks.create(data, actor);          toast('Check saved.',   'success'); }
 

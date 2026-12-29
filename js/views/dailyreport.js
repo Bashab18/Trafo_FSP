@@ -228,7 +228,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
                      <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.printReport('${r.id}')`}">Print</button>
                      ${isDraft ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.openEditModal('${r.id}')`}">Edit</button>` : ''}
                      ${isDraft ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.submitReport('${r.id}')`}">Submit</button>` : ''}
-                     ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.approveReport('${r.id}')`}">Approve</button>` : ''}
+                     ${r.status === 'SUBMITTED' && canApprove && !Auth.wrote(r) ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.approveReport('${r.id}')`}">Approve</button>` : ''}
                    </div>
                  </div>
                </div>`;
@@ -272,7 +272,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
           <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.printReport('${r.id}')`}">🖨 Print</button>
           ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.openEditModal('${r.id}')`}">Edit</button>` : ''}
           ${(r.status || 'DRAFT') === 'DRAFT' ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.submitReport('${r.id}')`}">Submit</button>` : ''}
-          ${r.status === 'SUBMITTED' && canApprove ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.approveReport('${r.id}')`}">Approve</button>` : ''}
+          ${r.status === 'SUBMITTED' && canApprove && !Auth.wrote(r) ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDailyReport.approveReport('${r.id}')`}">Approve</button>` : ''}
         </div>
       </div>
 
@@ -645,6 +645,7 @@ const ViewDailyReport = globalThis.ViewDailyReport = (() => {
     const r = DB.find('dailyReports', reportId);
     if (!r) { toast('Report not found', 'danger'); return; }
     if (r.status !== 'SUBMITTED') { toast('Only SUBMITTED reports can be approved', 'danger'); return; }
+    if (Auth.wrote(r)) { toast('Someone other than the author must approve this', 'error'); return; }
 
     const u = Auth.currentUser();
     const prev = { ...r };

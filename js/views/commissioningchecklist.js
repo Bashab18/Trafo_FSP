@@ -149,7 +149,7 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
     all()       { return DB.all('commissioningChecklists').sort((a,b) => (b.startDate||b.createdAt||'').localeCompare(a.startDate||a.createdAt||'')); },
     find(id)    { return DB.find('commissioningChecklists', id); },
     forTx(tid)  { return CCL.all().filter(c => c.transformerId === tid); },
-    create(d)   { return DB.insert('commissioningChecklists', d); },
+    create(d)   { return DB.insert('commissioningChecklists', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('commissioningChecklists', id, d); },
     remove(id)  { return DB.delete('commissioningChecklists', id); },
   };
@@ -241,7 +241,7 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
         <td>${esc(c.reviewedBy) || '—'}</td>
         <td>
           <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist.openChecklist('${tx.id}','${c.id}')`}">Open</button>
-          <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist.confirmDelete('${c.id}')`}">Del</button>
+          ${Auth.canDelete(c) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCommissioningChecklist.confirmDelete('${c.id}')`}">Del</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -423,6 +423,7 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
     const tx   = document.getElementById('ccl-tx')?.value;
     const date = document.getElementById('ccl-date')?.value;
     if (!tx || !date) { toast('Transformer and date are required', 'error'); return; }
+    if (editId && Auth.refuseMove(CCL.find(editId), tx)) return;
 
     const checks = {};
     SECTIONS.forEach(sec => sec.items.forEach(item => {
@@ -471,7 +472,7 @@ const ViewCommissioningChecklist = globalThis.ViewCommissioningChecklist = (() =
 
   function confirmDelete(id) {
     const c = CCL.find(id);
-    if (!c) return;
+    if (!c || Auth.refuseDelete(c)) return;
     if (c.finalised && !Auth.can(_PRIV)) { toast('Finalised checklists can only be deleted by an Admin or Service Manager', 'error'); return; }
     const tid = c.transformerId;
     Modal.confirmDanger('Delete Checklist', 'Delete this checklist? This cannot be undone.', () => _doDelete(id, tid));

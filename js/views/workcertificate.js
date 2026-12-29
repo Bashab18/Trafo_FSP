@@ -231,12 +231,16 @@ const ViewWorkCertificate = globalThis.ViewWorkCertificate = (() => {
     `);
   }
 
+  // Whoever wrote or issued a certificate cannot also accept it.
+  const _isOwn = c => Auth.wrote(c)
+    || DB.filter('auditTrail', a => a.entityId === c.id && a.action === 'ISSUE').some(a => a.actorId === Auth.currentUser()?.id);
+
   /* ── Single certificate card ────────────────────────────────────────── */
 
   function renderCertCard(c, woId) {
     const canDelete = Auth.can(['ADMIN']) && c.status === 'DRAFT';
     const canIssue  = c.status === 'DRAFT' && canManage();
-    const canAccept = c.status === 'ISSUED' && canRespond();
+    const canAccept = c.status === 'ISSUED' && canRespond() && !_isOwn(c);
     const canReject = c.status === 'ISSUED' && canRespond();
 
     return `
@@ -469,6 +473,7 @@ const ViewWorkCertificate = globalThis.ViewWorkCertificate = (() => {
     const c = DB.find('workCertificates', id);
     if (!c) { toast('Certificate not found', 'danger'); return; }
     if (c.status !== 'ISSUED') { toast('Only ISSUED certificates can be accepted', 'danger'); return; }
+    if (_isOwn(c)) { toast('Someone other than the issuer must accept this certificate', 'danger'); return; }
 
     const u    = Auth.currentUser();
     const iso  = nowIso();

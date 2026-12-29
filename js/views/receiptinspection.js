@@ -150,7 +150,7 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
         <td>
           <div class="csp-style-966656f704">
             <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openDetail('${r.id}')`}">View</button>
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
+            ${canEdit && Auth.canDelete(r) ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -219,7 +219,7 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
                   <td>${statusBadge(r.overallStatus)}</td>
                   <td>
                     <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openDetail('${r.id}')`}">View</button>
-                    ${canEditRI() ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
+                    ${canEditRI() && Auth.canDelete(r) ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
                   </td>
                 </tr>`).join('')}
           </tbody>
@@ -762,7 +762,7 @@ const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
   function confirmDelete(id) {
     if (!canEditRI()) { toast('Permission denied', 'error'); return; }
     const r = RI.find(id);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.confirmDanger('Delete Inspection Record', `Delete inspection record dated ${fmtD(r.inspectionDate)}?`, () => {
       RI.delete(id, Auth.currentUser().id);
       toast('Record deleted', 'danger');

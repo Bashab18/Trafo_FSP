@@ -90,7 +90,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
     const u    = Auth.currentUser();
     const btns = [];
 
-    if (p.status === 'DRAFT' && Auth.can(['ADMIN','SAFETY_OFFICER'])) {
+    if (p.status === 'DRAFT' && Auth.can(['ADMIN','SAFETY_OFFICER']) && !Auth.created(p)) {
       btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHotWork.issueHWP('${p.id}')`}">Issue</button>`);
     }
     if (p.status === 'ISSUED') {
@@ -415,6 +415,7 @@ const ViewHotWork = globalThis.ViewHotWork = (() => {
     }
     const p = DB.find('hotWorkPermits', id);
     if (!p || p.status !== 'DRAFT') { toast('Permit must be in DRAFT to issue', 'error'); return; }
+    if (Auth.created(p)) { toast('Someone other than the person who prepared this permit must issue it', 'error'); return; }
     const u   = Auth.currentUser();
     const now = new Date().toISOString();
     DB.update('hotWorkPermits', id, { status: 'ISSUED', issuedById: u.id, updatedAt: now });

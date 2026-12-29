@@ -242,7 +242,7 @@ const ViewTankCheck = globalThis.ViewTankCheck = (() => {
           <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
             <div class="table-action-cell">
               <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.renderDetail('${c.id}')`}">View</button>
-              <button class="btn btn-ghost btn-icon btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.confirmDelete('${c.id}')`}" title="Delete">${iconTrash()}</button>
+              ${Auth.canDelete(c) ? `<button class="btn btn-ghost btn-icon btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.confirmDelete('${c.id}')`}" title="Delete">${iconTrash()}</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -667,6 +667,7 @@ const ViewTankCheck = globalThis.ViewTankCheck = (() => {
   }
 
   function confirmDelete(id) {
+    if (Auth.refuseDelete(TankChecks.find(id))) return;
     Modal.open('Delete Check', `
       <p>Permanently delete this tank check record?</p>
       <div class="form-actions">

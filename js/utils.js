@@ -13,6 +13,12 @@ function esc(v) {
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/* A device may not know everyone. Keep the stored person selected in a list of
+   users instead of silently replacing or clearing them on the next save. */
+function unlistedPerson(id, users) {
+  return id && !users.some(u => u.id === id) ? `<option value="${esc(id)}" selected>Another user (keep)</option>` : '';
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    PAGINATOR — reusable pagination helper
    ══════════════════════════════════════════════════════════════════════════ */

@@ -47,7 +47,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     all()       { return DB.all('postCommLogs').sort((a,b) => (b.logDateTime||b.createdAt||'').localeCompare(a.logDateTime||a.createdAt||'')); },
     find(id)    { return DB.find('postCommLogs', id); },
     forTx(tid)  { return PCL.all().filter(l => l.transformerId === tid); },
-    create(d)   { return DB.insert('postCommLogs', d); },
+    create(d)   { return DB.insert('postCommLogs', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('postCommLogs', id, d); },
     remove(id)  { return DB.delete('postCommLogs', id); },
   };
@@ -177,7 +177,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
         <td><span class="badge ${STATUS_MAP[l.status]||'badge-default'}">${l.status||'PENDING'}</span></td>
         <td>
           <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.openEdit('${l.id}')`}">Edit</button>
-          <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')`}">Del</button>
+          ${Auth.canDelete(l) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')`}">Del</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -459,7 +459,15 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     body.appendChild(btn);
   }
 
+  /* The gas reading saved with a DGA sample belongs to whoever entered it. */
+  function _lockedDga(id) {
+    const locked = DB.filter('dgaReadings', r => r.postCommLogId === id).some(r => !Auth.canDelete(r));
+    if (locked) toast('Only the person who entered this gas sample or an administrator can change it', 'error');
+    return locked;
+  }
+
   function openEdit(id) {
+    if (_lockedDga(id)) return;
     const rec = PCL.find(id);
     if (!rec) return;
     Modal.open('Edit Post-Commissioning Entry', _formHtml(rec.transformerId, rec), 'lg');
@@ -469,12 +477,13 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
     btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
-      <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')`}">Delete</button>
+      ${Auth.canDelete(rec) ? `<button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')`}">Delete</button>` : ''}
       <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog._save('${id}')`}">Update</button>`;
     body.appendChild(btn);
   }
 
   function confirmDelete(id, tid) {
+    if (Auth.refuseDelete(PCL.find(id)) || _lockedDga(id)) return;
     Modal.confirmDanger('Delete Entry', 'Delete this log entry? This cannot be undone.', () => _doDelete(id, tid));
   }
 
@@ -562,6 +571,7 @@ const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
         toast('Enter valid non-negative gas readings', 'error'); return;
       }
     }
+    if (editId && Auth.refuseMove(PCL.find(editId), tx)) return;
     if (editId) {
       PCL.update(editId, data);
       toast('Entry updated', 'success');

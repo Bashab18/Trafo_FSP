@@ -220,9 +220,9 @@ def normalize_body(record_type: str, body, *, creating: bool):
     except InvalidRecordField as exc:
         fail(422, "INVALID_RECORD", "Record fields are not valid", {"schema": str(exc)})
 def approval_context(db, ident, row: Record, status: str) -> dict:
-    """Roles and content authors for validate_record. History is read only when approving."""
+    """Roles and content authors for validate_record. History is read only when approving or reviewing."""
     authors = set()
-    if is_approval(row.record_type, row.status, status):
+    if row.record_type == "vacuumLogs" or is_approval(row.record_type, row.status, status):
         history = db.execute(select(ChangeLog.actor_id, ChangeLog.payload).where(
             ChangeLog.tenant_id == row.tenant_id, ChangeLog.entity_type == row.record_type,
             ChangeLog.entity_id == row.id).order_by(ChangeLog.sequence)).all()
@@ -837,7 +837,7 @@ def override_vacuum_result(record_id: str, body: VacuumOverrideInput, ident=Depe
     payload = {**(row.payload or {}), "resultOverride": {"result": body.result, "reason": body.reason}}
     errors = validate_record("vacuumLogs", payload, row.status, creating=False, creator_id=row.created_by,
                              actor_id=ident["user"].id, previous_status=row.status, previous_payload=row.payload,
-                             actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
+                             **approval_context(db, ident, row, row.status))
     if errors:
         fail(422, "INVALID_RECORD", "Override validation failed", errors)
     row.payload = payload

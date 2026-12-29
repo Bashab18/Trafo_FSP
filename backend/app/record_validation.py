@@ -4,7 +4,8 @@ from datetime import datetime, timezone
 from math import isfinite
 import re
 
-from .approval_rules import APPROVED_STATES, RESULT_STATES, WORKFLOWS, create_errors, status_key, update_errors
+from .approval_rules import (APPROVED_STATES, RESULT_STATES, VACUUM_REVIEW_FIELDS, WORKFLOWS, changed_fields, create_errors,
+                             status_key, update_errors)
 from .record_registry import FIELD_RECORD_TYPES
 from .validation_catalogue import validate_by_rule
 
@@ -111,7 +112,9 @@ def validate_record(record_type: str, payload: dict, status: str, *, creating: b
         if override is not None and override != old:
             if not isinstance(override, dict) or set(override) - {"result", "reason"}:
                 errors["resultOverride"] = "Submit only a result and reason."
-            elif not actor_roles or not actor_roles.intersection({"PLANT_HEAD", "QA_INSPECTOR"}) or creating or actor_id == creator_id:
+            elif not actor_roles or not actor_roles.intersection({"PLANT_HEAD", "QA_INSPECTOR"}) or creating \
+                    or actor_id in {creator_id, *(authors or ())} \
+                    or changed_fields(previous_payload or {}, payload) - VACUUM_REVIEW_FIELDS:
                 errors["resultOverride"] = "A separate authorized reviewer must record the override."
             elif not isinstance(override.get("result"), bool) or not isinstance(override.get("reason"), str) or not 10 <= len(override["reason"].strip()) <= 500:
                 errors["resultOverride"] = "Provide a boolean result and a reason of 10–500 characters."

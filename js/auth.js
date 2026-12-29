@@ -374,6 +374,45 @@ const Auth = (() => {
     return can(PERMS[perm] || []);
   }
 
+  /* ── Whose record is it ─────────────────────────────────────────────── */
+  /* The server lets only the creator or an administrator delete a record, and
+     never lets an author approve their own. Screens ask here first: a refused
+     change would stay on the device as a failed item. A creator this device
+     cannot recognise counts as somebody else. */
+  function _did(rec, test) {
+    const u = currentUser();
+    return !!(u && rec) && DB.filter('auditTrail', a => a.entityId === rec.id && a.actorId === u.id).some(test);
+  }
+
+  function created(rec) {
+    const u = currentUser();
+    if (!u || !rec) return false;
+    return !rec.serverVersion || [rec.createdById, rec.createdBy, rec.created_by].includes(u.id)
+      || _did(rec, a => a.action === 'CREATE');
+  }
+
+  /** Created the record or changed its content; a plain status step does not count. */
+  function wrote(rec) {
+    return created(rec) || _did(rec, a => a.previousState && a.newState
+      && (a.newState.status ?? a.previousState.status) === a.previousState.status);
+  }
+
+  function canDelete(rec) { return can(['ADMIN']) || created(rec); }
+
+  /** True, with a message, when the server would refuse the delete. */
+  function refuseDelete(rec) {
+    if (!rec || canDelete(rec)) return false;
+    toast('Only the person who created this record or an administrator can delete it', 'error');
+    return true;
+  }
+
+  /** True, with a message, when a colleague's log would move to another transformer. */
+  function refuseMove(rec, transformerId) {
+    if (!rec || (rec.transformerId || null) === (transformerId || null) || canDelete(rec)) return false;
+    toast('Only the person who created this record or an administrator can move it to another transformer', 'error');
+    return true;
+  }
+
   /* ── Public helpers for other modules ───────────────────────────────── */
   /** Returns the allowed role array for a named permission. */
   function roles(perm) { return PERMS[perm] || ALL_ROLES; }
@@ -397,7 +436,7 @@ const Auth = (() => {
 
   return {
     login, logout, isAuthenticated, currentUser, getSession,
-    can, canDo,
+    can, canDo, created, wrote, canDelete, refuseDelete, refuseMove,
     roles, allPerms, allRoles, myPerms,
     hashPassword, verifyPassword, setPassword, isHashed,
   };
