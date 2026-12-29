@@ -1217,12 +1217,13 @@ document.querySelectorAll('.demo-btn').forEach(btn => {
 });
 
 // Logout
-document.getElementById('logout-btn').addEventListener('click', () => {
+document.getElementById('logout-btn').addEventListener('click', async () => {
   // Order matters. Clear the session first, then wipe what is on screen, then
   // reload. Hiding #app-shell is not enough on its own: it only sets
   // display:none, so the previous user's rendered records — and their name in
   // the footer — stay in the DOM for whoever picks the tablet up next.
-  try { Auth.logout(); } catch (e) { console.error('TFSP: logout failed', e); }
+  let ended;
+  try { ended = Auth.logout(); } catch (e) { console.error('TFSP: logout failed', e); }
   try {
     ['main-content', 'user-chip', 'breadcrumb', 'sidebar-nav'].forEach(id => {
       const el = document.getElementById(id);
@@ -1230,8 +1231,11 @@ document.getElementById('logout-btn').addEventListener('click', () => {
     });
     document.getElementById('db-fault-bar')?.remove();
     Modal.close();
+    // The reload below would wipe whatever the next person has typed by then.
+    document.getElementById('login-form').classList.add('hidden');
     App.showLogin();
   } catch (e) { console.error('TFSP: logout cleanup failed', e); }
+  await ended;
   // Full reload drops any in-memory state a view still holds. Data lives in
   // storage, so nothing is lost by it.
   try {

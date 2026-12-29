@@ -971,11 +971,12 @@ const ViewAdminPanel = globalThis.ViewAdminPanel = (() => {
         (unsent ? `${unsent} change(s) that were not sent to the server will be lost. ` : '') +
         'Records already on the server are not deleted. Data kept for other accounts stays on this device. There is NO undo.',
       async () => {
-        Auth.logout();
+        const ended = Auth.logout();
         await DB._wipe();   // v4: clears both localStorage and IndexedDB backends
         localStorage.removeItem('tfsp_admin_settings');
         localStorage.removeItem('tfsp_nav_collapsed');
         toast('Factory reset complete — reloading…', 'success');
+        await ended;
         setTimeout(() => location.reload(), 1200);
       },
       '⚠ Factory Reset'

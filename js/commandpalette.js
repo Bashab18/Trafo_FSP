@@ -174,8 +174,8 @@ const CommandPalette = globalThis.CommandPalette = (() => {
     FormDraft.clearAll();
     toast('All form drafts cleared', 'success');
   }
-  function signOut() {
-    if (typeof Auth !== 'undefined' && Auth.logout) Auth.logout();
+  async function signOut() {
+    if (typeof Auth !== 'undefined' && Auth.logout) await Auth.logout();
     location.reload();
   }
   function showShortcuts() {

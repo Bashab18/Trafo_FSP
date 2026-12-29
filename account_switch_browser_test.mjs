@@ -78,7 +78,11 @@ try {
     await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   };
   const signedIn = () => page.locator('#app-shell').waitFor({ state: 'visible' });
-  const signOut = async () => { await page.locator('#logout-btn').click(); await page.locator('#login-form').waitFor({ state: 'visible' }); };
+  const signOut = async () => {
+    await page.locator('#logout-btn').click();
+    await page.locator('#login-form').waitFor({ state: 'visible' });
+    assert.equal((await context.cookies(api)).length, 0, 'the server session outlived the sign-out');
+  };
   const remote = () => page.evaluate(async url => (await (await fetch(url + '/api/v1/projects', { credentials: 'include' })).json()).items?.map(p => p.id), api);
 
   // 1. Work entered on this device before live sign-in survives the first sign-in.

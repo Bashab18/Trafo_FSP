@@ -37,7 +37,7 @@ const TFSPApi = (() => {
   }
   async function login(email, password, otp) { const data = await request('/api/v1/auth/login', { method: 'POST', body: JSON.stringify({ email, password, ...(otp ? { otp } : {}) }) }); csrf = data.csrf_token; return data; }
   async function ensureSession() { if (!csrf) { const data = await request('/api/v1/auth/me'); csrf = data.csrf_token; if (data.id && data.tenant) DB._setServerAccount(data); return data; } return null; }
-  async function logout() { await ensureSession(); const data = await request('/api/v1/auth/logout', { method: 'POST' }); csrf = null; return data; }
+  async function logout() { await ensureSession(); DB._setServerAccount(null); const data = await request('/api/v1/auth/logout', { method: 'POST' }); csrf = null; return data; }
   async function ready() { const res = await fetch(base() + '/health/ready', { credentials: 'include' }); return res.json(); }
   // Sync only while the server session and the local store are the same account's.
   async function forAccount(work) { const token = DB.accountToken(); DB.assertAccount(token); const data = await work(() => DB.assertAccount(token)); DB.assertAccount(token); return data; }

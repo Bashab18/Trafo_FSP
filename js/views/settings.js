@@ -418,10 +418,11 @@ const ViewSettings = globalThis.ViewSettings = (() => {
   }
 
   async function doReset() {
-    Auth.logout();
+    const ended = Auth.logout();
     await DB._wipe();   // v4: clears both localStorage and IndexedDB backends
     Modal.close();
     toast('Data reset to seed', 'success');
+    await ended;
     window.location.reload();
   }
 
@@ -438,13 +439,14 @@ const ViewSettings = globalThis.ViewSettings = (() => {
   async function doWipe() {
     // Backups first: whose they are is read from the store that is about to go.
     try { await Backup.removeOwn(); } catch (e) {}
-    Auth.logout();
+    const ended = Auth.logout();
     try { await DB._wipe(); } catch (e) {}
     // The device id and the marker for parked data must outlive the wipe:
     // other accounts' unsent changes still depend on them.
     const keep = ['tfsp_device_id', 'tfsp_has_parked'].map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null);
     try { localStorage.clear(); keep.forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) {}
     Modal.close();
+    await ended;
     window.location.reload();
   }
 
