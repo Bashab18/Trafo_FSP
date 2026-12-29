@@ -13,6 +13,9 @@ def validate_catalogue_field(rule_id: str, value, *, required: bool = False) -> 
     """Server-side entry point for the canonical field/rule catalogue."""
     return validate_by_rule(rule_id, value, required=required)
 
+# Who may approve each controlled type, read from its workflow.
+APPROVAL_ROLES = {kind: frozenset().union(*(step.roles for step in flow.steps.values() if step.approval))
+                  for kind, flow in WORKFLOWS.items()}
 BOUNDS = {
     "humidity": 100, "relativeHumidity": 100, "powerFactor": 1, "pf": 1,
     "slope1Pct": 100, "slope2Pct": 100, "oilLevelAlarmPct": 100,
