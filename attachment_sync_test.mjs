@@ -98,9 +98,11 @@ const files = [{ sha256: sha(png), mime: 'image/png', bytes: png, filename: 'tan
 // The API client: credentials, CSRF, no JSON content type on multipart, error codes.
 {
   const requests = [];
-  let respond;
+  let respond, account = 1;
   const ctx = { location: { hostname: 'localhost' }, localStorage: { getItem: () => 'http://api.test', setItem: () => {} },
     URLSearchParams, FormData, Uint8Array,
+    DB: { accountToken: () => account, _setServerAccount: () => {},
+      assertAccount: token => { if (token !== account) throw Object.assign(new Error('changed'), { code: 'ACCOUNT_CHANGED' }); } },
     fetch: async (url, options) => { requests.push({ url, options }); return url.endsWith('/auth/me')
       ? Response.json({ csrf_token: 'token' }) : respond(); } };
   runInNewContext(source('./js/api.js') + '\nthis.api = TFSPApi;', ctx);
@@ -117,5 +119,8 @@ const files = [{ sha256: sha(png), mime: 'image/png', bytes: png, filename: 'tan
   await assert.rejects(ctx.api.listAttachments('project', 'p'), { code: 'NETWORK' });
   respond = () => { throw new TypeError('Failed to fetch'); };
   await assert.rejects(ctx.api.downloadAttachment('a1'), { code: 'NETWORK' });
+  // Somebody else signs in while a file is on its way: it must not reach their store.
+  respond = () => { account++; return new Response(png); };
+  await assert.rejects(ctx.api.downloadAttachment('a1'), { code: 'ACCOUNT_CHANGED' });
 }
 console.log('Attachment sync: PASS');
