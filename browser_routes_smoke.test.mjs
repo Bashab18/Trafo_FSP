@@ -102,12 +102,14 @@ try {
       errors.length = 0;
       await page.evaluate(route => Router.navigate('/' + route), route);
       const tabs = page.locator('#main-content [data-tab]');
+      const text = () => page.locator('#main-content').innerText();
+      await tabs.first().waitFor();
+      const before = await text();
       await tabs.last().click();
-      const look = tab => tab.evaluate(el => el.className + '|' + el.style.color);
-      const selected = await look(tabs.last());
-      assert.notEqual(selected, await look(tabs.first()));
+      assert.notEqual(await text(), before);
+      if (await page.locator('.tab-item').count()) assert.match(await tabs.last().getAttribute('class'), /active/);
       await tabs.first().click();
-      assert.equal(await look(tabs.first()), selected);
+      assert.equal(await text(), before);
       assert.deepEqual(errors, []);
     });
   }
