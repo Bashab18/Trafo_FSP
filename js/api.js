@@ -27,6 +27,7 @@ const TFSPApi = (() => {
   async function listUsers() { return request('/api/v1/admin/users'); }
   async function updateUserRole(id, role) { await ensureSession(); return request(`/api/v1/admin/users/${encodeURIComponent(id)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }); }
   async function updateUserExtraRoles(id, role, roles) { await ensureSession(); return request(`/api/v1/admin/users/${encodeURIComponent(id)}/extra-roles`, { method: 'PUT', body: JSON.stringify({ role, roles }) }); }
+  async function updateUserAssignedTransformer(id, transformerId) { await ensureSession(); return request(`/api/v1/admin/users/${encodeURIComponent(id)}/assigned-transformer`, { method: 'PUT', body: JSON.stringify({ transformer_id: transformerId || null }) }); }
   function url() { return base(); }
-  return { enabled, login, ensureSession, logout, ready, push, pull, listUsers, updateUserRole, updateUserExtraRoles, url, setEnabled: v => localStorage.setItem('tfsp_api_enabled', String(v)), setUrl: v => localStorage.setItem('tfsp_api_url', v) };
+  return { enabled, login, ensureSession, logout, ready, push, pull, listUsers, updateUserRole, updateUserExtraRoles, updateUserAssignedTransformer, url, setEnabled: v => localStorage.setItem('tfsp_api_enabled', String(v)), setUrl: v => localStorage.setItem('tfsp_api_url', v) };
 })();

@@ -199,28 +199,56 @@ const ViewUsers = globalThis.ViewUsers = (() => {
     if (st === 'inactive') list = list.filter(u => !u.isActive);
     if (Auth.getSession()?.live) {
       const tbody = document.getElementById('user-tbody');
-      if (tbody) tbody.innerHTML = list.length ? list.map(u => `<tr><td>${esc(u.fullName)}<br><small>${esc(u.email)}</small></td><td>${esc(u.role)}</td><td>—</td><td>—</td><td>${u.isActive ? 'Active' : 'Inactive'}</td><td>—</td><td>${Auth.currentUser()?.id !== u.id && Auth.canDo('manageUsers') ? `<button class="btn btn-secondary btn-sm" data-manage-user="${esc(u.id)}">Manage role</button>` : '—'}</td></tr>`).join('') : '<tr><td colspan="7">No organization accounts found</td></tr>';
+      if (tbody) tbody.innerHTML = list.length ? list.map(u => `<tr><td>${esc(u.fullName)}<br><small>${esc(u.email)}</small></td><td>${esc(u.role)}${needsAssignment(u) ? '<br><span class="badge badge-yellow">No transformer assigned</span>' : ''}</td><td>—</td><td>—</td><td>${u.isActive ? 'Active' : 'Inactive'}</td><td>—</td><td>${Auth.currentUser()?.id !== u.id && Auth.canDo('manageUsers') ? `<button class="btn btn-secondary btn-sm" data-manage-user="${esc(u.id)}">Manage role</button>` : '—'}</td></tr>`).join('') : '<tr><td colspan="7">No organization accounts found</td></tr>';
       tbody?.querySelectorAll('[data-manage-user]').forEach(button => button.addEventListener('click', () => openLiveRole(button.dataset.manageUser)));
     } else renderTable(list);
+  }
+
+  /* A customer representative with no other role only sees one transformer.
+     Without an assignment the server shows them nothing but their own records. */
+  function needsAssignment(user) {
+    return user.role === 'CUSTOMER_REP' && !(user.extra_roles || []).length && !user.assigned_transformer_id;
+  }
+
+  function assignmentOptions(currentId) {
+    const items = Transformers.all().map(t => ({ id: t.id, label: t.tagNumber || t.id }))
+      .sort((a, b) => String(a.label).localeCompare(String(b.label)));
+    // Keep an assignment this device has not downloaded, so saving does not drop it.
+    if (currentId && !items.some(t => t.id === currentId)) items.unshift({ id: currentId, label: `Current assignment (${currentId})` });
+    return `<option value="">— Not assigned —</option>${items.map(t => `<option value="${esc(t.id)}" ${t.id === currentId ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}`;
   }
 
   function openLiveRole(id) {
     const user = _liveUsers?.find(u => u.id === id);
     if (!user || !Auth.canDo('manageUsers')) return;
-    const roles = ['VIEWER', 'FIELD_ENGINEER', 'QA_INSPECTOR', 'MANUFACTURER_ENGINEER', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD'];
+    const roles = ['VIEWER', 'FIELD_ENGINEER', 'QA_INSPECTOR', 'MANUFACTURER_ENGINEER', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD', 'SAFETY_OFFICER', 'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR'];
     Modal.open('Manage access', `<p>${esc(user.display_name)} · ${esc(user.email)}</p>
       <label for="live-user-role" class="form-label">Primary role</label>
       <select id="live-user-role" class="form-control">${roles.map(r => `<option value="${r}" ${user.role === r ? 'selected' : ''}>${esc(r.replaceAll('_', ' '))}</option>`).join('')}</select>
       <p class="text-sm csp-style-aa3d7e606e">Grant another role for as long as needed. Uncheck it later to revoke it.</p>
       <div id="live-extra-roles">${roles.map(r => `<label class="csp-style-39a7f07a38"><input type="checkbox" value="${r}" ${(user.extra_roles || []).includes(r) ? 'checked' : ''}> ${esc(r.replaceAll('_', ' '))}</label>`).join('')}</div>
+      <div id="live-assignment" hidden>
+        <label for="live-assigned-transformer" class="form-label">Assigned transformer</label>
+        <select id="live-assigned-transformer" class="form-control">${assignmentOptions(user.assigned_transformer_id)}</select>
+        <p class="text-sm" id="live-assignment-note" role="status"></p>
+      </div>
       <div class="csp-style-d163b1e445" id="live-role-preview"></div>
       <p class="text-sm">Saving signs this person out. Updated access applies at their next sign-in.</p>
       <button id="save-live-role" class="btn btn-primary">Save access</button>`, 'lg');
     const primary = document.getElementById('live-user-role');
     const extras = [...document.querySelectorAll('#live-extra-roles input')];
+    const assigned = document.getElementById('live-assigned-transformer');
+    function updateAssignmentNote(grantedRoles) {
+      document.getElementById('live-assignment').hidden = !grantedRoles.includes('CUSTOMER_REP');
+      document.getElementById('live-assignment-note').textContent = grantedRoles.length > 1
+        ? 'Another role is granted, so this person can see the whole organization.'
+        : assigned.value ? 'This person sees only this transformer, its project and their own records.'
+          : 'No transformer assigned: this person sees only records they created.';
+    }
     function updatePreview() {
       extras.forEach(box => { if (box.value === primary.value) { box.checked = false; box.disabled = true; } else box.disabled = false; });
       const grantedRoles = [primary.value, ...extras.filter(box => box.checked).map(box => box.value)];
+      updateAssignmentNote(grantedRoles);
       const permissions = Auth.allPerms();
       const granted = permissions.filter(p => p.roles.some(r => grantedRoles.includes(r)));
       const denied = permissions.filter(p => !granted.includes(p));
@@ -232,12 +260,14 @@ const ViewUsers = globalThis.ViewUsers = (() => {
     }
     primary.addEventListener('change', updatePreview);
     extras.forEach(box => box.addEventListener('change', updatePreview));
+    assigned.addEventListener('change', updatePreview);
     updatePreview();
     document.getElementById('save-live-role').addEventListener('click', async () => {
       const button = document.getElementById('save-live-role');
       button.disabled = true;
       try {
         await TFSPApi.updateUserExtraRoles(id, primary.value, extras.filter(box => box.checked).map(box => box.value));
+        if ((assigned.value || null) !== (user.assigned_transformer_id || null)) await TFSPApi.updateUserAssignedTransformer(id, assigned.value || null);
         Modal.close();
         await loadLiveUsers();
         toast('Role updated', 'success');
