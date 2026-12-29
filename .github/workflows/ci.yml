@@ -129,6 +129,7 @@ jobs:
           node qa_report_xss_browser_test.mjs
           node browser_sync_integration.mjs
           node browser_sync_multidevice.mjs
+          node browser_sync_roles.mjs
           node account_switch_browser_test.mjs
           node login_mfa_browser_test.mjs
 
