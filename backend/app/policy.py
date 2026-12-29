@@ -23,3 +23,13 @@ def has_role(primary: str, extra_roles: list[str] | None, allowed: set[str]) -> 
 
 def requires_release_gate(status: str) -> bool:
     return status.upper() in RELEASE_STATUSES
+
+
+def can_write_type(primary: str, extra_roles: list[str] | None, record_type: str) -> bool:
+    """Whether a membership may create or change this record type."""
+    return has_role(primary, extra_roles, set(RECORD_WRITE_ROLES))
+
+
+def can_read_type(primary: str, extra_roles: list[str] | None, record_type: str) -> bool:
+    """Whether a membership may read this record type."""
+    return True
