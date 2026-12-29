@@ -40,6 +40,18 @@ if (/style-src[^;]*'unsafe-inline'/.test(csp) || !csp.includes("style-src-attr '
 if (/\sstyle\s*=\s*"/i.test(source)) throw new Error('Inline style attributes remain in frontend source');
 if (!html.includes('styles.csp.css')) throw new Error('Extracted CSP stylesheet is missing');
 if (!source.includes('js/csp-event-delegation.js')) throw new Error('CSP event delegation asset is missing');
+// A changed script under its old ?v= can stay in a browser cache beside new ones.
+// Compared with the main branch where the checkout has it.
+const git = (...args) => { try { return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return null; } };
+const mainHtml = git('show', 'origin/main:index.html');
+const changedScripts = mainHtml === null ? [] : (git('diff', '--name-only', '--diff-filter=M', 'origin/main', '--', 'js') || '').split('\n').filter(Boolean);
+const versionIn = (page, script) => page.match(new RegExp(`src="${script.replaceAll('.', '\\.')}\\?v=(\\d+)"`))?.[1];
+const lazyVersion = text => text?.match(/ASSET_V = '(\d+)'/)?.[1];
+for (const script of changedScripts) {
+  const [before, after] = scripts.includes(script) ? [versionIn(mainHtml, script), versionIn(html, script)]
+    : [lazyVersion(git('show', 'origin/main:js/lazyload.js')), lazyVersion(readFileSync(join(root, 'js/lazyload.js'), 'utf8'))];
+  if (before && before === after && !script.endsWith('.test.mjs')) throw new Error(`Changed script keeps its old cache version: ${script}`);
+}
 const attachmentOrder = ['js/api.js', 'js/record-registry.js', 'js/attachment-sync.js', 'js/views/sync.js'].map(s => scripts.indexOf(s));
 if (attachmentOrder.some((at, i) => at < 0 || at < attachmentOrder[i - 1])) throw new Error('Attachment sync must load after the API client and registry, and before sync');
 if (!source.includes('js/xss-sanitizer.js') || !source.includes('sanitizeMarkup')) throw new Error('Central XSS sink sanitizer is missing');

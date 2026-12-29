@@ -678,18 +678,18 @@ test('nothing is sent or fetched while the account is changing', async () => {
 test('the pull position belongs to the account and survives a reload', async () => {
   const server = new Server();
   let a = await device(server);
-  for (let i = 0; i < 80; i++) server.foreign('c' + i, { type: 'contacts', payload: {} });
+  for (let i = 0; i < 240; i++) server.foreign('c' + i, { type: 'contacts', payload: {} });
   await a.sync.pullFromServer();
   a = await a.reload();
   server.pulls.length = 0;
   await a.sync.pullFromServer({ full: false });
-  assert.equal(server.pulls[0], 30);
+  assert.equal(server.pulls[0], 40);
   switchAccount(a);
   a.DB.setSyncState('cursor', null);
   server.pulls.length = 0;
   await a.sync.pullFromServer({ full: false });
   assert.equal(server.pulls[0], 0);
-  assert.equal(a.DB.all('contacts').length, 81);
+  assert.equal(a.DB.all('contacts').length, 241);
 });
 
 test('the device id is stable per operation', async () => {
@@ -822,6 +822,146 @@ test('api.js: readable 422, status and code, network failures', async () => {
   token = 'new';
   await context.api.push([]);
   assert.equal(pushes, 2);
+});
+
+test('a request of 50 that commits after a later one is still pulled', async () => {
+  const server = new Server(), b = await device(server);
+  for (let i = 0; i < 100; i++) server.foreign('c' + i, { type: 'contacts', payload: {} });
+  server.log.slice(0, 50).forEach(item => { item.hidden = true; });
+  await b.sync.pullFromServer();
+  server.log.forEach(item => { delete item.hidden; });
+  await b.sync.pullFromServer({ full: false });
+  assert.equal(b.DB.all('contacts').length, 100);
+});
+
+test('older versions: a refused edit that was corrected later does not block or overwrite the record', async () => {
+  const server = new Server();
+  let a = await device(server);
+  server.foreign('r1', { type: 'contacts', payload: { n: 1 } });
+  await a.sync.pullFromServer();
+  const old = { type: 'contacts', operation: 'UPDATE', retryCount: 0 };
+  a.DB.insert('actionQueue', { ...old, payload: { id: 'r1', n: 2, bad: true, serverVersion: 1 }, status: 'FAILED', errorMessage: 'INVALID_RECORD', serverRejected: true });
+  a.DB.insert('actionQueue', { ...old, payload: { id: 'r1', n: 3, serverVersion: 1 }, status: 'DONE', errorMessage: null });
+  server.foreign('r1', { payload: { n: 3 } });
+  a = await a.reload();
+  a.sync.prepareQueue();
+  await a.sync.pullFromServer();
+  assert.equal(a.DB.find('contacts', 'r1').n, 3);
+  a.DB.update('contacts', 'r1', { n: 4 });
+  await a.sync.syncNow();
+  assert.equal(a.open().length, 0);
+  assert.equal(server.rows.get('r1').payload.n, 4);
+});
+
+test('correcting a refused record also works when a status step already waits behind it', async () => {
+  const server = new Server(), a = await device(server);
+  const p = a.DB.insert('permitsToWork', { title: 'P', status: 'DRAFT', bad: true });
+  a.DB.update('permitsToWork', p.id, { status: 'ISSUED', issuedBy: 'me' });
+  await a.sync.syncNow();
+  assert.equal(a.open()[0].errorMessage, 'INVALID_RECORD');
+  a.DB.update('permitsToWork', p.id, { bad: null });
+  await a.sync.syncNow();
+  assert.equal(a.open().length, 0);
+  const sent = server.log.filter(i => i.entity_id === p.id).map(i => [i.data.status, i.data.payload.issuedBy ?? null]);
+  assert.deepEqual(sent, [['DRAFT', null], ['ISSUED', 'me'], ['ISSUED', 'me']], 'the draft goes first and without what issuing added');
+
+  // Correction and step in one save.
+  const q = a.DB.insert('permitsToWork', { title: 'Q', status: 'DRAFT', bad: true });
+  await a.sync.syncNow();
+  a.DB.update('permitsToWork', q.id, { status: 'ISSUED', issuedBy: 'me', bad: null });
+  await a.sync.syncNow();
+  assert.equal(a.open().length, 0);
+  assert.deepEqual(server.log.filter(i => i.entity_id === q.id).map(i => [i.data.status, i.data.payload.issuedBy ?? null]), [['DRAFT', null], ['ISSUED', 'me']]);
+});
+
+test('a field that is undone or cleared is also cleared on the server', async () => {
+  const server = new Server(), a = await device(server);
+  const r = a.DB.insert('contacts', { name: 'N', note: 'x' });
+  await a.sync.syncNow();
+  a.DB.update('contacts', r.id, { remark: 'by mistake' });
+  await a.sync.syncNow();
+  a.DB.undoLast();
+  await a.sync.syncNow();
+  assert.equal(server.rows.get(r.id).payload.remark, null);
+  assert.equal(a.DB.find('contacts', r.id).remark ?? null, null);
+  a.DB.update('contacts', r.id, { note: undefined });
+  await a.sync.syncNow();
+  assert.equal(server.rows.get(r.id).payload.note, null);
+});
+
+test('a record is not replaced underneath an open form', async () => {
+  const server = new Server(), a = await device(server);
+  let hidden = true;
+  a.context.document.getElementById = id => id === 'modal-overlay' ? { classList: { contains: () => hidden } } : null;
+  const rows = ['edited', 'deleted'].map(name => a.DB.insert('contacts', { name, phone: '1' }));
+  await a.sync.syncNow();
+  hidden = false;
+  server.foreign(rows[0].id, { payload: { phone: 'theirs' } });
+  server.foreign(rows[1].id, {}, 'delete');
+  server.foreign('new', { type: 'contacts', payload: {} });
+  await a.sync.refresh();
+  assert(a.DB.find('contacts', 'new'), 'other records still arrive');
+  for (const { id } of rows) assert(a.DB.update('contacts', id, { name: 'mine', phone: '1' }), 'the form can still be saved');
+  hidden = true;
+  await a.sync.syncNow();
+  assert.equal(server.rows.get(rows[0].id).payload.phone, 'theirs');
+  assert.deepEqual(a.open().map(q => q.errorMessage), ['conflict', 'OUT_OF_SCOPE']);
+  // Closed without saving: the next refresh brings the change.
+  const other = a.DB.find('contacts', 'new');
+  hidden = false;
+  server.foreign('new', { payload: { phone: '2' } });
+  await a.sync.refresh();
+  assert.equal(a.DB.find('contacts', 'new').serverVersion, other.serverVersion);
+  hidden = true;
+  await a.sync.refresh();
+  assert.equal(a.DB.find('contacts', 'new').phone, '2');
+});
+
+test('photos: Keep mine still shows what the server merged in', async () => {
+  const server = new Server(), attachments = fakeAttachments(server), a = await device(server, { attachments });
+  const r = a.DB.insert('receiptInspections', { photos: [photo('A')], notes: 'a' });
+  await a.sync.syncNow();
+  server.foreign(r.id, { payload: { remarks: 'theirs' } });
+  a.DB.update('receiptInspections', r.id, { notes: 'mine' });
+  await a.sync.syncNow();
+  await a.sync.keepMine(a.open()[0].id);
+  await a.sync.pullFromServer();
+  const local = a.DB.find('receiptInspections', r.id);
+  assert.deepEqual([local.notes, local.remarks, plain(local.photos)], ['mine', 'theirs', [photo('A')]]);
+});
+
+test('api.js: nothing is repeated or stored for another account whose session replaced ours', async () => {
+  let cookie = 'A', server = null, handled = [];
+  const DB = { accountToken: () => 1, accountReady: () => !server || server === 'A', _setServerAccount(user) { server = user?.id; },
+    assertAccount() { if (!DB.accountReady()) throw Object.assign(new Error('x'), { code: 'ACCOUNT_CHANGED' }); } };
+  const reply = (status, body) => ({ ok: status < 400, status, json: async () => body, arrayBuffer: async () => new ArrayBuffer(0) });
+  const start = () => {
+    const context = createContext({ location: { hostname: 'localhost' }, localStorage: { getItem: () => null }, AbortSignal, URLSearchParams, FormData, Blob, DB,
+      fetch: async (url, { headers }) => {
+        if (url.endsWith('/auth/me')) return reply(200, { id: cookie[0], tenant: { id: 't' }, csrf_token: cookie });
+        if ((headers['X-CSRF-Token'] ?? cookie) !== cookie) return reply(403, { detail: { code: 'CSRF_REQUIRED', message: 'x' } });
+        handled.push(cookie);
+        return reply(200, { results: [], items: [], id: 'f' });
+      } });
+    runInContext(load('./js/api.js') + ';globalThis.api = TFSPApi;', context);
+    return context.api;
+  };
+  const calls = { push: api => api.push([]), pull: api => api.pull(0), initAttachment: api => api.initAttachment({}),
+    uploadAttachment: api => api.uploadAttachment('f', new Blob([]), 'f'), listAttachments: api => api.listAttachments('o', 'i'), downloadAttachment: api => api.downloadAttachment('f') };
+  for (const [name, call] of Object.entries(calls)) {
+    for (const reloaded of [false, true]) {
+      cookie = 'A'; server = null;
+      const api = start();
+      if (!reloaded) await call(api);
+      handled = [];
+      cookie = 'B';                                     // for example signed in through the account portal
+      await assert.rejects(call(api), { code: 'ACCOUNT_CHANGED' }, name);
+      assert.deepEqual(handled, [], name);
+      cookie = 'A2'; server = null;                     // the same person signed in again
+      await call(api);
+      assert.deepEqual(handled, ['A2'], name);
+    }
+  }
 });
 
 let failures = 0;

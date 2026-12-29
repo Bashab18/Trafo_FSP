@@ -169,6 +169,16 @@ try {
   await a.page.locator('#modal-overlay').getByRole('button', { name: "Use server's" }).click();
   await settled(a.page);
   assert.equal(await a.page.evaluate(() => DB.all('projects')[0].title), 'B again');
+
+  /* ── B changes the project while A has its form open ────────────── */
+  await go(a.page, '#/projects');
+  await a.page.locator('button[title="Edit"]').click();
+  await a.page.getByRole('textbox', { name: 'Project Title *' }).fill('From the open form');
+  await edit(b.page, { clientName: 'Client set by B' });
+  await settled(b.page);
+  await a.page.evaluate(() => ViewSync.refresh());      // what the timer does every few minutes
+  await a.page.getByRole('button', { name: 'Save Changes' }).click();
+  assert.equal((await settled(a.page, 1))[0].error, 'conflict', 'the form must not undo a change it never showed');
   assert.deepEqual(pageErrors, []);
   console.log('Two devices: offline work, 65 queued changes, double edit and conflict choices: PASS');
 } finally {

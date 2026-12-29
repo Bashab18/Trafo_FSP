@@ -18,6 +18,7 @@ const TFSPApi = (() => {
   }
   const timeLimit = ms => ({ signal: globalThis.AbortSignal?.timeout?.(ms) });
   async function request(path, options = {}, retried = false) {
+    const token = DB.accountToken();
     const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
     if (csrf) headers['X-CSRF-Token'] = csrf;
     let res, data;
@@ -29,8 +30,9 @@ const TFSPApi = (() => {
     }
     if (res.ok) return data;
     if (res.status === 403 && data.detail?.code === 'CSRF_REQUIRED' && csrf && !retried) {
-      csrf = null;                       // signed in again in another tab
+      csrf = null;                       // signed in again in another tab or in the account portal
       await ensureSession();
+      DB.assertAccount(token);           // perhaps as somebody else: never repeat this in their name
       return request(path, options, true);
     }
     throw apiError(errorText(data.detail, res.status), { status: res.status, code: data.detail?.code || null, details: data.detail?.details });
@@ -42,21 +44,28 @@ const TFSPApi = (() => {
   // Sync only while the server session and the local store are the same account's.
   async function forAccount(work) { const token = DB.accountToken(); DB.assertAccount(token); const data = await work(() => DB.assertAccount(token)); DB.assertAccount(token); return data; }
   async function push(operations) { return forAccount(async check => { await ensureSession(); check(); return request('/api/v1/sync/push', { method: 'POST', body: JSON.stringify({ operations }), ...timeLimit(120000) }); }); }
-  async function pull(cursor = 0) { return forAccount(() => request(`/api/v1/sync/pull?cursor=${encodeURIComponent(cursor)}`, { method: 'GET', ...timeLimit(120000) })); }
+  async function pull(cursor = 0) { return forAccount(async check => { await ensureSession(); check(); return request(`/api/v1/sync/pull?cursor=${encodeURIComponent(cursor)}`, { method: 'GET', ...timeLimit(120000) }); }); }
   /* Files: multipart in, binary out, so these cannot use request(). Errors carry a .code. */
-  async function fileRequest(path, options = {}) {
+  async function fileRequest(path, options = {}, retried = false) {
+    const token = DB.accountToken();
     let res;
     try { res = await fetch(base() + path, { credentials: 'include', ...options, headers: csrf ? { 'X-CSRF-Token': csrf } : {} }); }
     catch (cause) { throw Object.assign(new Error('The server could not be reached'), { code: 'NETWORK', cause }); }
     if (res.ok) return res;
     const { detail } = await res.json().catch(() => ({}));
+    if (res.status === 403 && detail?.code === 'CSRF_REQUIRED' && csrf && !retried) {
+      csrf = null;
+      await ensureSession();
+      DB.assertAccount(token);
+      return fileRequest(path, options, true);
+    }
     throw Object.assign(new Error(detail?.message || `API ${res.status}`), { status: res.status,
       code: detail?.code || ([502, 503, 504].includes(res.status) ? 'NETWORK' : `HTTP_${res.status}`) });
   }
   async function initAttachment(params) { return forAccount(async check => { await ensureSession(); check(); return (await fileRequest(`/api/v1/attachments/init?${new URLSearchParams(params)}`, { method: 'POST' })).json(); }); }
   async function uploadAttachment(id, blob, filename) { return forAccount(async check => { await ensureSession(); check(); const body = new FormData(); body.append('file', blob, filename); return (await fileRequest(`/api/v1/attachments/${encodeURIComponent(id)}/upload`, { method: 'POST', body })).json(); }); }
-  async function listAttachments(ownerType, ownerId) { return forAccount(async () => { return (await (await fileRequest(`/api/v1/attachments?${new URLSearchParams({ owner_type: ownerType, owner_id: ownerId })}`)).json()).items || []; }); }
-  async function downloadAttachment(id) { return forAccount(async () => { return new Uint8Array(await (await fileRequest(`/api/v1/attachments/${encodeURIComponent(id)}/download`)).arrayBuffer()); }); }
+  async function listAttachments(ownerType, ownerId) { return forAccount(async check => { await ensureSession(); check(); return (await (await fileRequest(`/api/v1/attachments?${new URLSearchParams({ owner_type: ownerType, owner_id: ownerId })}`)).json()).items || []; }); }
+  async function downloadAttachment(id) { return forAccount(async check => { await ensureSession(); check(); return new Uint8Array(await (await fileRequest(`/api/v1/attachments/${encodeURIComponent(id)}/download`)).arrayBuffer()); }); }
   async function listUsers() { return request('/api/v1/admin/users'); }
   async function updateUserRole(id, role) { await ensureSession(); return request(`/api/v1/admin/users/${encodeURIComponent(id)}/role`, { method: 'PATCH', body: JSON.stringify({ role }) }); }
   async function updateUserExtraRoles(id, role, roles) { await ensureSession(); return request(`/api/v1/admin/users/${encodeURIComponent(id)}/extra-roles`, { method: 'PUT', body: JSON.stringify({ role, roles }) }); }

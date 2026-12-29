@@ -340,3 +340,14 @@ def test_records_of_a_work_order_reach_the_customer(org, record_type, path):
             assert pushed["status"] == "accepted", pushed
     assert ids(org.rep, f"records/{record_type}") == {seen["mine"]}
     assert seen["mine"] in {item["entity_id"] for item in org.rep.pull()[0]}
+
+
+def test_reading_with_the_token_of_a_replaced_session_is_refused():
+    """Another account signed in behind an open app: its data must not reach that app's store."""
+    tenant_id = make_tenant()
+    member, stale = Member(tenant_id, "SERVICE_MANAGER"), {"X-CSRF-Token": "token-of-the-earlier-session"}
+    for path in ("sync/pull", "projects", "attachments?owner_type=project&owner_id=x"):
+        refused = member.client.get(f"/api/v1/{path}", headers=stale)
+        assert (refused.status_code, refused.json()["detail"]["code"]) == (403, "CSRF_REQUIRED"), path
+    assert member.client.get("/api/v1/sync/pull").status_code == 200
+    assert member.call("GET", "sync/pull").status_code == 200

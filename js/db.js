@@ -1417,6 +1417,8 @@ const DB = {
       }
       if (e.op === 'UPDATE') {
         const idx = (s[e.table] || []).findIndex(r => r.id === e.id);
+        // Fields the change added: the server only drops them when they are sent as empty.
+        if (idx !== -1) Object.keys(s[e.table][idx]).forEach(k => { if (!(k in e.before) && k !== 'serverVersion') e.before[k] = undefined; });
         if (idx !== -1) { s[e.table][idx] = e.before; saveStore(s); _fireMutation('UPDATE', e.table, e.id, e.before); }
         return `Reverted change in ${e.table}`;
       }
