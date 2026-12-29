@@ -433,6 +433,13 @@ const App = globalThis.App = {
     App.showLoadFault();
   },
 
+  /** Send what this account left unsent last time, and say what else is kept here. */
+  async afterSignIn() {
+    if (DB.filter('actionQueue', a => a.status === 'PENDING').length) ViewSync.syncNow().catch(() => {});
+    try { (await ParkedStores.notices()).forEach(text => toast(text, 'default', 10000)); }
+    catch (e) { console.warn('TFSP: parked data could not be checked', e); }
+  },
+
   /** A database that failed to load renders as a normal *empty* app — every
       list shows its ordinary empty state. Nothing distinguishes "my records are
       gone" from "no records yet", so say so, and keep saying it. */
@@ -1170,6 +1177,12 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   btn.disabled = false; btn.textContent = 'Sign In';
   if (result.ok) {
     err.classList.add('hidden');
+    if (result.reload) {
+      try { sessionStorage.setItem('tfsp_just_signed_in', '1'); } catch (e) {}
+      history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
+      location.reload();
+      return;
+    }
     let syncError = null;
     try { await ViewSync.pullFromServer(); }
     catch (error) { syncError = error.message || 'Server records could not be loaded.'; }
@@ -1177,6 +1190,7 @@ document.getElementById('login-form').addEventListener('submit', async e => {
     Router.dispatch();
     if (syncError) toast(`Server records could not be loaded: ${syncError}`, 'danger', 7000);
     _scheduleSync(0);
+    App.afterSignIn();
   } else {
     err.textContent = result.error;
     err.classList.remove('hidden');
@@ -1695,6 +1709,9 @@ document.addEventListener('click', e => {
     Router.dispatch();
     if (pullError) toast(`Server records could not be loaded: ${pullError}`, 'danger', 7000);
     if (Auth.currentUser()?.tenantId) _scheduleSync(0);   // changes left from the last visit
+    let justSignedIn = false;
+    try { justSignedIn = !!sessionStorage.getItem('tfsp_just_signed_in'); sessionStorage.removeItem('tfsp_just_signed_in'); } catch (e) {}
+    if (justSignedIn) App.afterSignIn();
   } else {
     App.showLogin();
   }

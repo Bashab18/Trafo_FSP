@@ -218,15 +218,31 @@ const Auth = (() => {
     if (!cryptoAvailable()) return { ok: false, error: 'Open the app over HTTPS or localhost to sign in.' };
     const normEmail = email.trim().toLowerCase();
     if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
+      // From the moment the server answers, its cookie is the new person's while
+      // the store may still be the previous one's: nothing may sync in between.
+      const release = DB._holdSync();
+      const before = DB.accountToken();
+      let signedIn = false, reload = false;
       try {
         const remote = await TFSPApi.login(normEmail, password);
-        const user = DB._useLiveUser(remote);
-        const session = { userId: user.id, loginAt: now(), lastActiveAt: now(), remember, live: true };
+        signedIn = true;
+        DB._setServerAccount(remote);
+        const user = await DB._useLiveUser(remote);
+        const session = { userId: user.id, tenantId: user.tenantId, loginAt: now(), lastActiveAt: now(), remember, live: true };
         (remember ? localStorage : sessionStorage).setItem(remember ? PERM_KEY : KEY, JSON.stringify(session));
         if (remember) sessionStorage.removeItem(KEY); else localStorage.removeItem(PERM_KEY);
-        return { ok: true, user };
+        // Somebody worked in this page before: start it afresh, so no timer,
+        // request or half-filled view of theirs lives on. Sync stays on hold.
+        reload = _pageUsed && DB.accountToken() !== before;
+        return { ok: true, user, reload };
       } catch (error) {
+        if (signedIn) {
+          try { await TFSPApi.logout(); } catch (e) { console.error('TFSP: server session could not be ended', e); }
+          DB._setServerAccount(null);
+        }
         return { ok: false, error: error.message || 'Live sign-in failed.' };
+      } finally {
+        if (!reload) release();
       }
     }
     const lockSecs = _guardCheck(normEmail);
@@ -270,7 +286,17 @@ const Auth = (() => {
   }
 
   function logout() {
-    if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) TFSPApi.logout().catch(() => {});
+    // If another tab has signed somebody else in, the server session is theirs.
+    let ours = true;
+    try { ours = DB.accountReady(); } catch (e) {}
+    if (ours && typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
+      TFSPApi.logout().catch(() => {});
+      try { DB._setServerAccount(null); } catch (e) {}
+    }
+    _endLocalSession();
+  }
+
+  function _endLocalSession() {
     // Must never throw: the click handler's remaining steps (clearing the
     // screen, returning to login) used to be skipped entirely if storage was
     // unavailable, leaving the user apparently still signed in.
@@ -315,11 +341,16 @@ const Auth = (() => {
     } catch(e) { return null; }
   }
 
+  let _pageUsed = false;   // somebody was signed in at some point since this page loaded
   function _validSession() {
     const s = getSession();
     if (!s) return null;
     const user = Users.find(s.userId);
-    if (!user || user.isActive === false) { logout(); return null; }
+    // The store belongs to another account now (signed in from another tab, or
+    // reset). Only this tab's session ends; the server session is not ours to end.
+    if (!user || (s.tenantId && s.tenantId !== user.tenantId)) { _endLocalSession(); return null; }
+    if (user.isActive === false) { logout(); return null; }
+    _pageUsed = true;
     return { session: s, user };
   }
 

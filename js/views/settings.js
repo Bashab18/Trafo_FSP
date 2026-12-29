@@ -390,6 +390,8 @@ const ViewSettings = globalThis.ViewSettings = (() => {
         let added = 0;
         Object.entries(incoming).forEach(([table, rows]) => {
           if (!Array.isArray(rows)) return;
+          // Accounts and queued uploads belong to whoever exported the file.
+          if (Auth.getSession()?.live && ['users', 'actionQueue'].includes(table)) return;
           if (!current[table]) current[table] = [];
           const existingIds = new Set(current[table].map(r => r.id));
           rows.forEach(row => { if (!existingIds.has(row.id)) { current[table].push(row); added++; } });
@@ -407,7 +409,7 @@ const ViewSettings = globalThis.ViewSettings = (() => {
   /* ── Danger zone ───────────────────────────────────────────────────── */
   function confirmReset() {
     Modal.open('Reset to Seed Data', `
-      <p>This will <strong>delete all current data</strong> and restore the built-in demo dataset.</p>
+      <p>This will <strong>delete your account's data on this device</strong>, including changes that were not sent yet, and sign you out. Records on the server and data kept for other accounts are not deleted.</p>
       <div class="csp-style-93cad0d4e3">
         <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewSettings.doReset()`}">Reset</button>
@@ -416,16 +418,16 @@ const ViewSettings = globalThis.ViewSettings = (() => {
   }
 
   async function doReset() {
+    Auth.logout();
     await DB._wipe();   // v4: clears both localStorage and IndexedDB backends
     Modal.close();
     toast('Data reset to seed', 'success');
-    Auth.logout();
     window.location.reload();
   }
 
   function confirmWipe() {
     Modal.open('Wipe All Data', `
-      <p class="csp-style-2cb6eb9ba8"><strong>WARNING:</strong> This will permanently delete ALL data including users, projects, audit trail, and work orders. The built-in demo data and demo users will be restored on the next load.</p>
+      <p class="csp-style-2cb6eb9ba8"><strong>WARNING:</strong> This will permanently delete your account's data, settings and backups on this device, including changes that were not sent yet, and sign you out. Records on the server and data kept for other accounts are not deleted.</p>
       <div class="csp-style-93cad0d4e3">
         <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewSettings.doWipe()`}">Wipe Everything</button>
@@ -434,10 +436,14 @@ const ViewSettings = globalThis.ViewSettings = (() => {
   }
 
   async function doWipe() {
-    try { await DB._wipe(); } catch (e) {}
-    try { indexedDB.deleteDatabase('tfsp_backups'); } catch (e) {}
-    try { localStorage.clear(); } catch (e) {}
+    // Backups first: whose they are is read from the store that is about to go.
+    try { await Backup.removeOwn(); } catch (e) {}
     Auth.logout();
+    try { await DB._wipe(); } catch (e) {}
+    // The device id and the marker for parked data must outlive the wipe:
+    // other accounts' unsent changes still depend on them.
+    const keep = ['tfsp_device_id', 'tfsp_has_parked'].map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null);
+    try { localStorage.clear(); keep.forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) {}
     Modal.close();
     window.location.reload();
   }
