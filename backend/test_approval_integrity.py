@@ -53,6 +53,9 @@ class World:
             for transformer_id, state in [(self.accepted, "ACCEPTED"), (self.unaccepted, "REVIEW_REQUIRED")]:
                 db.add(Transformer(id=transformer_id, tenant_id=tenant.id, tag=f"T-{transformer_id[:8]}",
                                    validation_status=state, created_by=self.ids["admin"]))
+            # A customer representative works only on the transformer assigned to them.
+            db.scalar(select(TenantMembership).where(
+                TenantMembership.user_id == self.ids["cust"])).assigned_transformer_id = self.accepted
             db.commit()
         for name in self.ids:
             client = TestClient(app)
@@ -412,7 +415,7 @@ def test_signature_chain(api):
     refused(api.create("me", "signatures", "COMPLETED", blank))
     refused(api.create("me", "signatures", "PENDING", {
         **blank, "signingChain": [{"role": role, "status": "SIGNED", "signedById": "x"} for role in CHAIN]}))
-    row = ok(api.create("tpi", "signatures", "PENDING", blank))
+    row = ok(api.create("tpi", "signatures", "PENDING", blank, api.world.accepted))
     refused(api.update("admin", row, "COMPLETED"))
     refused(api.update("qa", row, **_signed(row, 1, ids["qa"])))            # out of turn
     refused(api.update("qa", row, **_signed(row, 0, ids["qa"])))            # wrong role
@@ -473,7 +476,7 @@ def test_approved_test_record_is_frozen(api):
 
 
 def test_original_types_open_only_to_the_people_who_finish_the_job(api):
-    incident = ok(api.create("me", "incident", "OPEN", {"title": "Spill", "description": "Oil"}))
+    incident = ok(api.create("me", "incident", "OPEN", {"title": "Spill", "description": "Oil"}, api.world.accepted))
     refused(api.update("cust", incident, "CLOSED"), "NOT_OWNER")
     refused(api.update("so", incident, title="Rewritten"), "NOT_OWNER")
     ok(api.update("so", incident, "CLOSED", rootCause="Valve", correctionAction="Replaced", closedAt=NOW))
