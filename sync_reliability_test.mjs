@@ -865,6 +865,17 @@ test('correcting a refused record also works when a status step already waits be
   const sent = server.log.filter(i => i.entity_id === p.id).map(i => [i.data.status, i.data.payload.issuedBy ?? null]);
   assert.deepEqual(sent, [['DRAFT', null], ['ISSUED', 'me'], ['ISSUED', 'me']], 'the draft goes first and without what issuing added');
 
+  // Everything offline: the correction was queued before the refusal was known.
+  const o = a.DB.insert('permitsToWork', { title: 'O', status: 'DRAFT', bad: true });
+  a.DB.update('permitsToWork', o.id, { status: 'ISSUED', issuedBy: 'me' });
+  a.DB.update('permitsToWork', o.id, { bad: null, location: 'Bay 1' });
+  await a.sync.syncNow();
+  assert.equal(a.open()[0].errorMessage, 'INVALID_RECORD');
+  a.DB.update('permitsToWork', o.id, { title: 'O' });
+  await a.sync.syncNow();
+  assert.equal(a.open().length, 0);
+  assert.deepEqual(server.log.filter(i => i.entity_id === o.id).map(i => [i.data.status, i.data.payload.issuedBy ?? null, i.data.payload.location])[0], ['DRAFT', null, 'Bay 1']);
+
   // Correction and step in one save.
   const q = a.DB.insert('permitsToWork', { title: 'Q', status: 'DRAFT', bad: true });
   await a.sync.syncNow();

@@ -60,7 +60,7 @@ manage[2].listeners.click();
 assert.equal(nodes['live-assignment'].hidden, true);
 
 const requests = [];
-const api = vm.createContext({ location: { hostname: 'localhost' }, localStorage: { getItem: () => null }, console,
+const api = vm.createContext({ location: { hostname: 'localhost' }, localStorage: { getItem: () => null }, console, DB: { accountToken: () => 1 },
   fetch: async (url, options) => { requests.push([url, options]); return { ok: true, json: async () => ({ csrf_token: 'c' }) }; } });
 vm.runInContext(readFileSync('js/api.js', 'utf8') + ';globalThis.api = TFSPApi;', api);
 await api.api.updateUserAssignedTransformer('a/b', 't-1');
