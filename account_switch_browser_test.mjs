@@ -166,5 +166,5 @@ try {
   child.kill();
   await exited;
   await close(web);
-  await rm(temp, { recursive: true, force: true });
+  await rm(temp, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
 }
