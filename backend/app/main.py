@@ -314,6 +314,9 @@ def auth(request: Request, db: DBSession = Depends(get_db)):
     if not user or not user.is_active or not tenant or not membership: fail(401, "INVALID_SESSION", "Session is no longer valid")
     if db.bind and db.bind.dialect.name == "postgresql":
         db.execute(text("SELECT set_config('app.tenant_id', :tenant_id, true)"), {"tenant_id": tenant.id})
+    # A token of another session means the browser's cookie was replaced: the app
+    # would store this account's data under the account it still shows.
+    if request.headers.get("X-CSRF-Token", s.csrf_token) != s.csrf_token: fail(403, "CSRF_REQUIRED", "Missing or invalid CSRF token")
     return {"session": s, "user": user, "tenant": tenant, "membership": membership}
 def write_auth(request: Request, ident=Depends(auth)):
     if request.method in {"POST", "PATCH", "PUT", "DELETE"} and request.headers.get("X-CSRF-Token") != ident["session"].csrf_token: fail(403, "CSRF_REQUIRED", "Missing or invalid CSRF token")

@@ -125,6 +125,35 @@ try {
   const creator = await page.evaluate(async ([url, x]) => (await (await fetch(url + '/api/v1/projects/' + x, { credentials: 'include' })).json()).created_by, [api, id]);
   assert.equal(creator, await page.evaluate(() => Auth.currentUser().id));
 
+  // 4b. Another organization's account signs in to the account portal in the same
+  //     browser, which replaces the session cookie behind the open app.
+  const portal = await context.newPage();
+  await portal.goto(api + '/portal');
+  const portalApi = (path, csrf, body) => portal.evaluate(async ([path, csrf, body]) => (await fetch('/api/v1/' + path, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(body) })).json(), [path, csrf, body]);
+  const other = await portalApi('auth/login', '', { email: 'other@example.com', password: 'BrowserTest-123!' });
+  await portalApi('projects', other.csrf_token, { name: 'Foreign project', payload: { projectCode: 'F-1' } });
+  assert.equal((await remote()).length, 1);
+  const swapped = await page.evaluate(async () => {
+    const row = Projects.create({ projectCode: 'SHARED-5', title: 'After the portal' }, Auth.currentUser().id);
+    await ViewSync.refresh();
+    await DB.flush();
+    return row.id;
+  });
+  assert(!(await remote()).includes(swapped), 'work of A was saved in the name of the portal account');
+  await page.reload();
+  await signedIn();
+  await page.evaluate(() => ViewSync.refresh());
+  assert(!(await page.evaluate(() => DB.all('projects').map(p => p.name || p.title))).includes('Foreign project'), 'records of another organization reached the store of A');
+  await page.locator('#logout-btn').click();
+  await page.locator('#login-form').waitFor({ state: 'visible' });
+  await portalApi('auth/logout', other.csrf_token);
+  await portal.close();
+  await signIn(A);
+  await signedIn();
+  for (let i = 0; i < 60 && !(await remote())?.includes(swapped); i++) await sleep(200);
+  assert((await remote()).includes(swapped), 'the work of A was not sent after signing in again');
+
   // 5. A's session runs out without a reload and B signs in on the same page while
   //    A's automatic sync is still due: it must not go out with B's session.
   const late = await page.evaluate(async () => {
