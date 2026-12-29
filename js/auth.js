@@ -285,15 +285,19 @@ const Auth = (() => {
     return { ok: true, user };
   }
 
+  /* The local session ends at once. The promise settles when the server session
+     has ended too, or after 3s: reloading earlier would cut that request off. */
   function logout() {
+    let ended = Promise.resolve();
     // If another tab has signed somebody else in, the server session is theirs.
     let ours = true;
     try { ours = DB.accountReady(); } catch (e) {}
     if (ours && typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
-      TFSPApi.logout().catch(() => {});
+      ended = Promise.race([TFSPApi.logout().catch(() => {}), new Promise(done => setTimeout(done, 3000))]);
       try { DB._setServerAccount(null); } catch (e) {}
     }
     _endLocalSession();
+    return ended;
   }
 
   function _endLocalSession() {
