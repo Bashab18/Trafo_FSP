@@ -22,5 +22,18 @@ with SessionLocal() as db:
     db.add_all([tenant, user])
     db.flush()
     db.add(TenantMembership(tenant_id=tenant.id, user_id=user.id, role="SERVICE_MANAGER"))
+    # Further accounts for tests that change user on one device.
+    other_tenant = Tenant(name="Other organization")
+    db.add(other_tenant)
+    db.flush()
+    for email, name, role, tenant_id in (
+        ("second@example.com", "Second Tester", "SERVICE_MANAGER", tenant.id),
+        ("admin@example.com", "Admin Tester", "ADMIN", tenant.id),
+        ("other@example.com", "Other Tester", "ADMIN", other_tenant.id),
+    ):
+        extra = User(email=email, display_name=name, password_hash=user.password_hash)
+        db.add(extra)
+        db.flush()
+        db.add(TenantMembership(tenant_id=tenant_id, user_id=extra.id, role=role))
     db.commit()
 uvicorn.run("app.main:app", host="127.0.0.1", port=int(os.environ["TFSP_BROWSER_TEST_PORT"]), log_level="warning")
