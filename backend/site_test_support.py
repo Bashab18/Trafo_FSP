@@ -13,6 +13,7 @@ if "app.db" not in sys.modules:
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 
+from app.approval_rules import WORKFLOWS
 from app.db import Base, SessionLocal, engine
 from app.main import app
 from app.models import Project, Tenant, TenantMembership, Transformer, User
@@ -83,4 +84,15 @@ class Site:
         entity_id = str(uuid4())
         record = {key: links.get(value, value) if isinstance(value, str) else value
                   for key, value in RECORDS[record_type].items()}
+        # The fixture holds finished records; a new one starts before any approval.
+        if record_type in WORKFLOWS:
+            workflow = WORKFLOWS[record_type]
+            record = {key: value for key, value in record.items()
+                      if key not in workflow.evidence and not key.startswith(("approved", "reviewed"))}
+            record["status"] = workflow.initial[0]
+        if record_type == "envGates":  # the screen always adds an uncleared gate
+            record.update(isCleared=False, clearedAt=None)
+        if record_type == "signatures":
+            blank = {"status": "PENDING", "signedAt": None, "signedById": None, "method": None}
+            record.update(status="PENDING", currentStep=0, signingChain=[{**step, **blank} for step in record["signingChain"]])
         return entity_id, {"id": entity_id, **record}

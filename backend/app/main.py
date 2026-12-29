@@ -22,12 +22,13 @@ from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
 from .mfa import consume_totp, matching_counter, new_secret, totp_code  # noqa: F401 (totp_code is used by tests)
 from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
-from .record_validation import APPROVAL_ROLES, APPROVED_STATES, validate_record
+from .approval_rules import (WORKFLOWS, canonical_status, changed_fields, deletion_blocked, is_approval, may_update,
+                             needs_release_gate, record_authors, status_key)
+from .record_validation import validate_record
 from .record_fields import InvalidRecordField, normalize_record_body, normalize_sync_data
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
 from .record_schemas import validate_payload
-from .policy import (GRANTABLE_ROLES, RELEASE_STATUSES, PROJECT_WRITE_ROLES,
-                     TRANSFORMER_WRITE_ROLES, can_write_type, has_role, requires_release_gate)
+from .policy import GRANTABLE_ROLES, PROJECT_WRITE_ROLES, TRANSFORMER_WRITE_ROLES, can_write_type, has_role
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
@@ -178,6 +179,8 @@ def delete_entity(db, ident, row, entity_type: str, base_version: int | None, so
         fail(403, "NOT_OWNER", "Only the creator or an administrator can delete this item")
     if row.deleted_at is not None:
         return dump(row)
+    if isinstance(row, Record) and deletion_blocked(row.record_type, row.status, row.payload, roles=actor_roles(ident)):
+        fail(422, "RECORD_LOCKED", "An approved record cannot be deleted. Supersede, close or revoke it instead")
     if base_version is not None and row.version != base_version:
         fail(409, "VERSION_CONFLICT", "Item has changed on the server", {"current": dump(row)})
     before = dump(row)
@@ -191,21 +194,21 @@ def delete_entity(db, ident, row, entity_type: str, base_version: int | None, so
     audit(db, ident, f"{source}.delete", entity_type, row.id,
           {"version": row.version, "before": before, "after": tombstone})
     return tombstone
-def can_update_record(row: Record, ident, status: str, payload: dict) -> bool:
-    """Allow creator edits and narrowly scoped independent review actions."""
-    if row.created_by == ident["user"].id or ident["membership"].role == "ADMIN":
-        return True
-    roles = {ident["membership"].role, *(ident["membership"].extra_roles or [])}
+def actor_roles(ident) -> set[str]:
+    """Roles held by the caller. ADMIN counts only as the primary role."""
+    return {ident["membership"].role, *(set(ident["membership"].extra_roles or []) - {"ADMIN"})}
+def can_update_record(row: Record, ident, status: str, payload: dict, scope_changed: bool = False) -> bool:
+    """Allow creator edits, shared field records and the workflow steps of approval_rules."""
+    roles = actor_roles(ident)
     before = dict(row.payload or {})
     after = dict(payload)
+    if may_update(row.record_type, owner=row.created_by == ident["user"].id, actor_id=ident["user"].id, roles=roles,
+                  can_write=can_write_type(ident["membership"].role, ident["membership"].extra_roles, row.record_type),
+                  before=before, after=after, previous_status=row.status, status=status, scope_changed=scope_changed):
+        return True
     if row.record_type == "vacuumLogs" and roles & {"PLANT_HEAD", "QA_INSPECTOR"}:
-        if after.pop("resultOverride", None) != before.pop("resultOverride", None) and after == before and status == row.status:
-            return True
-    if status.upper() in APPROVED_STATES and status.upper() != row.status.upper() and roles & APPROVAL_ROLES.get(row.record_type, set()):
-        for field in ("reviewedById", "approvedById", "approvedDate"):
-            before.pop(field, None)
-            after.pop(field, None)
-        return after == before
+        if changed_fields(before, after) == {"resultOverride"} and status == row.status:
+            return not scope_changed
     return False
 def require_type_write(ident, record_type: str):
     if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
@@ -216,8 +219,25 @@ def normalize_body(record_type: str, body, *, creating: bool):
         normalize_record_body(record_type, body, creating=creating)
     except InvalidRecordField as exc:
         fail(422, "INVALID_RECORD", "Record fields are not valid", {"schema": str(exc)})
+def approval_context(db, ident, row: Record, status: str) -> dict:
+    """Roles and content authors for validate_record. History is read only when approving."""
+    authors = set()
+    if is_approval(row.record_type, row.status, status):
+        history = db.execute(select(ChangeLog.actor_id, ChangeLog.payload).where(
+            ChangeLog.tenant_id == row.tenant_id, ChangeLog.entity_type == row.record_type,
+            ChangeLog.entity_id == row.id).order_by(ChangeLog.sequence)).all()
+        authors = record_authors(row.record_type, row.created_by, row.payload or {}, history)
+    return {"actor_roles": actor_roles(ident), "authors": authors}
+def audit_transition(db, ident, row: Record, previous_status: str):
+    """Record every approval and every step of a controlled workflow, on both write paths."""
+    if status_key(previous_status) == status_key(row.status):
+        return
+    approval = is_approval(row.record_type, previous_status, row.status)
+    if approval or row.record_type in WORKFLOWS:
+        audit(db, ident, "record.approve" if approval else "record.transition", row.record_type, row.id,
+              {"from": previous_status, "to": row.status, "version": row.version})
 def ensure_release_gate(db, ident, record_type: str, transformer_id: str | None, status: str):
-    if not requires_release_gate(status):
+    if not needs_release_gate(record_type, status):
         return
     if not transformer_id:
         if record_type in RELEASE_REQUIRES_TRANSFORMER:
@@ -709,6 +729,8 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
         validate_payload(record_type, body.payload)
     except ValueError as exc:
         fail(422, "INVALID_RECORD", "Record payload does not match its schema", {"schema": str(exc)})
+    body.project_id, body.transformer_id = access.inherit_links(
+        db, ident, record_type, body.payload, body.project_id, body.transformer_id)
     denied = access.denied_target(db, ident, body.project_id, body.transformer_id, body.payload)
     if denied: fail(404, f"{denied}_NOT_FOUND", f"{denied.capitalize()} is outside scope")
     if body.project_id and not db.scalar(select(Project).where(Project.id == body.project_id, Project.tenant_id == ident["tenant"].id, Project.deleted_at.is_(None))):
@@ -720,10 +742,10 @@ def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth)
             fail(404, "TRANSFORMER_NOT_FOUND", "Transformer is outside scope")
     if body.project_id and transformer and transformer.project_id and transformer.project_id != body.project_id:
         fail(422, "PROJECT_TRANSFORMER_MISMATCH", "Transformer belongs to a different project")
+    body.status = canonical_status(record_type, body.status)
     ensure_release_gate(db, ident, record_type, body.transformer_id, body.status)
     errors = validate_record(record_type, body.payload, body.status, creating=True,
-                             creator_id=None, actor_id=ident["user"].id,
-                             actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
+                             creator_id=None, actor_id=ident["user"].id, actor_roles=actor_roles(ident))
     if errors:
         fail(422, "INVALID_RECORD", "Record validation failed", errors)
     row_id = body.id or uid()
@@ -746,7 +768,7 @@ def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depe
                                          Record.tenant_id == ident["tenant"].id, Record.deleted_at.is_(None)).with_for_update())
     if not row or not access.can_read_row(db, ident, record_type, row): fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
     if body.base_version != row.version: fail(409, "VERSION_CONFLICT", "Record has changed", {"current": dump(row)})
-    status = body.status if body.status is not None else row.status
+    status = canonical_status(record_type, body.status) if body.status is not None else row.status
     payload = {**(row.payload or {}), **body.payload} if body.payload is not None else dict(row.payload or {})
     try:
         validate_payload(record_type, payload)
@@ -754,10 +776,8 @@ def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depe
         fail(422, "INVALID_RECORD", "Record payload does not match its schema", {"schema": str(exc)})
     project_id = body.project_id if "project_id" in body.model_fields_set else row.project_id
     transformer_id = body.transformer_id if "transformer_id" in body.model_fields_set else row.transformer_id
-    if not can_update_record(row, ident, status, payload) or (
-        row.created_by != ident["user"].id and ident["membership"].role != "ADMIN"
-        and (project_id != row.project_id or transformer_id != row.transformer_id)
-    ):
+    scope_changed = project_id != row.project_id or transformer_id != row.transformer_id
+    if not can_update_record(row, ident, status, payload, scope_changed):
         fail(403, "NOT_OWNER", "Only the creator or an authorized reviewer can change this record")
     denied = access.denied_target(db, ident, project_id, transformer_id, payload, row)
     if denied: fail(404, f"{denied}_NOT_FOUND", f"{denied.capitalize()} is outside scope")
@@ -772,15 +792,17 @@ def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depe
     ensure_release_gate(db, ident, record_type, transformer_id, status)
     errors = validate_record(record_type, payload, status, creating=False, creator_id=row.created_by,
                              actor_id=ident["user"].id, previous_status=row.status, previous_payload=row.payload,
-                             actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
+                             scope_changed=scope_changed, **approval_context(db, ident, row, status))
     if errors: fail(422, "INVALID_RECORD", "Record validation failed", errors)
     old_override = (row.payload or {}).get("resultOverride")
+    old_status = row.status
     row.status, row.payload, row.project_id, row.transformer_id = status, payload, project_id, transformer_id
     row.version += 1
     db.flush()
     db.add(ChangeLog(tenant_id=row.tenant_id, entity_type=record_type, entity_id=row.id,
                      kind="update", version=row.version, payload=dump(row), actor_id=ident["user"].id))
     audit(db, ident, "record.update", record_type, row.id)
+    audit_transition(db, ident, row, old_status)
     if record_type == "vacuumLogs" and payload.get("resultOverride") != old_override:
         audit(db, ident, "vacuum.result_override", record_type, row.id,
               {"override": payload["resultOverride"], "derived_result": payload.get("leakRatePass"),
@@ -855,6 +877,10 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         def reject(code):
             return {"operation_id": op.operation_id, "status": "rejected", "error": {"code": code}}
 
+        if op.entity_type in ALLOWED_TYPES and op.data.get("status", "") is None:
+            # A snapshot may carry a null status, which means "not set", not "None".
+            op.data = {k: v for k, v in op.data.items() if k != "status"}
+
         model = Project if op.entity_type == "project" else Transformer if op.entity_type == "transformer" else Record if op.entity_type in ALLOWED_TYPES else None
         row = db.scalar(select(model).where(model.id == op.entity_id, model.tenant_id == tenant_id).with_for_update()) if model else None
         result = None
@@ -894,6 +920,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             elif row.deleted_at is not None:
                 result = {"operation_id": op.operation_id, "status": "accepted",
                           "server_version": row.version, "data": dump(row)}
+            elif isinstance(row, Record) and deletion_blocked(row.record_type, row.status, row.payload, roles=actor_roles(ident)):
+                result = reject("RECORD_LOCKED")
             elif op.base_version is not None and row.version != op.base_version:
                 result = {"operation_id": op.operation_id, "status": "conflict", "current": dump(row)}
             else:
@@ -934,6 +962,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         project_id = op.data.get("project_id", op.data.get("projectId", getattr(row, "project_id", None)))
         transformer_id = op.data.get("transformer_id", op.data.get("transformerId", getattr(row, "transformer_id", None)))
         if result is None and op.entity_type in ALLOWED_TYPES:
+            if row is None:
+                project_id, transformer_id = access.inherit_links(db, ident, op.entity_type, payload, project_id, transformer_id)
             denied = access.denied_target(db, ident, project_id, transformer_id, payload, row)
             if denied:
                 result = reject(f"{denied}_NOT_FOUND")
@@ -947,17 +977,17 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 result = reject("TRANSFORMER_NOT_FOUND")
             elif project_id and transformer.project_id and transformer.project_id != project_id:
                 result = reject("PROJECT_TRANSFORMER_MISMATCH")
-            elif transformer.validation_status != "ACCEPTED" and str(op.data.get("status", getattr(row, "status", "DRAFT"))).upper() in {"PASSED", "RELEASED", "ISSUED", "APPROVED", "COMPLETE", "COMPLETED"}:
+            elif transformer.validation_status != "ACCEPTED" and needs_release_gate(op.entity_type, op.data.get("status", getattr(row, "status", "DRAFT"))):
                 result = reject("RELEASE_GATE_BLOCKED")
-        if result is None and op.entity_type in RELEASE_REQUIRES_TRANSFORMER and not transformer_id and str(op.data.get("status", getattr(row, "status", "DRAFT"))).upper() in RELEASE_STATUSES:
+        if result is None and op.entity_type in RELEASE_REQUIRES_TRANSFORMER and not transformer_id and needs_release_gate(op.entity_type, op.data.get("status", getattr(row, "status", "DRAFT"))):
             result = reject("TRANSFORMER_REQUIRED")
 
+        scope_changed = isinstance(row, Record) and (project_id != row.project_id or transformer_id != row.transformer_id)
         if result is None and op.entity_type in ALLOWED_TYPES:
+            if "status" in op.data:
+                op.data = {**op.data, "status": canonical_status(op.entity_type, op.data["status"])}
             status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
-            if row is not None and (not can_update_record(row, ident, status, payload) or (
-                row.created_by != ident["user"].id and membership.role != "ADMIN"
-                and (project_id != row.project_id or transformer_id != row.transformer_id)
-            )):
+            if row is not None and not can_update_record(row, ident, status, payload, scope_changed):
                 result = reject("NOT_OWNER")
         if result is None and op.entity_type in ALLOWED_TYPES:
             status = str(op.data.get("status", getattr(row, "status", "DRAFT")))
@@ -972,7 +1002,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                                      creator_id=getattr(row, "created_by", None), actor_id=ident["user"].id,
                                      previous_status=getattr(row, "status", None),
                                      previous_payload=dict(row.payload or {}) if row else None,
-                                     actor_roles={ident["membership"].role, *(ident["membership"].extra_roles or [])})
+                                     scope_changed=scope_changed,
+                                     **(approval_context(db, ident, row, status) if row else {"actor_roles": actor_roles(ident)}))
             if errors:
                 result = {"operation_id": op.operation_id, "status": "rejected", "error": {"code": "INVALID_RECORD", "details": errors}}
 
@@ -995,6 +1026,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
             savepoint = db.begin_nested()
             try:
                 old_override = (row.payload or {}).get("resultOverride") if isinstance(row, Record) else None
+                old_status = row.status if isinstance(row, Record) else None
                 if row is None:
                     if model is Project:
                         row = Project(id=op.entity_id, tenant_id=tenant_id, name=op.data.get("title") or op.data.get("name") or "Unnamed project", created_by=ident["user"].id)
@@ -1022,6 +1054,8 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                 result = {"operation_id": op.operation_id, "status": "accepted", "server_version": row.version, "data": dump(row)}
                 db.add(ChangeLog(tenant_id=tenant_id, entity_type=op.entity_type, entity_id=row.id, kind=op.kind, version=row.version, payload=dump(row), actor_id=ident["user"].id))
                 audit(db, ident, "sync.accept", op.entity_type, row.id)
+                if old_status is not None:
+                    audit_transition(db, ident, row, old_status)
                 if isinstance(row, Record) and row.record_type == "vacuumLogs" and payload.get("resultOverride") != old_override:
                     audit(db, ident, "vacuum.result_override", op.entity_type, row.id,
                           {"override": payload["resultOverride"], "derived_result": payload.get("leakRatePass"),

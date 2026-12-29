@@ -255,3 +255,22 @@ def test_files_on_a_project_are_not_for_scoped_members(org):
         assert not access.can_read_owner(db, ident(org.rep), "transformer", other)
         assert not access.can_read_owner(db, ident(org.rep), "project", project)
         assert access.can_read_owner(db, ident(org.admin), "project", project)
+
+
+@pytest.mark.parametrize("record_type", ["workCertificates", "signatures"])
+@pytest.mark.parametrize("path", ["direct", "sync"])
+def test_records_of_a_work_order_reach_the_customer(org, record_type, path):
+    payload = {"certCode": "WC-1"} if record_type == "workCertificates" else {
+        "currentStep": 0, "events": [], "signingChain": [{"role": "CUSTOMER_REP", "status": "PENDING"}]}
+    seen = {}
+    for name, unit in (("mine", org.ta), ("theirs", org.tb)):
+        data = {**payload, "workOrderId": record(org.admin, unit, "workOrders")}
+        status = "DRAFT" if record_type == "workCertificates" else "PENDING"
+        if path == "direct":
+            seen[name] = org.admin.ok("POST", f"records/{record_type}", {"record_type": record_type, "status": status, "payload": data})["id"]
+        else:
+            seen[name] = str(uuid4())
+            pushed = org.admin.push(record_type, seen[name], "create", {**data, "status": status})
+            assert pushed["status"] == "accepted", pushed
+    assert ids(org.rep, f"records/{record_type}") == {seen["mine"]}
+    assert seen["mine"] in {item["entity_id"] for item in org.rep.pull()[0]}
