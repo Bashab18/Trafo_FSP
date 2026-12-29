@@ -745,6 +745,7 @@ test('a refused step stays visible and nothing of that record runs ahead of it',
   for (const code of ['NOT_OWNER', 'RECORD_LOCKED', 'INVALID_RECORD', 'FORBIDDEN']) {
     const server = new Server(), timers = [], a = await device(server, { timers });
     const p = a.DB.insert('permitsToWork', { title: 'Permit', status: 'DRAFT' });
+    await a.sync.syncNow();
     a.DB.update('permitsToWork', p.id, { status: 'ISSUED' });
     a.DB.update('permitsToWork', p.id, { status: 'ACTIVE' });
     a.DB.delete('permitsToWork', p.id);
@@ -753,7 +754,7 @@ test('a refused step stays visible and nothing of that record runs ahead of it',
     server.refuse = code;
     for (let i = 0; i < 3; i++) await a.sync.syncNow();
     assert.deepEqual(a.open().map(q => [q.status, q.errorMessage]), [['FAILED', code], ['PENDING', null], ['PENDING', null]]);
-    assert.equal(server.requests.flat().filter(o => o.kind === 'update').length, 1, code + ' is not repeated');
+    assert.deepEqual(server.requests.flat().filter(o => o.entity_id === p.id).map(o => o.kind), ['create', 'update'], code + ' is not repeated');
     assert.equal(timers.filter(t => t?.ms >= 5000).length, 0);
     assert.equal(server.rows.get(p.id).status, 'DRAFT');
     assert(server.rows.has(other.id), 'other records go on');
