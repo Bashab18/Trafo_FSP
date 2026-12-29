@@ -24,10 +24,11 @@ from .db import Base, engine, get_db
 from .models import AuditEvent, AuthToken, ChangeLog, Project, RateLimit, Record, Session, SyncOperation, Tenant, TenantMembership, Transformer, User, utcnow, uid
 from .intelligence import RULE_SET_VERSION, decision, validate_project, validate_transformer
 from .record_validation import APPROVAL_ROLES, APPROVED_STATES, validate_record
+from .record_fields import InvalidRecordField, normalize_record_body, normalize_sync_data
 from .record_registry import RECORD_TYPES, RELEASE_REQUIRES_TRANSFORMER
 from .record_schemas import validate_payload
 from .policy import (GRANTABLE_ROLES, RELEASE_STATUSES, PROJECT_WRITE_ROLES, RECORD_WRITE_ROLES,
-                     TRANSFORMER_WRITE_ROLES, has_role, requires_release_gate)
+                     TRANSFORMER_WRITE_ROLES, can_write_type, has_role, requires_release_gate)
 
 settings = get_settings()
 app = FastAPI(title="Transformer FSP API", version="0.1.0")
@@ -117,11 +118,11 @@ class TransformerPatch(BaseModel):
     override_confirmations: int = Field(default=0, ge=0, le=2)
     override_reason: str | None = Field(default=None, max_length=500)
 class RecordInput(BaseModel):
-    id: str | None = None
+    id: str | None = Field(default=None, max_length=36)
     record_type: str
     transformer_id: str | None = None
     project_id: str | None = None
-    status: str = "DRAFT"
+    status: str | None = None
     payload: dict = {}
 class RecordPatch(BaseModel):
     status: str | None = None
@@ -197,6 +198,15 @@ def can_update_record(row: Record, ident, status: str, payload: dict) -> bool:
             after.pop(field, None)
         return after == before
     return False
+def require_type_write(ident, record_type: str):
+    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+    if not can_write_type(ident["membership"].role, ident["membership"].extra_roles, record_type):
+        fail(403, "FORBIDDEN", "Insufficient permission")
+def normalize_body(record_type: str, body, *, creating: bool):
+    try:
+        normalize_record_body(record_type, body, creating=creating)
+    except InvalidRecordField as exc:
+        fail(422, "INVALID_RECORD", "Record fields are not valid", {"schema": str(exc)})
 def ensure_release_gate(db, ident, record_type: str, transformer_id: str | None, status: str):
     if not requires_release_gate(status):
         return
@@ -659,9 +669,10 @@ def records(record_type: str, offset: int = Query(0, ge=0), limit: int = Query(1
     rows = db.scalars(select(Record).where(Record.tenant_id == ident["tenant"].id, Record.record_type == record_type, Record.deleted_at.is_(None)).offset(offset).limit(limit + 1)).all()
     return {"items": [dump(x) for x in rows[:limit]], "next_cursor": str(offset + limit) if len(rows) > limit else None}
 @app.post("/api/v1/records/{record_type}")
-def create_record(record_type: str, body: RecordInput, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession = Depends(get_db)):
-    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+def create_record(record_type: str, body: RecordInput, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    require_type_write(ident, record_type)
     if body.record_type != record_type: fail(422, "RECORD_TYPE_MISMATCH", "Path and body record types differ")
+    normalize_body(record_type, body, creating=True)
     try:
         validate_payload(record_type, body.payload)
     except ValueError as exc:
@@ -694,8 +705,9 @@ def get_record(record_type: str, record_id: str, ident=Depends(auth), db: DBSess
     return dump(row)
 
 @app.patch("/api/v1/records/{record_type}/{record_id}")
-def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession = Depends(get_db)):
-    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    require_type_write(ident, record_type)
+    normalize_body(record_type, body, creating=False)
     row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
                                          Record.tenant_id == ident["tenant"].id, Record.deleted_at.is_(None)).with_for_update())
     if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
@@ -741,8 +753,8 @@ def patch_record(record_type: str, record_id: str, body: RecordPatch, ident=Depe
     return dump(row)
 
 @app.delete("/api/v1/records/{record_type}/{record_id}")
-def delete_record(record_type: str, record_id: str, body: DeleteInput | None = None, ident=Depends(role(*RECORD_WRITE_ROLES)), db: DBSession = Depends(get_db)):
-    if record_type not in ALLOWED_TYPES: fail(422, "UNKNOWN_RECORD_TYPE", "Record type is not registered")
+def delete_record(record_type: str, record_id: str, body: DeleteInput | None = None, ident=Depends(write_auth), db: DBSession = Depends(get_db)):
+    require_type_write(ident, record_type)
     row = db.scalar(select(Record).where(Record.id == record_id, Record.record_type == record_type,
                                          Record.tenant_id == ident["tenant"].id).with_for_update())
     if not row: fail(404, "RECORD_NOT_FOUND", "Record is outside scope")
@@ -809,17 +821,23 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
         model = Project if op.entity_type == "project" else Transformer if op.entity_type == "transformer" else Record if op.entity_type in ALLOWED_TYPES else None
         row = db.scalar(select(model).where(model.id == op.entity_id, model.tenant_id == tenant_id).with_for_update()) if model else None
         result = None
+        try:
+            op.data = normalize_sync_data(op.entity_type, op.entity_id, op.kind, op.data)
+        except InvalidRecordField:
+            result = reject("INVALID_FIELD")
         text_fields = {"status": 40, "name": 200, "title": 200, "tag": 120, "tagNumber": 120, "project_id": 36, "projectId": 36, "transformer_id": 36, "transformerId": 36, "override_reason": 500}
         invalid_field = any(
             key in op.data and op.data[key] is not None
             and (not isinstance(op.data[key], str) or len(op.data[key]) > max_length or (key != "override_reason" and not op.data[key].strip()))
             for key, max_length in text_fields.items()
         )
-        if invalid_field:
+        if result is not None:
+            pass
+        elif invalid_field:
             result = reject("INVALID_FIELD")
         elif model is None:
             result = reject("UNKNOWN_ENTITY")
-        elif op.entity_type in ALLOWED_TYPES and not has_role(membership.role, membership.extra_roles, set(RECORD_WRITE_ROLES)):
+        elif op.entity_type in ALLOWED_TYPES and not can_write_type(membership.role, membership.extra_roles, op.entity_type):
             result = reject("FORBIDDEN")
         elif row and (isinstance(row, Record) and row.record_type != op.entity_type):
             result = reject("OUT_OF_SCOPE")
@@ -869,8 +887,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                              "transformer_id", "transformerId", "id", "entityId", "version",
                              "serverVersion", "createdAt", "updatedAt", "deletedAt", "created_at",
                              "updated_at", "deleted_at", "tenant_id", "created_by", "record_type"}
-            record_data = {k: v for k, v in op.data.items()
-                           if k not in envelope_keys or (op.entity_type == "documents" and k == "version")}
+            record_data = {k: v for k, v in op.data.items() if k not in envelope_keys}
         payload = {**((row.payload or {}) if row else {}), **record_data} if isinstance(record_data, dict) else record_data
         if result is None and not isinstance(payload, dict):
             result = reject("INVALID_PAYLOAD")
@@ -944,7 +961,7 @@ def sync_push(batch: SyncBatch, ident=Depends(write_auth), db: DBSession = Depen
                         row = Record(id=op.entity_id, tenant_id=tenant_id, record_type=op.entity_type, created_by=ident["user"].id)
                     db.add(row)
                 for key in ("status", "name", "tag"):
-                    if key in op.data and hasattr(row, key):
+                    if op.data.get(key) is not None and hasattr(row, key):
                         setattr(row, key, op.data[key])
                 if isinstance(row, Project) and op.data.get("title") is not None:
                     row.name = op.data["title"]
