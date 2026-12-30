@@ -9,6 +9,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
     'ADMIN','SERVICE_MANAGER','PLANT_HEAD','MANUFACTURER_ENGINEER','QA_INSPECTOR',
     'CUSTOMER_REP','THIRD_PARTY_INSPECTOR','SAFETY_OFFICER','VIEWER',
   ];
+  const LIVE_ROLES = ['VIEWER', 'FIELD_ENGINEER', 'QA_INSPECTOR', 'MANUFACTURER_ENGINEER', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD', 'SAFETY_OFFICER', 'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR'];
 
   const ROLE_META = {
     ADMIN:                  { label: 'Administrator',          color: 'var(--brand-600)', bg: 'var(--brand-50)' },
@@ -88,7 +89,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
           <div class="page-sub">Manage accounts, roles, and view the permission matrix</div>
         </div>
         <div class="page-actions">
-          ${canAdmin ? (Auth.getSession()?.live ? `<a class="btn btn-primary" href="/portal">Manage live accounts</a>` : `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewUsers.openCreate()`}">${iconPlus()} Add User</button>`) : ''}
+          ${canAdmin ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewUsers.openCreate()`}">${iconPlus()} Add User</button>` : ''}
         </div>
       </div>
 
@@ -199,7 +200,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
     if (st === 'inactive') list = list.filter(u => !u.isActive);
     if (Auth.getSession()?.live) {
       const tbody = document.getElementById('user-tbody');
-      if (tbody) tbody.innerHTML = list.length ? list.map(u => `<tr><td>${esc(u.fullName)}<br><small>${esc(u.email)}</small></td><td>${esc(u.role)}${needsAssignment(u) ? '<br><span class="badge badge-yellow">No transformer assigned</span>' : ''}</td><td>—</td><td>—</td><td>${u.isActive ? 'Active' : 'Inactive'}</td><td>—</td><td>${Auth.currentUser()?.id !== u.id && Auth.canDo('manageUsers') ? `<button class="btn btn-secondary btn-sm" data-manage-user="${esc(u.id)}">Manage role</button>` : '—'}</td></tr>`).join('') : '<tr><td colspan="7">No organization accounts found</td></tr>';
+      if (tbody) tbody.innerHTML = list.length ? list.map(u => `<tr><td>${esc(u.fullName)}<br><small>${esc(u.email)}</small></td><td>${esc(u.role)}${needsAssignment(u) ? '<br><span class="badge badge-yellow">No transformer assigned</span>' : ''}</td><td>—</td><td>—</td><td>${u.isActive ? 'Active' : 'Inactive'}</td><td>—</td><td>${Auth.currentUser()?.id !== u.id && Auth.canDo('manageUsers') && u.is_active ? `<button class="btn btn-secondary btn-sm" data-manage-user="${esc(u.id)}">Manage access</button>` : '—'}</td></tr>`).join('') : '<tr><td colspan="7">No organization accounts found</td></tr>';
       tbody?.querySelectorAll('[data-manage-user]').forEach(button => button.addEventListener('click', () => openLiveRole(button.dataset.manageUser)));
     } else renderTable(list);
   }
@@ -221,7 +222,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
   function openLiveRole(id) {
     const user = _liveUsers?.find(u => u.id === id);
     if (!user || !Auth.canDo('manageUsers')) return;
-    const roles = ['VIEWER', 'FIELD_ENGINEER', 'QA_INSPECTOR', 'MANUFACTURER_ENGINEER', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD', 'SAFETY_OFFICER', 'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR'];
+    const roles = LIVE_ROLES;
     Modal.open('Manage access', `<p>${esc(user.display_name)} · ${esc(user.email)}</p>
       <label for="live-user-role" class="form-label">Primary role</label>
       <select id="live-user-role" class="form-control">${roles.map(r => `<option value="${r}" ${user.role === r ? 'selected' : ''}>${esc(r.replaceAll('_', ' '))}</option>`).join('')}</select>
@@ -234,7 +235,9 @@ const ViewUsers = globalThis.ViewUsers = (() => {
       </div>
       <div class="csp-style-d163b1e445" id="live-role-preview"></div>
       <p class="text-sm">Saving signs this person out. Updated access applies at their next sign-in.</p>
-      <button id="save-live-role" class="btn btn-primary">Save access</button>`, 'lg');
+      <button id="save-live-role" class="btn btn-primary">Save access</button>
+      <button id="reset-live-password" class="btn btn-secondary">Reset password</button>
+      <button id="deactivate-live-user" class="btn btn-danger">Deactivate user</button>`, 'lg');
     const primary = document.getElementById('live-user-role');
     const extras = [...document.querySelectorAll('#live-extra-roles input')];
     const assigned = document.getElementById('live-assigned-transformer');
@@ -262,6 +265,18 @@ const ViewUsers = globalThis.ViewUsers = (() => {
     extras.forEach(box => box.addEventListener('change', updatePreview));
     assigned.addEventListener('change', updatePreview);
     updatePreview();
+    document.getElementById('reset-live-password').addEventListener('click', async event => {
+      if (!confirm('Reset this password and sign out the user?')) return;
+      event.currentTarget.disabled = true;
+      try { const result = await TFSPApi.resetUserPassword(id); showIssuedPassword(user.email, result.temporary_password); }
+      catch (error) { document.getElementById('reset-live-password').disabled = false; toast(error.message || 'Password reset failed', 'error'); }
+    });
+    document.getElementById('deactivate-live-user').addEventListener('click', async event => {
+      if (!confirm('Deactivate this account and revoke its sessions?')) return;
+      event.currentTarget.disabled = true;
+      try { await TFSPApi.deactivateUser(id); Modal.close(); await loadLiveUsers(); toast('User deactivated', 'success'); }
+      catch (error) { document.getElementById('deactivate-live-user').disabled = false; toast(error.message || 'Deactivation failed', 'error'); }
+    });
     document.getElementById('save-live-role').addEventListener('click', async () => {
       const button = document.getElementById('save-live-role');
       button.disabled = true;
@@ -591,6 +606,28 @@ const ViewUsers = globalThis.ViewUsers = (() => {
    * ════════════════════════════════════════════════════════════════════ */
   const MIN_PASSWORD_LENGTH = 8;
 
+  function showIssuedPassword(email, password) {
+    Modal.open('Temporary password', `<p>Copy this password now and share it securely with ${esc(email)}. It is shown only once.</p><p><code>${esc(password)}</code></p>`);
+  }
+
+  function openLiveCreate() {
+    Modal.open('Add User', `<form id="live-create-user">
+      <div class="form-group"><label for="live-name">Name</label><input id="live-name" class="form-control" required maxlength="200"></div>
+      <div class="form-group"><label for="live-email">Email</label><input id="live-email" class="form-control" type="email" required maxlength="320"></div>
+      <div class="form-group"><label for="live-role">Role</label><select id="live-role" class="form-control">${LIVE_ROLES.map(r => `<option value="${r}">${esc(r.replaceAll('_', ' '))}</option>`).join('')}</select></div>
+      <p>A temporary password will be generated.</p><button class="btn btn-primary" type="submit">Create user</button></form>`);
+    document.getElementById('live-create-user').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('button');
+      button.disabled = true;
+      try {
+        const result = await TFSPApi.createUser({ display_name: document.getElementById('live-name').value.trim(), email: document.getElementById('live-email').value.trim(), role: document.getElementById('live-role').value });
+        await loadLiveUsers();
+        showIssuedPassword(result.user.email, result.temporary_password);
+      } catch (error) { button.disabled = false; toast(error.message || 'Could not create user', 'error'); }
+    });
+  }
+
   function findDuplicate(data, excludeId) {
     const email = String(data.email || '').toLowerCase();
     const code  = String(data.employeeCode || '').trim().toLowerCase();
@@ -601,6 +638,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
   }
 
   function openCreate() {
+    if (Auth.getSession()?.live) return openLiveCreate();
     Modal.open('Add User', formHtml(null));
     document.getElementById('user-form').addEventListener('submit', async e => {
       e.preventDefault();
