@@ -19,7 +19,7 @@
  * (logged to audit trail).
  */
 
-const ViewVacuumProcessing = (() => {
+const ViewVacuumProcessing = globalThis.ViewVacuumProcessing = (() => {
 
   const PROCESS_TYPES = [
     { value: 'VACUUM_INITIAL',       label: 'Initial Vacuum (Main Tank)',   icon: '🔵', seq: 1 },
@@ -99,29 +99,29 @@ const ViewVacuumProcessing = (() => {
           <div class="page-sub">Vacuum cycles, oil filling under vacuum, filtration &amp; quality checks (Procedure Rev 3 — Part F)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewVacuumProcessing.openAdd()">+ New Log Entry</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openAdd()`}">+ New Log Entry</button>
         </div>
       </div>
 
       <!-- Process pipeline cards -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.75rem;margin-bottom:1.5rem">
+      <div class="csp-style-08886e2d7e">
         ${PROCESS_TYPES.map(t => `
-          <div class="card" style="padding:.85rem;text-align:center">
-            <div style="font-size:1.4rem;margin-bottom:.35rem">${t.icon}</div>
-            <div style="font-size:.7rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.2rem">${t.label}</div>
-            <div style="font-size:1.5rem;font-weight:800;color:var(--gray-900)">${counts[t.value]}</div>
+          <div class="card csp-style-2cce41784f">
+            <div class="csp-style-b022b6f61a">${t.icon}</div>
+            <div class="csp-style-d3499173f5">${t.label}</div>
+            <div class="csp-style-c0d0b928c1">${counts[t.value]}</div>
           </div>`).join('')}
       </div>
 
       <!-- Filter bar -->
-      <div class="filter-bar" style="margin-bottom:1rem">
-        <input type="search" id="vp-search" placeholder="Search transformer…"
-          oninput="ViewVacuumProcessing.applyFilter()" style="min-width:200px">
-        <select id="vp-type" onchange="ViewVacuumProcessing.applyFilter()">
+      <div class="filter-bar csp-style-363cdaa22c">
+        <input class="csp-style-47b618fc66" type="search" id="vp-search" placeholder="Search transformer…"
+          data-csp-oninput="${sealDelegatedAction`ViewVacuumProcessing.applyFilter()`}">
+        <select id="vp-type" data-csp-onchange="${sealDelegatedAction`ViewVacuumProcessing.applyFilter()`}">
           <option value="">All Process Types</option>
           ${PROCESS_TYPES.map(t => `<option value="${t.value}">${t.icon} ${t.label}</option>`).join('')}
         </select>
-        <select id="vp-status" onchange="ViewVacuumProcessing.applyFilter()">
+        <select id="vp-status" data-csp-onchange="${sealDelegatedAction`ViewVacuumProcessing.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="COMPLETED">Completed</option>
           <option value="IN_PROGRESS">In Progress</option>
@@ -130,7 +130,7 @@ const ViewVacuumProcessing = (() => {
         </select>
       </div>
 
-      <div class="card" style="overflow:auto">
+      <div class="card csp-style-a632715a5f">
         <table class="data-table" id="vp-table">
           <thead>
             <tr>
@@ -177,18 +177,18 @@ const ViewVacuumProcessing = (() => {
     const canEdit = Auth.can(['ADMIN','SERVICE_MANAGER','MANUFACTURER_ENGINEER','QA_INSPECTOR']);
     return `
       <tr>
-        <td><span class="font-mono" style="font-size:.82rem">${tag}</span></td>
-        <td><span style="margin-right:.3rem">${meta.icon}</span>${meta.label}</td>
-        <td style="font-size:.82rem">${fmtDT(r.startTime)}</td>
-        <td style="font-size:.82rem">${fmtDT(r.endTime)}</td>
-        <td style="font-size:.82rem">${dur != null ? dur + ' hrs' : '—'}</td>
-        <td style="font-size:.82rem;font-weight:500">${keyVal}</td>
+        <td><span class="font-mono csp-style-1fe8667280">${tag}</span></td>
+        <td><span class="csp-style-c53eff106c">${meta.icon}</span>${meta.label}</td>
+        <td class="csp-style-1fe8667280">${fmtDT(r.startTime)}</td>
+        <td class="csp-style-1fe8667280">${fmtDT(r.endTime)}</td>
+        <td class="csp-style-1fe8667280">${dur != null ? dur + ' hrs' : '—'}</td>
+        <td class="csp-style-adfac0b4b4">${keyVal}</td>
         <td>${statusBadge(r.status)}</td>
         <td>
-          <div style="display:flex;gap:.4rem">
-            <button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.openDetail('${r.id}')">View</button>
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.confirmDelete('${r.id}')">✕</button>` : ''}
+          <div class="csp-style-966656f704">
+            <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openDetail('${r.id}')`}">View</button>
+            ${canEdit ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
+            ${canEdit && Auth.canDelete(r) ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.confirmDelete('${r.id}')`}">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -213,27 +213,27 @@ const ViewVacuumProcessing = (() => {
           <div class="page-sub">${t ? `${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV` : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="Router.navigate('/vacuumprocessing')">← All</button>
-          <button class="btn btn-primary" onclick="ViewVacuumProcessing.openAddGated('${tid}')">+ New Log</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/vacuumprocessing')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openAddGated('${tid}')`}">+ New Log</button>
         </div>
       </div>
 
       <!-- Process completion pipeline -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.6rem;margin-bottom:1.5rem">
+      <div class="csp-style-4ff0cd858c">
         ${PROCESS_TYPES.map(pt => {
           const cnt = byType[pt.value].length;
           const hasFail = byType[pt.value].some(r => r.status === 'FAIL');
           const hasPass = byType[pt.value].some(r => ['PASS','COMPLETED'].includes(r.status));
-          return `<div class="card" style="padding:.75rem;text-align:center;border-top:3px solid ${hasFail?'var(--red-500)':hasPass?'var(--green-500)':'var(--gray-200)'}">
-            <div style="font-size:1.2rem;margin-bottom:.25rem">${pt.icon}</div>
-            <div style="font-size:.68rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.03em">${pt.label}</div>
-            <div style="font-size:1.25rem;font-weight:800;margin-top:.25rem">${cnt}</div>
-            <div style="font-size:.7rem;color:${hasFail?'var(--red-500)':hasPass?'var(--green-500)':'var(--gray-400)'}">${hasFail?'FAIL':hasPass?'PASS':'—'}</div>
+          return `<div class="card" data-csp-style="padding:.75rem;text-align:center;border-top:3px solid ${hasFail?'var(--red-500)':hasPass?'var(--green-500)':'var(--gray-200)'}">
+            <div class="csp-style-3fdd2b0576">${pt.icon}</div>
+            <div class="csp-style-4eebff50bd">${pt.label}</div>
+            <div class="csp-style-32cbe96997">${cnt}</div>
+            <div data-csp-style="font-size:.7rem;color:${hasFail?'var(--red-500)':hasPass?'var(--green-500)':'var(--gray-400)'}">${hasFail?'FAIL':hasPass?'PASS':'—'}</div>
           </div>`;
         }).join('')}
       </div>
 
-      <div class="card" style="overflow:auto">
+      <div class="card csp-style-a632715a5f">
         <table class="data-table">
           <thead><tr><th>Process</th><th>Start</th><th>End</th><th>Duration</th><th>Key Parameter</th><th>Status</th><th></th></tr></thead>
           <tbody>
@@ -250,14 +250,14 @@ const ViewVacuumProcessing = (() => {
                   else if (r.bdvKv != null) kv = `BDV: ${r.bdvKv} kV, PPM: ${r.moisturePpm||'—'}`;
                   return `<tr>
                     <td>${meta.icon} ${meta.label}</td>
-                    <td style="font-size:.82rem">${fmtDT(r.startTime)}</td>
-                    <td style="font-size:.82rem">${fmtDT(r.endTime)}</td>
+                    <td class="csp-style-1fe8667280">${fmtDT(r.startTime)}</td>
+                    <td class="csp-style-1fe8667280">${fmtDT(r.endTime)}</td>
                     <td>${dur != null ? dur + ' hrs' : '—'}</td>
-                    <td style="font-weight:500">${kv}</td>
+                    <td class="csp-style-02a2d333e2">${kv}</td>
                     <td>${statusBadge(r.status)}</td>
                     <td>
-                      <button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.openDetail('${r.id}')">View</button>
-                      ${canEditLogs() ? `<button class="btn btn-sm btn-secondary" onclick="ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
+                      <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openDetail('${r.id}')`}">View</button>
+                      ${canEditLogs() ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
                     </td>
                   </tr>`;
                 }).join('')}
@@ -292,12 +292,12 @@ const ViewVacuumProcessing = (() => {
     const meta = typeMeta(r.processType);
     const dur  = durationHrs(r.startTime, r.endTime);
     const field = (label, val, unit) => val != null && val !== ''
-      ? `<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)"><span style="color:var(--gray-500);font-size:.85rem">${label}</span><span style="font-weight:600;font-size:.85rem">${val}${unit?' '+unit:''}</span></div>`
+      ? `<div class="csp-style-2a762785d8"><span class="csp-style-6bde7425db">${label}</span><span class="csp-style-9ad44ab960">${esc(val)}${unit?' '+unit:''}</span></div>`
       : '';
-    const sec = (title) => `<div class="form-section-title" style="margin-top:.75rem">${title}</div>`;
+    const sec = (title) => `<div class="form-section-title csp-style-8c40c9a553">${title}</div>`;
 
     Modal.open(`${meta.icon} ${meta.label}`, `
-      <div style="max-height:70vh;overflow-y:auto;padding-right:.5rem">
+      <div class="csp-style-68b0f1cd2c">
         ${sec('Transformer &amp; Process')}
         ${field('Transformer', t ? t.tagNumber : r.transformerId)}
         ${field('Serial Number', t ? t.serialNumber : '')}
@@ -314,12 +314,15 @@ const ViewVacuumProcessing = (() => {
           ${field('1 mbar Achieved At', fmtDT(r.oneMillibarAchievedAt))}
           ${field('Vacuum Level (mbar)', r.vacuumLevelMbar)}
           ${field('Vacuum Leak Rate (mmHg·L/min)', r.vacuumLeakRate)}
-          ${field('Permissible Limit', '&lt; 150 mmHg·L/min')}
+          ${field('Permissible Limit', '< 150 mmHg·L/min')}
           ${field('Leak Rate Result', r.leakRatePass != null ? (r.leakRatePass ? 'PASS' : 'FAIL') : null)}
+          ${r.resultOverride ? field('Reviewed Result', r.resultOverride.result ? 'PASS' : 'FAIL') : ''}
+          ${r.resultOverride ? field('Override Reason', r.resultOverride.reason) : ''}
+          ${r.resultOverride ? field('Reviewed At', fmtDT(r.resultOverride.timestamp)) : ''}
           ${r.holdDurationHrs != null ? `
-            <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
-              <span style="color:var(--gray-500);font-size:.85rem">Hold Duration</span>
-              <span style="font-weight:600;font-size:.85rem;color:${r.holdDurationHrs >= 60 ? 'var(--color-success)' : 'var(--color-warning)'}">
+            <div class="csp-style-2a762785d8">
+              <span class="csp-style-6bde7425db">Hold Duration</span>
+              <span data-csp-style="font-weight:600;font-size:.85rem;color:${r.holdDurationHrs >= 60 ? 'var(--color-success)' : 'var(--color-warning)'}">
                 ${r.holdDurationHrs} hrs ${r.holdDurationHrs < 60 ? '⚠ (target: 60–72 hrs)' : '✓'}
               </span>
             </div>` : ''}
@@ -334,9 +337,9 @@ const ViewVacuumProcessing = (() => {
           ${field('Moisture Post-Equalization (PPM)', r.moisturePpm)}
           ${field('NAS Cleanliness Level', r.nasLevel)}
           ${r.holdDurationHrs != null ? `
-            <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
-              <span style="color:var(--gray-500);font-size:.85rem">Hold / Equalization Duration</span>
-              <span style="font-weight:600;font-size:.85rem">${r.holdDurationHrs} hrs</span>
+            <div class="csp-style-2a762785d8">
+              <span class="csp-style-6bde7425db">Hold / Equalization Duration</span>
+              <span class="csp-style-9ad44ab960">${r.holdDurationHrs} hrs</span>
             </div>` : ''}
         ` : ''}
 
@@ -355,9 +358,9 @@ const ViewVacuumProcessing = (() => {
           ${field('Ambient Temperature (°C)', r.ambientTempC)}
           ${field('Fill Pressure (kg/cm²)', r.dryAirPressureKgCm2)}
           ${r.holdDurationHrs != null ? `
-            <div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)">
-              <span style="color:var(--gray-500);font-size:.85rem">Hold Duration</span>
-              <span style="font-weight:600;font-size:.85rem;color:${r.holdDurationHrs >= 24 ? 'var(--color-success)' : 'var(--color-warning)'}">
+            <div class="csp-style-2a762785d8">
+              <span class="csp-style-6bde7425db">Hold Duration</span>
+              <span data-csp-style="font-weight:600;font-size:.85rem;color:${r.holdDurationHrs >= 24 ? 'var(--color-success)' : 'var(--color-warning)'}">
                 ${r.holdDurationHrs} hrs ${r.holdDurationHrs < 24 ? '⚠ (target: 24–36 hrs)' : '✓'}
               </span>
             </div>` : ''}
@@ -389,13 +392,63 @@ const ViewVacuumProcessing = (() => {
           ${field('CC-CL (1 kV DC) MΩ', r.coreIrCcCl)}
         ` : ''}
 
-        ${r.notes ? `${sec('Notes')}<p style="font-size:.875rem;color:var(--gray-700);margin:.5rem 0">${r.notes}</p>` : ''}
+        ${r.notes ? `${sec('Notes')}<p class="csp-style-68ee52f1e6">${esc(r.notes)}</p>` : ''}
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Close</button>
-        ${canEditLogs() ? `<button class="btn btn-primary" onclick="Modal.close();ViewVacuumProcessing.openEdit('${r.id}')">Edit</button>` : ''}
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
+        ${canOverrideResult(r) ? `<button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.openResultOverride('${r.id}')`}">Review Result</button>` : ''}
+        ${canEditLogs() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Modal.close();ViewVacuumProcessing.openEdit('${r.id}')`}">Edit</button>` : ''}
       </div>
     `, 'lg');
+  }
+
+  function canOverrideResult(r) {
+    return ['VACUUM_INITIAL', 'VACUUM_FINAL'].includes(r.processType)
+      && r.leakRatePass != null
+      && (Number.isInteger(r.serverVersion) && r.serverVersion > 0 || Number.isInteger(r.version) && r.version > 0)
+      && !r.resultOverride && Auth.can(['QA_INSPECTOR', 'PLANT_HEAD'])
+      && !Auth.wrote(r)   // whoever wrote the measurement cannot review it
+      && !DB.filter('actionQueue', a => a.type === 'vacuumLogs' && a.payload?.id === r.id && a.status !== 'DONE').length;
+  }
+
+  function openResultOverride(id) {
+    const r = VL.find(id);
+    if (!r || !canOverrideResult(r)) { toast('A synced vacuum record and authorized reviewer are required', 'error'); return; }
+    Modal.open('Review Vacuum Result', `
+      <p>Calculated result: <strong>${r.leakRatePass ? 'PASS' : 'FAIL'}</strong></p>
+      <div class="form-group"><label for="vp-override-result">Reviewed result</label>
+        <select id="vp-override-result" class="form-control"><option value="">Select result</option><option value="PASS">PASS</option><option value="FAIL">FAIL</option></select></div>
+      <div class="form-group"><label for="vp-override-reason">Reason (10–500 characters)</label>
+        <textarea id="vp-override-reason" class="form-control" rows="3" maxlength="500"></textarea></div>
+      <div class="form-actions"><button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing.submitResultOverride('${id}')`}">Submit Review</button></div>
+    `);
+  }
+
+  async function submitResultOverride(id) {
+    const r = VL.find(id);
+    if (!r || !canOverrideResult(r)) { toast('Record changed. Reload before reviewing.', 'error'); return; }
+    const selection = document.getElementById('vp-override-result')?.value;
+    const reason = document.getElementById('vp-override-reason')?.value.trim() || '';
+    if (!['PASS', 'FAIL'].includes(selection) || reason.length < 10 || reason.length > 500) {
+      toast('Select a result and enter a reason of 10–500 characters', 'error'); return;
+    }
+    try {
+      const response = await TFSPApi.push([{ operation_id: crypto.randomUUID(), device_id: 'vacuum-review',
+        entity_type: 'vacuumLogs', entity_id: id, kind: 'update',
+        base_version: Number.isInteger(r.serverVersion) && r.serverVersion > 0 ? r.serverVersion : r.version,
+        data: { payload: { resultOverride: { result: selection === 'PASS', reason } } } }]);
+      const outcome = response.results?.[0];
+      if (outcome?.status !== 'accepted' || !outcome.data) {
+        toast(outcome?.error?.code || 'Review could not be saved. Reload and retry.', 'error'); return;
+      }
+      const row = outcome.data;
+      DB._applyServerRecord('vacuumLogs', { ...row.payload, id: row.id, status: row.status,
+        projectId: row.project_id, transformerId: row.transformer_id }, outcome.server_version);
+      Modal.close();
+      toast('Reviewed result recorded with audit trail', 'success');
+      openDetail(id);
+    } catch (error) { toast(error.message || 'Review could not be saved', 'error'); }
   }
 
   /* ── Gate Enforcement ─────────────────────────────────────────────── */
@@ -434,39 +487,39 @@ const ViewVacuumProcessing = (() => {
     const tag = t ? t.tagNumber : presetTid;
 
     const failList   = failed.map(c =>
-      `<li style="padding:.2rem 0;color:var(--color-danger)">&#10060; ${c.label}</li>`).join('');
+      `<li class="csp-style-508bff644e">&#10060; ${c.label}</li>`).join('');
     const passedList = checks.filter(c => c.ok).map(c =>
-      `<li style="padding:.2rem 0;color:var(--color-success)">&#9989; ${c.label}</li>`).join('');
+      `<li class="csp-style-985f21008c">&#9989; ${c.label}</li>`).join('');
 
     if (!isDeptHead) {
       Modal.open('Prerequisites Not Met', `
-        <div style="padding:.25rem 0">
-          <p style="margin-bottom:.75rem">The following prerequisite steps must be completed before logging Vacuum Processing for <strong>${tag}</strong>:</p>
-          <ul style="list-style:none;padding:0;margin:0 0 .75rem">${failList}</ul>
-          ${passedList ? `<div style="font-size:.82rem;color:var(--gray-500)">Completed steps:<ul style="list-style:none;padding:0;margin:.25rem 0">${passedList}</ul></div>` : ''}
+        <div class="csp-style-45d2bbbf1c">
+          <p class="csp-style-248fd4434b">The following prerequisite steps must be completed before logging Vacuum Processing for <strong>${tag}</strong>:</p>
+          <ul class="csp-style-0f65415b1d">${failList}</ul>
+          ${passedList ? `<div class="csp-style-8bae60e398">Completed steps:<ul class="csp-style-79496b4ca4">${passedList}</ul></div>` : ''}
         </div>
-        <div class="form-actions"><button class="btn btn-secondary" onclick="Modal.close()">Close</button></div>
+        <div class="form-actions"><button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button></div>
       `, 'md');
       return;
     }
 
     /* Department Head override path */
     Modal.open('Gate Override — Vacuum Processing', `
-      <div style="padding:.25rem 0">
-        <div class="alert alert-warning" style="margin-bottom:.75rem">
+      <div class="csp-style-45d2bbbf1c">
+        <div class="alert alert-warning csp-style-248fd4434b">
           <strong>Department Head Override</strong><br>
           The following prerequisites are not yet complete for <strong>${tag}</strong>:
-          <ul style="list-style:none;padding:0;margin:.5rem 0">${failList}</ul>
+          <ul class="csp-style-457878788a">${failList}</ul>
         </div>
         <div class="form-group">
-          <label for="vp-override-reason">Reason for Override <span style="color:var(--color-danger)">*</span></label>
-          <textarea id="vp-override-reason" rows="3" style="width:100%;margin-top:.35rem"
+          <label for="vp-override-reason">Reason for Override <span class="csp-style-2cb6eb9ba8">*</span></label>
+          <textarea class="csp-style-4ca2d10126" id="vp-override-reason" rows="3"
             placeholder="Enter mandatory justification for proceeding without completing all prerequisites…"></textarea>
         </div>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" onclick="ViewVacuumProcessing._proceedWithOverride('${presetTid}')">Override &amp; Proceed</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewVacuumProcessing._proceedWithOverride('${presetTid}')`}">Override &amp; Proceed</button>
       </div>
     `, 'md');
   }
@@ -514,6 +567,7 @@ const ViewVacuumProcessing = (() => {
     document.getElementById('vp-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = collectForm();
+      if (Auth.refuseMove(r, data.transformerId)) return;
       VL.update(id, data, Auth.currentUser().id);
       Modal.close();
       toast('Log updated ✓', 'success');
@@ -561,7 +615,7 @@ const ViewVacuumProcessing = (() => {
     const trans = Transformers.all();
     const nowLocal = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
     return `
-    <form id="vp-form" style="max-height:75vh;overflow-y:auto;padding-right:.5rem">
+    <form class="csp-style-700a21af7b" id="vp-form">
       <div class="form-section-title">Process Details</div>
       <div class="form-row">
         <div class="form-group">
@@ -578,7 +632,7 @@ const ViewVacuumProcessing = (() => {
           </select>
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="vacuumprocessing-status-2">Status</label>
           <select name="status" id="vacuumprocessing-status-2">
@@ -601,12 +655,12 @@ const ViewVacuumProcessing = (() => {
 
       <!-- Hold Duration (Vacuum, OLTC EQ, Dry Air Repressurize) -->
       <div id="vp-sec-holdtime">
-        <div class="form-row" style="grid-template-columns:1fr 2fr">
+        <div class="form-row csp-style-c1fa300b9c">
           <div class="form-group">
             <label for="vacuumprocessing-holdDurationHrs-5">Recorded Hold Duration (hrs)</label>
             <input name="holdDurationHrs" type="number" step="0.5" min="0" value="${v.holdDurationHrs||''}"
               placeholder="e.g. 60" id="vacuumprocessing-holdDurationHrs-5">
-            <div style="font-size:.75rem;color:var(--gray-500);margin-top:.2rem" id="vp-hold-hint"></div>
+            <div class="csp-style-c520067ed4" id="vp-hold-hint"></div>
           </div>
         </div>
       </div>
@@ -614,10 +668,10 @@ const ViewVacuumProcessing = (() => {
       <!-- VACUUM Section -->
       <div id="vp-sec-vacuum">
         <div class="form-section-title">Vacuum Parameters</div>
-        <div style="font-size:.8rem;padding:.4rem .7rem;background:var(--blue-50,#eff6ff);border-radius:4px;margin-bottom:.6rem;color:var(--blue-700,#1d4ed8)">
+        <div class="csp-style-0c7e41e224">
           IEC 60076-3: Main tank vacuum hold target <strong>60–72 hours</strong> at ≤ 0.5 mbar. Leak rate must be &lt; 150 mmHg·L/min.
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr">
+        <div class="form-row csp-style-33e95ec3b4">
           <div class="form-group">
             <label for="vacuumprocessing-vacuumPumpCapacity-6">Vacuum Pump Capacity</label>
             <input name="vacuumPumpCapacity" value="${v.vacuumPumpCapacity||''}" placeholder="e.g. 300 m³/hr with booster" id="vacuumprocessing-vacuumPumpCapacity-6">
@@ -627,7 +681,7 @@ const ViewVacuumProcessing = (() => {
             <input name="vacuumHoseDiameter" type="number" step="any" value="${v.vacuumHoseDiameter||''}" placeholder="e.g. 100" id="vacuumprocessing-vacuumHoseDiameter-7">
           </div>
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="vacuumprocessing-oneMillibarAchievedAt-8">1 mbar Achieved At</label>
             <input name="oneMillibarAchievedAt" type="datetime-local" value="${toLocalInput(v.oneMillibarAchievedAt)}" id="vacuumprocessing-oneMillibarAchievedAt-8">
@@ -641,23 +695,16 @@ const ViewVacuumProcessing = (() => {
             <input name="vacuumLeakRate" type="number" step="any" min="0" value="${v.vacuumLeakRate||''}" placeholder="Target: &lt; 150" id="vacuumprocessing-vacuumLeakRate-10">
           </div>
         </div>
-        <div class="form-group">
-          <label for="vacuumprocessing-leakRatePass-11">Leak Rate Result</label>
-          <select name="leakRatePass" id="vacuumprocessing-leakRatePass-11">
-            <option value="">— Not checked —</option>
-            <option value="true" ${v.leakRatePass===true?'selected':''}>PASS (&lt; 150 mmHg·L/min)</option>
-            <option value="false" ${v.leakRatePass===false?'selected':''}>FAIL (&ge; 150 mmHg·L/min)</option>
-          </select>
-        </div>
+        <p class="form-hint">Leak rate result is calculated from the recorded rate (PASS below 150 mmHg·L/min).</p>
       </div>
 
       <!-- OLTC EQUALIZATION Section -->
       <div id="vp-sec-oltceq">
         <div class="form-section-title">OLTC Oil Equalization Parameters</div>
-        <div style="font-size:.8rem;padding:.4rem .7rem;background:var(--amber-50,#fffbeb);border-radius:4px;margin-bottom:.6rem;color:var(--amber-700,#b45309)">
+        <div class="csp-style-3b53ae4475">
           Fill OLTC compartment from main tank oil. Allow oil to equalize and settle. Sample &amp; test BDV before and after.
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr">
+        <div class="form-row csp-style-33e95ec3b4">
           <div class="form-group">
             <label for="vacuumprocessing-oltcModel-12">OLTC Model / Type</label>
             <input name="oltcModel" value="${v.oltcModel||''}" placeholder="e.g. REINHAUSEN OILTAP M" id="vacuumprocessing-oltcModel-12">
@@ -667,7 +714,7 @@ const ViewVacuumProcessing = (() => {
             <input name="oltcOilVolumeL" type="number" step="any" min="0" value="${v.oltcOilVolumeL||''}" placeholder="e.g. 350" id="vacuumprocessing-oltcOilVolumeL-13">
           </div>
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="vacuumprocessing-oltcBdvPreKv-14">Pre-Equalization BDV (kV)</label>
             <input name="oltcBdvPreKv" type="number" step="any" min="0" value="${v.oltcBdvPreKv||''}" placeholder="e.g. 45" id="vacuumprocessing-oltcBdvPreKv-14">
@@ -681,14 +728,14 @@ const ViewVacuumProcessing = (() => {
             <input name="moisturePpm" type="number" step="any" min="0" value="${v.moisturePpm||''}" placeholder="e.g. 8" id="vacuumprocessing-moisturePpm-16">
           </div>
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 2fr">
+        <div class="form-row csp-style-c1fa300b9c">
           <div class="form-group">
             <label for="vacuumprocessing-nasLevel-17">NAS Level (post)</label>
             <input name="nasLevel" type="number" min="1" max="12" value="${v.nasLevel||''}" placeholder="e.g. 7" id="vacuumprocessing-nasLevel-17">
           </div>
           <div class="form-group">
             <label for="vacuumprocessing-labReference-18">Lab Reference No.</label>
-            <input name="labReference" value="${v.labReference||''}" placeholder="LAB-2025-001" style="font-family:monospace" id="vacuumprocessing-labReference-18">
+            <input class="csp-style-72126da263" name="labReference" value="${v.labReference||''}" placeholder="LAB-2025-001" id="vacuumprocessing-labReference-18">
           </div>
         </div>
       </div>
@@ -696,7 +743,7 @@ const ViewVacuumProcessing = (() => {
       <!-- DRY AIR FILLING Section -->
       <div id="vp-sec-dryair">
         <div class="form-section-title">Dry Air Filling Parameters</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
+        <div class="form-row csp-style-2d3d5b729e">
           <div class="form-group">
             <label for="vacuumprocessing-dewPointC-19">Dew Point of Generator (°C)</label>
             <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -60" id="vacuumprocessing-dewPointC-19">
@@ -727,10 +774,10 @@ const ViewVacuumProcessing = (() => {
       <!-- DRY AIR REPRESSURIZATION Section -->
       <div id="vp-sec-dryrepr">
         <div class="form-section-title">Dry Air Repressurization Parameters</div>
-        <div style="font-size:.8rem;padding:.4rem .7rem;background:var(--blue-50,#eff6ff);border-radius:4px;margin-bottom:.6rem;color:var(--blue-700,#1d4ed8)">
+        <div class="csp-style-0c7e41e224">
           After oil filling &amp; filtration, repressurize with dry air to operating pressure. Hold <strong>24–36 hours</strong> and verify no pressure drop.
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="vacuumprocessing-dewPointC-24">Dew Point of Generator (°C)</label>
             <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC||''}" placeholder="e.g. -60" id="vacuumprocessing-dewPointC-24">
@@ -757,8 +804,8 @@ const ViewVacuumProcessing = (() => {
       <!-- OIL FILLING Section -->
       <div id="vp-sec-oilfill">
         <div class="form-section-title">Oil Filling Parameters</div>
-        <div style="font-size:.8rem;color:var(--gray-500);margin-bottom:.5rem">Oil temperature: 55–60°C. Fill rate: 2,500–3,500 L/hr. Fill from top under vacuum.</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="csp-style-60f923e56c">Oil temperature: 55–60°C. Fill rate: 2,500–3,500 L/hr. Fill from top under vacuum.</div>
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="vacuumprocessing-oilTempC-28">Oil Temperature (°C)</label>
             <input name="oilTempC" type="number" step="any" value="${v.oilTempC||''}" placeholder="Target: 55–60°C" id="vacuumprocessing-oilTempC-28">
@@ -784,7 +831,7 @@ const ViewVacuumProcessing = (() => {
       <!-- FILTRATION Section -->
       <div id="vp-sec-filtrate">
         <div class="form-section-title">Oil Quality Parameters</div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
+        <div class="form-row csp-style-2d3d5b729e">
           <div class="form-group">
             <label for="vacuumprocessing-bdvKv-32">BDV (kV)</label>
             <input name="bdvKv" type="number" step="any" min="0" value="${v.bdvKv||''}" placeholder="e.g. 75" id="vacuumprocessing-bdvKv-32">
@@ -809,15 +856,15 @@ const ViewVacuumProcessing = (() => {
           </div>
           <div class="form-group">
             <label for="vacuumprocessing-labReference-37">Lab Reference No.</label>
-            <input name="labReference" value="${v.labReference||''}" placeholder="LAB-2025-001" style="font-family:monospace" id="vacuumprocessing-labReference-37">
+            <input class="csp-style-72126da263" name="labReference" value="${v.labReference||''}" placeholder="LAB-2025-001" id="vacuumprocessing-labReference-37">
           </div>
         </div>
       </div>
 
       <!-- Core Insulation Test (applicable to all types) -->
       <div class="form-section-title">Core Insulation Test (optional — during/after process)</div>
-      <div style="font-size:.8rem;color:var(--gray-500);margin-bottom:.5rem">Remove shorting link. Apply 1 kV DC. Re-connect after measurement.</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="csp-style-60f923e56c">Remove shorting link. Apply 1 kV DC. Re-connect after measurement.</div>
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="vacuumprocessing-coreIrCcG-38">CC-G @ 1 kV (MΩ)</label>
           <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG||''}" id="vacuumprocessing-coreIrCcG-38">
@@ -835,18 +882,18 @@ const ViewVacuumProcessing = (() => {
       <div class="form-section-title">Notes</div>
       <div class="form-group">
         <label for="vacuumprocessing-notes-41">Notes / Observations</label>
-        <textarea name="notes" rows="3" placeholder="Deviations, actions taken, abnormalities observed, weather conditions…" id="vacuumprocessing-notes-41">${v.notes||''}</textarea>
+        <textarea name="notes" rows="3" placeholder="Deviations, actions taken, abnormalities observed, weather conditions…" id="vacuumprocessing-notes-41">${esc(v.notes||'')}</textarea>
       </div>
       <div class="form-group">
         <label for="vacuumprocessing-performedById-42">Performed By</label>
         <select name="performedById" id="vacuumprocessing-performedById-42">
           <option value="">— Select —</option>
-          ${Users.all().map(u => `<option value="${u.id}" ${v.performedById===u.id?'selected':''}>${u.fullName}</option>`).join('')}
+          ${Users.all().map(u => `<option value="${u.id}" ${v.performedById===u.id?'selected':''}>${esc(u.fullName)}</option>`).join('')}
         </select>
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Log Entry</button>
       </div>
     </form>`;
@@ -857,7 +904,6 @@ const ViewVacuumProcessing = (() => {
     const fd = new FormData(f);
     const pf = k => { const s = fd.get(k); const n = parseFloat(s); return (s === '' || s == null || isNaN(n)) ? null : n; };
     const pi = k => { const s = fd.get(k); const n = parseInt(s, 10); return (s === '' || s == null || isNaN(n)) ? null : n; };
-    const leakRaw = fd.get('leakRatePass');
     return {
       transformerId:          fd.get('transformerId'),
       processType:            fd.get('processType'),
@@ -872,7 +918,7 @@ const ViewVacuumProcessing = (() => {
       oneMillibarAchievedAt:  fd.get('oneMillibarAchievedAt') ? new Date(fd.get('oneMillibarAchievedAt')).toISOString() : null,
       vacuumLevelMbar:        pf('vacuumLevelMbar'),
       vacuumLeakRate:         pf('vacuumLeakRate'),
-      leakRatePass:           pf('vacuumLeakRate') != null ? pf('vacuumLeakRate') < 150 : (leakRaw === 'true' ? true : leakRaw === 'false' ? false : null),
+      leakRatePass:           pf('vacuumLeakRate') != null ? pf('vacuumLeakRate') < 150 : null,
       /* OLTC Equalization */
       oltcModel:              fd.get('oltcModel') || null,
       oltcOilVolumeL:         pf('oltcOilVolumeL'),
@@ -910,7 +956,7 @@ const ViewVacuumProcessing = (() => {
   function confirmDelete(id) {
     if (!canEditLogs()) { toast('Permission denied', 'error'); return; }
     const r = VL.find(id);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.confirmDanger('Delete Log Entry', `Delete ${typeMeta(r.processType).label} log entry?`, () => {
       VL.delete(id, Auth.currentUser().id);
       toast('Log deleted', 'danger');
@@ -926,6 +972,8 @@ const ViewVacuumProcessing = (() => {
     _proceedWithOverride,
     openEdit,
     openDetail,
+    openResultOverride,
+    submitResultOverride,
     confirmDelete,
     applyFilter,
     checkVacuumPrerequisites,

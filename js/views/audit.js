@@ -2,7 +2,7 @@
  * views/audit.js — Audit trail viewer
  */
 
-const ViewAudit = (() => {
+const ViewAudit = globalThis.ViewAudit = (() => {
 
   function render() {
     setBreadcrumb([{ label: 'Audit Trail' }]);
@@ -20,16 +20,16 @@ const ViewAudit = (() => {
           <div class="page-sub">Immutable, append-only activity log</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="ViewAudit.exportCSV()">⬇ Export CSV</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewAudit.exportCSV()`}">⬇ Export CSV</button>
         </div>
       </div>
       <div class="filter-bar">
-        <input type="search" id="audit-search" placeholder="Search entity type…" oninput="ViewAudit.applyFilter()">
-        <select id="audit-entity" onchange="ViewAudit.applyFilter()">
+        <input type="search" id="audit-search" placeholder="Search entity type…" data-csp-oninput="${sealDelegatedAction`ViewAudit.applyFilter()`}">
+        <select id="audit-entity" data-csp-onchange="${sealDelegatedAction`ViewAudit.applyFilter()`}">
           <option value="">All Entities</option>
           ${entities.map(e => `<option>${e}</option>`).join('')}
         </select>
-        <select id="audit-action" onchange="ViewAudit.applyFilter()">
+        <select id="audit-action" data-csp-onchange="${sealDelegatedAction`ViewAudit.applyFilter()`}">
           <option value="">All Actions</option>
           ${[...new Set(['CREATE','UPDATE','DELETE', ...AuditTrail.all().map(x => x.action)])].sort().map(a => `<option>${a}</option>`).join('')}
         </select>
@@ -69,14 +69,14 @@ const ViewAudit = (() => {
       let detail = '';
       if (a.action === 'UPDATE' && a.newState) {
         const changed = Object.keys(a.newState || {}).filter(k => a.previousState && a.previousState[k] !== a.newState[k]);
-        detail = changed.slice(0,3).map(k => `<span style="font-size:.72rem;background:var(--blue-50);color:var(--blue-700);padding:.1rem .35rem;border-radius:4px">${k}</span>`).join(' ');
+        detail = changed.slice(0,3).map(k => `<span class="csp-style-9c8bc40d97">${esc(k)}</span>`).join(' ');
       }
       return `<tr>
-        <td class="text-sm text-gray-500" style="white-space:nowrap">${fmtDateTime(a.occurredAt)}</td>
-        <td class="text-sm">${actor ? actor.fullName : String(a.actorId || '').slice(0,8)+'…'}</td>
+        <td class="text-sm text-gray-500 csp-style-86abdab991">${fmtDateTime(a.occurredAt)}</td>
+        <td class="text-sm">${esc(actor ? actor.fullName : String(a.actorId || '').slice(0,8)+'…')}</td>
         <td>${badge(a.action)}</td>
-        <td class="text-sm font-medium">${a.entityType}</td>
-        <td class="text-xs text-gray-400" style="font-family:monospace">${String(a.entityId || '').slice(0,12)}…</td>
+        <td class="text-sm font-medium">${esc(a.entityType)}</td>
+        <td class="text-xs text-gray-400 csp-style-72126da263">${esc(String(a.entityId || '').slice(0,12))}…</td>
         <td>${detail}</td>
       </tr>`;
     }).join('');

@@ -15,7 +15,7 @@
  *         actionTaken, status, createdAt, updatedAt
  */
 
-const ViewThermal = (() => {
+const ViewThermal = globalThis.ViewThermal = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -45,7 +45,8 @@ const ViewThermal = (() => {
 
   function _getSeverity(deltaT) {
     const d = parseFloat(deltaT);
-    if (isNaN(d) || d < 5)  return 'NORMAL';
+    if (!Number.isFinite(d)) return null;
+    if (d < 5)              return 'NORMAL';
     if (d < 15)             return 'MINOR';
     if (d < 40)             return 'MODERATE';
     if (d <= 70)            return 'SEVERE';
@@ -57,7 +58,7 @@ const ViewThermal = (() => {
       NORMAL:   '<span class="badge badge-success">NORMAL</span>',
       MINOR:    '<span class="badge badge-info">MINOR</span>',
       MODERATE: '<span class="badge badge-warning">MODERATE</span>',
-      SEVERE:   `<span class="badge" style="background:#f97316;color:#fff">SEVERE</span>`,
+      SEVERE:   `<span class="badge csp-style-3e19d3b759">SEVERE</span>`,
       CRITICAL: '<span class="badge badge-danger">CRITICAL</span>',
     };
     return map[severity] || `<span class="badge badge-outline">${severity || '—'}</span>`;
@@ -94,7 +95,7 @@ const ViewThermal = (() => {
   function _norm(r) {
     if (!r) return r;
     const d = r.deltaTempC != null ? r.deltaTempC : r.deltaT;
-    return { ...r, severity: r.severity || _getSeverity(d), status: r.status || 'CLOSED' };
+    return { ...r, severity: _getSeverity(d), status: r.status || 'OPEN' };
   }
 
   function _allRecords() {
@@ -135,7 +136,7 @@ const ViewThermal = (() => {
 
       ${transformers.length === 0
         ? `<div class="card"><div class="card-body"><div class="empty-state"><p>No transformers found. Add transformers first.</p></div></div></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -154,26 +155,26 @@ const ViewThermal = (() => {
                   const lastRec    = recs[0] || null;
                   const worst      = _worstSeverity(recs.map(r => r.severity));
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewThermal.render('${t.id}')">${t.tagNumber}</td>
-                    <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
+                    <td class="font-medium csp-style-d760798ee1"
+                        data-csp-onclick="${sealDelegatedAction`ViewThermal.render('${t.id}')`}">${t.tagNumber}</td>
+                    <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${recs.length > 0
                         ? `<span class="font-medium">${recs.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${openCount > 0
                         ? `<span class="badge badge-warning">${openCount}</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="font-size:.85rem">${lastRec ? _fmtDate(lastRec.inspectionDate) : '<span style="color:var(--color-text-muted)">Never</span>'}</td>
-                    <td>${worst ? _severityBadge(worst) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                    <td class="csp-style-9bcd21d223">${lastRec ? _fmtDate(lastRec.inspectionDate) : '<span class="csp-style-e5242a0e2c">Never</span>'}</td>
+                    <td>${worst ? _severityBadge(worst) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <button class="btn btn-sm btn-outline" onclick="ViewThermal.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewThermal.openAddModal('${t.id}')">+ Inspect</button>
+                      <div class="csp-style-5600189ee1">
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewThermal.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewThermal.openAddModal('${t.id}')`}">+ Inspect</button>
                       </div>
                     </td>
                   </tr>`;
@@ -208,8 +209,8 @@ const ViewThermal = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary} kV primary</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewThermal.render()">← All Transformers</button>
-          <button class="btn btn-primary" onclick="ViewThermal.openAddModal('${t.id}')">+ New Inspection</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewThermal.render()`}">← All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewThermal.openAddModal('${t.id}')`}">+ New Inspection</button>
         </div>
       </div>
 
@@ -220,32 +221,32 @@ const ViewThermal = (() => {
           <span class="badge badge-outline">${t.status || '—'}</span>
         </div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem">
-            <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Tag Number</div><div style="font-weight:500;margin-top:.2rem">${t.tagNumber}</div></div>
-            <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Serial Number</div><div style="font-weight:500;margin-top:.2rem;font-family:monospace">${t.serialNumber}</div></div>
-            <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">MVA Rating</div><div style="font-weight:500;margin-top:.2rem">${t.mvaRating} MVA</div></div>
-            <div><div style="font-size:.75rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">Primary Voltage</div><div style="font-weight:500;margin-top:.2rem">${t.kvPrimary} kV</div></div>
+          <div class="csp-style-e9f9234b40">
+            <div><div class="csp-style-5d1d9d66ee">Tag Number</div><div class="csp-style-c4288c8602">${t.tagNumber}</div></div>
+            <div><div class="csp-style-5d1d9d66ee">Serial Number</div><div class="csp-style-9facb9da2a">${t.serialNumber}</div></div>
+            <div><div class="csp-style-5d1d9d66ee">MVA Rating</div><div class="csp-style-c4288c8602">${t.mvaRating} MVA</div></div>
+            <div><div class="csp-style-5d1d9d66ee">Primary Voltage</div><div class="csp-style-c4288c8602">${t.kvPrimary} kV</div></div>
           </div>
         </div>
       </div>
 
       <!-- KPI bar -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-primary)">${recs.length}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Total Inspections</div>
+      <div class="csp-style-c47046c73e">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-f23931c491">${recs.length}</div>
+          <div class="csp-style-a9bfe6ffca">Total Inspections</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:${openCount > 0 ? '#f59e0b' : 'var(--color-success)'}">${openCount}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Open Actions</div>
+        <div class="card csp-style-860db85bee">
+          <div data-csp-style="font-size:1.75rem;font-weight:700;color:${openCount > 0 ? '#f59e0b' : 'var(--color-success)'}">${openCount}</div>
+          <div class="csp-style-a9bfe6ffca">Open Actions</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:${critSevere > 0 ? 'var(--color-danger)' : 'var(--color-text-muted)'}">${critSevere}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Critical / Severe</div>
+        <div class="card csp-style-860db85bee">
+          <div data-csp-style="font-size:1.75rem;font-weight:700;color:${critSevere > 0 ? 'var(--color-danger)' : 'var(--color-text-muted)'}">${critSevere}</div>
+          <div class="csp-style-a9bfe6ffca">Critical / Severe</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.1rem;font-weight:700;color:var(--color-primary)">${lastRec ? _fmtDate(lastRec.inspectionDate) : '—'}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted);margin-top:.2rem">Last Inspection</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-fceae1886a">${lastRec ? _fmtDate(lastRec.inspectionDate) : '—'}</div>
+          <div class="csp-style-a9bfe6ffca">Last Inspection</div>
         </div>
       </div>
 
@@ -253,14 +254,14 @@ const ViewThermal = (() => {
       ${_buildComponentSummary(recs)}
 
       <!-- Full records table -->
-      <div class="card" style="margin-top:1.5rem">
+      <div class="card csp-style-fc511f0ce0">
         <div class="card-header"><h3>Inspection Records (${recs.length})</h3></div>
         ${recs.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>No thermal inspections recorded yet for this transformer.</p>
-               <button class="btn btn-primary" style="margin-top:1rem" onclick="ViewThermal.openAddModal('${t.id}')">+ Record First Inspection</button>
+               <button class="btn btn-primary csp-style-2239d6d55d" data-csp-onclick="${sealDelegatedAction`ViewThermal.openAddModal('${t.id}')`}">+ Record First Inspection</button>
              </div></div>`
-          : `<div style="overflow-x:auto">
+          : `<div class="csp-style-0ddf068bfb">
                <table class="data-table">
                  <thead><tr>
                    <th>Code</th><th>Date</th><th>Component</th>
@@ -273,16 +274,16 @@ const ViewThermal = (() => {
                      const users = DB.all('users');
                      const inspector = users.find(u => u.id === r.inspectedById);
                      return `<tr>
-                       <td class="font-mono" style="font-size:.82rem">${r.recCode}</td>
-                       <td style="font-size:.85rem;white-space:nowrap">${_fmtDate(r.inspectionDate)}</td>
-                       <td style="white-space:nowrap">
-                         <span style="margin-right:.3rem">${COMPONENT_ICONS[r.component] || ''}</span>
-                         <span style="font-size:.82rem">${(r.component || '').replace(/_/g, ' ')}</span>
+                       <td class="font-mono csp-style-1fe8667280">${r.recCode}</td>
+                       <td class="csp-style-c96b3499cc">${_fmtDate(r.inspectionDate)}</td>
+                       <td class="csp-style-86abdab991">
+                         <span class="csp-style-c53eff106c">${COMPONENT_ICONS[r.component] || ''}</span>
+                         <span class="csp-style-1fe8667280">${(r.component || '').replace(/_/g, ' ')}</span>
                        </td>
-                       <td style="text-align:right">${r.hotspotTempC != null ? r.hotspotTempC : '—'}</td>
-                       <td style="text-align:right">${r.ambientTempC != null ? r.ambientTempC : '—'}</td>
-                       <td style="text-align:right;font-weight:600">${r.deltaTempC != null ? r.deltaTempC.toFixed(1) : '—'}</td>
-                       <td style="text-align:right">${r.loadAtTimePercent != null ? r.loadAtTimePercent + '%' : '—'}</td>
+                       <td class="csp-style-54c2afb7ba">${r.hotspotTempC != null ? r.hotspotTempC : '—'}</td>
+                       <td class="csp-style-54c2afb7ba">${r.ambientTempC != null ? r.ambientTempC : '—'}</td>
+                       <td class="csp-style-f3535dcd0c">${r.deltaTempC != null ? r.deltaTempC.toFixed(1) : '—'}</td>
+                       <td class="csp-style-54c2afb7ba">${r.loadAtTimePercent != null ? r.loadAtTimePercent + '%' : '—'}</td>
                        <td>${_severityBadge(r.severity)}</td>
                        <td>
                          ${r.status === 'OPEN'
@@ -291,12 +292,12 @@ const ViewThermal = (() => {
                              ? `<span class="badge badge-info">ACTION TAKEN</span>`
                              : `<span class="badge badge-success">CLOSED</span>`}
                        </td>
-                       <td style="font-size:.85rem">${inspector ? inspector.fullName : '—'}</td>
-                       <td style="font-size:.82rem;color:var(--color-text-muted);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.imageReference || ''}">${r.imageReference || '—'}</td>
+                       <td class="csp-style-9bcd21d223">${inspector ? inspector.fullName : '—'}</td>
+                       <td class="csp-style-a5495b60b2" title="${r.imageReference || ''}">${r.imageReference || '—'}</td>
                        <td>
-                         <div style="display:flex;gap:.3rem;flex-wrap:wrap">
-                           <button class="btn btn-sm btn-outline" onclick="ViewThermal.openUpdateModal('${r.id}')">Update</button>
-                           ${isAdmin ? `<button class="btn btn-sm btn-danger" onclick="ViewThermal.deleteRecord('${r.id}')">Delete</button>` : ''}
+                         <div class="csp-style-7555b7c290">
+                           <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewThermal.openUpdateModal('${r.id}')`}">Update</button>
+                           ${isAdmin ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewThermal.deleteRecord('${r.id}')`}">Delete</button>` : ''}
                          </div>
                        </td>
                      </tr>`;
@@ -326,20 +327,20 @@ const ViewThermal = (() => {
       <div class="card">
         <div class="card-header"><h3>Summary by Component</h3></div>
         <div class="card-body">
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem">
+          <div class="csp-style-66ed3f6cf2">
             ${entries.map(comp => {
               const cRecs   = byComponent[comp];
               const worst   = _worstSeverity(cRecs.map(r => r.severity));
               const lastRec = cRecs[0];
               return `
-                <div style="border:1px solid var(--color-border-light);border-radius:8px;padding:.75rem">
-                  <div style="display:flex;align-items:center;gap:.4rem;margin-bottom:.4rem">
-                    <span style="font-size:1.1rem">${COMPONENT_ICONS[comp] || '🔍'}</span>
-                    <span style="font-weight:600;font-size:.85rem">${comp.replace(/_/g, ' ')}</span>
+                <div class="csp-style-47f02db2f9">
+                  <div class="csp-style-34fd36b04a">
+                    <span class="csp-style-f15bdb61bd">${COMPONENT_ICONS[comp] || '🔍'}</span>
+                    <span class="csp-style-9ad44ab960">${comp.replace(/_/g, ' ')}</span>
                   </div>
-                  <div style="font-size:.8rem;color:var(--color-text-muted);margin-bottom:.35rem">${cRecs.length} inspection${cRecs.length !== 1 ? 's' : ''}</div>
-                  <div style="margin-bottom:.35rem">${worst ? _severityBadge(worst) : ''}</div>
-                  <div style="font-size:.78rem;color:var(--color-text-muted)">Last: ${_fmtDate(lastRec.inspectionDate)}</div>
+                  <div class="csp-style-cf26bba269">${cRecs.length} inspection${cRecs.length !== 1 ? 's' : ''}</div>
+                  <div class="csp-style-495e1c8674">${worst ? _severityBadge(worst) : ''}</div>
+                  <div class="csp-style-bf74c10e48">Last: ${_fmtDate(lastRec.inspectionDate)}</div>
                 </div>`;
             }).join('')}
           </div>
@@ -358,7 +359,7 @@ const ViewThermal = (() => {
 
     Modal.open(`New Thermal Inspection — ${t.tagNumber}`, `
       <form id="thr-add-form">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="thr-date" class="form-label">Inspection Date *</label>
             <input id="thr-date" class="form-control" type="date" required value="${_today()}">
@@ -367,12 +368,12 @@ const ViewThermal = (() => {
             <label for="thr-inspector" class="form-label">Inspector *</label>
             <select id="thr-inspector" class="form-control" required>
               <option value="">Select inspector</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="thr-component" class="form-label">Component *</label>
             <select id="thr-component" class="form-control" required>
@@ -386,27 +387,27 @@ const ViewThermal = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;align-items:end">
+        <div class="csp-style-0e4615afa6">
           <div class="form-group">
             <label for="thr-hotspot" class="form-label">Hotspot Temp (°C) *</label>
             <input id="thr-hotspot" class="form-control" type="number" step="0.1" required placeholder="e.g. 85.5"
-                   oninput="ViewThermal._updateDeltaLive()">
+                   data-csp-oninput="${sealDelegatedAction`ViewThermal._updateDeltaLive()`}">
           </div>
           <div class="form-group">
             <label for="thr-ambient" class="form-label">Ambient Temp (°C) *</label>
             <input id="thr-ambient" class="form-control" type="number" step="0.1" required placeholder="e.g. 32.0"
-                   oninput="ViewThermal._updateDeltaLive()">
+                   data-csp-oninput="${sealDelegatedAction`ViewThermal._updateDeltaLive()`}">
           </div>
           <div class="form-group">
             <label class="form-label">ΔT (°C)</label>
-            <div style="display:flex;align-items:center;gap:.5rem;padding:.45rem .6rem;background:var(--color-bg-alt);border:1px solid var(--color-border);border-radius:6px;min-height:38px">
-              <span id="thr-delta-val" style="font-weight:700;font-size:1rem">—</span>
-              <span id="thr-delta-badge" style="margin-left:.25rem"></span>
+            <div class="csp-style-ff92dd3a0b">
+              <span class="csp-style-6343e6fbba" id="thr-delta-val">—</span>
+              <span class="csp-style-33b583b65a" id="thr-delta-badge"></span>
             </div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="thr-emissivity" class="form-label">Emissivity (0.1–1.0)</label>
             <input id="thr-emissivity" class="form-control" type="number" min="0.1" max="1.0" step="0.01" value="0.95">
@@ -428,13 +429,13 @@ const ViewThermal = (() => {
         </div>
 
         <div class="form-group">
-          <label class="form-label" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
-            <input type="checkbox" id="thr-action-required" onchange="ViewThermal._toggleActionTaken()">
+          <label class="form-label csp-style-79731a164c">
+            <input type="checkbox" id="thr-action-required" data-csp-onchange="${sealDelegatedAction`ViewThermal._toggleActionTaken()`}">
             <span>Action Required</span>
           </label>
         </div>
 
-        <div id="thr-action-taken-wrap" style="display:none">
+        <div class="csp-style-6b99de8b69" id="thr-action-taken-wrap">
           <div class="form-group">
             <label for="thr-action-taken" class="form-label">Action Taken</label>
             <textarea id="thr-action-taken" class="form-control" rows="2" placeholder="Describe action already taken, if any…"></textarea>
@@ -449,8 +450,8 @@ const ViewThermal = (() => {
           </select>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-10b611db3c">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Inspection</button>
         </div>
       </form>
@@ -501,7 +502,7 @@ const ViewThermal = (() => {
 
     if (!component)                     { toast('Select a component', 'warning'); return; }
     if (!inspectedById)                 { toast('Select an inspector', 'warning'); return; }
-    if (isNaN(hotspot) || isNaN(ambient)) { toast('Enter valid temperature values', 'warning'); return; }
+    if (!Number.isFinite(hotspot) || !Number.isFinite(ambient) || !Number.isFinite(hotspot - ambient)) { toast('Enter valid temperature values', 'warning'); return; }
 
     const delta    = hotspot - ambient;
     const severity = _getSeverity(delta);
@@ -544,10 +545,10 @@ const ViewThermal = (() => {
 
     Modal.open(`Update Record — ${r.recCode}`, `
       <form id="thr-update-form">
-        <div class="alert alert-info" style="margin-bottom:1rem">
+        <div class="alert alert-info csp-style-363cdaa22c">
           <strong>${(r.component || '').replace(/_/g, ' ')}</strong> —
           ΔT ${r.deltaTempC != null ? r.deltaTempC.toFixed(1) : '—'} °C — ${_severityBadge(r.severity)}
-          <br><span style="font-size:.82rem;color:var(--color-text-muted)">Inspection date: ${_fmtDate(r.inspectionDate)}</span>
+          <br><span class="csp-style-7165d4467e">Inspection date: ${_fmtDate(r.inspectionDate)}</span>
         </div>
 
         <div class="form-group">
@@ -561,7 +562,7 @@ const ViewThermal = (() => {
 
         <div class="form-group">
           <label for="thr-upd-recommendation" class="form-label">Recommendation</label>
-          <textarea id="thr-upd-recommendation" class="form-control" rows="2">${r.recommendation || ''}</textarea>
+          <textarea id="thr-upd-recommendation" class="form-control" rows="2">${esc(r.recommendation || '')}</textarea>
         </div>
 
         <div class="form-group">
@@ -569,8 +570,8 @@ const ViewThermal = (() => {
           <textarea id="thr-upd-action-taken" class="form-control" rows="3" placeholder="Describe corrective actions taken…">${r.actionTaken || ''}</textarea>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-10b611db3c">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

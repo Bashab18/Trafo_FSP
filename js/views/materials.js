@@ -4,7 +4,7 @@
  * Two tables: `materialCatalog` (stock master) and `materialIssues` (transactions).
  */
 
-const ViewMaterials = (() => {
+const ViewMaterials = globalThis.ViewMaterials = (() => {
 
   const CATEGORIES = [
     'TRANSFORMER_OIL', 'GASKET', 'BUSHING', 'CABLE',
@@ -75,21 +75,21 @@ const ViewMaterials = (() => {
           <div class="page-title">Materials &amp; Spare Parts</div>
           <div class="page-sub">Catalog and issuance tracking for field operations</div>
         </div>
-        <div style="display:flex;gap:.5rem">
+        <div class="csp-style-80cb878caf">
           ${_activeTab === 'catalog' && canManage
-            ? `<button class="btn btn-primary" onclick="ViewMaterials.openAddItemModal()">+ Add Item</button>`
+            ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openAddItemModal()`}">+ Add Item</button>`
             : ''}
         </div>
       </div>
 
-      <div style="display:flex;gap:0;border-bottom:2px solid var(--color-border);margin-bottom:1.25rem">
-        <button onclick="ViewMaterials.switchTab('catalog')"
-          style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
+      <div class="csp-style-2e663a95e3">
+        <button data-tab="catalog" data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('catalog')`}"
+          data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='catalog' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Catalog
         </button>
-        <button onclick="ViewMaterials.switchTab('issues')"
-          style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
+        <button data-tab="issues" data-csp-onclick="${sealDelegatedAction`ViewMaterials.switchTab('issues')`}"
+          data-csp-style="padding:.5rem 1.25rem;border:none;background:none;cursor:pointer;font-weight:600;
                  border-bottom:${_activeTab==='issues' ? '2px solid var(--color-primary);color:var(--color-primary);margin-bottom:-2px' : '2px solid transparent;color:var(--color-text-muted)'};font-size:.9rem">
           Issues &amp; Returns
         </button>
@@ -114,9 +114,9 @@ const ViewMaterials = (() => {
     const canManage = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
 
     // Update tab button styles
-    const tabs = document.querySelectorAll('[onclick^="ViewMaterials.switchTab"]');
+    const tabs = document.querySelectorAll('button[data-tab]');
     tabs.forEach(btn => {
-      const t = btn.getAttribute('onclick').includes("'catalog'") ? 'catalog' : 'issues';
+      const t = btn.dataset.tab;
       btn.style.borderBottom   = t === tab ? '2px solid var(--color-primary)' : '2px solid transparent';
       btn.style.color          = t === tab ? 'var(--color-primary)' : 'var(--color-text-muted)';
       btn.style.marginBottom   = t === tab ? '-2px' : '0';
@@ -137,57 +137,57 @@ const ViewMaterials = (() => {
   function renderCatalogContent(items, lowStockCount, totalCategories, canManage) {
     const rows = items.length === 0
       ? `<tr><td colspan="9"><div class="empty-state"><p>No items in catalog.</p>
-           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewMaterials.openAddItemModal()">+ Add First Item</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openAddItemModal()`}">+ Add First Item</button>` : ''}
          </div></td></tr>`
       : items.map(item => {
           const low = isLowStock(item);
           const rowStyle = low ? 'background:rgba(245,158,11,0.08)' : '';
-          return `<tr style="${rowStyle}">
-            <td class="font-mono" style="font-size:.8rem">${item.materialCode}</td>
+          return `<tr data-csp-style="${rowStyle}">
+            <td class="font-mono csp-style-a726b01e4d">${item.materialCode}</td>
             <td>
-              <span style="margin-right:.3rem">${CATEGORY_ICONS[item.category] || '📋'}</span>
-              <strong>${item.name}</strong>
-              ${item.description ? `<div style="font-size:.75rem;color:var(--color-text-muted)">${item.description}</div>` : ''}
+              <span class="csp-style-c53eff106c">${CATEGORY_ICONS[item.category] || '📋'}</span>
+              <strong>${esc(item.name)}</strong>
+              ${item.description ? `<div class="csp-style-2e62f17f77">${esc(item.description)}</div>` : ''}
             </td>
-            <td style="font-size:.8rem">${String(item.category || '—').replace(/_/g,' ')}</td>
-            <td style="text-align:right">${Number(item.currentStockQty).toLocaleString()}</td>
-            <td style="text-align:right;color:var(--color-text-muted)">${Number(item.minStockQty).toLocaleString()}</td>
-            <td>${low ? '<span style="color:#f59e0b;font-size:1rem" title="Low stock">⚠️</span> <span class="badge badge-warning" style="font-size:.7rem">Low</span>' : '<span class="badge badge-success" style="font-size:.7rem">OK</span>'}</td>
-            <td>${item.unit}</td>
-            <td style="font-size:.8rem;text-align:right">${item.unitCost != null ? Number(item.unitCost).toFixed(2) : '—'}</td>
+            <td class="csp-style-a726b01e4d">${String(item.category || '—').replace(/_/g,' ')}</td>
+            <td class="csp-style-54c2afb7ba">${Number(item.currentStockQty).toLocaleString()}</td>
+            <td class="csp-style-da4cbaf67d">${Number(item.minStockQty).toLocaleString()}</td>
+            <td>${low ? '<span class="csp-style-0a31f17c3d" title="Low stock">⚠️</span> <span class="badge badge-warning csp-style-652db75ef3">Low</span>' : '<span class="badge badge-success csp-style-652db75ef3">OK</span>'}</td>
+            <td>${esc(item.unit)}</td>
+            <td class="csp-style-bc53535b67">${item.unitCost != null ? Number(item.unitCost).toFixed(2) : '—'}</td>
             <td>
-              <div style="display:flex;gap:.4rem">
-                ${canManage ? `<button class="btn btn-sm btn-primary" onclick="ViewMaterials.openIssueModal('${item.id}')">Issue</button>` : ''}
-                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewMaterials.deleteItem('${item.id}')">✕</button>` : ''}
+              <div class="csp-style-966656f704">
+                ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openIssueModal('${item.id}')`}">Issue</button>` : ''}
+                ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewMaterials.deleteItem('${item.id}')`}">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
         }).join('');
 
     return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Total Items</div>
-          <div style="font-size:1.5rem;font-weight:700">${items.length}</div>
+      <div class="csp-style-cc608c0a23">
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Total Items</div>
+          <div class="csp-style-d520173452">${items.length}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem;${lowStockCount > 0 ? 'border-color:#f59e0b' : ''}">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Low Stock</div>
-          <div style="font-size:1.5rem;font-weight:700;color:${lowStockCount > 0 ? '#f59e0b' : 'inherit'}">${lowStockCount}</div>
+        <div class="card" data-csp-style="padding:.75rem 1rem;${lowStockCount > 0 ? 'border-color:#f59e0b' : ''}">
+          <div class="csp-style-2e62f17f77">Low Stock</div>
+          <div data-csp-style="font-size:1.5rem;font-weight:700;color:${lowStockCount > 0 ? '#f59e0b' : 'inherit'}">${lowStockCount}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Categories</div>
-          <div style="font-size:1.5rem;font-weight:700">${totalCategories}</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Categories</div>
+          <div class="csp-style-d520173452">${totalCategories}</div>
         </div>
       </div>
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Code</th><th>Item</th><th>Category</th>
-              <th style="text-align:right">In Stock</th>
-              <th style="text-align:right">Min Stock</th>
+              <th class="csp-style-54c2afb7ba">In Stock</th>
+              <th class="csp-style-54c2afb7ba">Min Stock</th>
               <th>Status</th><th>Unit</th>
-              <th style="text-align:right">Unit Cost</th>
+              <th class="csp-style-54c2afb7ba">Unit Cost</th>
               <th></th>
             </tr></thead>
             <tbody>${rows}</tbody>
@@ -213,19 +213,19 @@ const ViewMaterials = (() => {
           const balance = Number(iss.quantityIssued) - Number(iss.returnedQty || 0);
           return `<tr>
             <td>
-              ${item ? `<strong>${item.name}</strong>
-              <div class="font-mono" style="font-size:.75rem;color:var(--color-text-muted)">${item.materialCode}</div>` : '—'}
+              ${item ? `<strong>${esc(item.name)}</strong>
+              <div class="font-mono csp-style-2e62f17f77">${item.materialCode}</div>` : '—'}
             </td>
-            <td class="font-mono" style="font-size:.8rem">${wo ? wo.workOrderCode : '—'}</td>
-            <td style="text-align:right">${Number(iss.quantityIssued).toLocaleString()} ${item ? item.unit : ''}</td>
-            <td style="font-size:.8rem;color:var(--color-text-muted)">${iss.issuedAt ? iss.issuedAt.slice(0,10) : '—'}</td>
-            <td style="text-align:right">${Number(iss.returnedQty || 0).toLocaleString()} ${item ? item.unit : ''}</td>
-            <td style="text-align:right;font-weight:600;color:${balance > 0 ? 'var(--color-warning,#f59e0b)' : 'inherit'}">${balance.toLocaleString()} ${item ? item.unit : ''}</td>
-            <td style="font-size:.8rem;max-width:160px;color:var(--color-text-muted)">${iss.purposeNote || '—'}</td>
+            <td class="font-mono csp-style-a726b01e4d">${wo ? wo.workOrderCode : '—'}</td>
+            <td class="csp-style-54c2afb7ba">${Number(iss.quantityIssued).toLocaleString()} ${item ? item.unit : ''}</td>
+            <td class="csp-style-1f055d24db">${iss.issuedAt ? iss.issuedAt.slice(0,10) : '—'}</td>
+            <td class="csp-style-54c2afb7ba">${Number(iss.returnedQty || 0).toLocaleString()} ${item ? item.unit : ''}</td>
+            <td data-csp-style="text-align:right;font-weight:600;color:${balance > 0 ? 'var(--color-warning,#f59e0b)' : 'inherit'}">${balance.toLocaleString()} ${item ? item.unit : ''}</td>
+            <td class="csp-style-9147505746">${iss.purposeNote || '—'}</td>
             <td>
               ${balance > 0 && Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'])
-                ? `<button class="btn btn-sm btn-outline" onclick="ViewMaterials.openReturnModal('${iss.id}')">Return</button>`
-                : balance === 0 ? '<span class="badge badge-success" style="font-size:.7rem">Returned</span>' : ''}
+                ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewMaterials.openReturnModal('${iss.id}')`}">Return</button>`
+                : balance === 0 ? '<span class="badge badge-success csp-style-652db75ef3">Returned</span>' : ''}
             </td>
           </tr>`;
         }).join('');
@@ -235,22 +235,22 @@ const ViewMaterials = (() => {
     ).join('');
 
     return `
-      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap">
-        <label style="font-size:.85rem;font-weight:500;white-space:nowrap">Filter by Work Order:</label>
-        <select class="form-control" style="max-width:260px" onchange="ViewMaterials._filterByWO(this.value)" aria-label="Filter by Work Order:">
+      <div class="csp-style-e3f2a0c5a3">
+        <label class="csp-style-2eb02442a6">Filter by Work Order:</label>
+        <select class="form-control csp-style-55585d51f2" data-csp-onchange="${sealDelegatedAction`ViewMaterials._filterByWO(this.value)`}" aria-label="Filter by Work Order:">
           <option value="">All Work Orders</option>
           ${woOptions}
         </select>
       </div>
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>Item</th><th>Work Order</th>
-              <th style="text-align:right">Issued</th>
+              <th class="csp-style-54c2afb7ba">Issued</th>
               <th>Date</th>
-              <th style="text-align:right">Returned</th>
-              <th style="text-align:right">Balance</th>
+              <th class="csp-style-54c2afb7ba">Returned</th>
+              <th class="csp-style-54c2afb7ba">Balance</th>
               <th>Purpose</th>
               <th></th>
             </tr></thead>
@@ -274,7 +274,7 @@ const ViewMaterials = (() => {
     const unitOptions = UNITS.map(u => `<option value="${u}">${u}</option>`).join('');
 
     Modal.open('Add Catalog Item', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="csp-style-a0e5339fa7">
         <div class="form-group">
           <label for="mi-name" class="form-label">Name *</label>
           <input id="mi-name" class="form-control" placeholder="e.g. Transformer Oil (Diala S4 ZX-I)">
@@ -304,9 +304,9 @@ const ViewMaterials = (() => {
         <label for="mi-desc" class="form-label">Description</label>
         <textarea id="mi-desc" class="form-control" rows="2" placeholder="Optional notes or specifications…"></textarea>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMaterials.createItem()">Add Item</button>
+      <div class="csp-style-762966ae72">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.createItem()`}">Add Item</button>
       </div>
     `, 'lg');
   }
@@ -358,10 +358,10 @@ const ViewMaterials = (() => {
     const woOptions = wos.map(w => `<option value="${w.id}">${w.workOrderCode} — ${w.type ? w.type.replace(/_/g,' ') : ''}</option>`).join('');
 
     Modal.open(`Issue: ${item.name}`, `
-      <div class="alert alert-info" style="margin-bottom:1rem;font-size:.85rem">
+      <div class="alert alert-info csp-style-58e97df0c3">
         <strong>${item.materialCode}</strong> · ${CATEGORY_ICONS[item.category] || ''} ${String(item.category || '—').replace(/_/g,' ')} ·
-        Current stock: <strong>${Number(item.currentStockQty).toLocaleString()} ${item.unit}</strong>
-        ${isLowStock(item) ? ' · <span style="color:#f59e0b">⚠️ Low stock</span>' : ''}
+        Current stock: <strong>${Number(item.currentStockQty).toLocaleString()} ${esc(item.unit)}</strong>
+        ${isLowStock(item) ? ' · <span class="csp-style-6a6a237e2c">⚠️ Low stock</span>' : ''}
       </div>
       <div class="form-group">
         <label for="iss-wo" class="form-label">Work Order *</label>
@@ -371,7 +371,7 @@ const ViewMaterials = (() => {
         </select>
       </div>
       <div class="form-group">
-        <label for="iss-qty" class="form-label">Quantity * (max: ${Number(item.currentStockQty).toLocaleString()} ${item.unit})</label>
+        <label for="iss-qty" class="form-label">Quantity * (max: ${Number(item.currentStockQty).toLocaleString()} ${esc(item.unit)})</label>
         <input id="iss-qty" class="form-control" type="number" min="0.001" max="${item.currentStockQty}" step="0.001" placeholder="0">
       </div>
       <div class="form-group">
@@ -382,9 +382,9 @@ const ViewMaterials = (() => {
         <label for="iss-notes" class="form-label">Notes</label>
         <textarea id="iss-notes" class="form-control" rows="2" placeholder="Optional notes…"></textarea>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMaterials.issueItem('${catalogId}')">Issue</button>
+      <div class="csp-style-762966ae72">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.issueItem('${catalogId}')`}">Issue</button>
       </div>
     `, 'md');
   }
@@ -446,8 +446,8 @@ const ViewMaterials = (() => {
     const maxReturn  = Number(iss.quantityIssued) - Number(iss.returnedQty || 0);
 
     Modal.open('Return Items', `
-      <div class="alert alert-info" style="margin-bottom:1rem;font-size:.85rem">
-        ${item ? `<strong>${item.name}</strong> (${item.materialCode}) — ` : ''}
+      <div class="alert alert-info csp-style-58e97df0c3">
+        ${item ? `<strong>${esc(item.name)}</strong> (${item.materialCode}) — ` : ''}
         Originally issued: ${Number(iss.quantityIssued).toLocaleString()} ${item ? item.unit : ''}<br>
         Already returned: ${Number(iss.returnedQty || 0).toLocaleString()} ${item ? item.unit : ''}<br>
         <strong>Returnable: ${maxReturn.toLocaleString()} ${item ? item.unit : ''}</strong>
@@ -460,9 +460,9 @@ const ViewMaterials = (() => {
         <label for="ret-notes" class="form-label">Notes</label>
         <textarea id="ret-notes" class="form-control" rows="2" placeholder="Condition of returned items, reason for partial return, etc."></textarea>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMaterials.returnItem('${issueId}')">Confirm Return</button>
+      <div class="csp-style-762966ae72">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMaterials.returnItem('${issueId}')`}">Confirm Return</button>
       </div>
     `, 'md');
   }

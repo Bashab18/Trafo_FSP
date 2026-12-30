@@ -19,7 +19,7 @@
  * Table: preCommTests
  */
 
-const ViewPreCommTests = (() => {
+const ViewPreCommTests = globalThis.ViewPreCommTests = (() => {
 
   const TEST_TYPES = [
     { value: 'TAN_DELTA_WINDING',  label: 'Tan Delta — Winding',         group: 'Insulation Tests' },
@@ -56,7 +56,7 @@ const ViewPreCommTests = (() => {
     all()       { return DB.all('preCommTests').sort((a,b) => (b.testDate||'').localeCompare(a.testDate||'')); },
     find(id)    { return DB.find('preCommTests', id); },
     forTx(tid)  { return PCT.all().filter(t => t.transformerId === tid); },
-    create(d)   { return DB.insert('preCommTests', d); },
+    create(d)   { return DB.insert('preCommTests', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('preCommTests', id, d); },
     remove(id)  { return DB.delete('preCommTests', id); },
   };
@@ -118,21 +118,21 @@ const ViewPreCommTests = (() => {
       const s = _stats(txTests);
       const barColor = s.failed ? '#ef4444' : s.pct === 100 ? '#10b981' : '#6366f1';
       return `
-        <div class="card card-hover" onclick="Router.navigate('/precommtests/${tx.id}')" style="cursor:pointer">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/precommtests/${tx.id}')`}">
+          <div class="csp-style-4c81210574">
             <div>
-              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
+              <div class="csp-style-7d84d0698a">${esc(tx.name||'')} · ${tx.voltageRating||''}</div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:1.1rem;font-weight:700;color:${barColor}">${s.pct}%</div>
-              <div style="font-size:.75rem;color:var(--gray-500)">${s.passed}/${s.required} pass</div>
+            <div class="csp-style-1d6bcfa923">
+              <div data-csp-style="font-size:1.1rem;font-weight:700;color:${barColor}">${s.pct}%</div>
+              <div class="csp-style-bc4e39aebc">${s.passed}/${s.required} pass</div>
             </div>
           </div>
-          <div style="margin-top:.75rem;background:var(--gray-100);border-radius:4px;height:6px;overflow:hidden">
-            <div style="height:100%;width:${s.pct}%;background:${barColor};transition:width .4s"></div>
+          <div class="csp-style-61f6345af8">
+            <div data-csp-style="height:100%;width:${s.pct}%;background:${barColor};transition:width .4s"></div>
           </div>
-          <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap">
+          <div class="csp-style-bf900df98c">
             ${s.passed  ? `<span class="badge badge-success">${s.passed} Pass</span>` : ''}
             ${s.failed  ? `<span class="badge badge-danger">${s.failed} Fail</span>` : ''}
             ${s.pending ? `<span class="badge badge-default">${s.pending} Pending</span>` : ''}
@@ -146,14 +146,14 @@ const ViewPreCommTests = (() => {
           <h1 class="page-title">Pre-Commissioning Tests</h1>
           <p class="page-subtitle">Procedure Part G — Electrical test records before energization</p>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="ViewPreCommTests.exportAll()">
+        <div class="csp-style-48591d9c7d">
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests.exportAll()`}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
             Export
           </button>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+      <div class="csp-style-f4a166b669">
         ${cards || '<div class="alert alert-info">No transformers found. Add transformers first.</div>'}
       </div>`;
   }
@@ -176,22 +176,22 @@ const ViewPreCommTests = (() => {
     });
 
     const groupHtml = Object.entries(groups).map(([grp, items]) => `
-      <div style="margin-bottom:1.5rem">
-        <div class="form-section-title" style="margin-bottom:.75rem">${grp}</div>
-        <div style="display:grid;gap:.5rem">
+      <div class="csp-style-561f378bf0">
+        <div class="form-section-title csp-style-248fd4434b">${grp}</div>
+        <div class="csp-style-ead3903adf">
           ${items.map(item => {
             const latest = item.records[0];
             const cnt = item.records.length;
             return `
-              <div class="card" style="padding:.75rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:1rem">
-                <div style="flex:1">
-                  <div style="font-weight:500;color:var(--gray-800)">${item.label}</div>
-                  ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${cnt} record${cnt>1?'s':''} · Last: ${_fmtDate(latest.testDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-500)">No records yet</div>'}
+              <div class="card csp-style-4444ec2ebb">
+                <div class="csp-style-97445a8d93">
+                  <div class="csp-style-9726db0ffa">${item.label}</div>
+                  ${latest ? `<div class="csp-style-655ee4488d">${cnt} record${cnt>1?'s':''} · Last: ${_fmtDate(latest.testDate)}</div>` : '<div class="csp-style-eea74cebbe">No records yet</div>'}
                 </div>
-                <div style="display:flex;gap:.5rem;align-items:center;flex-shrink:0">
+                <div class="csp-style-30f5849b78">
                   ${latest ? _resultBadge(latest.overallResult) : ''}
-                  <button class="btn btn-sm btn-primary" onclick="ViewPreCommTests.openAdd('${tx.id}','${item.value}')">+ Add</button>
-                  ${cnt ? `<button class="btn btn-sm btn-secondary" onclick="ViewPreCommTests.openHistory('${tx.id}','${item.value}')">History</button>` : ''}
+                  <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests.openAdd('${tx.id}','${item.value}')`}">+ Add</button>
+                  ${cnt ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests.openHistory('${tx.id}','${item.value}')`}">History</button>` : ''}
                 </div>
               </div>`;
           }).join('')}
@@ -202,25 +202,25 @@ const ViewPreCommTests = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Pre-Commissioning Tests</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
+          <p class="page-subtitle">${esc(tx.name||'')} · ${tx.voltageRating||''} · ${tx.mvaRating||''} MVA</p>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="Router.navigate('/precommtests')">← All Transformers</button>
-          <button class="btn btn-primary" onclick="ViewPreCommTests.openAdd('${tx.id}')">+ Add Test</button>
+        <div class="csp-style-48591d9c7d">
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/precommtests')`}">← All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests.openAdd('${tx.id}')`}">+ Add Test</button>
         </div>
       </div>
 
       <!-- Stats strip -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
+      <div class="csp-style-dfa522ddf2">
         ${[
           { label:'Total Tests', val: s.total, color:'#6366f1' },
           { label:'Passed',      val: s.passed, color:'#10b981' },
           { label:'Failed',      val: s.failed, color:'#ef4444' },
           { label:'% Complete',  val: s.pct+'%', color: s.pct===100?'#10b981':'#f59e0b' },
         ].map(k => `
-          <div class="card" style="text-align:center;padding:.75rem">
-            <div style="font-size:1.5rem;font-weight:700;color:${k.color}">${k.val}</div>
-            <div style="font-size:.78rem;color:var(--gray-500);margin-top:.15rem">${k.label}</div>
+          <div class="card csp-style-eea125e9de">
+            <div data-csp-style="font-size:1.5rem;font-weight:700;color:${k.color}">${k.val}</div>
+            <div class="csp-style-655ee4488d">${k.label}</div>
           </div>`).join('')}
       </div>
 
@@ -232,7 +232,7 @@ const ViewPreCommTests = (() => {
    * ════════════════════════════════════════════════════════════════════ */
   function _formHtml(transformerId, testType) {
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${esc(t.name||'')}</option>`).join('');
 
     const typeOpts = TEST_TYPES.map(t => `<option value="${t.value}" ${t.value===testType?'selected':''}>${t.label}</option>`).join('');
 
@@ -245,7 +245,7 @@ const ViewPreCommTests = (() => {
       </div>
       <div class="form-group">
         <label for="pct-type">Test Type *</label>
-        <select id="pct-type" required onchange="ViewPreCommTests._onTypeChange(this.value)">${typeOpts}</select>
+        <select id="pct-type" required data-csp-onchange="${sealDelegatedAction`ViewPreCommTests._onTypeChange(this.value)`}">${typeOpts}</select>
       </div>
     </div>
     <div class="form-row">
@@ -307,14 +307,14 @@ const ViewPreCommTests = (() => {
     <!-- ── Tan Delta Winding section ─────────────────────────────── -->
     <div id="pct-sec-tandelta-winding" class="pct-section">
       <div class="form-section-title">Tan Delta — Winding Measurements</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Test at 2 kV, 5 kV &amp; 10 kV. During testing, record magnetizing current values also.</p>
+      <p class="csp-style-3f317733c4">Test at 2 kV, 5 kV &amp; 10 kV. During testing, record magnetizing current values also.</p>
       ${['HV-LV1','HV-LV2','HV-GND','LV1-GND','LV2-GND','HV-LV1-LV2'].map(pair => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${pair}</div>
-          <div class="form-row" style="margin-bottom:0">
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">${pair}</div>
+          <div class="form-row csp-style-ef0b7a1148">
             ${['2kV','5kV','10kV'].map(v => `
-              <div class="form-group" style="min-width:0">
-                <label for="pct-td-w-${pair.replace(/-/g,'_')}-${v}" style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
+              <div class="form-group csp-style-3922d32600">
+                <label class="csp-style-0da13144de" for="pct-td-w-${pair.replace(/-/g,'_')}-${v}">${v} — Tan δ / Cap (pF)</label>
                 <input type="text" id="pct-td-w-${pair.replace(/-/g,'_')}-${v}" placeholder="0.0001 / 12500" />
               </div>`).join('')}
           </div>
@@ -338,7 +338,7 @@ const ViewPreCommTests = (() => {
     <!-- ── Tan Delta Bushing section ─────────────────────────────── -->
     <div id="pct-sec-tandelta-bushing" class="pct-section">
       <div class="form-section-title">Tan Delta — Bushing Measurements</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <p class="csp-style-3f317733c4">
         Storage &gt;180 days: hold bushing vertical for 12 hrs before testing.
         Angle from horizontal: 30–40° for OIP. Air part must be clean (no moisture/dust).
       </p>
@@ -367,12 +367,12 @@ const ViewPreCommTests = (() => {
         </div>
       </div>
       ${['HV-R','HV-Y','HV-B','LV-R','LV-Y','LV-B','Neutral'].map(b => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">Bushing ${b}</div>
-          <div class="form-row" style="margin-bottom:0">
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">Bushing ${b}</div>
+          <div class="form-row csp-style-ef0b7a1148">
             ${['2kV','5kV','10kV'].map(v => `
-              <div class="form-group" style="min-width:0">
-                <label for="pct-td-b-${b.replace(/-/g,'_')}-${v}" style="font-size:.75rem">${v} — Tan δ / Cap (pF)</label>
+              <div class="form-group csp-style-3922d32600">
+                <label class="csp-style-0da13144de" for="pct-td-b-${b.replace(/-/g,'_')}-${v}">${v} — Tan δ / Cap (pF)</label>
                 <input type="text" id="pct-td-b-${b.replace(/-/g,'_')}-${v}" placeholder="0.0003 / 840" />
               </div>`).join('')}
           </div>
@@ -387,9 +387,9 @@ const ViewPreCommTests = (() => {
         ['LV–HV+Ground','pct-ir-lv-hv'],
         ['TV–HV+LV+Ground','pct-ir-tv'],
       ].map(([lbl,id]) => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${lbl}</div>
-          <div class="form-row" style="margin-bottom:0">
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">${lbl}</div>
+          <div class="form-row csp-style-ef0b7a1148">
             <div class="form-group"><label for="${id}-1min">IR @ 1 min (MΩ)</label><input type="number" id="${id}-1min" step="0.1" placeholder="e.g. 20000" /></div>
             <div class="form-group"><label for="${id}-10min">IR @ 10 min (MΩ)</label><input type="number" id="${id}-10min" step="0.1" placeholder="e.g. 180000" /></div>
             <div class="form-group"><label for="${id}-pi">PI (10min / 1min)</label><input type="number" id="${id}-pi" step="0.01" placeholder="≥ 2.0 is good" /></div>
@@ -413,14 +413,14 @@ const ViewPreCommTests = (() => {
     <!-- ── Winding Resistance section ───────────────────────────── -->
     <div id="pct-sec-winding-res" class="pct-section">
       <div class="form-section-title">Winding Resistance Measurements</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Measure at each tap (first, middle, last) and all three phases.</p>
+      <p class="csp-style-3f317733c4">Measure at each tap (first, middle, last) and all three phases.</p>
       ${['HV','LV1','LV2','TV'].map(w => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">Winding ${w}</div>
-          <div class="form-row" style="margin-bottom:0">
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">Winding ${w}</div>
+          <div class="form-row csp-style-ef0b7a1148">
             ${['R','Y','B'].map(ph => `
-              <div class="form-group" style="min-width:0">
-                <label for="pct-wr-${w}-${ph}" style="font-size:.75rem">${ph}-Phase (mΩ)</label>
+              <div class="form-group csp-style-3922d32600">
+                <label class="csp-style-0da13144de" for="pct-wr-${w}-${ph}">${ph}-Phase (mΩ)</label>
                 <input type="number" id="pct-wr-${w}-${ph}" step="0.001" placeholder="e.g. 123.45" />
               </div>`).join('')}
           </div>
@@ -457,7 +457,7 @@ const ViewPreCommTests = (() => {
     <!-- ── Magnetizing Current section ──────────────────────────── -->
     <div id="pct-sec-magcurrent" class="pct-section">
       <div class="form-section-title">Magnetizing Current Test</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Test at all taps with single-phase and three-phase supply.</p>
+      <p class="csp-style-3f317733c4">Test at all taps with single-phase and three-phase supply.</p>
       <div class="form-row">
         <div class="form-group"><label for="pct-mc-volt">Test Voltage Applied (V)</label><input type="number" id="pct-mc-volt" placeholder="e.g. 415" /></div>
         <div class="form-group"><label for="pct-mc-supply">Supply Type</label>
@@ -469,9 +469,9 @@ const ViewPreCommTests = (() => {
         </div>
       </div>
       ${['FIRST','MIDDLE','LAST'].map(tap => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
-          <div class="form-row" style="margin-bottom:0">
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">${tap} Tap</div>
+          <div class="form-row csp-style-ef0b7a1148">
             <div class="form-group"><label for="pct-mc-${tap}-r">I-R (mA)</label><input type="number" id="pct-mc-${tap}-r" step="0.01" /></div>
             <div class="form-group"><label for="pct-mc-${tap}-y">I-Y (mA)</label><input type="number" id="pct-mc-${tap}-y" step="0.01" /></div>
             <div class="form-group"><label for="pct-mc-${tap}-b">I-B (mA)</label><input type="number" id="pct-mc-${tap}-b" step="0.01" /></div>
@@ -482,14 +482,14 @@ const ViewPreCommTests = (() => {
     <!-- ── Magnetic Balance section ─────────────────────────────── -->
     <div id="pct-sec-magbalance" class="pct-section">
       <div class="form-section-title">Magnetic Balance Test</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Test at first, middle and last tap with single-phase supply.</p>
+      <p class="csp-style-3f317733c4">Test at first, middle and last tap with single-phase supply.</p>
       ${['FIRST','MIDDLE','LAST'].map(tap => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
-          <div class="form-row" style="margin-bottom:0">
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">${tap} Tap</div>
+          <div class="form-row csp-style-ef0b7a1148">
             ${['V-RY','V-YB','V-BR','V-RN','V-YN','V-BN'].map(meas => `
-              <div class="form-group" style="min-width:0">
-                <label for="pct-mb-${tap}-${meas.replace('-','_')}" style="font-size:.75rem">${meas} (V)</label>
+              <div class="form-group csp-style-3922d32600">
+                <label class="csp-style-0da13144de" for="pct-mb-${tap}-${meas.replace('-','_')}">${meas} (V)</label>
                 <input type="number" id="pct-mb-${tap}-${meas.replace('-','_')}" step="0.1" />
               </div>`).join('')}
           </div>
@@ -500,9 +500,9 @@ const ViewPreCommTests = (() => {
     <div id="pct-sec-sci" class="pct-section">
       <div class="form-section-title">Short Circuit Impedance Test</div>
       ${['FIRST','MIDDLE','LAST'].map(tap => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${tap} Tap</div>
-          <div class="form-row" style="margin-bottom:0">
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">${tap} Tap</div>
+          <div class="form-row csp-style-ef0b7a1148">
             <div class="form-group"><label for="pct-sci-${tap}-meas">Measured Imp (%)</label><input type="number" id="pct-sci-${tap}-meas" step="0.001" /></div>
             <div class="form-group"><label for="pct-sci-${tap}-np">Nameplate Imp (%)</label><input type="number" id="pct-sci-${tap}-np" step="0.001" /></div>
             <div class="form-group"><label for="pct-sci-${tap}-dev">Deviation (%)</label><input type="number" id="pct-sci-${tap}-dev" step="0.001" /></div>
@@ -536,7 +536,7 @@ const ViewPreCommTests = (() => {
     <!-- ── CT Testing section ────────────────────────────────────── -->
     <div id="pct-sec-ct" class="pct-section">
       <div class="form-section-title">CT Testing</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <p class="csp-style-3f317733c4">
         For CTs inside the tank: test with dry air flow in tank. Dew point of dry air generator ≤ −55 °C.
       </p>
       <div class="form-row">
@@ -550,14 +550,14 @@ const ViewPreCommTests = (() => {
         </div>
       </div>
       ${['CT-1','CT-2','CT-3','CT-4','CT-5','CT-6'].map(ct => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.5rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">${ct}</div>
-          <div class="form-row" style="margin-bottom:0">
-            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-ratio" style="font-size:.75rem">Ratio</label><input type="text" id="pct-ct-${ct}-ratio" placeholder="e.g. 400/1" /></div>
-            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-ir" style="font-size:.75rem">IR @ 500V (MΩ)</label><input type="number" id="pct-ct-${ct}-ir" step="0.1" /></div>
-            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-res" style="font-size:.75rem">Wdg Res (Ω)</label><input type="number" id="pct-ct-${ct}-res" step="0.001" /></div>
-            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-knee" style="font-size:.75rem">Knee Pt (V)</label><input type="number" id="pct-ct-${ct}-knee" step="0.1" /></div>
-            <div class="form-group" style="min-width:0"><label for="pct-ct-${ct}-pol" style="font-size:.75rem">Polarity</label>
+        <div class="csp-style-a3e4919a39">
+          <div class="csp-style-7be04e9d56">${ct}</div>
+          <div class="form-row csp-style-ef0b7a1148">
+            <div class="form-group csp-style-3922d32600"><label class="csp-style-0da13144de" for="pct-ct-${ct}-ratio">Ratio</label><input type="text" id="pct-ct-${ct}-ratio" placeholder="e.g. 400/1" /></div>
+            <div class="form-group csp-style-3922d32600"><label class="csp-style-0da13144de" for="pct-ct-${ct}-ir">IR @ 500V (MΩ)</label><input type="number" id="pct-ct-${ct}-ir" step="0.1" /></div>
+            <div class="form-group csp-style-3922d32600"><label class="csp-style-0da13144de" for="pct-ct-${ct}-res">Wdg Res (Ω)</label><input type="number" id="pct-ct-${ct}-res" step="0.001" /></div>
+            <div class="form-group csp-style-3922d32600"><label class="csp-style-0da13144de" for="pct-ct-${ct}-knee">Knee Pt (V)</label><input type="number" id="pct-ct-${ct}-knee" step="0.1" /></div>
+            <div class="form-group csp-style-3922d32600"><label class="csp-style-0da13144de" for="pct-ct-${ct}-pol">Polarity</label>
               <select id="pct-ct-${ct}-pol">
                 <option value="">—</option>
                 <option value="CORRECT">Correct</option>
@@ -575,7 +575,7 @@ const ViewPreCommTests = (() => {
     <!-- ── SFRA section ──────────────────────────────────────────── -->
     <div id="pct-sec-sfra" class="pct-section">
       <div class="form-section-title">SFRA Test</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">Compare with Factory Acceptance Test (FAT) results. SFRA validates no winding deformation occurred during transport/erection.</p>
+      <p class="csp-style-3f317733c4">Compare with Factory Acceptance Test (FAT) results. SFRA validates no winding deformation occurred during transport/erection.</p>
       <div class="form-row">
         <div class="form-group"><label for="pct-sfra-equip">SFRA Equipment Make/Model</label><input type="text" id="pct-sfra-equip" placeholder="e.g. Omicron FRAnalyzer" /></div>
         <div class="form-group"><label for="pct-sfra-fat-avail">FAT Reference Available</label>
@@ -601,18 +601,18 @@ const ViewPreCommTests = (() => {
     <!-- ── Pre-Erection CT & Bushing Tests section ───────────────────── -->
     <div id="pct-sec-pre-erect-ct-bushing" class="pct-section">
       <div class="form-section-title">Pre-Erection CT &amp; Bushing Tests — At Site</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <p class="csp-style-3f317733c4">
         Tests and checks conducted on CTs and Bushings at site before start of erection activities.
       </p>
 
       <!-- Checklist status overview -->
-      <div style="overflow-x:auto;margin-bottom:1.5rem;border:1px solid var(--gray-200);border-radius:8px;overflow:hidden">
-        <table style="width:100%;border-collapse:collapse;font-size:.8125rem">
+      <div class="csp-style-3b88fc06e5">
+        <table class="csp-style-796deaa00c">
           <thead>
-            <tr style="background:var(--gray-100)">
-              <th style="padding:.5rem .75rem;border-bottom:1px solid var(--gray-200);width:3.5rem;text-align:center">Sl.</th>
-              <th style="padding:.5rem .75rem;border-bottom:1px solid var(--gray-200);text-align:left">Description of Test</th>
-              <th style="padding:.5rem .75rem;border-bottom:1px solid var(--gray-200);width:8.5rem;text-align:center">Status</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-bc3b959994">Sl.</th>
+              <th class="csp-style-ce010f46e2">Description of Test</th>
+              <th class="csp-style-b4ce0d7298">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -625,11 +625,11 @@ const ViewPreCommTests = (() => {
               [6, "Tan delta and capacitance measurement of the Bushings at 2 kV, 5 kV &amp; 10 kV"],
               [7, "During the tan delta testing the magnetizing current values are to be also recorded"],
             ].map(([n, desc]) => `
-              <tr style="border-bottom:1px solid var(--gray-100)">
-                <td style="padding:.5rem .75rem;text-align:center;font-weight:600;color:var(--gray-600)">${n}.</td>
-                <td style="padding:.5rem .75rem;color:var(--gray-700)">${desc}</td>
-                <td style="padding:.35rem .5rem;text-align:center">
-                  <select id="pct-pect-chk-${n}" style="width:100%;font-size:.75rem;padding:.25rem .4rem;border:1px solid var(--gray-300);border-radius:4px">
+              <tr class="csp-style-02c1276f88">
+                <td class="csp-style-ca537987e7">${n}.</td>
+                <td class="csp-style-265279a857">${desc}</td>
+                <td class="csp-style-c19c341ea7">
+                  <select class="csp-style-aade0676e8" id="pct-pect-chk-${n}">
                     <option value="PENDING">Pending</option>
                     <option value="DONE">Done \u2713</option>
                     <option value="NA">N/A</option>
@@ -641,23 +641,23 @@ const ViewPreCommTests = (() => {
       </div>
 
       <!-- Section A: CT Measurements per Turret Type -->
-      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.75rem;font-size:.9375rem">
+      <div class="csp-style-508191e1bf">
         A. Turret CT Measurements
-        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">(Items 1\u20135)</span>
+        <span class="csp-style-d0768a3346">(Items 1\u20135)</span>
       </div>
       ${['HV','LV','TERTIARY','NEUTRAL'].map(turret => `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.875rem;margin-bottom:1rem">
-          <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem">
-            <span style="background:#e0e7ff;color:#4338ca;padding:.15rem .65rem;border-radius:999px;font-size:.8125rem;font-weight:600">${turret}</span>
-            <span style="font-weight:600;color:var(--gray-800)">Turret CTs</span>
+        <div class="csp-style-2328aac93f">
+          <div class="csp-style-f16ba1d5cf">
+            <span class="csp-style-459a383c12">${turret}</span>
+            <span class="csp-style-7e02baa4f7">Turret CTs</span>
           </div>
-          <div class="form-row" style="margin-bottom:.75rem">
+          <div class="form-row csp-style-248fd4434b">
             <div class="form-group">
-              <label style="font-size:.75rem">No. of CTs (R&amp;D plate) [Item 1]</label>
+              <label class="csp-style-0da13144de">No. of CTs (R&amp;D plate) [Item 1]</label>
               <input type="number" id="pct-pect-${turret.toLowerCase()}-count" min="1" max="12" placeholder="e.g. 3" />
             </div>
             <div class="form-group">
-              <label style="font-size:.75rem">General Condition Check [Item 1]</label>
+              <label class="csp-style-0da13144de">General Condition Check [Item 1]</label>
               <select id="pct-pect-${turret.toLowerCase()}-cond">
                 <option value="">-- Select --</option>
                 <option value="SATISFACTORY">Satisfactory</option>
@@ -666,34 +666,34 @@ const ViewPreCommTests = (() => {
               </select>
             </div>
             <div class="form-group">
-              <label style="font-size:.75rem">IR &mdash; CT Assembly to Turret (M&Omega;) [Item 2]</label>
+              <label class="csp-style-0da13144de">IR &mdash; CT Assembly to Turret (M&Omega;) [Item 2]</label>
               <input type="number" id="pct-pect-${turret.toLowerCase()}-ir-to-turret" step="0.1" placeholder="M\u03a9" />
             </div>
           </div>
-          <div style="font-size:.78rem;font-weight:600;color:var(--gray-600);margin-bottom:.4rem">
+          <div class="csp-style-01b5627214">
             Individual CT Measurements [Items 3, 4, 5]
           </div>
-          <div style="overflow-x:auto">
-            <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:620px">
+          <div class="csp-style-0ddf068bfb">
+            <table class="csp-style-4302ab4355">
               <thead>
-                <tr style="background:var(--gray-200)">
-                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center;min-width:50px">CT #</th>
-                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">IR to Adj. CT (M&Omega;)<br><small style="font-weight:400;color:var(--gray-500)">Item 3</small></th>
-                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Nameplate Ratio<br><small style="font-weight:400;color:var(--gray-500)">Item 4</small></th>
-                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Measured Ratio<br><small style="font-weight:400;color:var(--gray-500)">Item 4</small></th>
-                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Mag. Current (mA)<br><small style="font-weight:400;color:var(--gray-500)">Item 5</small></th>
-                  <th style="padding:.4rem .5rem;border:1px solid var(--gray-300);text-align:center">Knee Point (V)<br><small style="font-weight:400;color:var(--gray-500)">Item 5</small></th>
+                <tr class="csp-style-a955ec7fd7">
+                  <th class="csp-style-c1866458cf">CT #</th>
+                  <th class="csp-style-72f1c05b7c">IR to Adj. CT (M&Omega;)<br><small class="csp-style-bd4a0bda49">Item 3</small></th>
+                  <th class="csp-style-72f1c05b7c">Nameplate Ratio<br><small class="csp-style-bd4a0bda49">Item 4</small></th>
+                  <th class="csp-style-72f1c05b7c">Measured Ratio<br><small class="csp-style-bd4a0bda49">Item 4</small></th>
+                  <th class="csp-style-72f1c05b7c">Mag. Current (mA)<br><small class="csp-style-bd4a0bda49">Item 5</small></th>
+                  <th class="csp-style-72f1c05b7c">Knee Point (V)<br><small class="csp-style-bd4a0bda49">Item 5</small></th>
                 </tr>
               </thead>
               <tbody>
                 ${[1,2,3,4,5,6].map(n => `
                   <tr>
-                    <td style="padding:.25rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-700)">${turret[0]}${n}</td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-ir" step="0.1" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="M\u03a9" /></td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="text" id="pct-pect-${turret.toLowerCase()}-ct${n}-ratio-np" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="e.g. 400/1" /></td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="text" id="pct-pect-${turret.toLowerCase()}-ct${n}-ratio-m" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="e.g. 400/1" /></td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-mag" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="mA" /></td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-knee" step="0.1" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="V" /></td>
+                    <td class="csp-style-0f5347b2d7">${turret[0]}${n}</td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-ir" step="0.1" placeholder="M\u03a9" /></td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="text" id="pct-pect-${turret.toLowerCase()}-ct${n}-ratio-np" placeholder="e.g. 400/1" /></td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="text" id="pct-pect-${turret.toLowerCase()}-ct${n}-ratio-m" placeholder="e.g. 400/1" /></td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-mag" step="0.01" placeholder="mA" /></td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="number" id="pct-pect-${turret.toLowerCase()}-ct${n}-knee" step="0.1" placeholder="V" /></td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -701,35 +701,35 @@ const ViewPreCommTests = (() => {
         </div>`).join('')}
 
       <!-- Section B: Bushing Tan Delta & Capacitance + Magnetizing Current -->
-      <div style="font-weight:600;color:var(--gray-700);margin-top:1rem;margin-bottom:.75rem;font-size:.9375rem">
+      <div class="csp-style-153e8d009b">
         B. Bushing Tan Delta &amp; Capacitance at 2 kV, 5 kV &amp; 10 kV
-        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">(Items 6 &amp; 7)</span>
+        <span class="csp-style-d0768a3346">(Items 6 &amp; 7)</span>
       </div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <p class="csp-style-3f317733c4">
         Record magnetizing current values simultaneously during tan delta testing (Item 7).
       </p>
       ${['HV-R','HV-Y','HV-B','LV-R','LV-Y','LV-B','Neutral'].map(b => {
         const bid = b.replace(/[^a-zA-Z0-9]/g,'_').toLowerCase();
         return `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem;margin-bottom:.625rem">
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem">Bushing ${b}</div>
-          <div style="overflow-x:auto">
-            <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:480px">
+        <div class="csp-style-f4d34ac7c4">
+          <div class="csp-style-7be04e9d56">Bushing ${b}</div>
+          <div class="csp-style-0ddf068bfb">
+            <table class="csp-style-8d485eb86d">
               <thead>
-                <tr style="background:var(--gray-200)">
-                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center;width:5rem">Voltage</th>
-                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center">Tan &delta; (%)</th>
-                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center">Capacitance (pF)</th>
-                  <th style="padding:.4rem .6rem;border:1px solid var(--gray-300);text-align:center">Mag. Current (mA)<br><small style="font-weight:400;color:var(--gray-500)">Item 7</small></th>
+                <tr class="csp-style-a955ec7fd7">
+                  <th class="csp-style-a705d35541">Voltage</th>
+                  <th class="csp-style-c7ce42fbb1">Tan &delta; (%)</th>
+                  <th class="csp-style-c7ce42fbb1">Capacitance (pF)</th>
+                  <th class="csp-style-c7ce42fbb1">Mag. Current (mA)<br><small class="csp-style-bd4a0bda49">Item 7</small></th>
                 </tr>
               </thead>
               <tbody>
                 ${['2kV','5kV','10kV'].map(v => `
                   <tr>
-                    <td style="padding:.3rem .6rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-700)">${v}</td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-bush-${bid}-${v}-td" step="0.0001" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="%" /></td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-bush-${bid}-${v}-cap" step="1" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="pF" /></td>
-                    <td style="padding:.1rem .3rem;border:1px solid var(--gray-300)"><input type="number" id="pct-pect-bush-${bid}-${v}-mag" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .4rem" placeholder="mA" /></td>
+                    <td class="csp-style-1832b89cd4">${v}</td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="number" id="pct-pect-bush-${bid}-${v}-td" step="0.0001" placeholder="%" /></td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="number" id="pct-pect-bush-${bid}-${v}-cap" step="1" placeholder="pF" /></td>
+                    <td class="csp-style-66590f82ec"><input class="csp-style-b6d8a1996f" type="number" id="pct-pect-bush-${bid}-${v}-mag" step="0.01" placeholder="mA" /></td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -741,7 +741,7 @@ const ViewPreCommTests = (() => {
     <!-- ── CT's Test Format (Detailed) section ───────────────────────── -->
     <div id="pct-sec-ct-test-format" class="pct-section">
       <div class="form-section-title">CT's Test Format &mdash; Nameplate / FAT / Site Comparison</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <p class="csp-style-3f317733c4">
         Record CT test values against nameplate specification, Factory Acceptance Test (FAT) values, and site-measured values
         for each CT on the turret assembly (up to 4 CTs per record).
       </p>
@@ -769,32 +769,32 @@ const ViewPreCommTests = (() => {
         </div>
       </div>
 
-      <div style="font-size:.8125rem;color:var(--gray-600);margin:.5rem 0 .35rem 0">
+      <div class="csp-style-07303623ea">
         Column labels &mdash; type a short identifier for each CT (e.g., "LV1 U CT1", "LV1 W CT1"). Leave unused columns empty.
       </div>
-      <div class="form-row" style="margin-bottom:.75rem">
-        <div class="form-group"><label style="font-size:.75rem">CT-1 Label</label><input type="text" id="pct-ctf-ct1-label" placeholder="e.g. LV1 U CT1" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
-        <div class="form-group"><label style="font-size:.75rem">CT-2 Label</label><input type="text" id="pct-ctf-ct2-label" placeholder="e.g. LV1 W CT1" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
-        <div class="form-group"><label style="font-size:.75rem">CT-3 Label</label><input type="text" id="pct-ctf-ct3-label" placeholder="(optional)" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
-        <div class="form-group"><label style="font-size:.75rem">CT-4 Label</label><input type="text" id="pct-ctf-ct4-label" placeholder="(optional)" oninput="ViewPreCommTests._syncCtfHeaders()" /></div>
+      <div class="form-row csp-style-248fd4434b">
+        <div class="form-group"><label class="csp-style-0da13144de">CT-1 Label</label><input type="text" id="pct-ctf-ct1-label" placeholder="e.g. LV1 U CT1" data-csp-oninput="${sealDelegatedAction`ViewPreCommTests._syncCtfHeaders()`}" /></div>
+        <div class="form-group"><label class="csp-style-0da13144de">CT-2 Label</label><input type="text" id="pct-ctf-ct2-label" placeholder="e.g. LV1 W CT1" data-csp-oninput="${sealDelegatedAction`ViewPreCommTests._syncCtfHeaders()`}" /></div>
+        <div class="form-group"><label class="csp-style-0da13144de">CT-3 Label</label><input type="text" id="pct-ctf-ct3-label" placeholder="(optional)" data-csp-oninput="${sealDelegatedAction`ViewPreCommTests._syncCtfHeaders()`}" /></div>
+        <div class="form-group"><label class="csp-style-0da13144de">CT-4 Label</label><input type="text" id="pct-ctf-ct4-label" placeholder="(optional)" data-csp-oninput="${sealDelegatedAction`ViewPreCommTests._syncCtfHeaders()`}" /></div>
       </div>
 
       <!-- Test parameter matrix -->
-      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
-        <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:980px">
+      <div class="csp-style-eee379efca">
+        <table class="csp-style-58556e3759">
           <thead>
-            <tr style="background:var(--gray-100)">
-              <th rowspan="2" style="padding:.5rem .6rem;border:1px solid var(--gray-300);min-width:180px;text-align:left;font-weight:600">Parameter</th>
-              <th rowspan="2" style="padding:.5rem .6rem;border:1px solid var(--gray-300);text-align:center;min-width:130px;font-weight:600">Details as per<br>Name plate</th>
-              <th colspan="2" id="pct-ctf-hdr-ct1" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">CT-1</th>
-              <th colspan="2" id="pct-ctf-hdr-ct2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">CT-2</th>
-              <th colspan="2" id="pct-ctf-hdr-ct3" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-500)">CT-3</th>
-              <th colspan="2" id="pct-ctf-hdr-ct4" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-500)">CT-4</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-b72805d971" rowspan="2">Parameter</th>
+              <th class="csp-style-14ebc70c67" rowspan="2">Details as per<br>Name plate</th>
+              <th class="csp-style-ff9548bd96" colspan="2" id="pct-ctf-hdr-ct1">CT-1</th>
+              <th class="csp-style-ff9548bd96" colspan="2" id="pct-ctf-hdr-ct2">CT-2</th>
+              <th class="csp-style-97a0884e2a" colspan="2" id="pct-ctf-hdr-ct3">CT-3</th>
+              <th class="csp-style-97a0884e2a" colspan="2" id="pct-ctf-hdr-ct4">CT-4</th>
             </tr>
-            <tr style="background:var(--gray-100)">
+            <tr class="csp-style-d994785bfe">
               ${[1,2,3,4].flatMap(i => [
-                `<th style="padding:.3rem;border:1px solid var(--gray-300);text-align:center;font-size:.7rem;font-weight:500">FAT</th>`,
-                `<th style="padding:.3rem;border:1px solid var(--gray-300);text-align:center;font-size:.7rem;font-weight:500">Site</th>`
+                `<th class="csp-style-4235ab4d48">FAT</th>`,
+                `<th class="csp-style-4235ab4d48">Site</th>`
               ]).join('')}
             </tr>
           </thead>
@@ -810,21 +810,21 @@ const ViewPreCommTests = (() => {
               ['res75',     'Resistance at 75&deg;C (\u03a9)', 'e.g. 2.5',    ''],
             ].map(([slug, label, ph, dflt]) => `
               <tr>
-                <td style="padding:.4rem .6rem;border:1px solid var(--gray-300);font-weight:600;color:var(--gray-700);background:var(--gray-50)">${label}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">
-                  <input type="text" id="pct-ctf-${slug}-np" value="${dflt}" placeholder="${ph}"
-                         style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .4rem;text-align:center" />
+                <td class="csp-style-96afef74c9">${label}</td>
+                <td class="csp-style-d50e5fc06e">
+                  <input class="csp-style-ef9db37346" type="text" id="pct-ctf-${slug}-np" value="${dflt}" placeholder="${ph}"
+                         />
                 </td>
                 ${[1,2,3,4].flatMap(i => [
-                  `<td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="pct-ctf-${slug}-ct${i}-fat" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .4rem;text-align:center" /></td>`,
-                  `<td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="pct-ctf-${slug}-ct${i}-site" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .4rem;text-align:center" /></td>`
+                  `<td class="csp-style-d50e5fc06e"><input class="csp-style-ef9db37346" type="text" id="pct-ctf-${slug}-ct${i}-fat" /></td>`,
+                  `<td class="csp-style-d50e5fc06e"><input class="csp-style-ef9db37346" type="text" id="pct-ctf-${slug}-ct${i}-site" /></td>`
                 ]).join('')}
               </tr>`).join('')}
           </tbody>
         </table>
       </div>
 
-      <div class="form-row" style="margin-top:.75rem">
+      <div class="form-row csp-style-8c40c9a553">
         <div class="form-group">
           <label>Overall Test Assessment</label>
           <select id="pct-ctf-assess">
@@ -850,14 +850,14 @@ const ViewPreCommTests = (() => {
     <!-- ── CT Phase Injection Test section ──────────────────────────── -->
     <div id="pct-sec-ct-phase-injection" class="pct-section">
       <div class="form-section-title">CT Phase Injection Test &mdash; Core Balance</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <p class="csp-style-3f317733c4">
         For each CT core, record readings when current is injected from R, Y and B phases.
         <strong>R</strong> = measured reading on the R terminal &nbsp;|&nbsp;
         <strong>N</strong> = measured reading on the Neutral terminal.
         "CT Core Used" identifies the relay/protection core mapped to each injection.
       </p>
 
-      <div class="form-row" style="margin-bottom:.75rem">
+      <div class="form-row csp-style-248fd4434b">
         <div class="form-group">
           <label>Test Voltage / Current Applied</label>
           <input type="text" id="pct-pi-test-input" placeholder="e.g. 240 V single-phase" />
@@ -872,24 +872,24 @@ const ViewPreCommTests = (() => {
         </div>
       </div>
 
-      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
-        <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:860px">
+      <div class="csp-style-eee379efca">
+        <table class="csp-style-33e5167f19">
           <thead>
-            <tr style="background:var(--gray-100)">
-              <th rowspan="2" style="padding:.5rem .65rem;border:1px solid var(--gray-300);min-width:190px;text-align:left;font-weight:600">CT Location / Core</th>
-              <th colspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">R phase Injection</th>
-              <th colspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">Y phase Injection</th>
-              <th colspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600">B phase Injection</th>
-              <th rowspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;min-width:90px">CT Core<br>Used</th>
-              <th rowspan="2" style="padding:.45rem .5rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;min-width:90px">Remarks</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-bbedabbb5b" rowspan="2">CT Location / Core</th>
+              <th class="csp-style-ff9548bd96" colspan="2">R phase Injection</th>
+              <th class="csp-style-ff9548bd96" colspan="2">Y phase Injection</th>
+              <th class="csp-style-ff9548bd96" colspan="2">B phase Injection</th>
+              <th class="csp-style-56e0e3a55c" rowspan="2">CT Core<br>Used</th>
+              <th class="csp-style-56e0e3a55c" rowspan="2">Remarks</th>
             </tr>
-            <tr style="background:var(--gray-100)">
-              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">R</th>
-              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">N</th>
-              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">R</th>
-              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">N</th>
-              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">R</th>
-              <th style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-size:.72rem">N</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-5fbeb830df">R</th>
+              <th class="csp-style-5fbeb830df">N</th>
+              <th class="csp-style-5fbeb830df">R</th>
+              <th class="csp-style-5fbeb830df">N</th>
+              <th class="csp-style-5fbeb830df">R</th>
+              <th class="csp-style-5fbeb830df">N</th>
             </tr>
           </thead>
           <tbody>
@@ -899,22 +899,22 @@ const ViewPreCommTests = (() => {
               { id:'nbct', label:'Neutral Turret (NBCT)',     cores:['1','2','n'],                 bg:'#fefce8' },
               { id:'nct',  label:'Neutral CT External (NCT)', cores:['1','2','n'],                 bg:'#fff7ed' },
             ].flatMap(({ id, label, cores, bg }) => [
-              `<tr style="background:${bg}">
-                <td colspan="9" style="padding:.4rem .65rem;border:1px solid var(--gray-300);font-weight:700;color:var(--gray-800);font-size:.8125rem">${label}</td>
+              `<tr data-csp-style="background:${bg}">
+                <td class="csp-style-5c22179206" colspan="9">${label}</td>
               </tr>`,
               ...cores.map(c => {
                 const rid = `pct-pi-${id}-c${c}`;
                 const isN = c === 'n';
-                return `<tr style="${isN ? 'background:var(--gray-50)' : ''}">
-                  <td style="padding:.3rem .65rem;border:1px solid var(--gray-300);font-weight:${isN ? '500' : '400'};color:var(--gray-700);padding-left:1.25rem">Core ${c === 'n' ? 'n (additional)' : c}</td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-rr" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-rn" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-yr" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-yn" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-br" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-bn" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="—" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-coreused" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem;text-align:center" placeholder="e.g. P1" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><input type="text" id="${rid}-rem" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.3rem .35rem" placeholder="—" /></td>
+                return `<tr data-csp-style="${isN ? 'background:var(--gray-50)' : ''}">
+                  <td data-csp-style="padding:.3rem .65rem;border:1px solid var(--gray-300);font-weight:${isN ? '500' : '400'};color:var(--gray-700);padding-left:1.25rem">Core ${c === 'n' ? 'n (additional)' : c}</td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-5ff6a13390" type="text" id="${rid}-rr" placeholder="—" /></td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-5ff6a13390" type="text" id="${rid}-rn" placeholder="—" /></td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-5ff6a13390" type="text" id="${rid}-yr" placeholder="—" /></td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-5ff6a13390" type="text" id="${rid}-yn" placeholder="—" /></td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-5ff6a13390" type="text" id="${rid}-br" placeholder="—" /></td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-5ff6a13390" type="text" id="${rid}-bn" placeholder="—" /></td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-5ff6a13390" type="text" id="${rid}-coreused" placeholder="e.g. P1" /></td>
+                  <td class="csp-style-d50e5fc06e"><input class="csp-style-f46cb625e9" type="text" id="${rid}-rem" placeholder="—" /></td>
                 </tr>`;
               }),
             ]).join('')}
@@ -922,7 +922,7 @@ const ViewPreCommTests = (() => {
         </table>
       </div>
 
-      <div class="form-row" style="margin-top:.75rem">
+      <div class="form-row csp-style-8c40c9a553">
         <div class="form-group">
           <label>Overall Test Assessment</label>
           <select id="pct-pi-assess">
@@ -944,51 +944,51 @@ const ViewPreCommTests = (() => {
       <div class="form-section-title">Capacitance &amp; Tan Delta Test Format &mdash; Bushings</div>
 
       <!-- Equipment details header -->
-      <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.875rem;margin-bottom:1rem">
-        <div style="font-weight:600;color:var(--gray-700);margin-bottom:.6rem;font-size:.875rem">Equipment Details</div>
-        <div class="form-row" style="margin-bottom:.5rem">
+      <div class="csp-style-2328aac93f">
+        <div class="csp-style-6adc0e0eca">Equipment Details</div>
+        <div class="form-row csp-style-e9520ddd6e">
           <div class="form-group">
-            <label style="font-size:.75rem">Make</label>
+            <label class="csp-style-0da13144de">Make</label>
             <input type="text" id="pct-bctd-make" placeholder="e.g. Omicron, Megger" />
           </div>
           <div class="form-group">
-            <label style="font-size:.75rem">Model</label>
+            <label class="csp-style-0da13144de">Model</label>
             <input type="text" id="pct-bctd-model" placeholder="e.g. BDS 5910" />
           </div>
           <div class="form-group">
-            <label style="font-size:.75rem">Sl. No.</label>
+            <label class="csp-style-0da13144de">Sl. No.</label>
             <input type="text" id="pct-bctd-serial" placeholder="Instrument serial no." />
           </div>
         </div>
-        <div class="form-row" style="margin-bottom:0">
+        <div class="form-row csp-style-ef0b7a1148">
           <div class="form-group">
-            <label style="font-size:.75rem">Calibration Validity</label>
+            <label class="csp-style-0da13144de">Calibration Validity</label>
             <input type="date" id="pct-bctd-cal-date" />
           </div>
           <div class="form-group">
-            <label style="font-size:.75rem">Ambient Temp. (°C)</label>
+            <label class="csp-style-0da13144de">Ambient Temp. (°C)</label>
             <input type="number" id="pct-bctd-amb-temp" step="0.1" placeholder="e.g. 32" />
           </div>
           <div class="form-group">
-            <label style="font-size:.75rem">Humidity (%RH)</label>
+            <label class="csp-style-0da13144de">Humidity (%RH)</label>
             <input type="number" id="pct-bctd-humidity" min="0" max="100" placeholder="e.g. 55" />
           </div>
         </div>
       </div>
 
       <!-- Main 12-bushing × 3-voltage measurement table -->
-      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
-        <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:860px">
+      <div class="csp-style-eee379efca">
+        <table class="csp-style-33e5167f19">
           <thead>
-            <tr style="background:var(--gray-100)">
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:38px;font-weight:600">Sl.<br>No.</th>
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:90px;font-weight:600">Bushing<br>Sl. No.</th>
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:75px;font-weight:600">OEM</th>
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">R&amp;D<br>Plate ID</th>
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">Appl.<br>voltage &mdash; kV</th>
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px;font-weight:600">Capacitance</th>
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:70px;font-weight:600">Tan<br>delta</th>
-              <th style="padding:.5rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px;font-weight:600">Magnetising<br>Current</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-5180a0c6b4">Sl.<br>No.</th>
+              <th class="csp-style-fe431a5770">Bushing<br>Sl. No.</th>
+              <th class="csp-style-621940fb99">OEM</th>
+              <th class="csp-style-de6b5e3947">R&amp;D<br>Plate ID</th>
+              <th class="csp-style-de6b5e3947">Appl.<br>voltage &mdash; kV</th>
+              <th class="csp-style-ef6251418a">Capacitance</th>
+              <th class="csp-style-67a66ed2e6">Tan<br>delta</th>
+              <th class="csp-style-ef6251418a">Magnetising<br>Current</th>
             </tr>
           </thead>
           <tbody>
@@ -999,19 +999,19 @@ const ViewPreCommTests = (() => {
               return voltages.map((v, vi) => {
                 const isFirst = vi === 0;
                 const cells = isFirst ? `
-                  <td rowspan="3" style="padding:.25rem .3rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-600);vertical-align:middle">${n}.</td>
-                  <td rowspan="3" style="padding:.1rem .2rem;border:1px solid var(--gray-300);vertical-align:middle"><input type="text" id="pct-bctd-b${n}-slno" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem" placeholder="Bushing S/N" /></td>
-                  <td rowspan="3" style="padding:.1rem .2rem;border:1px solid var(--gray-300);vertical-align:middle"><input type="text" id="pct-bctd-b${n}-oem" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem" placeholder="OEM" /></td>
-                  <td rowspan="3" style="padding:.1rem .2rem;border:1px solid var(--gray-300);vertical-align:middle"><input type="text" id="pct-bctd-b${n}-rdid" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem" placeholder="Plate ID" /></td>` : '';
+                  <td class="csp-style-a7d9ada30f" rowspan="3">${n}.</td>
+                  <td class="csp-style-e335f369df" rowspan="3"><input class="csp-style-0ec632f259" type="text" id="pct-bctd-b${n}-slno" placeholder="Bushing S/N" /></td>
+                  <td class="csp-style-e335f369df" rowspan="3"><input class="csp-style-0ec632f259" type="text" id="pct-bctd-b${n}-oem" placeholder="OEM" /></td>
+                  <td class="csp-style-e335f369df" rowspan="3"><input class="csp-style-0ec632f259" type="text" id="pct-bctd-b${n}-rdid" placeholder="Plate ID" /></td>` : '';
                 const vSlug = `${v}kv`;
                 const vLabel = `${v} kV`;
                 const borderTop = isFirst ? '' : 'border-top:1px solid var(--gray-200);';
-                return `<tr style="background:${bg}">
+                return `<tr data-csp-style="background:${bg}">
                   ${cells}
-                  <td style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-weight:500;color:var(--gray-600);${borderTop}">${vLabel}</td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input type="number" id="pct-bctd-b${n}-${vSlug}-cap" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" placeholder="pF" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input type="number" id="pct-bctd-b${n}-${vSlug}-td" step="0.0001" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" placeholder="%" /></td>
-                  <td style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input type="number" id="pct-bctd-b${n}-${vSlug}-mag" step="0.01" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" placeholder="mA" /></td>
+                  <td data-csp-style="padding:.3rem .4rem;border:1px solid var(--gray-300);text-align:center;font-weight:500;color:var(--gray-600);${borderTop}">${vLabel}</td>
+                  <td data-csp-style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input class="csp-style-f66fe89ca2" type="number" id="pct-bctd-b${n}-${vSlug}-cap" step="0.01" placeholder="pF" /></td>
+                  <td data-csp-style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input class="csp-style-f66fe89ca2" type="number" id="pct-bctd-b${n}-${vSlug}-td" step="0.0001" placeholder="%" /></td>
+                  <td data-csp-style="padding:.1rem .2rem;border:1px solid var(--gray-300);${borderTop}"><input class="csp-style-f66fe89ca2" type="number" id="pct-bctd-b${n}-${vSlug}-mag" step="0.01" placeholder="mA" /></td>
                 </tr>`;
               }).join('');
             }).join('')}
@@ -1019,7 +1019,7 @@ const ViewPreCommTests = (() => {
         </table>
       </div>
 
-      <div class="form-row" style="margin-top:.75rem">
+      <div class="form-row csp-style-8c40c9a553">
         <div class="form-group">
           <label>Overall Assessment</label>
           <select id="pct-bctd-assess">
@@ -1047,9 +1047,9 @@ const ViewPreCommTests = (() => {
       <div class="form-section-title">CT Testing &mdash; Full Procedure</div>
 
       <!-- Procedure notes panel -->
-      <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:.875rem;margin-bottom:1rem">
-        <div style="font-weight:700;color:#92400e;margin-bottom:.5rem;font-size:.875rem">&#9432; Procedure Notes &amp; Acceptance Criteria</div>
-        <ul style="margin:0;padding-left:1.25rem;font-size:.8125rem;color:#78350f;display:grid;gap:.35rem">
+      <div class="csp-style-03bc7c110b">
+        <div class="csp-style-239c2b55db">&#9432; Procedure Notes &amp; Acceptance Criteria</div>
+        <ul class="csp-style-7cdab3a72f">
           <li>CT should <strong>not saturate</strong> at <strong>110% of Knee Point Voltage (V<sub>k</sub>)</strong>.</li>
           <li>If Knee Point Voltage is not stated on nameplate, <strong>Knee Point Current</strong> may be taken into consideration.</li>
           <li><strong>For CTs inside tank:</strong> test with dry air flow in the tank. Dew point of dry air generator must be <strong>&minus;55&thinsp;&deg;C or better</strong>.</li>
@@ -1081,24 +1081,24 @@ const ViewPreCommTests = (() => {
       </div>
 
       <!-- Per-CT comprehensive test table -->
-      <div style="font-size:.8125rem;color:var(--gray-600);margin-bottom:.4rem">
+      <div class="csp-style-a93fe03403">
         Enter test results for each bushing CT below (up to 12 CTs).
       </div>
-      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
-        <table style="width:100%;border-collapse:collapse;font-size:.775rem;min-width:1140px">
+      <div class="csp-style-eee379efca">
+        <table class="csp-style-1a2f74e62c">
           <thead>
-            <tr style="background:var(--gray-100)">
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px;font-weight:600">CT<br>Designation</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:74px;font-weight:600">Continuity<br>Check</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:76px;font-weight:600">IR @500 V<br>(M&Omega;)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:76px;font-weight:600">Sec. Wdg.<br>Res. (&Omega;)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">Nameplate<br>Ratio</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">Measured<br>Ratio</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:68px;font-weight:600">Ratio<br>Error (%)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:70px;font-weight:600">Polarity</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:72px;font-weight:600">Knee Pt.<br>V<sub>k</sub> (V)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:72px;font-weight:600">I<sub>mag</sub> @V<sub>k</sub><br>(mA)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;font-weight:600">@110% V<sub>k</sub><br>Saturate?</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-62e0e94e47">CT<br>Designation</th>
+              <th class="csp-style-5db9686ca9">Continuity<br>Check</th>
+              <th class="csp-style-58bce30aaf">IR @500 V<br>(M&Omega;)</th>
+              <th class="csp-style-58bce30aaf">Sec. Wdg.<br>Res. (&Omega;)</th>
+              <th class="csp-style-2928256976">Nameplate<br>Ratio</th>
+              <th class="csp-style-2928256976">Measured<br>Ratio</th>
+              <th class="csp-style-4857265b3d">Ratio<br>Error (%)</th>
+              <th class="csp-style-8acb65df07">Polarity</th>
+              <th class="csp-style-c0023e2f59">Knee Pt.<br>V<sub>k</sub> (V)</th>
+              <th class="csp-style-c0023e2f59">I<sub>mag</sub> @V<sub>k</sub><br>(mA)</th>
+              <th class="csp-style-2928256976">@110% V<sub>k</sub><br>Saturate?</th>
             </tr>
           </thead>
           <tbody>
@@ -1106,29 +1106,29 @@ const ViewPreCommTests = (() => {
               const n = i + 1;
               const bg = n % 2 === 0 ? 'var(--gray-50)' : '#fff';
               const inp = (id, type, ph, extra='') =>
-                `<input type="${type}" id="${id}" placeholder="${ph}" ${extra} style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.25rem .35rem;text-align:center" />`;
+                `<input class="csp-style-e027aa22c2" type="${type}" id="${id}" placeholder="${ph}" ${extra} />`;
               const sel = (id, opts) =>
-                `<select id="${id}" style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.2rem .25rem">${opts}</select>`;
+                `<select class="csp-style-2c42de5cca" id="${id}">${opts}</select>`;
               return `
-              <tr style="background:${bg}">
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-desig`,'text',`CT-${n}`)}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${sel(`pct-ctfp-ct${n}-cont`,'<option value="">--</option><option value="PASS">Pass</option><option value="FAIL">Fail</option><option value="OPEN">Open</option>')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ir`,'number','M\u03a9','step="0.1"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-res`,'number','\u03a9','step="0.001"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ratio-np`,'text','e.g. 400/1')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ratio-m`,'text','e.g. 400/1')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-ratio-err`,'number','%','step="0.01"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${sel(`pct-ctfp-ct${n}-pol`,'<option value="">--</option><option value="CORRECT">Correct</option><option value="REVERSED">Reversed</option>')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-knee`,'number','V','step="0.1"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-ctfp-ct${n}-imag`,'number','mA','step="0.01"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${sel(`pct-ctfp-ct${n}-sat110`,'<option value="">--</option><option value="NO">No \u2014 Pass</option><option value="YES">Yes \u2014 Fail</option>')}</td>
+              <tr data-csp-style="background:${bg}">
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-desig`,'text',`CT-${n}`)}</td>
+                <td class="csp-style-d50e5fc06e">${sel(`pct-ctfp-ct${n}-cont`,'<option value="">--</option><option value="PASS">Pass</option><option value="FAIL">Fail</option><option value="OPEN">Open</option>')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-ir`,'number','M\u03a9','step="0.1"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-res`,'number','\u03a9','step="0.001"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-ratio-np`,'text','e.g. 400/1')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-ratio-m`,'text','e.g. 400/1')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-ratio-err`,'number','%','step="0.01"')}</td>
+                <td class="csp-style-d50e5fc06e">${sel(`pct-ctfp-ct${n}-pol`,'<option value="">--</option><option value="CORRECT">Correct</option><option value="REVERSED">Reversed</option>')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-knee`,'number','V','step="0.1"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-ctfp-ct${n}-imag`,'number','mA','step="0.01"')}</td>
+                <td class="csp-style-d50e5fc06e">${sel(`pct-ctfp-ct${n}-sat110`,'<option value="">--</option><option value="NO">No \u2014 Pass</option><option value="YES">Yes \u2014 Fail</option>')}</td>
               </tr>`;
             }).join('')}
           </tbody>
         </table>
       </div>
 
-      <div class="form-row" style="margin-top:.75rem">
+      <div class="form-row csp-style-8c40c9a553">
         <div class="form-group">
           <label>Overall CT Test Result</label>
           <select id="pct-ctfp-overall">
@@ -1156,23 +1156,23 @@ const ViewPreCommTests = (() => {
       <div class="form-section-title">Condenser Bushing Testing &mdash; Capacitance &amp; Tan &delta; (Full Procedure)</div>
 
       <!-- Scope note -->
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:.875rem;margin-bottom:1rem;font-size:.8125rem;color:#1e40af">
-        <div style="font-weight:700;margin-bottom:.4rem">Scope</div>
+      <div class="csp-style-84bdc4383e">
+        <div class="csp-style-3f0f758b4d">Scope</div>
         Capacitance and Tan Delta (Dissipation Factor) tests on high-voltage bushings assess insulation health and detect early signs of deterioration such as moisture ingress, carbonisation, or mechanical damage.
         OIP, RIP and RIS bushings of the transformer must be tested for capacitance and tan delta values <strong>before commencement of erection activities</strong>.
       </div>
 
       <!-- Pre-test conditions checklist -->
-      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.6rem;font-size:.9375rem">
+      <div class="csp-style-8b9865ebdd">
         Pre-Test Conditions Checklist
       </div>
-      <div style="overflow-x:auto;border:1px solid var(--gray-200);border-radius:8px;margin-bottom:1rem">
-        <table style="width:100%;border-collapse:collapse;font-size:.8125rem">
+      <div class="csp-style-b1ad589ff0">
+        <table class="csp-style-796deaa00c">
           <thead>
-            <tr style="background:var(--gray-100)">
-              <th style="padding:.5rem .6rem;border-bottom:1px solid var(--gray-200);width:3rem;text-align:center">Sl.</th>
-              <th style="padding:.5rem .6rem;border-bottom:1px solid var(--gray-200);text-align:left">Condition / Precaution</th>
-              <th style="padding:.5rem .6rem;border-bottom:1px solid var(--gray-200);width:9rem;text-align:center">Status</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-e19427b8fd">Sl.</th>
+              <th class="csp-style-457247c785">Condition / Precaution</th>
+              <th class="csp-style-0c24c3366f">Status</th>
             </tr>
           </thead>
           <tbody>
@@ -1184,11 +1184,11 @@ const ViewPreCommTests = (() => {
               '<strong>Air part</strong> of the bushing cleaned thoroughly of all moisture, dust and dirt particles / accumulations.',
               'For <strong>OIP bushings</strong>: <strong>top air part</strong> AND <strong>bottom oil part</strong> are thoroughly cleaned.',
             ].map((cond, i) => `
-              <tr style="border-bottom:1px solid var(--gray-100)">
-                <td style="padding:.5rem .6rem;text-align:center;font-weight:600;color:var(--gray-600)">${i+1}.</td>
-                <td style="padding:.5rem .6rem;color:var(--gray-700);line-height:1.5">${cond}</td>
-                <td style="padding:.35rem .5rem;text-align:center">
-                  <select id="pct-cb-pre-${i+1}" style="width:100%;font-size:.75rem;padding:.25rem .4rem;border:1px solid var(--gray-300);border-radius:4px">
+              <tr class="csp-style-02c1276f88">
+                <td class="csp-style-255d8233b2">${i+1}.</td>
+                <td class="csp-style-80e8f1b432">${cond}</td>
+                <td class="csp-style-c19c341ea7">
+                  <select class="csp-style-aade0676e8" id="pct-cb-pre-${i+1}">
                     <option value="PENDING">Pending</option>
                     <option value="DONE">Done \u2713</option>
                     <option value="NA">N/A</option>
@@ -1200,11 +1200,11 @@ const ViewPreCommTests = (() => {
       </div>
 
       <!-- Atmospheric conditions -->
-      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem;font-size:.9375rem">
+      <div class="csp-style-73e96615e7">
         Atmospheric Conditions
-        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">&nbsp;(Preferred: sunny &amp; dry, humidity 50&ndash;60%)</span>
+        <span class="csp-style-d0768a3346">&nbsp;(Preferred: sunny &amp; dry, humidity 50&ndash;60%)</span>
       </div>
-      <div class="form-row" style="margin-bottom:.75rem">
+      <div class="form-row csp-style-248fd4434b">
         <div class="form-group">
           <label>Weather Conditions</label>
           <select id="pct-cb-weather">
@@ -1226,20 +1226,20 @@ const ViewPreCommTests = (() => {
       </div>
 
       <!-- Bushing type & storage -->
-      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem;font-size:.9375rem">
+      <div class="csp-style-73e96615e7">
         Bushing Details
       </div>
       <div class="form-row">
         <div class="form-group">
           <label>Bushing Types Under Test</label>
-          <div style="display:flex;gap:1.25rem;flex-wrap:wrap;padding:.5rem 0">
-            <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
-              <input type="checkbox" id="pct-cb-type-oip" onchange="ViewPreCommTests._updateStandingReadiness()" /> OIP
+          <div class="csp-style-6aad2bb9b4">
+            <label class="csp-style-ec2bbda292">
+              <input type="checkbox" id="pct-cb-type-oip" data-csp-onchange="${sealDelegatedAction`ViewPreCommTests._updateStandingReadiness()`}" /> OIP
             </label>
-            <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
-              <input type="checkbox" id="pct-cb-type-rip" onchange="ViewPreCommTests._updateStandingReadiness()" /> RIP
+            <label class="csp-style-ec2bbda292">
+              <input type="checkbox" id="pct-cb-type-rip" data-csp-onchange="${sealDelegatedAction`ViewPreCommTests._updateStandingReadiness()`}" /> RIP
             </label>
-            <label style="display:flex;align-items:center;gap:.35rem;font-size:.875rem;cursor:pointer">
+            <label class="csp-style-ec2bbda292">
               <input type="checkbox" id="pct-cb-type-ris" /> RIS
             </label>
           </div>
@@ -1247,18 +1247,18 @@ const ViewPreCommTests = (() => {
         <div class="form-group">
           <label>Storage Duration at Site (days)</label>
           <input type="number" id="pct-cb-storage-days" min="0" placeholder="Enter total days"
-            oninput="ViewPreCommTests._updateStandingReadiness()" />
+            data-csp-oninput="${sealDelegatedAction`ViewPreCommTests._updateStandingReadiness()`}" />
         </div>
         <div class="form-group">
           <label>If &gt; 180 days &mdash; Standing Time Given (hrs)</label>
           <input type="number" id="pct-cb-standing-hrs" min="0" step="0.5" placeholder="&ge; 12 hrs"
-            oninput="ViewPreCommTests._updateStandingReadiness()" />
+            data-csp-oninput="${sealDelegatedAction`ViewPreCommTests._updateStandingReadiness()`}" />
         </div>
       </div>
 
       <!-- ── Standing Time Readiness Indicator ───────────────────────── -->
-      <div id="pct-cb-standing-banner" style="display:none;border-radius:8px;padding:.75rem 1rem;margin-bottom:.75rem;font-size:.8125rem;display:flex;align-items:center;gap:.65rem">
-        <span id="pct-cb-standing-icon" style="font-size:1.1rem"></span>
+      <div class="csp-style-2dc070822f" id="pct-cb-standing-banner">
+        <span class="csp-style-f15bdb61bd" id="pct-cb-standing-icon"></span>
         <span id="pct-cb-standing-msg"></span>
       </div>
 
@@ -1305,7 +1305,7 @@ const ViewPreCommTests = (() => {
     <!-- ── Pre-Erection Accessories Inspection (Part B) section ─────── -->
     <div id="pct-sec-pre-erect-accessories" class="pct-section">
       <div class="form-section-title">Pre-Erection Accessories Inspection &mdash; Part B</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:1rem">
+      <p class="csp-style-4caedae1d1">
         Checks on transformer accessories before starting erection. Inspection and cleaning of fabrication accessories
         per the plant procedure. Document each item photographically and maintain EOD pressure test records.
       </p>
@@ -1313,23 +1313,23 @@ const ViewPreCommTests = (() => {
       ${(() => {
         // Helper to render a consistent item card header
         const card = (num, title, body) => `
-          <div style="background:#fff;border:1px solid var(--gray-200);border-left:4px solid #4338ca;border-radius:8px;padding:1rem;margin-bottom:1rem">
-            <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.75rem">
-              <span style="background:#4338ca;color:#fff;border-radius:999px;width:1.75rem;height:1.75rem;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8125rem;flex-shrink:0">${num}</span>
-              <span style="font-weight:700;color:var(--gray-800);font-size:.9375rem">${title}</span>
+          <div class="csp-style-4020edd929">
+            <div class="csp-style-d3720a692a">
+              <span class="csp-style-13e91a288e">${num}</span>
+              <span class="csp-style-3782f6efb5">${title}</span>
             </div>
             ${body}
           </div>`;
         const note = (txt) => `
-          <div style="background:#fffbeb;border-left:3px solid #fcd34d;padding:.55rem .75rem;border-radius:4px;font-size:.78rem;color:#78350f;margin-bottom:.6rem;line-height:1.5">
-            <strong style="color:#92400e">Note:</strong> ${txt}
+          <div class="csp-style-cac588301c">
+            <strong class="csp-style-91ee9a7572">Note:</strong> ${txt}
           </div>`;
         const okSelect = (id) =>
           `<select id="${id}"><option value="">-- Select --</option><option value="OK">OK</option><option value="ISSUES">Issues Found</option><option value="CLEANED_OK">Cleaned &mdash; OK</option><option value="NA">N/A</option></select>`;
         const ynSelect = (id) =>
           `<select id="${id}"><option value="">-- Select --</option><option value="YES">Yes</option><option value="NO">No</option><option value="NA">N/A</option></select>`;
         const chk = (id, lbl) =>
-          `<label style="display:inline-flex;align-items:center;gap:.35rem;font-size:.8125rem;padding:.2rem .5rem"><input type="checkbox" id="${id}" /> ${lbl}</label>`;
+          `<label class="csp-style-ef07ee752b"><input type="checkbox" id="${id}" /> ${lbl}</label>`;
 
         return [
           /* ── Item 1 — Cooler Pipeline ─────────────────────────── */
@@ -1344,8 +1344,8 @@ const ViewPreCommTests = (() => {
               <div class="form-group"><label>Touch-up painting performed</label>${ynSelect('pct-pea-c1-paint')}</div>
               <div class="form-group"><label>Gaskets replaced with new ones</label>${ynSelect('pct-pea-c1-gasket')}</div>
             </div>
-            <div style="margin-top:.4rem;font-size:.8125rem;color:var(--gray-600);margin-bottom:.25rem">Cleaning Methods Used:</div>
-            <div style="display:flex;gap:.25rem;flex-wrap:wrap;margin-bottom:.6rem">
+            <div class="csp-style-caa8dc478e">Cleaning Methods Used:</div>
+            <div class="csp-style-042ec2dfb8">
               ${chk('pct-pea-c1-cln-dryair','Dry air flushing')}
               ${chk('pct-pea-c1-cln-cotton','Cotton cloth')}
               ${chk('pct-pea-c1-cln-thinner','Thinner')}
@@ -1373,8 +1373,8 @@ const ViewPreCommTests = (() => {
               <div class="form-group"><label>Handling issues observed</label>${ynSelect('pct-pea-c3-handling')}</div>
               <div class="form-group"><label>Borescope inspection done (if no pressure)</label>${ynSelect('pct-pea-c3-borescope')}</div>
             </div>
-            <div style="margin-top:.4rem;font-size:.8125rem;color:var(--gray-600);margin-bottom:.25rem">Borescope Findings:</div>
-            <div style="display:flex;gap:.25rem;flex-wrap:wrap;margin-bottom:.6rem">
+            <div class="csp-style-caa8dc478e">Borescope Findings:</div>
+            <div class="csp-style-042ec2dfb8">
               ${chk('pct-pea-c3-fnd-carbon','Loose carbon / dust')}
               ${chk('pct-pea-c3-fnd-rust','Rusting')}
               ${chk('pct-pea-c3-fnd-foreign','Foreign particles')}
@@ -1429,7 +1429,7 @@ const ViewPreCommTests = (() => {
               <div class="form-group"><label>CT displacement noted (during transit)</label>${ynSelect('pct-pea-c5-displaced')}</div>
               <div class="form-group"><label>Electrical checks completed (refer CT Testing forms)</label>${ynSelect('pct-pea-c5-electrical')}</div>
             </div>
-            <div style="font-weight:600;color:var(--gray-700);margin:.5rem 0 .4rem 0;font-size:.8125rem">CT Assembly &mdash; Mechanical Check</div>
+            <div class="csp-style-43d44ee26b">CT Assembly &mdash; Mechanical Check</div>
             <div class="form-row">
               <div class="form-group"><label>Hardware tightness of clamping arrangements</label>${okSelect('pct-pea-c5-hw')}</div>
               <div class="form-group"><label>CT IDs aligned (for smooth bushing oil part movement)</label>${ynSelect('pct-pea-c5-idalign')}</div>
@@ -1445,26 +1445,26 @@ const ViewPreCommTests = (() => {
 
           /* ── Item 6 — Conservator (Main Tank & OLTC) ─────────────── */
           card(6, 'Conservator &mdash; Main Tank &amp; OLTC',
-            `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.75rem">
+            `<div class="csp-style-40130777bf">
               ${['main','oltc'].map(which => {
                 const lbl = which === 'main' ? 'Main Tank Conservator' : 'OLTC Conservator';
                 return `
-                <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:.75rem">
-                  <div style="font-weight:600;color:var(--gray-700);margin-bottom:.5rem;font-size:.8125rem">${lbl}</div>
-                  <div class="form-group"><label style="font-size:.75rem">Inside surface condition</label>${okSelect(`pct-pea-c6-${which}-inside`)}</div>
-                  <div style="font-size:.75rem;color:var(--gray-600);margin:.4rem 0 .25rem 0">Contamination Found:</div>
-                  <div style="display:flex;gap:.2rem;flex-wrap:wrap;margin-bottom:.5rem">
+                <div class="csp-style-2a384b8062">
+                  <div class="csp-style-1793523347">${lbl}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Inside surface condition</label>${okSelect(`pct-pea-c6-${which}-inside`)}</div>
+                  <div class="csp-style-c47c15a78b">Contamination Found:</div>
+                  <div class="csp-style-4b7fdf9123">
                     ${chk(`pct-pea-c6-${which}-cnt-carbon`,'Carbon deposits')}
                     ${chk(`pct-pea-c6-${which}-cnt-water`,'Water ingress / rust')}
                     ${chk(`pct-pea-c6-${which}-cnt-foreign`,'Foreign particles')}
                   </div>
-                  <div class="form-group"><label style="font-size:.75rem">Cleaning performed (cotton/thinner/brush/oil flush)</label>${ynSelect(`pct-pea-c6-${which}-clean`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">Touch-up painting done</label>${ynSelect(`pct-pea-c6-${which}-paint`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">MOG operation verified (full range)</label>${ynSelect(`pct-pea-c6-${which}-mog`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">COPS (air cell) replaced</label>${ynSelect(`pct-pea-c6-${which}-cops`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">Flanges clean &amp; gasket set</label>${ynSelect(`pct-pea-c6-${which}-gasket`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">Oil level indicator / gauge glass</label>${okSelect(`pct-pea-c6-${which}-oillevel`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">Breather silica-gel condition</label>
+                  <div class="form-group"><label class="csp-style-0da13144de">Cleaning performed (cotton/thinner/brush/oil flush)</label>${ynSelect(`pct-pea-c6-${which}-clean`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Touch-up painting done</label>${ynSelect(`pct-pea-c6-${which}-paint`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">MOG operation verified (full range)</label>${ynSelect(`pct-pea-c6-${which}-mog`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">COPS (air cell) replaced</label>${ynSelect(`pct-pea-c6-${which}-cops`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Flanges clean &amp; gasket set</label>${ynSelect(`pct-pea-c6-${which}-gasket`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Oil level indicator / gauge glass</label>${okSelect(`pct-pea-c6-${which}-oillevel`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Breather silica-gel condition</label>
                     <select id="pct-pea-c6-${which}-breather">
                       <option value="">-- Select --</option>
                       <option value="BLUE">Blue (active / dry)</option>
@@ -1473,27 +1473,27 @@ const ViewPreCommTests = (() => {
                       <option value="NA">N/A</option>
                     </select>
                   </div>
-                  <div class="form-group"><label style="font-size:.75rem">Dehydrating breather oil cup level OK</label>${ynSelect(`pct-pea-c6-${which}-breather-oil`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">Mounting bolts torqued per spec</label>${ynSelect(`pct-pea-c6-${which}-bolts`)}</div>
-                  <div class="form-group"><label style="font-size:.75rem">Air release plug / valve operation</label>${okSelect(`pct-pea-c6-${which}-airplug`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Dehydrating breather oil cup level OK</label>${ynSelect(`pct-pea-c6-${which}-breather-oil`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Mounting bolts torqued per spec</label>${ynSelect(`pct-pea-c6-${which}-bolts`)}</div>
+                  <div class="form-group"><label class="csp-style-0da13144de">Air release plug / valve operation</label>${okSelect(`pct-pea-c6-${which}-airplug`)}</div>
                 </div>`;
               }).join('')}
             </div>
-            <div class="form-row" style="margin-top:.75rem"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c6-rem" rows="2"></textarea></div></div>`
+            <div class="form-row csp-style-8c40c9a553"><div class="form-group"><label>Remarks</label><textarea id="pct-pea-c6-rem" rows="2"></textarea></div></div>`
           ),
 
           /* ── Item 7 — Other Pipelines ──────────────────────────── */
           card(7, 'Other Pipelines',
-            `<div style="overflow-x:auto;border:1px solid var(--gray-200);border-radius:8px;margin-bottom:.6rem">
-              <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+            `<div class="csp-style-a90c459e08">
+              <table class="csp-style-ce4fe73495">
                 <thead>
-                  <tr style="background:var(--gray-100)">
-                    <th style="padding:.45rem .6rem;border-bottom:1px solid var(--gray-200);text-align:left;min-width:180px">Pipeline</th>
-                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:80px">Dry Air<br>Flush</th>
-                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:80px">Cotton /<br>Thinner</th>
-                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:75px">Brush</th>
-                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:85px">Oil Flush</th>
-                    <th style="padding:.45rem .4rem;border-bottom:1px solid var(--gray-200);text-align:center;min-width:100px">Flood /<br>Touch-up Paint</th>
+                  <tr class="csp-style-d994785bfe">
+                    <th class="csp-style-59538ee373">Pipeline</th>
+                    <th class="csp-style-9b79343082">Dry Air<br>Flush</th>
+                    <th class="csp-style-9b79343082">Cotton /<br>Thinner</th>
+                    <th class="csp-style-0d73cac1cc">Brush</th>
+                    <th class="csp-style-f7a1b2bc87">Oil Flush</th>
+                    <th class="csp-style-77be92c5b4">Flood /<br>Touch-up Paint</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1507,15 +1507,15 @@ const ViewPreCommTests = (() => {
                     ['other2',   '',                             true],
                     ['other3',   '',                             true],
                   ].map(([slug,label,editable],i) => `
-                    <tr style="border-bottom:1px solid var(--gray-100);${i%2===0?'background:var(--gray-50)':''}">
-                      <td style="padding:.25rem .6rem;color:var(--gray-700)">${editable
-                        ? `<input type="text" id="pct-pea-c7-${slug}-label" placeholder="Other / custom pipeline…" style="width:100%;border:1px dashed var(--gray-300);background:transparent;font-size:.78rem;padding:.2rem .4rem;border-radius:4px" />`
-                        : `<span style="font-weight:500">${label}</span>`}</td>
-                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-air" /></td>
-                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-cotton" /></td>
-                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-brush" /></td>
-                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-oil" /></td>
-                      <td style="text-align:center;padding:.3rem"><input type="checkbox" id="pct-pea-c7-${slug}-paint" /></td>
+                    <tr data-csp-style="border-bottom:1px solid var(--gray-100);${i%2===0?'background:var(--gray-50)':''}">
+                      <td class="csp-style-6f5d09adf3">${editable
+                        ? `<input class="csp-style-8044d9dce8" type="text" id="pct-pea-c7-${slug}-label" placeholder="Other / custom pipeline…" />`
+                        : `<span class="csp-style-02a2d333e2">${label}</span>`}</td>
+                      <td class="csp-style-448f736d50"><input type="checkbox" id="pct-pea-c7-${slug}-air" /></td>
+                      <td class="csp-style-448f736d50"><input type="checkbox" id="pct-pea-c7-${slug}-cotton" /></td>
+                      <td class="csp-style-448f736d50"><input type="checkbox" id="pct-pea-c7-${slug}-brush" /></td>
+                      <td class="csp-style-448f736d50"><input type="checkbox" id="pct-pea-c7-${slug}-oil" /></td>
+                      <td class="csp-style-448f736d50"><input type="checkbox" id="pct-pea-c7-${slug}-paint" /></td>
                     </tr>`).join('')}
                 </tbody>
               </table>
@@ -1540,38 +1540,38 @@ const ViewPreCommTests = (() => {
 
           /* ── Item 9 — Daily Records (ambient, dew point, CFT IR) ── */
           card(9, 'Daily Records &mdash; Ambient / Dew Point / CFT IR',
-            `<p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.5rem">
+            `<p class="csp-style-bfa89a86c4">
               Record daily readings for the duration of main-tank intervention (up to 30 days). Main tank erection to be performed under dry air injection.
             </p>
-            <div style="overflow-x:auto;max-height:420px;overflow-y:auto;border:1px solid var(--gray-300);border-radius:8px">
-              <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:840px">
+            <div class="csp-style-0b65205a98">
+              <table class="csp-style-f1313893cb">
                 <thead>
-                  <tr style="background:var(--gray-100);position:sticky;top:0;z-index:1">
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:38px;background:var(--gray-100)">Day</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px;background:var(--gray-100)">Date</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:95px;background:var(--gray-100)">Ambient Temp<br>(&deg;C)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:80px;background:var(--gray-100)">Dew Point<br>(&deg;C)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px;background:var(--gray-100)">CFT IR Value<br>(M&Omega;)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:120px;background:var(--gray-100)">EOD Pressure<br>(bar)</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:100px;background:var(--gray-100)">Dry Air<br>Injection</th>
-                    <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:140px;background:var(--gray-100)">Notes</th>
+                  <tr class="csp-style-41f473de0f">
+                    <th class="csp-style-30dc9b4e28">Day</th>
+                    <th class="csp-style-092ac4e77b">Date</th>
+                    <th class="csp-style-af16e52664">Ambient Temp<br>(&deg;C)</th>
+                    <th class="csp-style-62b3d267b6">Dew Point<br>(&deg;C)</th>
+                    <th class="csp-style-38df42f535">CFT IR Value<br>(M&Omega;)</th>
+                    <th class="csp-style-092ac4e77b">EOD Pressure<br>(bar)</th>
+                    <th class="csp-style-197cd19e25">Dry Air<br>Injection</th>
+                    <th class="csp-style-bad2984a5e">Notes</th>
                   </tr>
                 </thead>
                 <tbody>
                   ${Array.from({length:30},(_,i)=>i+1).map(d => {
                     const bg = d % 2 === 0 ? 'var(--gray-50)' : '#fff';
                     const inp = (id, type, ph='', extra='') =>
-                      `<input type="${type}" id="${id}" placeholder="${ph}" ${extra} style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.25rem .35rem;text-align:center" />`;
+                      `<input class="csp-style-f66fe89ca2" type="${type}" id="${id}" placeholder="${ph}" ${extra} />`;
                     return `
-                    <tr style="background:${bg}">
-                      <td style="padding:.25rem .4rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-600)">${d}</td>
-                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-date`,'date')}</td>
-                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-amb`,'number','','step="0.1"')}</td>
-                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-dew`,'number','','step="0.1"')}</td>
-                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-cft`,'number','','step="0.1"')}</td>
-                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-pres`,'number','','step="0.01"')}</td>
-                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)"><select id="pct-pea-c9-d${d}-dryair" style="width:100%;border:none;background:transparent;font-size:.78rem;padding:.2rem .25rem"><option value="">--</option><option value="YES">Yes</option><option value="NO">No</option><option value="NA">N/A</option></select></td>
-                      <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-pea-c9-d${d}-note`,'text')}</td>
+                    <tr data-csp-style="background:${bg}">
+                      <td class="csp-style-587fe6fa9f">${d}</td>
+                      <td class="csp-style-d50e5fc06e">${inp(`pct-pea-c9-d${d}-date`,'date')}</td>
+                      <td class="csp-style-d50e5fc06e">${inp(`pct-pea-c9-d${d}-amb`,'number','','step="0.1"')}</td>
+                      <td class="csp-style-d50e5fc06e">${inp(`pct-pea-c9-d${d}-dew`,'number','','step="0.1"')}</td>
+                      <td class="csp-style-d50e5fc06e">${inp(`pct-pea-c9-d${d}-cft`,'number','','step="0.1"')}</td>
+                      <td class="csp-style-d50e5fc06e">${inp(`pct-pea-c9-d${d}-pres`,'number','','step="0.01"')}</td>
+                      <td class="csp-style-d50e5fc06e"><select class="csp-style-a71190e986" id="pct-pea-c9-d${d}-dryair"><option value="">--</option><option value="YES">Yes</option><option value="NO">No</option><option value="NA">N/A</option></select></td>
+                      <td class="csp-style-d50e5fc06e">${inp(`pct-pea-c9-d${d}-note`,'text')}</td>
                     </tr>`;
                   }).join('')}
                 </tbody>
@@ -1582,7 +1582,7 @@ const ViewPreCommTests = (() => {
       })()}
 
       <!-- Overall assessment -->
-      <div class="form-row" style="margin-top:1rem">
+      <div class="form-row csp-style-2239d6d55d">
         <div class="form-group">
           <label>Overall Accessories Inspection Status</label>
           <select id="pct-pea-overall">
@@ -1610,8 +1610,8 @@ const ViewPreCommTests = (() => {
       <div class="form-section-title">Oil Test on Supply &amp; Pre-Filtration Sampling</div>
 
       <!-- Receipt note -->
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:.875rem;margin-bottom:1rem;font-size:.8125rem;color:#1e40af">
-        <div style="font-weight:700;margin-bottom:.35rem">Oil Test on Receipt</div>
+      <div class="csp-style-84bdc4383e">
+        <div class="csp-style-735533fde6">Oil Test on Receipt</div>
         If the oil is delivered in <strong>200-litre drums</strong>, apply the sampling scheme below.
         In case any <strong>doubt arises</strong>, the number of drums to be checked should be <strong>increased</strong>.
       </div>
@@ -1649,20 +1649,20 @@ const ViewPreCommTests = (() => {
           <label>Total Drums Delivered *</label>
           <input type="number" id="pct-oil-total-drums" min="0" step="1"
                  placeholder="Enter total no."
-                 oninput="ViewPreCommTests._updateOilSamples()" />
+                 data-csp-oninput="${sealDelegatedAction`ViewPreCommTests._updateOilSamples()`}" />
         </div>
       </div>
 
       <!-- Sampling scheme reference + auto-calc -->
-      <div style="display:grid;grid-template-columns:minmax(300px,1fr) minmax(200px,280px);gap:1rem;margin-bottom:1rem;align-items:start">
+      <div class="csp-style-6de2b57717">
         <div>
-          <div style="font-weight:600;color:var(--gray-700);margin-bottom:.4rem;font-size:.8125rem">Sampling Scheme Reference</div>
-          <div style="border:1px solid var(--gray-300);border-radius:8px;overflow:hidden">
-            <table style="width:100%;border-collapse:collapse;font-size:.78rem">
+          <div class="csp-style-0ea487c9b2">Sampling Scheme Reference</div>
+          <div class="csp-style-a5758984bf">
+            <table class="csp-style-ce4fe73495">
               <thead>
-                <tr style="background:var(--gray-100)">
-                  <th style="padding:.4rem .6rem;border-bottom:1px solid var(--gray-200);text-align:left;font-weight:600">Number of drums delivered</th>
-                  <th style="padding:.4rem .6rem;border-bottom:1px solid var(--gray-200);text-align:center;font-weight:600">No. of drums to be checked</th>
+                <tr class="csp-style-d994785bfe">
+                  <th class="csp-style-304bc85ba3">Number of drums delivered</th>
+                  <th class="csp-style-0ced5d8ecc">No. of drums to be checked</th>
                 </tr>
               </thead>
               <tbody>
@@ -1674,41 +1674,41 @@ const ViewPreCommTests = (() => {
                   ['101 to 200', 10],
                   ['201 to 400', 15],
                 ].map(([range,n], i) => `
-                  <tr id="pct-oil-sch-row-${i}" style="border-bottom:1px solid var(--gray-100)">
-                    <td style="padding:.4rem .6rem;color:var(--gray-700)">${range}</td>
-                    <td style="padding:.4rem .6rem;text-align:center;font-weight:600;color:var(--gray-800)">${n}</td>
+                  <tr class="csp-style-02c1276f88" id="pct-oil-sch-row-${i}">
+                    <td class="csp-style-c302e8bc21">${range}</td>
+                    <td class="csp-style-9cfbe2e9d8">${n}</td>
                   </tr>`).join('')}
               </tbody>
             </table>
           </div>
         </div>
-        <div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:.875rem;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:180px">
-          <div style="font-size:.78rem;color:#166534;font-weight:600;margin-bottom:.3rem">Required Sample Size</div>
-          <div id="pct-oil-required-samples" style="font-size:2.5rem;font-weight:700;color:#166534;line-height:1">—</div>
-          <div style="font-size:.7rem;color:#166534;margin-top:.3rem">drums to be tested</div>
-          <div id="pct-oil-required-note" style="font-size:.7rem;color:#78350f;margin-top:.4rem;font-weight:500">&nbsp;</div>
+        <div class="csp-style-97b121d5f0">
+          <div class="csp-style-5f5fbd95aa">Required Sample Size</div>
+          <div class="csp-style-0fd66289c0" id="pct-oil-required-samples">—</div>
+          <div class="csp-style-9c8a1cf674">drums to be tested</div>
+          <div class="csp-style-ca06594187" id="pct-oil-required-note">&nbsp;</div>
         </div>
       </div>
 
       <!-- Per-drum sample test grid -->
-      <div style="font-weight:600;color:var(--gray-700);margin-bottom:.4rem;font-size:.9375rem">
+      <div class="csp-style-0ad5a9a85c">
         Per-Drum Sample Test Results
-        <span style="font-size:.8125rem;font-weight:400;color:var(--gray-500)">(fill rows up to the required sample size)</span>
+        <span class="csp-style-d0768a3346">(fill rows up to the required sample size)</span>
       </div>
-      <div style="overflow-x:auto;border:1px solid var(--gray-300);border-radius:8px">
-        <table style="width:100%;border-collapse:collapse;font-size:.775rem;min-width:980px">
+      <div class="csp-style-eee379efca">
+        <table class="csp-style-3bddc39465">
           <thead>
-            <tr style="background:var(--gray-100)">
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:40px;font-weight:600">#</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:110px;font-weight:600">Drum ID /<br>Batch</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:78px;font-weight:600">BDV<br>(kV)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">Moisture<br>(ppm)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">IFT<br>(mN/m)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">Density<br>@ 29.5 &deg;C</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:85px;font-weight:600">Tan &delta;<br>@ 90 &deg;C</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:96px;font-weight:600">Resistivity<br>(G&Omega;&middot;m @ 90 &deg;C)</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:82px;font-weight:600">Appearance</th>
-              <th style="padding:.45rem .4rem;border:1px solid var(--gray-300);text-align:center;min-width:74px;font-weight:600">Result</th>
+            <tr class="csp-style-d994785bfe">
+              <th class="csp-style-32bcb38669">#</th>
+              <th class="csp-style-62e0e94e47">Drum ID /<br>Batch</th>
+              <th class="csp-style-aef0a2bce9">BDV<br>(kV)</th>
+              <th class="csp-style-199a932c3a">Moisture<br>(ppm)</th>
+              <th class="csp-style-199a932c3a">IFT<br>(mN/m)</th>
+              <th class="csp-style-199a932c3a">Density<br>@ 29.5 &deg;C</th>
+              <th class="csp-style-30a158f313">Tan &delta;<br>@ 90 &deg;C</th>
+              <th class="csp-style-8105c3b762">Resistivity<br>(G&Omega;&middot;m @ 90 &deg;C)</th>
+              <th class="csp-style-199a932c3a">Appearance</th>
+              <th class="csp-style-5db9686ca9">Result</th>
             </tr>
           </thead>
           <tbody>
@@ -1716,19 +1716,19 @@ const ViewPreCommTests = (() => {
               const n = i + 1;
               const bg = n % 2 === 0 ? 'var(--gray-50)' : '#fff';
               const inp = (id, type, ph='', extra='') =>
-                `<input type="${type}" id="${id}" placeholder="${ph}" ${extra} style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.25rem .35rem;text-align:center" />`;
+                `<input class="csp-style-e027aa22c2" type="${type}" id="${id}" placeholder="${ph}" ${extra} />`;
               return `
-              <tr id="pct-oil-drum-row-${n}" style="background:${bg}">
-                <td style="padding:.25rem .4rem;border:1px solid var(--gray-300);text-align:center;font-weight:600;color:var(--gray-600)">${n}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-id`,'text','Drum / Batch ID')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-bdv`,'number','kV','step="0.1"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-moist`,'number','ppm','step="0.1"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-ift`,'number','mN/m','step="0.1"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-dens`,'number','g/cm³','step="0.0001"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-tand`,'number','','step="0.0001"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">${inp(`pct-oil-d${n}-res`,'number','GΩ·m','step="1"')}</td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">
-                  <select id="pct-oil-d${n}-appear" style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.2rem .25rem">
+              <tr id="pct-oil-drum-row-${n}" data-csp-style="background:${bg}">
+                <td class="csp-style-587fe6fa9f">${n}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-oil-d${n}-id`,'text','Drum / Batch ID')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-oil-d${n}-bdv`,'number','kV','step="0.1"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-oil-d${n}-moist`,'number','ppm','step="0.1"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-oil-d${n}-ift`,'number','mN/m','step="0.1"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-oil-d${n}-dens`,'number','g/cm³','step="0.0001"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-oil-d${n}-tand`,'number','','step="0.0001"')}</td>
+                <td class="csp-style-d50e5fc06e">${inp(`pct-oil-d${n}-res`,'number','GΩ·m','step="1"')}</td>
+                <td class="csp-style-d50e5fc06e">
+                  <select class="csp-style-2c42de5cca" id="pct-oil-d${n}-appear">
                     <option value="">--</option>
                     <option value="CLEAR">Clear</option>
                     <option value="CLOUDY">Cloudy</option>
@@ -1736,8 +1736,8 @@ const ViewPreCommTests = (() => {
                     <option value="DISCOLOURED">Discoloured</option>
                   </select>
                 </td>
-                <td style="padding:.1rem .2rem;border:1px solid var(--gray-300)">
-                  <select id="pct-oil-d${n}-result" style="width:100%;border:none;background:transparent;font-size:.775rem;padding:.2rem .25rem">
+                <td class="csp-style-d50e5fc06e">
+                  <select class="csp-style-2c42de5cca" id="pct-oil-d${n}-result">
                     <option value="">--</option>
                     <option value="PASS">Pass</option>
                     <option value="FAIL">Fail</option>
@@ -1751,7 +1751,7 @@ const ViewPreCommTests = (() => {
       </div>
 
       <!-- Pre-filtration enablement -->
-      <div style="font-weight:600;color:var(--gray-700);margin-top:1rem;margin-bottom:.5rem;font-size:.9375rem">
+      <div class="csp-style-c7d8d690ed">
         Pre-Filtration Readiness
       </div>
       <div class="form-row">
@@ -1989,16 +1989,16 @@ const ViewPreCommTests = (() => {
     if (seqCheck.blocked) {
       Modal.open(
         'Prerequisite Test Not Completed',
-        `<div style="padding:.5rem 0;font-size:.9rem;color:var(--gray-700);line-height:1.65">
-          <p style="margin-bottom:.75rem">
+        `<div class="csp-style-6e12e032c1">
+          <p class="csp-style-248fd4434b">
             <strong>${_typeLabel(resolvedType)}</strong> cannot be started until the following
             prerequisite test(s) are completed with a <strong>PASS</strong> or <strong>MARGINAL</strong> result
             on this transformer:
           </p>
-          <ul style="margin:.5rem 0 1rem 1.25rem">
-            ${seqCheck.missing.map(m => `<li style="margin-bottom:.35rem">${m}</li>`).join('')}
+          <ul class="csp-style-3761818424">
+            ${seqCheck.missing.map(m => `<li class="csp-style-495e1c8674">${m}</li>`).join('')}
           </ul>
-          <p style="font-size:.8125rem;color:var(--gray-500)">
+          <p class="csp-style-83661f3539">
             Complete the prerequisite test(s) first, then return here to record
             <em>${_typeLabel(resolvedType)}</em>.
           </p>
@@ -2028,8 +2028,8 @@ const ViewPreCommTests = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-primary" onclick="ViewPreCommTests._save()">Save Test Record</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+      <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests._save()`}">Save Test Record</button>`;
     body.appendChild(btn);
   }
 
@@ -2071,9 +2071,9 @@ const ViewPreCommTests = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-danger" onclick="ViewPreCommTests.confirmDelete('${id}')">Delete</button>
-      <button class="btn btn-primary" onclick="ViewPreCommTests._save('${id}')">Update</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+      ${Auth.canDelete(rec) ? `<button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests.confirmDelete('${id}')`}">Delete</button>` : ''}
+      <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests._save('${id}')`}">Update</button>`;
     body.appendChild(btn);
   }
 
@@ -2086,22 +2086,23 @@ const ViewPreCommTests = (() => {
         <td>${r.witnessedBy || '—'}</td>
         <td>${_resultBadge(r.overallResult)}</td>
         <td>
-          <button class="btn btn-sm btn-secondary" onclick="Modal.close();ViewPreCommTests.openEdit('${r.id}')">Edit</button>
+          <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close();ViewPreCommTests.openEdit('${r.id}')`}">Edit</button>
         </td>
       </tr>`).join('');
     const label = _typeLabel(testType);
     Modal.open(`History: ${label}`, `
       <table class="data-table">
         <thead><tr><th>Date</th><th>Engineer</th><th>Witness</th><th>Result</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-500)">No records</td></tr>'}</tbody>
+        <tbody>${rows || '<tr><td class="csp-style-4d9d7cc0a0" colspan="5">No records</td></tr>'}</tbody>
       </table>`);
   }
 
   function confirmDelete(id) {
-    Modal.setBody(`<p style="color:var(--gray-700)">Delete this test record? This cannot be undone.</p>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewPreCommTests._doDelete('${id}')">Delete</button>
+    if (Auth.refuseDelete(PCT.find(id))) return;
+    Modal.setBody(`<p class="csp-style-3a065eb2bc">Delete this test record? This cannot be undone.</p>
+      <div class="csp-style-e3dc0f36a5">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPreCommTests._doDelete('${id}')`}">Delete</button>
       </div>`);
   }
 
@@ -2156,6 +2157,8 @@ const ViewPreCommTests = (() => {
     if (type === 'VECTOR_GROUP' && _v('pct-vg-match') === 'NO' && result === 'PASS') {
       toast('Vector group mismatch cannot be recorded as PASS', 'error'); return;
     }
+
+    if (editId && Auth.refuseMove(PCT.find(editId), tx)) return;
 
     /* ── Calibration expiry gate ──────────────────────────────────────── */
     const calDate = _v('pct-cal-date');

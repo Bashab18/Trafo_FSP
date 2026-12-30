@@ -15,7 +15,7 @@
  *         createdAt, updatedAt
  */
 
-const ViewWorkCertificate = (() => {
+const ViewWorkCertificate = globalThis.ViewWorkCertificate = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -129,20 +129,20 @@ const ViewWorkCertificate = (() => {
           const t        = Transformers.find(wo.transformerId);
           return `<tr>
             <td>
-              <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
-                   onclick="ViewWorkCertificate.render('${wo.id}')">${wo.workOrderCode}</div>
+              <div class="csp-style-1e5fd36772"
+                   data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.render('${wo.id}')`}">${wo.workOrderCode}</div>
             </td>
-            <td style="font-size:.85rem">${wo.type.replace(/_/g, ' ')}</td>
-            <td style="font-size:.85rem">${t ? t.tagNumber : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+            <td class="csp-style-9bcd21d223">${wo.type.replace(/_/g, ' ')}</td>
+            <td class="csp-style-9bcd21d223">${t ? t.tagNumber : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
             <td><span class="badge badge-info">${wo.status.replace(/_/g, ' ')}</span></td>
-            <td style="text-align:center; font-weight:600">${certs.length}</td>
-            <td style="font-size:.82rem">
+            <td class="csp-style-0ee3f89e5b">${certs.length}</td>
+            <td class="csp-style-1fe8667280">
               ${accepted > 0 ? `<span class="badge badge-success">${accepted} Accepted</span> ` : ''}
               ${issued   > 0 ? `<span class="badge badge-info">${issued} Issued</span> ` : ''}
-              ${certs.length === 0 ? '<span style="color:var(--color-text-muted)">—</span>' : ''}
+              ${certs.length === 0 ? '<span class="csp-style-e5242a0e2c">—</span>' : ''}
             </td>
             <td>
-              <button class="btn btn-sm btn-outline" onclick="ViewWorkCertificate.render('${wo.id}')">Open →</button>
+              <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.render('${wo.id}')`}">Open →</button>
             </td>
           </tr>`;
         }).join('');
@@ -154,14 +154,14 @@ const ViewWorkCertificate = (() => {
           <div class="page-sub">Formal acceptance certificates for field work orders</div>
         </div>
       </div>
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead><tr>
             <th>Work Order</th>
             <th>Type</th>
             <th>Transformer Tag</th>
             <th>WO Status</th>
-            <th style="text-align:center">Certificates</th>
+            <th class="csp-style-91a87015f4">Certificates</th>
             <th>Certificate Status</th>
             <th></th>
           </tr></thead>
@@ -188,8 +188,8 @@ const ViewWorkCertificate = (() => {
     const certsHtml = certs.length === 0
       ? `<div class="empty-state">
            <p>No certificates issued for this work order yet.</p>
-           ${canManage() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-                   onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create First Certificate</button>` : ''}
+           ${canManage() ? `<button class="btn btn-primary csp-style-8c40c9a553"
+                   data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.openCreateModal('${woId}')`}">+ Create First Certificate</button>` : ''}
          </div>`
       : certs.map(c => renderCertCard(c, woId)).join('');
 
@@ -199,27 +199,27 @@ const ViewWorkCertificate = (() => {
           <div class="page-title">Certificates — ${wo.workOrderCode}</div>
           <div class="page-sub">${t ? `${t.tagNumber} · ${t.mvaRating} MVA` : 'Work order certificates'}</div>
         </div>
-        <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewWorkCertificate.render()">← All Work Orders</button>
-          ${canManage() ? `<button class="btn btn-primary" onclick="ViewWorkCertificate.openCreateModal('${woId}')">+ Create Certificate</button>` : ''}
+        <div class="csp-style-e3065d76ff">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.render()`}">← All Work Orders</button>
+          ${canManage() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.openCreateModal('${woId}')`}">+ Create Certificate</button>` : ''}
         </div>
       </div>
 
       <!-- WO summary card -->
-      <div class="card" style="padding:1rem 1.25rem; margin-bottom:1.25rem; background:var(--color-bg-alt)">
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:.75rem; font-size:.87rem">
-          <div><div style="color:var(--color-text-muted); font-size:.76rem; margin-bottom:.2rem">Work Order</div>
-               <div style="font-weight:600" class="font-mono">${wo.workOrderCode}</div></div>
-          <div><div style="color:var(--color-text-muted); font-size:.76rem; margin-bottom:.2rem">Type</div>
+      <div class="card csp-style-5f3520db1e">
+        <div class="csp-style-7bdc3d6cfb">
+          <div><div class="csp-style-a1c5d14bea">Work Order</div>
+               <div class="font-mono csp-style-eed0f8fb89">${wo.workOrderCode}</div></div>
+          <div><div class="csp-style-a1c5d14bea">Type</div>
                <div>${wo.type.replace(/_/g, ' ')}</div></div>
-          <div><div style="color:var(--color-text-muted); font-size:.76rem; margin-bottom:.2rem">Status</div>
+          <div><div class="csp-style-a1c5d14bea">Status</div>
                <div><span class="badge badge-info">${wo.status.replace(/_/g, ' ')}</span></div></div>
           ${t ? `
-          <div><div style="color:var(--color-text-muted); font-size:.76rem; margin-bottom:.2rem">Tag Number</div>
-               <div style="font-weight:600">${t.tagNumber}</div></div>
-          <div><div style="color:var(--color-text-muted); font-size:.76rem; margin-bottom:.2rem">Serial No.</div>
+          <div><div class="csp-style-a1c5d14bea">Tag Number</div>
+               <div class="csp-style-eed0f8fb89">${t.tagNumber}</div></div>
+          <div><div class="csp-style-a1c5d14bea">Serial No.</div>
                <div class="font-mono">${t.serialNumber}</div></div>
-          <div><div style="color:var(--color-text-muted); font-size:.76rem; margin-bottom:.2rem">MVA / kV</div>
+          <div><div class="csp-style-a1c5d14bea">MVA / kV</div>
                <div>${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV</div></div>
           ` : ''}
         </div>
@@ -231,66 +231,70 @@ const ViewWorkCertificate = (() => {
     `);
   }
 
+  // Whoever wrote or issued a certificate cannot also accept it.
+  const _isOwn = c => Auth.wrote(c)
+    || DB.filter('auditTrail', a => a.entityId === c.id && a.action === 'ISSUE').some(a => a.actorId === Auth.currentUser()?.id);
+
   /* ── Single certificate card ────────────────────────────────────────── */
 
   function renderCertCard(c, woId) {
     const canDelete = Auth.can(['ADMIN']) && c.status === 'DRAFT';
     const canIssue  = c.status === 'DRAFT' && canManage();
-    const canAccept = c.status === 'ISSUED' && canRespond();
+    const canAccept = c.status === 'ISSUED' && canRespond() && !_isOwn(c);
     const canReject = c.status === 'ISSUED' && canRespond();
 
     return `
-      <div class="card" style="margin-bottom:1rem; border-left:3px solid var(--color-${c.status === 'ACCEPTED' ? 'success' : c.status === 'REJECTED' ? 'danger' : c.status === 'ISSUED' ? 'primary' : 'border'})">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:.75rem; padding:1.1rem 1.25rem; border-bottom:1px solid var(--color-border-light)">
+      <div class="card" data-csp-style="margin-bottom:1rem; border-left:3px solid var(--color-${c.status === 'ACCEPTED' ? 'success' : c.status === 'REJECTED' ? 'danger' : c.status === 'ISSUED' ? 'primary' : 'border'})">
+        <div class="csp-style-c2fac2af32">
           <div>
-            <div style="display:flex; align-items:center; gap:.6rem; margin-bottom:.25rem">
-              <span class="font-mono" style="font-weight:700; font-size:1rem">${c.certCode}</span>
+            <div class="csp-style-cc65d97f5b">
+              <span class="font-mono csp-style-6c6ece5e79">${c.certCode}</span>
               ${certBadge(c.status)}
             </div>
-            <div style="font-size:.92rem; font-weight:600; color:var(--color-text-muted)">${CERT_TYPE_LABELS[c.certType] || c.certType}</div>
-            <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Issued: ${fmtDate(c.issueDate)}</div>
+            <div class="csp-style-7dcdafba65">${CERT_TYPE_LABELS[c.certType] || c.certType}</div>
+            <div class="csp-style-588cd7e8b0">Issued: ${fmtDate(c.issueDate)}</div>
           </div>
-          <div style="display:flex; gap:.4rem; flex-wrap:wrap; align-items:center">
-            <button class="btn btn-sm btn-outline" onclick="ViewWorkCertificate.printCertificate('${c.id}')">🖨 Print</button>
-            ${canIssue   ? `<button class="btn btn-sm btn-primary" onclick="ViewWorkCertificate.issueCertificate('${c.id}')">Issue</button>` : ''}
-            ${canAccept  ? `<button class="btn btn-sm btn-success" onclick="ViewWorkCertificate.acceptCertificate('${c.id}')">Accept</button>` : ''}
-            ${canReject  ? `<button class="btn btn-sm btn-danger"  onclick="ViewWorkCertificate.rejectCertificate('${c.id}')">Reject</button>` : ''}
-            ${canDelete  ? `<button class="btn btn-sm btn-danger"  onclick="ViewWorkCertificate.deleteCertificate('${c.id}')">Delete</button>` : ''}
+          <div class="csp-style-ca9b90511d">
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.printCertificate('${c.id}')`}">🖨 Print</button>
+            ${canIssue   ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.issueCertificate('${c.id}')`}">Issue</button>` : ''}
+            ${canAccept  ? `<button class="btn btn-sm btn-success" data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.acceptCertificate('${c.id}')`}">Accept</button>` : ''}
+            ${canReject  ? `<button class="btn btn-sm btn-danger"  data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.rejectCertificate('${c.id}')`}">Reject</button>` : ''}
+            ${canDelete  ? `<button class="btn btn-sm btn-danger"  data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate.deleteCertificate('${c.id}')`}">Delete</button>` : ''}
           </div>
         </div>
-        <div style="padding:1rem 1.25rem; display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-eb315e50b9">
           <div>
-            <div style="font-size:.76rem; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.4rem">Issued By</div>
-            <div style="font-weight:600; font-size:.9rem">${c.issuerName || '—'}</div>
-            <div style="font-size:.82rem; color:var(--color-text-muted)">${c.issuerDesignation || ''}</div>
-            <div style="font-size:.82rem; color:var(--color-text-muted)">${c.issuerOrganisation || ''}</div>
+            <div class="csp-style-eb245e43f0">Issued By</div>
+            <div class="csp-style-a200995594">${c.issuerName || '—'}</div>
+            <div class="csp-style-bddea8f8d1">${c.issuerDesignation || ''}</div>
+            <div class="csp-style-bddea8f8d1">${c.issuerOrganisation || ''}</div>
           </div>
           <div>
-            <div style="font-size:.76rem; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.4rem">Received By</div>
-            <div style="font-weight:600; font-size:.9rem">${c.receiverName || '—'}</div>
-            <div style="font-size:.82rem; color:var(--color-text-muted)">${c.receiverDesignation || ''}</div>
-            <div style="font-size:.82rem; color:var(--color-text-muted)">${c.receiverOrganisation || ''}</div>
+            <div class="csp-style-eb245e43f0">Received By</div>
+            <div class="csp-style-a200995594">${c.receiverName || '—'}</div>
+            <div class="csp-style-bddea8f8d1">${c.receiverDesignation || ''}</div>
+            <div class="csp-style-bddea8f8d1">${c.receiverOrganisation || ''}</div>
           </div>
         </div>
         ${c.scopeSummary ? `
-        <div style="padding:0 1.25rem 1rem; font-size:.85rem">
-          <span style="color:var(--color-text-muted); font-size:.76rem">Scope: </span>${c.scopeSummary}
+        <div class="csp-style-bb888afcce">
+          <span class="csp-style-92c1d1a7c9">Scope: </span>${c.scopeSummary}
         </div>` : ''}
         ${c.exceptionsNoted ? `
-        <div style="padding:0 1.25rem .75rem">
-          <div class="alert alert-warning" style="font-size:.83rem; padding:.5rem .75rem">
+        <div class="csp-style-76ad63dd51">
+          <div class="alert alert-warning csp-style-1283ca8869">
             <strong>Exceptions Noted:</strong> ${c.exceptionsNoted}
           </div>
         </div>` : ''}
         ${c.rejectionReason ? `
-        <div style="padding:0 1.25rem .75rem">
-          <div class="alert" style="background:#fef2f2; border-color:var(--color-danger); font-size:.83rem; padding:.5rem .75rem; color:var(--color-danger)">
+        <div class="csp-style-76ad63dd51">
+          <div class="alert csp-style-1eb959e043">
             <strong>Rejected:</strong> ${c.rejectionReason}
             ${c.rejectedAt ? ` · ${fmtDateTime(c.rejectedAt)}` : ''}
           </div>
         </div>` : ''}
         ${c.acceptedAt ? `
-        <div style="padding:0 1.25rem .75rem; font-size:.82rem; color:var(--color-success)">
+        <div class="csp-style-604b040fde">
           ✓ Accepted on ${fmtDateTime(c.acceptedAt)}
         </div>` : ''}
       </div>
@@ -314,7 +318,7 @@ const ViewWorkCertificate = (() => {
 
     Modal.open('Create Work Completion Certificate', `
       <form id="wcc-create-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="wcc-cert-type" class="form-label">Certificate Type *</label>
             <select id="wcc-cert-type" class="form-control" required>
@@ -328,9 +332,9 @@ const ViewWorkCertificate = (() => {
           </div>
         </div>
 
-        <div style="border-top:1px solid var(--color-border-light); margin:.5rem 0 .75rem; padding-top:.75rem">
-          <div style="font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.6rem">Issued By</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem">
+        <div class="csp-style-2b2927db47">
+          <div class="csp-style-0b5de4d16e">Issued By</div>
+          <div class="csp-style-25ef63ed56">
             <div class="form-group">
               <label for="wcc-issuer-name" class="form-label">Full Name *</label>
               <input id="wcc-issuer-name" class="form-control" type="text" placeholder="Name of issuing authority" required value="${u ? u.fullName : ''}">
@@ -346,9 +350,9 @@ const ViewWorkCertificate = (() => {
           </div>
         </div>
 
-        <div style="border-top:1px solid var(--color-border-light); margin:.5rem 0 .75rem; padding-top:.75rem">
-          <div style="font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.6rem">Received By (Customer Representative)</div>
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem">
+        <div class="csp-style-2b2927db47">
+          <div class="csp-style-0b5de4d16e">Received By (Customer Representative)</div>
+          <div class="csp-style-25ef63ed56">
             <div class="form-group">
               <label for="wcc-receiver-name" class="form-label">Full Name *</label>
               <input id="wcc-receiver-name" class="form-control" type="text" placeholder="Customer representative name" required>
@@ -369,16 +373,16 @@ const ViewWorkCertificate = (() => {
           <textarea id="wcc-scope" class="form-control" rows="3" required>${autoScope}</textarea>
         </div>
         <div class="form-group">
-          <label for="wcc-exceptions" class="form-label">Exceptions Noted <span style="color:var(--color-text-muted); font-size:.8rem">(leave blank if none)</span></label>
+          <label for="wcc-exceptions" class="form-label">Exceptions Noted <span class="csp-style-321119be3d">(leave blank if none)</span></label>
           <textarea id="wcc-exceptions" class="form-control" rows="2" placeholder="List any deviations, exceptions or outstanding items…"></textarea>
         </div>
         <div class="form-group">
-          <label for="wcc-conditions" class="form-label">Conditions of Acceptance <span style="color:var(--color-text-muted); font-size:.8rem">(optional)</span></label>
+          <label for="wcc-conditions" class="form-label">Conditions of Acceptance <span class="csp-style-321119be3d">(optional)</span></label>
           <textarea id="wcc-conditions" class="form-control" rows="2" placeholder="Any conditions attached to this acceptance…"></textarea>
         </div>
 
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Create Certificate</button>
         </div>
       </form>
@@ -469,6 +473,7 @@ const ViewWorkCertificate = (() => {
     const c = DB.find('workCertificates', id);
     if (!c) { toast('Certificate not found', 'danger'); return; }
     if (c.status !== 'ISSUED') { toast('Only ISSUED certificates can be accepted', 'danger'); return; }
+    if (_isOwn(c)) { toast('Someone other than the issuer must accept this certificate', 'danger'); return; }
 
     const u    = Auth.currentUser();
     const iso  = nowIso();
@@ -488,7 +493,7 @@ const ViewWorkCertificate = (() => {
     if (c.status !== 'ISSUED') { toast('Only ISSUED certificates can be rejected', 'danger'); return; }
 
     Modal.open('Reject Certificate', `
-      <div style="margin-bottom:.75rem; font-size:.87rem; color:var(--color-text-muted)">
+      <div class="csp-style-335731346f">
         Certificate: <strong>${c.certCode}</strong> — ${CERT_TYPE_LABELS[c.certType] || c.certType}
       </div>
       <div class="form-group">
@@ -496,9 +501,9 @@ const ViewWorkCertificate = (() => {
         <textarea id="wcc-reject-reason" class="form-control" rows="4"
                   placeholder="Describe why this certificate is being rejected…" required></textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger"  onclick="ViewWorkCertificate._confirmReject('${id}')">Confirm Rejection</button>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger"  data-csp-onclick="${sealDelegatedAction`ViewWorkCertificate._confirmReject('${id}')`}">Confirm Rejection</button>
       </div>
     `, 'sm');
   }
@@ -551,20 +556,20 @@ const ViewWorkCertificate = (() => {
 
     /* ── Step rows ── */
     const stepRows = steps.length === 0
-      ? `<tr><td colspan="5" style="text-align:center; color:#888; padding:10px">No commissioning steps recorded</td></tr>`
+      ? `<tr><td class="csp-style-2feee3e1c4" colspan="5">No commissioning steps recorded</td></tr>`
       : steps.map(s => `
           <tr>
-            <td style="font-family:monospace; font-size:11px">${s.stepCode || '—'}</td>
-            <td>${s.title || '—'}</td>
-            <td style="font-weight:700; color:${s.status === 'PASSED' ? '#16a34a' : s.status === 'FAILED' ? '#dc2626' : s.status === 'WAIVED' ? '#b45309' : '#6b7280'}">${s.status || 'PENDING'}</td>
+            <td class="csp-style-cd75c8a12b">${s.stepCode || '—'}</td>
+            <td>${esc(s.title || '—')}</td>
+            <td data-csp-style="font-weight:700; color:${s.status === 'PASSED' ? '#16a34a' : s.status === 'FAILED' ? '#dc2626' : s.status === 'WAIVED' ? '#b45309' : '#6b7280'}">${s.status || 'PENDING'}</td>
             <td>${s.completedAt ? new Date(s.completedAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : '—'}</td>
-            <td style="font-size:11px">${s.standardRef || '—'}</td>
+            <td class="csp-style-11a508128d">${s.standardRef || '—'}</td>
           </tr>`).join('');
 
     /* ── Signature rows ── */
     const sigChain = sig?.signingChain || [];
     const sigRows = sigChain.filter(s => s.status === 'SIGNED').length === 0
-      ? `<tr><td colspan="4" style="text-align:center; color:#888; padding:10px">No digital signatures recorded</td></tr>`
+      ? `<tr><td class="csp-style-2feee3e1c4" colspan="4">No digital signatures recorded</td></tr>`
       : sigChain.filter(s => s.status === 'SIGNED').map(s => {
           const signer = DB.find('users', s.signedById);
           return `<tr>
@@ -580,13 +585,13 @@ const ViewWorkCertificate = (() => {
       ? `<tr><th>Tag Number</th><td>${t.tagNumber}</td><th>Serial Number</th><td>${t.serialNumber}</td></tr>
          <tr><th>MVA Rating</th><td>${t.mvaRating} MVA</td><th>Voltage (kV)</th><td>${t.kvPrimary} / ${t.kvSecondary} kV</td></tr>
          <tr><th>Vector Group</th><td>${t.vectorGroup || '—'}</td><th>Cooling Type</th><td>${t.coolingType || '—'}</td></tr>`
-      : `<tr><td colspan="4" style="color:#888">Transformer details not available</td></tr>`;
+      : `<tr><td class="csp-style-8b490eb614" colspan="4">Transformer details not available</td></tr>`;
 
     const statusStr = c.status === 'ACCEPTED'
-      ? `<span style="color:#16a34a; font-weight:700">ACCEPTED</span>${c.acceptedAt ? ` · ${new Date(c.acceptedAt).toLocaleString('en-IN')}` : ''}`
+      ? `<span class="csp-style-28e03f8ba1">ACCEPTED</span>${c.acceptedAt ? ` · ${new Date(c.acceptedAt).toLocaleString('en-IN')}` : ''}`
       : c.status === 'REJECTED'
-      ? `<span style="color:#dc2626; font-weight:700">REJECTED</span>${c.rejectedAt ? ` · ${new Date(c.rejectedAt).toLocaleString('en-IN')}` : ''}`
-      : `<span style="color:#2563eb; font-weight:700">${c.status}</span>`;
+      ? `<span class="csp-style-ede65d356b">REJECTED</span>${c.rejectedAt ? ` · ${new Date(c.rejectedAt).toLocaleString('en-IN')}` : ''}`
+      : `<span class="csp-style-af83d2cf49">${c.status}</span>`;
 
     const html = `<!DOCTYPE html>
 <html>
@@ -718,7 +723,7 @@ const ViewWorkCertificate = (() => {
     ${c.exceptionsNoted ? `
     <h2>Exceptions Noted</h2>
     <div class="prose-section">
-      <div class="prose-body" style="border-color:#fbbf24; background:#fffbeb">${c.exceptionsNoted}</div>
+      <div class="prose-body csp-style-e77e2cf93d">${c.exceptionsNoted}</div>
     </div>` : ''}
 
     ${c.conditionsOfAcceptance ? `
@@ -730,7 +735,7 @@ const ViewWorkCertificate = (() => {
     ${c.rejectionReason ? `
     <h2>Rejection Reason</h2>
     <div class="prose-section">
-      <div class="prose-body" style="border-color:#fca5a5; background:#fef2f2; color:#b91c1c">${c.rejectionReason}</div>
+      <div class="prose-body csp-style-e41b9ed488">${c.rejectionReason}</div>
     </div>` : ''}
 
     <div class="footer">

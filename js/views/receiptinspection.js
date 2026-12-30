@@ -11,7 +11,7 @@
  * Table: receiptInspections
  */
 
-const ViewReceiptInspection = (() => {
+const ViewReceiptInspection = globalThis.ViewReceiptInspection = (() => {
 
   const INSPECTION_TYPES = [
     { value: 'ON_ARRIVAL',         label: 'On Arrival at Site',         seq: 1 },
@@ -76,12 +76,12 @@ const ViewReceiptInspection = (() => {
           <div class="page-sub">Dry air, dew point, impact recorder, core insulation & accessory checks (Procedure Rev 3)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewReceiptInspection.openAdd()">+ New Inspection</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openAdd()`}">+ New Inspection</button>
         </div>
       </div>
 
       <!-- Summary cards -->
-      <div class="stat-grid" style="margin-bottom:1.5rem">
+      <div class="stat-grid csp-style-561f378bf0">
         ${INSPECTION_TYPES.map(t => `
           <div class="stat-card">
             <div class="stat-label">${t.label}</div>
@@ -90,14 +90,14 @@ const ViewReceiptInspection = (() => {
       </div>
 
       <!-- Filter bar -->
-      <div class="filter-bar" style="margin-bottom:1rem">
-        <input type="search" id="ri-search" placeholder="Search transformer / inspector…"
-          oninput="ViewReceiptInspection.applyFilter()" style="min-width:200px">
-        <select id="ri-type" onchange="ViewReceiptInspection.applyFilter()">
+      <div class="filter-bar csp-style-363cdaa22c">
+        <input class="csp-style-47b618fc66" type="search" id="ri-search" placeholder="Search transformer / inspector…"
+          data-csp-oninput="${sealDelegatedAction`ViewReceiptInspection.applyFilter()`}">
+        <select id="ri-type" data-csp-onchange="${sealDelegatedAction`ViewReceiptInspection.applyFilter()`}">
           <option value="">All Types</option>
           ${INSPECTION_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
         </select>
-        <select id="ri-status" onchange="ViewReceiptInspection.applyFilter()">
+        <select id="ri-status" data-csp-onchange="${sealDelegatedAction`ViewReceiptInspection.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="OK">OK</option>
           <option value="ATTENTION">Attention</option>
@@ -106,7 +106,7 @@ const ViewReceiptInspection = (() => {
       </div>
 
       <!-- Table -->
-      <div class="card" style="overflow:auto">
+      <div class="card csp-style-a632715a5f">
         <table class="data-table" id="ri-table">
           <thead>
             <tr>
@@ -138,19 +138,19 @@ const ViewReceiptInspection = (() => {
     const canEdit = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR']);
     return `
       <tr>
-        <td style="font-size:.85rem">${fmtD(r.inspectionDate)}</td>
-        <td><span class="font-mono" style="font-size:.82rem">${tag}</span>${t ? `<div style="font-size:.75rem;color:var(--gray-500)">${t.serialNumber}</div>` : ''}</td>
-        <td><span class="badge badge-outline" style="font-size:.75rem">${typeMeta(r.inspectionType).label}</span></td>
-        <td style="font-weight:600">${r.dryAirPressureBar != null ? r.dryAirPressureBar + ' bar' : '—'}</td>
-        <td style="${r.dewPointC != null && r.dewPointC > DEW_POINT_LIMIT_C ? 'color:var(--red-500);font-weight:600' : ''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
+        <td class="csp-style-9bcd21d223">${fmtD(r.inspectionDate)}</td>
+        <td><span class="font-mono csp-style-1fe8667280">${tag}</span>${t ? `<div class="csp-style-bc4e39aebc">${t.serialNumber}</div>` : ''}</td>
+        <td><span class="badge badge-outline csp-style-0da13144de">${typeMeta(r.inspectionType).label}</span></td>
+        <td class="csp-style-eed0f8fb89">${r.dryAirPressureBar != null ? r.dryAirPressureBar + ' bar' : '—'}</td>
+        <td data-csp-style="${r.dewPointC != null && r.dewPointC > DEW_POINT_LIMIT_C ? 'color:var(--red-500);font-weight:600' : ''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
         <td>${r.relativeHumidity != null ? r.relativeHumidity + '%' : '—'}</td>
         <td>${r.ambientTempC != null ? r.ambientTempC + ' °C' : '—'}</td>
         <td>${statusBadge(r.overallStatus)}</td>
-        <td style="font-size:.82rem">${u ? u.fullName : '—'}</td>
+        <td class="csp-style-1fe8667280">${u ? u.fullName : '—'}</td>
         <td>
-          <div style="display:flex;gap:.4rem">
-            <button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
-            ${canEdit ? `<button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
+          <div class="csp-style-966656f704">
+            <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openDetail('${r.id}')`}">View</button>
+            ${canEdit && Auth.canDelete(r) ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -174,27 +174,27 @@ const ViewReceiptInspection = (() => {
           <div class="page-sub">${t ? t.serialNumber : ''} · ${t ? (t.mvaRating + ' MVA') : ''}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="Router.navigate('/receiptinspection')">← All</button>
-          <button class="btn btn-primary" onclick="ViewReceiptInspection.openAdd('${tid}')">+ New Record</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/receiptinspection')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openAdd('${tid}')`}">+ New Record</button>
         </div>
       </div>
 
       ${latest ? `
         <!-- Latest values banner -->
-        <div class="card" style="margin-bottom:1rem;padding:1rem;background:var(--brand-50,#eff6ff);border:1px solid var(--brand-200,#bfdbfe)">
-          <div style="font-size:.75rem;font-weight:700;color:var(--brand-700,#1d4ed8);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Latest Reading — ${fmtD(latest.inspectionDate)}</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.75rem">
+        <div class="card csp-style-932ae44652">
+          <div class="csp-style-f7ccbe1ebd">Latest Reading — ${fmtD(latest.inspectionDate)}</div>
+          <div class="csp-style-615a03e5af">
             ${[
               ['Dry Air', latest.dryAirPressureBar != null ? latest.dryAirPressureBar + ' bar' : '—'],
               ['Dew Point', latest.dewPointC != null ? latest.dewPointC + ' °C' : '—'],
               ['Rel. Humidity', latest.relativeHumidity != null ? latest.relativeHumidity + '%' : '—'],
               ['Ambient Temp', latest.ambientTempC != null ? latest.ambientTempC + ' °C' : '—'],
               ['Status', latest.overallStatus || '—'],
-            ].map(([k,v]) => `<div><div style="font-size:.7rem;color:var(--gray-500);font-weight:600">${k}</div><div style="font-weight:700;font-size:.95rem">${v}</div></div>`).join('')}
+            ].map(([k,v]) => `<div><div class="csp-style-3348c99bb2">${k}</div><div class="csp-style-d87f9439d7">${v}</div></div>`).join('')}
           </div>
         </div>` : ''}
 
-      <div class="card" style="overflow:auto">
+      <div class="card csp-style-a632715a5f">
         <table class="data-table">
           <thead>
             <tr>
@@ -209,17 +209,17 @@ const ViewReceiptInspection = (() => {
               : recs.map(r => `
                 <tr>
                   <td>${fmtD(r.inspectionDate)}</td>
-                  <td><span class="badge badge-outline" style="font-size:.75rem">${typeMeta(r.inspectionType).label}</span></td>
+                  <td><span class="badge badge-outline csp-style-0da13144de">${typeMeta(r.inspectionType).label}</span></td>
                   <td>${r.dryAirPressureBar != null ? r.dryAirPressureBar + ' bar' : '—'}</td>
-                  <td style="${r.dewPointC != null && r.dewPointC > DEW_POINT_LIMIT_C ? 'color:var(--red-500);font-weight:600':''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
+                  <td data-csp-style="${r.dewPointC != null && r.dewPointC > DEW_POINT_LIMIT_C ? 'color:var(--red-500);font-weight:600':''}">${r.dewPointC != null ? r.dewPointC + ' °C' : '—'}</td>
                   <td>${r.relativeHumidity != null ? r.relativeHumidity + '%' : '—'}</td>
                   <td>${r.ambientTempC != null ? r.ambientTempC + ' °C' : '—'}</td>
                   <td>${r.coreIrCcG != null ? r.coreIrCcG + ' MΩ' : '—'}</td>
                   <td>${r.oilBdvKv != null ? r.oilBdvKv + ' kV' : '—'}</td>
                   <td>${statusBadge(r.overallStatus)}</td>
                   <td>
-                    <button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.openDetail('${r.id}')">View</button>
-                    ${canEditRI() ? `<button class="btn btn-sm btn-secondary" onclick="ViewReceiptInspection.confirmDelete('${r.id}')">✕</button>` : ''}
+                    <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.openDetail('${r.id}')`}">View</button>
+                    ${canEditRI() && Auth.canDelete(r) ? `<button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewReceiptInspection.confirmDelete('${r.id}')`}">✕</button>` : ''}
                   </td>
                 </tr>`).join('')}
           </tbody>
@@ -256,13 +256,13 @@ const ViewReceiptInspection = (() => {
     const t = Transformers.find(r.transformerId);
     const u = Users.find(r.inspectedById);
 
-    const section = (title) => `<div class="form-section-title" style="margin-top:1rem">${title}</div>`;
+    const section = (title) => `<div class="form-section-title csp-style-2239d6d55d">${title}</div>`;
     const field = (label, val) => val != null && val !== '' && val !== null
-      ? `<div style="display:flex;justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--gray-100)"><span style="color:var(--gray-500);font-size:.85rem">${label}</span><span style="font-weight:600;font-size:.85rem">${val}</span></div>`
+      ? `<div class="csp-style-2a762785d8"><span class="csp-style-6bde7425db">${label}</span><span class="csp-style-9ad44ab960">${val}</span></div>`
       : '';
 
     Modal.open(`Receipt Inspection — ${fmtD(r.inspectionDate)}`, `
-      <div style="max-height:70vh;overflow-y:auto;padding-right:.5rem">
+      <div class="csp-style-68b0f1cd2c">
         ${section('Transformer')}
         ${field('Tag Number', t ? t.tagNumber : r.transformerId)}
         ${field('Serial Number', t ? t.serialNumber : '')}
@@ -315,11 +315,11 @@ const ViewReceiptInspection = (() => {
         ${field('Pressure Test (5 PSI 24h)', r.pressureTestStatus)}
 
         ${r.notes ? section('Notes') : ''}
-        ${r.notes ? `<p style="font-size:.875rem;color:var(--gray-700);margin:.5rem 0">${r.notes}</p>` : ''}
+        ${r.notes ? `<p class="csp-style-68ee52f1e6">${esc(r.notes)}</p>` : ''}
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Close</button>
-        ${canEditRI() ? `<button class="btn btn-primary" onclick="Modal.close();ViewReceiptInspection.openEdit('${r.id}')">Edit</button>` : ''}
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
+        ${canEditRI() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Modal.close();ViewReceiptInspection.openEdit('${r.id}')`}">Edit</button>` : ''}
       </div>
     `, 'lg');
   }
@@ -362,7 +362,7 @@ const ViewReceiptInspection = (() => {
     const v = r || {};
     const today = new Date().toISOString().slice(0, 10);
     return `
-    <form id="ri-form" style="max-height:75vh;overflow-y:auto;padding-right:.5rem">
+    <form class="csp-style-700a21af7b" id="ri-form">
       <div class="form-section-title">Identification</div>
       <div class="form-row">
         <div class="form-group">
@@ -402,20 +402,20 @@ const ViewReceiptInspection = (() => {
             <option value="GAS_DRY_AIR" ${v.fillingMedium==='GAS_DRY_AIR'?'selected':''}>Gas / Dry Air Filled</option>
             <option value="OIL_FILLED" ${v.fillingMedium==='OIL_FILLED'?'selected':''}>Oil Filled (Main Tank)</option>
           </select>
-          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Gas/dry-air filled → record pressure, dew point, gas temp &amp; humidity below. Oil filled → record oil condition section.</div>
+          <div class="csp-style-f46ae223d0">Gas/dry-air filled → record pressure, dew point, gas temp &amp; humidity below. Oil filled → record oil condition section.</div>
         </div>
         <div class="form-group">
           <label for="receiptinspection-photoRef-6">Photo Record Reference</label>
           <input name="photoRef" value="${v.photoRef||''}" placeholder="Photo IDs / Photo Log reference (manual readings)" id="receiptinspection-photoRef-6">
         </div>
       </div>
-      <div class="info-banner" style="margin-bottom:.75rem;font-size:.78rem">
+      <div class="info-banner csp-style-077bdc2537">
         Pre-erection storage must not exceed <strong>90 days including transportation time</strong>. Plan erection accordingly
         and escalate if the storage clock approaches the limit.
       </div>
 
       <div class="form-section-title">Dry Air Pressure & Dew Point (Procedure Part A)</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr">
+      <div class="form-row csp-style-2d3d5b729e">
         <div class="form-group">
           <label for="receiptinspection-dryAirPressureBar-7">Dry Air Pressure (bar)</label>
           <input name="dryAirPressureBar" type="number" step="0.01" min="0" value="${v.dryAirPressureBar ?? ''}" placeholder="e.g. 0.35" id="receiptinspection-dryAirPressureBar-7">
@@ -423,7 +423,7 @@ const ViewReceiptInspection = (() => {
         <div class="form-group">
           <label for="receiptinspection-dewPointC-8">Dew Point (°C)</label>
           <input name="dewPointC" type="number" step="0.1" value="${v.dewPointC ?? ''}" placeholder="e.g. -55" id="receiptinspection-dewPointC-8">
-          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Acceptable: ${DEW_POINT_LIMIT_C.toString().replace('-', '−')}°C or lower</div>
+          <div class="csp-style-f46ae223d0">Acceptable: ${DEW_POINT_LIMIT_C.toString().replace('-', '−')}°C or lower</div>
         </div>
         <div class="form-group">
           <label for="receiptinspection-ambientTempC-9">Ambient Temp (°C)</label>
@@ -432,7 +432,7 @@ const ViewReceiptInspection = (() => {
         <div class="form-group">
           <label for="receiptinspection-relativeHumidity-10">Rel. Humidity (%)</label>
           <input name="relativeHumidity" type="number" step="0.1" min="0" max="100" value="${v.relativeHumidity ?? ''}" placeholder="e.g. 65" id="receiptinspection-relativeHumidity-10">
-          <div style="font-size:.72rem;color:var(--gray-500);margin-top:.2rem">Max allowed for open tank: 80%</div>
+          <div class="csp-style-f46ae223d0">Max allowed for open tank: 80%</div>
         </div>
       </div>
       <div class="form-row">
@@ -445,7 +445,7 @@ const ViewReceiptInspection = (() => {
           <input name="measuredByName" value="${v.measuredByName||''}" placeholder="Inspector name" id="receiptinspection-measuredByName-12">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="receiptinspection-dewPointMeterMake-13">Dew Point Meter Make</label>
           <input name="dewPointMeterMake" value="${v.dewPointMeterMake||''}" placeholder="e.g. Vaisala" id="receiptinspection-dewPointMeterMake-13">
@@ -461,7 +461,7 @@ const ViewReceiptInspection = (() => {
       </div>
 
       <div class="form-section-title">Oil Condition (if Oil-Filled Storage)</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="receiptinspection-oilLevelMm-16">Oil Level in TOG</label>
           <input name="oilLevelMm" type="number" step="any" value="${v.oilLevelMm ?? ''}" placeholder="mm" id="receiptinspection-oilLevelMm-16">
@@ -477,7 +477,7 @@ const ViewReceiptInspection = (() => {
       </div>
 
       <div class="form-section-title">Impact Recorder Record</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="receiptinspection-impactRecorderCount-19">No. of Impact Recorders</label>
           <input name="impactRecorderCount" type="number" min="1" value="${v.impactRecorderCount ?? ''}" placeholder="e.g. 2" id="receiptinspection-impactRecorderCount-19">
@@ -508,8 +508,8 @@ const ViewReceiptInspection = (() => {
       </div>
 
       <div class="form-section-title">Core Insulation Test (CC, CL, Shield IR Values)</div>
-      <div style="font-size:.8rem;color:var(--gray-500);margin-bottom:.5rem">Apply 1 kV DC with shorting link removed. Re-connect after measurement.</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="csp-style-60f923e56c">Apply 1 kV DC with shorting link removed. Re-connect after measurement.</div>
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="receiptinspection-coreIrCcG-24">CC-G @ 1 kV (MΩ)</label>
           <input name="coreIrCcG" type="number" step="any" min="0" value="${v.coreIrCcG ?? ''}" placeholder="MΩ" id="receiptinspection-coreIrCcG-24">
@@ -523,7 +523,7 @@ const ViewReceiptInspection = (() => {
           <input name="coreIrCcCl" type="number" step="any" min="0" value="${v.coreIrCcCl ?? ''}" placeholder="MΩ" id="receiptinspection-coreIrCcCl-26">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="receiptinspection-shield1Shield2-27">Shield 1–Shield 2 @ 500V (MΩ)</label>
           <input name="shield1Shield2" type="number" step="any" min="0" value="${v.shield1Shield2 ?? ''}" placeholder="MΩ (shunt reactors only)" id="receiptinspection-shield1Shield2-27">
@@ -537,7 +537,7 @@ const ViewReceiptInspection = (() => {
           <input name="shield2G" type="number" step="any" min="0" value="${v.shield2G ?? ''}" placeholder="MΩ" id="receiptinspection-shield2G-29">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="receiptinspection-irTesterMake-30">IR Tester Make</label>
           <input name="irTesterMake" value="${v.irTesterMake||''}" placeholder="e.g. Megger, Fluke" id="receiptinspection-irTesterMake-30">
@@ -553,7 +553,7 @@ const ViewReceiptInspection = (() => {
       </div>
 
       <div class="form-section-title">Accessory Inspection (Part B)</div>
-      <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:.5rem">Record inspection results for each accessory</div>
+      <div class="csp-style-36f350d2f4">Record inspection results for each accessory</div>
       <div class="form-row">
         <div class="form-group">
           <label for="receiptinspection-coolerPipelineStatus-33">Cooler Pipeline Condition</label>
@@ -674,8 +674,8 @@ const ViewReceiptInspection = (() => {
           </select>
         </div>
         <div class="form-group">
-          <label style="display:flex;align-items:center;gap:.4rem;font-weight:normal;cursor:pointer">
-            <input type="checkbox" name="accessoriesChecked" ${v.accessoriesChecked?'checked':''} style="width:auto">
+          <label class="csp-style-35f02508c8">
+            <input class="csp-style-30e741d98e" type="checkbox" name="accessoriesChecked" ${v.accessoriesChecked?'checked':''}>
             All Accessories Inspected & Cleared
           </label>
         </div>
@@ -684,18 +684,18 @@ const ViewReceiptInspection = (() => {
       <div class="form-section-title">Notes & Observations</div>
       <div class="form-group">
         <label for="receiptinspection-notes-45">Notes</label>
-        <textarea name="notes" rows="3" placeholder="Physical damage, deviations, actions taken, photographs submitted to OEM…" id="receiptinspection-notes-45">${v.notes||''}</textarea>
+        <textarea name="notes" rows="3" placeholder="Physical damage, deviations, actions taken, photographs submitted to OEM…" id="receiptinspection-notes-45">${esc(v.notes||'')}</textarea>
       </div>
       <div class="form-group">
         <label for="receiptinspection-inspectedById-46">Inspector</label>
         <select name="inspectedById" id="receiptinspection-inspectedById-46">
           <option value="">— Select —</option>
-          ${Users.all().map(u => `<option value="${u.id}" ${v.inspectedById===u.id?'selected':''}>${u.fullName}</option>`).join('')}
+          ${Users.all().map(u => `<option value="${u.id}" ${v.inspectedById===u.id?'selected':''}>${esc(u.fullName)}</option>`).join('')}
         </select>
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Inspection Record</button>
       </div>
     </form>`;
@@ -762,7 +762,7 @@ const ViewReceiptInspection = (() => {
   function confirmDelete(id) {
     if (!canEditRI()) { toast('Permission denied', 'error'); return; }
     const r = RI.find(id);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.confirmDanger('Delete Inspection Record', `Delete inspection record dated ${fmtD(r.inspectionDate)}?`, () => {
       RI.delete(id, Auth.currentUser().id);
       toast('Record deleted', 'danger');

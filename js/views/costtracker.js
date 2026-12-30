@@ -11,7 +11,7 @@
  *                  transactionDate, approvedById, status, workOrderId, createdAt, updatedAt
  */
 
-const ViewCostTracker = (() => {
+const ViewCostTracker = globalThis.ViewCostTracker = (() => {
 
   const CATEGORIES = [
     'LABOUR', 'MATERIALS', 'TRAVEL', 'EQUIPMENT_HIRE',
@@ -102,13 +102,16 @@ const ViewCostTracker = (() => {
     return map;
   }
 
+  // A cost without a status has not been approved yet; the server reads it the same way.
+  function _isPending(a) { return (a.status || 'PENDING') === 'PENDING'; }
+
   function statusBadge(status) {
     const map = {
       PENDING:  '<span class="badge badge-warning">PENDING</span>',
       APPROVED: '<span class="badge badge-success">APPROVED</span>',
       REJECTED: '<span class="badge badge-danger">REJECTED</span>',
     };
-    return map[status || 'APPROVED'] || `<span class="badge badge-outline">${status}</span>`;
+    return map[status || 'PENDING'] || `<span class="badge badge-outline">${status}</span>`;
   }
 
   function categoryOptions(selectedCat) {
@@ -118,15 +121,15 @@ const ViewCostTracker = (() => {
   }
 
   function miniProgressBar(spent, budget) {
-    if (!budget || budget <= 0) return '<div style="color:var(--color-text-muted); font-size:.75rem">No budget set</div>';
+    if (!budget || budget <= 0) return '<div class="csp-style-30ad236aa2">No budget set</div>';
     const pct = Math.min(100, (spent / budget) * 100);
     const over = spent > budget;
     const color = over ? 'var(--color-danger)' : 'var(--color-success)';
-    return `<div style="display:flex; align-items:center; gap:.5rem">
-      <div style="flex:1; background:#e2e8f0; border-radius:99px; height:6px; min-width:60px;">
-        <div style="background:${color}; width:${pct.toFixed(1)}%; height:100%; border-radius:99px;"></div>
+    return `<div class="csp-style-7ba7146faf">
+      <div class="csp-style-c34528371d">
+        <div data-csp-style="background:${color}; width:${pct.toFixed(1)}%; height:100%; border-radius:99px;"></div>
       </div>
-      <span style="font-size:.72rem; color:${color}; white-space:nowrap">${pct.toFixed(0)}%</span>
+      <span data-csp-style="font-size:.72rem; color:${color}; white-space:nowrap">${pct.toFixed(0)}%</span>
     </div>`;
   }
 
@@ -147,7 +150,7 @@ const ViewCostTracker = (() => {
       .filter(r => r.budgeted > 0 || r.actual > 0);
 
     if (rows.length === 0) {
-      return `<div class="empty-state" style="padding:1.5rem 0"><p>Add budget lines or actual costs to see chart.</p></div>`;
+      return `<div class="empty-state csp-style-3c17124a0f"><p>Add budget lines or actual costs to see chart.</p></div>`;
     }
 
     const ROW_H   = 32;
@@ -181,15 +184,15 @@ const ViewCostTracker = (() => {
     }).join('');
 
     return `
-      <div class="card" style="padding:1.25rem; margin-bottom:1.25rem">
-        <div style="font-size:.78rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.75rem">Budget Utilisation by Category</div>
-        <svg viewBox="0 0 500 ${height}" width="100%" style="max-width:500px; display:block">
+      <div class="card csp-style-6b5989617d">
+        <div class="csp-style-f638fc3063">Budget Utilisation by Category</div>
+        <svg class="csp-style-d0a3e12bcb" viewBox="0 0 500 ${height}" width="100%">
           ${bars}
         </svg>
-        <div style="display:flex; gap:1rem; font-size:.75rem; color:var(--color-text-muted); margin-top:.5rem">
-          <span><span style="display:inline-block; width:12px; height:8px; background:#e2e8f0; border-radius:2px; vertical-align:middle; margin-right:3px"></span>Budgeted</span>
-          <span><span style="display:inline-block; width:12px; height:8px; background:#22c55e; border-radius:2px; vertical-align:middle; margin-right:3px; opacity:.85"></span>Actual (under)</span>
-          <span><span style="display:inline-block; width:12px; height:8px; background:#ef4444; border-radius:2px; vertical-align:middle; margin-right:3px; opacity:.85"></span>Actual (over)</span>
+        <div class="csp-style-4fb2fe8c12">
+          <span><span class="csp-style-d28ad7ee2c"></span>Budgeted</span>
+          <span><span class="csp-style-44e18039f6"></span>Actual (under)</span>
+          <span><span class="csp-style-6862975930"></span>Actual (over)</span>
         </div>
       </div>`;
   }
@@ -217,15 +220,15 @@ const ViewCostTracker = (() => {
 
       ${projects.length === 0
         ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-        : `<div class="card" style="padding:0; overflow-x:auto">
+        : `<div class="card csp-style-811b697b85">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th>
                 <th>Client</th>
-                <th style="text-align:right">Total Budget</th>
-                <th style="text-align:right">Total Spent</th>
-                <th style="text-align:right">Remaining</th>
-                <th style="min-width:120px">Utilisation</th>
+                <th class="csp-style-54c2afb7ba">Total Budget</th>
+                <th class="csp-style-54c2afb7ba">Total Spent</th>
+                <th class="csp-style-54c2afb7ba">Remaining</th>
+                <th class="csp-style-651945a073">Utilisation</th>
                 <th>Actions</th>
               </tr></thead>
               <tbody>
@@ -236,17 +239,17 @@ const ViewCostTracker = (() => {
                   const over      = spent > budget && budget > 0;
                   return `<tr>
                     <td>
-                      <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
-                           onclick="ViewCostTracker.render('${p.id}')">${p.projectCode}</div>
-                      <div style="font-size:.8rem; color:var(--color-text-muted)">${p.title}</div>
+                      <div class="csp-style-1e5fd36772"
+                           data-csp-onclick="${sealDelegatedAction`ViewCostTracker.render('${p.id}')`}">${p.projectCode}</div>
+                      <div class="csp-style-9bddc2db7a">${esc(p.title)}</div>
                     </td>
-                    <td style="font-size:.85rem">${p.clientName || '—'}</td>
-                    <td style="text-align:right; font-size:.85rem; font-family:monospace">${formatINR(budget)}</td>
-                    <td style="text-align:right; font-size:.85rem; font-family:monospace; color:${over ? 'var(--color-danger)' : 'inherit'}">${formatINR(spent)}</td>
-                    <td style="text-align:right; font-size:.85rem; font-family:monospace; color:${remaining < 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${formatINR(remaining)}</td>
-                    <td style="min-width:120px">${miniProgressBar(spent, budget)}</td>
+                    <td class="csp-style-9bcd21d223">${esc(p.clientName || '—')}</td>
+                    <td class="csp-style-ca030b4b6e">${formatINR(budget)}</td>
+                    <td data-csp-style="text-align:right; font-size:.85rem; font-family:monospace; color:${over ? 'var(--color-danger)' : 'inherit'}">${formatINR(spent)}</td>
+                    <td data-csp-style="text-align:right; font-size:.85rem; font-family:monospace; color:${remaining < 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${formatINR(remaining)}</td>
+                    <td class="csp-style-651945a073">${miniProgressBar(spent, budget)}</td>
                     <td>
-                      <button class="btn btn-sm btn-outline" onclick="ViewCostTracker.render('${p.id}')">Open →</button>
+                      <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.render('${p.id}')`}">Open →</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -278,30 +281,30 @@ const ViewCostTracker = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Cost Tracker — ${project.projectCode}</div>
-          <div class="page-sub">${project.title}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
+          <div class="page-sub">${esc(project.title)}${project.clientName ? ' · ' + project.clientName : ''}${project.substationName ? ' · ' + project.substationName : ''}</div>
         </div>
-        <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewCostTracker.render()">← All Projects</button>
+        <div class="csp-style-dd5596e165">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.render()`}">← All Projects</button>
         </div>
       </div>
 
       <!-- KPI bar -->
-      <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.25rem">
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.3rem">Total Budget</div>
-          <div style="font-size:1.2rem; font-weight:700; font-family:monospace">${formatINR(budget)}</div>
+      <div class="csp-style-81606f457e">
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-1b7cd68a01">Total Budget</div>
+          <div class="csp-style-bce67f84c5">${formatINR(budget)}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.3rem">Total Spent</div>
-          <div style="font-size:1.2rem; font-weight:700; font-family:monospace; color:${over ? 'var(--color-danger)' : 'inherit'}">${formatINR(spent)}</div>
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-1b7cd68a01">Total Spent</div>
+          <div data-csp-style="font-size:1.2rem; font-weight:700; font-family:monospace; color:${over ? 'var(--color-danger)' : 'inherit'}">${formatINR(spent)}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.3rem">Remaining</div>
-          <div style="font-size:1.2rem; font-weight:700; font-family:monospace; color:${remaining < 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${formatINR(remaining)}</div>
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-1b7cd68a01">Remaining</div>
+          <div data-csp-style="font-size:1.2rem; font-weight:700; font-family:monospace; color:${remaining < 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${formatINR(remaining)}</div>
         </div>
-        <div class="card" style="padding:1rem">
-          <div style="font-size:.72rem; text-transform:uppercase; letter-spacing:.04em; color:var(--color-text-muted); margin-bottom:.3rem">Variance</div>
-          <div style="font-size:1.2rem; font-weight:700; color:${over ? 'var(--color-danger)' : 'var(--color-success)'}">
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-1b7cd68a01">Variance</div>
+          <div data-csp-style="font-size:1.2rem; font-weight:700; color:${over ? 'var(--color-danger)' : 'var(--color-success)'}">
             ${variancePct !== null ? variancePct + '% used' : '—'}
             ${over ? ' ⚠ Over' : ''}
           </div>
@@ -309,14 +312,14 @@ const ViewCostTracker = (() => {
       </div>
 
       <!-- Tab bar -->
-      <div style="display:flex; gap:0; border-bottom:2px solid var(--color-border); margin-bottom:1.25rem">
-        <button id="ct-tab-budgets" onclick="ViewCostTracker.switchTab('budgets')"
-          style="padding:.5rem 1.25rem; border:none; background:none; cursor:pointer; font-weight:600; font-size:.9rem;
+      <div class="csp-style-ee7c4f69e8">
+        <button id="ct-tab-budgets" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.switchTab('budgets')`}"
+          data-csp-style="padding:.5rem 1.25rem; border:none; background:none; cursor:pointer; font-weight:600; font-size:.9rem;
                  border-bottom:${_activeTab === 'budgets' ? '2px solid var(--color-primary); color:var(--color-primary); margin-bottom:-2px' : '2px solid transparent; color:var(--color-text-muted)'}">
           Budget Lines
         </button>
-        <button id="ct-tab-actuals" onclick="ViewCostTracker.switchTab('actuals')"
-          style="padding:.5rem 1.25rem; border:none; background:none; cursor:pointer; font-weight:600; font-size:.9rem;
+        <button id="ct-tab-actuals" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.switchTab('actuals')`}"
+          data-csp-style="padding:.5rem 1.25rem; border:none; background:none; cursor:pointer; font-weight:600; font-size:.9rem;
                  border-bottom:${_activeTab === 'actuals' ? '2px solid var(--color-primary); color:var(--color-primary); margin-bottom:-2px' : '2px solid transparent; color:var(--color-text-muted)'}">
           Actual Costs
         </button>
@@ -371,9 +374,9 @@ const ViewCostTracker = (() => {
     let grandActual = unallocated;
 
     const rows = budgets.length === 0
-      ? `<tr><td colspan="7"><div class="empty-state" style="padding:1.5rem">
+      ? `<tr><td colspan="7"><div class="empty-state csp-style-0c936fa08a">
            <p>No budget lines yet.</p>
-           ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add First Budget Line</button>` : ''}
+           ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.openAddBudgetModal('${projectId}')`}">+ Add First Budget Line</button>` : ''}
          </div></td></tr>`
       : budgets.map(b => {
           const actualTotal = perLine[b.id] || 0;
@@ -382,11 +385,11 @@ const ViewCostTracker = (() => {
           grandBudget += Number(b.budgetedAmount);
           grandActual += actualTotal;
           return `<tr>
-            <td>${CATEGORY_ICONS[b.category] || ''} <span style="font-size:.85rem">${b.category.replace(/_/g, ' ')}</span></td>
-            <td style="font-size:.85rem">${b.description || '—'}</td>
-            <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(b.budgetedAmount)}</td>
-            <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(actualTotal)}</td>
-            <td style="text-align:right; font-family:monospace; font-size:.85rem; color:${over ? 'var(--color-danger)' : 'var(--color-success)'}">
+            <td>${CATEGORY_ICONS[b.category] || ''} <span class="csp-style-9bcd21d223">${b.category.replace(/_/g, ' ')}</span></td>
+            <td class="csp-style-9bcd21d223">${esc(b.description || '—')}</td>
+            <td class="csp-style-ce3c86f462">${formatINR(b.budgetedAmount)}</td>
+            <td class="csp-style-ce3c86f462">${formatINR(actualTotal)}</td>
+            <td data-csp-style="text-align:right; font-family:monospace; font-size:.85rem; color:${over ? 'var(--color-danger)' : 'var(--color-success)'}">
               ${over ? '−' : ''}${formatINR(Math.abs(variance))}
             </td>
             <td>
@@ -394,7 +397,7 @@ const ViewCostTracker = (() => {
                 ? `<span class="badge badge-danger">Over by ${formatINR(Math.abs(variance))}</span>`
                 : `<span class="badge badge-success">Within budget</span>`}
             </td>
-            <td style="font-size:.75rem; color:var(--color-text-muted)">${b.currency || 'INR'}</td>
+            <td class="csp-style-3b1c34f325">${b.currency || 'INR'}</td>
           </tr>`;
         }).join('');
 
@@ -403,35 +406,35 @@ const ViewCostTracker = (() => {
 
     return `
       ${renderBudgetChart(projectId)}
-      <div class="card" style="padding:0; overflow-x:auto">
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:.85rem 1rem; border-bottom:1px solid var(--color-border)">
-          <div style="font-size:.85rem; font-weight:600">Budget Lines</div>
-          ${canManage ? `<button class="btn btn-sm btn-primary" onclick="ViewCostTracker.openAddBudgetModal('${projectId}')">+ Add Budget Line</button>` : ''}
+      <div class="card csp-style-811b697b85">
+        <div class="csp-style-17c794a2b3">
+          <div class="csp-style-d3068dc22e">Budget Lines</div>
+          ${canManage ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.openAddBudgetModal('${projectId}')`}">+ Add Budget Line</button>` : ''}
         </div>
         <table class="data-table">
           <thead><tr>
             <th>Category</th>
             <th>Description</th>
-            <th style="text-align:right">Budgeted</th>
-            <th style="text-align:right">Actual (non-rejected)</th>
-            <th style="text-align:right">Variance</th>
+            <th class="csp-style-54c2afb7ba">Budgeted</th>
+            <th class="csp-style-54c2afb7ba">Actual (non-rejected)</th>
+            <th class="csp-style-54c2afb7ba">Variance</th>
             <th>Status</th>
             <th>Currency</th>
           </tr></thead>
           <tbody>
             ${rows}
             ${budgets.length > 0 && unallocated > 0 ? `<tr>
-              <td colspan="2" style="font-size:.85rem; color:var(--color-text-muted)">Unallocated (no matching budget line)</td>
-              <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(0)}</td>
-              <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(unallocated)}</td>
-              <td style="text-align:right; font-family:monospace; font-size:.85rem; color:var(--color-danger)">−${formatINR(unallocated)}</td>
+              <td class="csp-style-b7e1ac2bcf" colspan="2">Unallocated (no matching budget line)</td>
+              <td class="csp-style-ce3c86f462">${formatINR(0)}</td>
+              <td class="csp-style-ce3c86f462">${formatINR(unallocated)}</td>
+              <td class="csp-style-5d90247044">−${formatINR(unallocated)}</td>
               <td colspan="2"></td>
             </tr>` : ''}
-            ${budgets.length > 0 ? `<tr style="background:var(--color-bg-alt); font-weight:700">
-              <td colspan="2" style="font-size:.85rem">Total</td>
-              <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(grandBudget)}</td>
-              <td style="text-align:right; font-family:monospace; font-size:.85rem">${formatINR(grandActual)}</td>
-              <td style="text-align:right; font-family:monospace; font-size:.85rem; color:${totalOver ? 'var(--color-danger)' : 'var(--color-success)'}">
+            ${budgets.length > 0 ? `<tr class="csp-style-0594a5d240">
+              <td class="csp-style-9bcd21d223" colspan="2">Total</td>
+              <td class="csp-style-ce3c86f462">${formatINR(grandBudget)}</td>
+              <td class="csp-style-ce3c86f462">${formatINR(grandActual)}</td>
+              <td data-csp-style="text-align:right; font-family:monospace; font-size:.85rem; color:${totalOver ? 'var(--color-danger)' : 'var(--color-success)'}">
                 ${totalOver ? '−' : ''}${formatINR(Math.abs(totalVariance))}
               </td>
               <td colspan="2"></td>
@@ -450,45 +453,45 @@ const ViewCostTracker = (() => {
     const isAdmin    = Auth.can(['ADMIN']);
 
     const rows = actuals.length === 0
-      ? `<tr><td colspan="9"><div class="empty-state" style="padding:1.5rem">
+      ? `<tr><td colspan="9"><div class="empty-state csp-style-0c936fa08a">
            <p>No actual costs recorded yet.</p>
-           <button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewCostTracker.openAddActualModal('${projectId}')">+ Add First Actual Cost</button>
+           <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.openAddActualModal('${projectId}')`}">+ Add First Actual Cost</button>
          </div></td></tr>`
       : actuals.map(a => {
           const wo = a.workOrderId ? wos.find(w => w.id === a.workOrderId) : null;
           return `<tr>
-            <td style="font-size:.82rem">${fmtDate(a.transactionDate)}</td>
-            <td>${CATEGORY_ICONS[a.category] || ''} <span style="font-size:.82rem">${a.category.replace(/_/g, ' ')}</span></td>
-            <td style="font-size:.85rem">${a.description || '—'}</td>
-            <td style="text-align:right; font-family:monospace; font-size:.85rem; font-weight:600">${formatINR(a.amount)}</td>
-            <td style="font-size:.78rem; color:var(--color-text-muted)">${a.invoiceRef || '—'}</td>
-            <td style="font-size:.78rem">${a.vendorName || '—'}</td>
-            <td style="font-size:.78rem">${wo ? `<span class="badge badge-info" style="font-size:.7rem">${wo.workOrderCode}</span>` : '—'}</td>
+            <td class="csp-style-1fe8667280">${fmtDate(a.transactionDate)}</td>
+            <td>${CATEGORY_ICONS[a.category] || ''} <span class="csp-style-1fe8667280">${a.category.replace(/_/g, ' ')}</span></td>
+            <td class="csp-style-9bcd21d223">${esc(a.description || '—')}</td>
+            <td class="csp-style-d2d5b32453">${formatINR(a.amount)}</td>
+            <td class="csp-style-34a7545a24">${a.invoiceRef || '—'}</td>
+            <td class="csp-style-f63147b2ed">${esc(a.vendorName || '—')}</td>
+            <td class="csp-style-f63147b2ed">${wo ? `<span class="badge badge-info csp-style-652db75ef3">${wo.workOrderCode}</span>` : '—'}</td>
             <td>${statusBadge(a.status)}
-              ${a.approvedById ? `<div style="font-size:.72rem; color:var(--color-text-muted); margin-top:2px">${userName(a.approvedById)}</div>` : ''}
+              ${a.approvedById ? `<div class="csp-style-c83ba77d34">${userName(a.approvedById)}</div>` : ''}
             </td>
             <td>
-              <div style="display:flex; gap:.3rem; flex-wrap:wrap">
-                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-primary" onclick="ViewCostTracker.approveActual('${a.id}')">Approve</button>` : ''}
-                ${canApprove && a.status === 'PENDING' ? `<button class="btn btn-sm btn-danger" onclick="ViewCostTracker.rejectActual('${a.id}')">Reject</button>` : ''}
-                ${isAdmin && a.status === 'PENDING' ? `<button class="btn btn-sm btn-outline" onclick="ViewCostTracker.deleteActual('${a.id}')">✕</button>` : ''}
+              <div class="csp-style-5079165275">
+                ${canApprove && _isPending(a) && !Auth.wrote(a) ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.approveActual('${a.id}')`}">Approve</button>` : ''}
+                ${canApprove && _isPending(a) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.rejectActual('${a.id}')`}">Reject</button>` : ''}
+                ${isAdmin && _isPending(a) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.deleteActual('${a.id}')`}">✕</button>` : ''}
               </div>
             </td>
           </tr>`;
         }).join('');
 
     return `
-      <div class="card" style="padding:0; overflow-x:auto">
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:.85rem 1rem; border-bottom:1px solid var(--color-border)">
-          <div style="font-size:.85rem; font-weight:600">Actual Costs</div>
-          <button class="btn btn-sm btn-primary" onclick="ViewCostTracker.openAddActualModal('${projectId}')">+ Add Actual</button>
+      <div class="card csp-style-811b697b85">
+        <div class="csp-style-17c794a2b3">
+          <div class="csp-style-d3068dc22e">Actual Costs</div>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCostTracker.openAddActualModal('${projectId}')`}">+ Add Actual</button>
         </div>
         <table class="data-table">
           <thead><tr>
             <th>Date</th>
             <th>Category</th>
             <th>Description</th>
-            <th style="text-align:right">Amount</th>
+            <th class="csp-style-54c2afb7ba">Amount</th>
             <th>Invoice Ref</th>
             <th>Vendor</th>
             <th>Work Order</th>
@@ -511,7 +514,7 @@ const ViewCostTracker = (() => {
     ).join('');
 
     Modal.open(`Add Budget Line — ${project.projectCode}`, `
-      <form id="ct-budget-form" onsubmit="event.preventDefault(); ViewCostTracker.createBudget('${projectId}')">
+      <form id="ct-budget-form" data-csp-onsubmit="${sealDelegatedAction`event.preventDefault(); ViewCostTracker.createBudget('${projectId}')`}">
         <div class="form-group">
           <label for="ct-b-category" class="form-label">Category *</label>
           <select id="ct-b-category" class="form-control" required>
@@ -523,7 +526,7 @@ const ViewCostTracker = (() => {
           <label for="ct-b-desc" class="form-label">Description</label>
           <input id="ct-b-desc" type="text" class="form-control" placeholder="e.g. Site labour for installation phase">
         </div>
-        <div style="display:grid; grid-template-columns:2fr 1fr; gap:1rem">
+        <div class="csp-style-15c94d6283">
           <div class="form-group">
             <label for="ct-b-amount" class="form-label">Budgeted Amount *</label>
             <input id="ct-b-amount" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required>
@@ -533,8 +536,8 @@ const ViewCostTracker = (() => {
             <select id="ct-b-currency" class="form-control">${currencyOptions}</select>
           </div>
         </div>
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Budget Line</button>
         </div>
       </form>
@@ -589,8 +592,8 @@ const ViewCostTracker = (() => {
       wos.map(w => `<option value="${w.id}">${w.workOrderCode}</option>`).join('');
 
     Modal.open(`Add Actual Cost — ${project.projectCode}`, `
-      <form id="ct-actual-form" onsubmit="event.preventDefault(); ViewCostTracker.createActual('${projectId}')">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+      <form id="ct-actual-form" data-csp-onsubmit="${sealDelegatedAction`event.preventDefault(); ViewCostTracker.createActual('${projectId}')`}">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="ct-a-category" class="form-label">Category *</label>
             <select id="ct-a-category" class="form-control" required>
@@ -611,7 +614,7 @@ const ViewCostTracker = (() => {
           <label for="ct-a-amount" class="form-label">Amount (₹) *</label>
           <input id="ct-a-amount" type="number" min="0" step="0.01" class="form-control" placeholder="0.00" required>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="ct-a-invoice" class="form-label">Invoice / Reference No.</label>
             <input id="ct-a-invoice" type="text" class="form-control" placeholder="e.g. INV-2024-0042">
@@ -629,8 +632,8 @@ const ViewCostTracker = (() => {
           <label for="ct-a-wo" class="form-label">Work Order (optional)</label>
           <select id="ct-a-wo" class="form-control">${woOptions}</select>
         </div>
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Actual Cost</button>
         </div>
       </form>
@@ -672,8 +675,8 @@ const ViewCostTracker = (() => {
       updatedAt:       now,
     };
 
-    DB.insert('costActuals', newActual);
-    DB.audit(u.id, 'CostActual', projectId, 'CREATE', null, newActual);
+    const rec = DB.insert('costActuals', newActual);
+    DB.audit(u.id, 'CostActual', rec.id, 'CREATE', null, newActual);
     toast('Actual cost recorded ✓', 'success');
     Modal.close();
     _activeTab = 'actuals';
@@ -689,7 +692,8 @@ const ViewCostTracker = (() => {
     }
     const a = DB.find('costActuals', id);
     if (!a) { toast('Record not found', 'danger'); return; }
-    if (a.status !== 'PENDING') { toast('Only PENDING actuals can be approved', 'danger'); return; }
+    if (!_isPending(a)) { toast('Only PENDING actuals can be approved', 'danger'); return; }
+    if (Auth.wrote(a)) { toast('Someone other than the author must approve this', 'error'); return; }
 
     const u = Auth.currentUser();
     const prev = { ...a };
@@ -710,7 +714,7 @@ const ViewCostTracker = (() => {
     }
     const a = DB.find('costActuals', id);
     if (!a) { toast('Record not found', 'danger'); return; }
-    if (a.status !== 'PENDING') { toast('Only PENDING actuals can be rejected', 'danger'); return; }
+    if (!_isPending(a)) { toast('Only PENDING actuals can be rejected', 'danger'); return; }
 
     const u = Auth.currentUser();
     const prev = { ...a };
@@ -731,20 +735,20 @@ const ViewCostTracker = (() => {
     }
     const a = DB.find('costActuals', id);
     if (!a) { toast('Record not found', 'danger'); return; }
-    if (a.status !== 'PENDING') {
+    if (!_isPending(a)) {
       toast('Only PENDING actuals can be deleted', 'danger');
       return;
     }
 
     Modal.open('Delete Actual Cost', `
-      <div class="alert alert-danger" style="margin-bottom:1rem">
+      <div class="alert alert-danger csp-style-363cdaa22c">
         <strong>This action cannot be undone.</strong>
       </div>
-      <p style="margin-bottom:.5rem">Description: <strong>${a.description}</strong></p>
+      <p class="csp-style-e9520ddd6e">Description: <strong>${esc(a.description)}</strong></p>
       <p>Amount: <strong>${formatINR(a.amount)}</strong></p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewCostTracker._confirmDelete('${id}')">Delete</button>
+      <div class="csp-style-042a0f64b6">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewCostTracker._confirmDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }

@@ -1,0 +1,196 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app_runtime
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: transformer_fsp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app_runtime -d transformer_fsp"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install backend and test dependencies
+        working-directory: backend
+        run: python -m pip install --upgrade pip && python -m pip install -e '.[test]'
+
+      - name: Validate migration against PostgreSQL
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://app_runtime:ci_password@127.0.0.1:5432/transformer_fsp
+        run: alembic upgrade head && alembic current
+
+      - name: Run backend integration smoke test against PostgreSQL
+        working-directory: backend
+        env:
+          SMOKE_DATABASE_URL: postgresql+psycopg://app_runtime:ci_password@127.0.0.1:5432/transformer_fsp
+        run: python smoke_test.py
+
+      - name: Verify PostgreSQL tenant row security
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql+psycopg://app_runtime:ci_password@127.0.0.1:5432/transformer_fsp
+        run: python rls_test.py
+
+      - name: Verify Phase 3 PostgreSQL sync and tenancy contracts
+        working-directory: backend
+        env:
+          PHASE3_TEST_DATABASE_URL: postgresql+psycopg://app_runtime:ci_password@127.0.0.1:5432/phase3_test_ci
+        run: |
+          python -c "import psycopg; db = psycopg.connect('postgresql://app_runtime:ci_password@127.0.0.1:5432/transformer_fsp', autocommit=True); db.execute('CREATE DATABASE phase3_test_ci'); db.close()"
+          python phase3_pg_test.py
+
+      - name: Verify one-time administrator bootstrap
+        working-directory: backend
+        run: python bootstrap_test.py
+
+      - name: Verify authenticated vacuum override and audit round trips
+        working-directory: backend
+        run: python vacuum_override_test.py
+
+      - name: Verify direct and sync role permissions
+        working-directory: backend
+        run: python sync_permissions_test.py
+
+      - name: Verify record contracts, permissions, approvals and attachments
+        working-directory: backend
+        run: >-
+          python -m pytest -q
+          test_policy.py test_record_schemas.py test_registry_contract.py test_record_permissions.py
+          test_approval_integrity.py test_screen_workflows.py test_read_scope.py test_mfa_reauth.py test_attachments.py
+
+      - name: Compile Python sources
+        working-directory: backend
+        run: python -m compileall -q app
+
+      - name: Check Python dependency consistency
+        working-directory: backend
+        run: python -m pip check
+
+      - name: Run focused Python lint checks
+        working-directory: backend
+        run: ruff check app smoke_test.py bootstrap_test.py rls_test.py --select E9,F
+
+      - name: Check frontend JavaScript syntax
+        shell: bash
+        run: |
+          while IFS= read -r file; do node --check "$file"; done < <(find js -name '*.js' -print)
+          node --check backend/app/portal.js
+
+      - name: Check frontend assets and source secrets
+        run: node frontend_ci_test.mjs
+
+      - name: Verify Phase 1 validation catalogue contract
+        run: |
+          node scripts/check_validation_catalogue.mjs
+          node validation_catalogue_test.mjs
+          python -m pytest backend/test_validation_catalogue.py -q
+
+      - name: Verify delegated action injection protection
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: node delegation_security_test.mjs
+
+      - name: Verify field rendering in Chromium
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --package-lock=false playwright-core@1.55.0
+          node field_xss_browser_test.mjs
+          node qa_report_xss_browser_test.mjs
+          node browser_sync_integration.mjs
+          node browser_sync_multidevice.mjs
+          node browser_sync_roles.mjs
+          node screen_workflow_browser_test.mjs
+          node account_switch_browser_test.mjs
+          node login_mfa_browser_test.mjs
+
+      - name: Verify field XSS in Chromium
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.55.0
+          node field_xss_browser_test.mjs
+
+      - name: Check QA regressions
+        run: |
+          node sync_queue_test.mjs
+          node sync_reliability_test.mjs
+          node attachment_sync_test.mjs
+          node account_isolation_test.mjs
+          node user_assignment_test.mjs
+          node view_result_safety_test.mjs
+          node input_preservation_test.mjs
+          node reports_xss_test.mjs
+          node js/postcommissioninglog.test.mjs
+          node js/efficiencycalc.test.mjs
+          node js/insulationaging.test.mjs
+          python -m pytest backend/test_record_validation.py -q
+
+      - name: Scan tracked source for committed secrets
+        shell: bash
+        run: |
+          ! git grep -nE '(BEGIN (RSA|OPENSSH) PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,})' -- ':!SECURITY_CHECKLIST.md'
+
+      - name: Check whitespace errors
+        run: git diff --check
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    concurrency:
+      group: production-release
+      cancel-in-progress: false
+    environment: production
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build matching frontend bundle
+        run: node scripts/build_frontend.mjs
+      - name: Deploy tested backend, then matching frontend
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: bash scripts/deploy_after_ci.sh

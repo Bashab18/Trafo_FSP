@@ -14,7 +14,7 @@
  *   supplyFrequency_Hz, notes, result, createdAt, updatedAt
  */
 
-const ViewPerformanceReport = (() => {
+const ViewPerformanceReport = globalThis.ViewPerformanceReport = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -115,7 +115,7 @@ const ViewPerformanceReport = (() => {
 
   function _buildEfficiencyCurve(mva, noLoadLoss, loadLoss) {
     if (!(mva > 0) || noLoadLoss == null || !(noLoadLoss >= 0) || !(loadLoss > 0)) {
-      return `<div style="color:var(--color-text-muted);font-size:.85rem;padding:1rem">
+      return `<div class="csp-style-1955140acb">
         Insufficient data — add a test record with no-load loss and load loss to generate curve.
       </div>`;
     }
@@ -165,7 +165,7 @@ const ViewPerformanceReport = (() => {
     const xTicks = [0, 20, 40, 60, 80, 100, 120];
 
     return `
-      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="max-width:100%;overflow:visible">
+      <svg class="csp-style-16215c2663" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
         <!-- Grid -->
         ${yTicks.map(v => `
           <line x1="${padL}" y1="${toY(v).toFixed(1)}" x2="${W - padR}" y2="${toY(v).toFixed(1)}"
@@ -239,7 +239,7 @@ const ViewPerformanceReport = (() => {
         const pct = fac.impedance_pct_measured > 0
           ? (dev / fac.impedance_pct_measured * 100).toFixed(2) : '—';
         const alert = parseFloat(pct) > 2;
-        impDevHtml = `<span style="color:${alert ? 'var(--color-danger)' : 'var(--color-success)'}">
+        impDevHtml = `<span data-csp-style="color:${alert ? 'var(--color-danger)' : 'var(--color-success)'}">
           ${pct}%${alert ? ' ⚠' : ''}
         </span>`;
       }
@@ -259,15 +259,15 @@ const ViewPerformanceReport = (() => {
     }).join('');
 
     return `
-      <div class="card" style="margin-bottom:1.5rem">
+      <div class="card csp-style-561f378bf0">
         <div class="card-header"><h3>Factory vs Site Comparison</h3></div>
-        <div style="overflow-x:auto">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead>
               <tr>
                 <th rowspan="2">Category</th>
-                <th colspan="4" style="text-align:center;background:rgba(var(--color-primary-rgb),.06)">FACTORY</th>
-                <th colspan="4" style="text-align:center;background:rgba(var(--color-success-rgb),.06)">SITE</th>
+                <th class="csp-style-33d83bfa70" colspan="4">FACTORY</th>
+                <th class="csp-style-737d5bd49c" colspan="4">SITE</th>
                 <th rowspan="2">Imp. Dev.</th>
               </tr>
               <tr>
@@ -286,21 +286,20 @@ const ViewPerformanceReport = (() => {
 
   function _buildCategorySummary(tests) {
     return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;margin-bottom:1.5rem">
+      <div class="csp-style-855af99e4f">
         ${TEST_CATEGORIES.map(cat => {
           const catTests = tests.filter(t => t.testCategory === cat)
             .sort((a, b) => (b.testDate || '').localeCompare(a.testDate || ''));
           const latest = catTests[0] || null;
           return `
-            <div class="card" style="padding:.9rem;text-align:center">
-              <div style="font-size:.72rem;font-weight:600;color:var(--color-text-muted);
-                letter-spacing:.04em;margin-bottom:.4rem;text-transform:uppercase">
+            <div class="card csp-style-5c6860ae02">
+              <div class="csp-style-0b2e540d68">
                 ${CATEGORY_LABELS[cat] || cat}
               </div>
-              <div style="margin-bottom:.35rem">
+              <div class="csp-style-495e1c8674">
                 ${latest ? _resultBadge(latest.result) : '<span class="badge badge-outline">No Data</span>'}
               </div>
-              <div style="font-size:.78rem;color:var(--color-text-muted)">
+              <div class="csp-style-bf74c10e48">
                 ${catTests.length} test${catTests.length !== 1 ? 's' : ''}
                 ${latest ? '<br>' + _fmtDate(latest.testDate) : ''}
               </div>
@@ -329,34 +328,34 @@ const ViewPerformanceReport = (() => {
     if (latestImp && latestImp.impedance_pct_specified > 0) {
       const dev = _impedanceDeviation(latestImp.impedance_pct_measured, latestImp.impedance_pct_specified);
       if (dev !== null && dev > 2) {
-        impAlert = `<div style="font-size:.7rem;color:var(--color-danger);margin-top:.2rem">
+        impAlert = `<div class="csp-style-d8dce14cb9">
           ⚠ Deviation ${dev.toFixed(2)}% &gt; 2%
         </div>`;
       }
     }
 
     return `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-success)">${effVal}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Latest Efficiency</div>
+      <div class="csp-style-c47046c73e">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-46833262ac">${effVal}</div>
+          <div class="csp-style-8afb2c84c8">Latest Efficiency</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-warning)">${lossVal}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Total Losses</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-34eea4a20d">${lossVal}</div>
+          <div class="csp-style-8afb2c84c8">Total Losses</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-primary)">${impVal}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Impedance %</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-b9e8532f5d">${impVal}</div>
+          <div class="csp-style-8afb2c84c8">Impedance %</div>
           ${impAlert}
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-info)">${windVal}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Avg Winding Rise</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-9c2946ec1c">${windVal}</div>
+          <div class="csp-style-8afb2c84c8">Avg Winding Rise</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-text)">${tests.length}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Total Tests</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-8e17883fbd">${tests.length}</div>
+          <div class="csp-style-8afb2c84c8">Total Tests</div>
         </div>
       </div>
     `;
@@ -392,7 +391,7 @@ const ViewPerformanceReport = (() => {
         ? `<div class="card"><div class="card-body">
             <div class="empty-state"><p>No transformers found. Add transformers first.</p></div>
            </div></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Tag</th>
@@ -410,28 +409,28 @@ const ViewPerformanceReport = (() => {
                   const latestEff  = tests.find(r => r.efficiency_pct != null);
                   const latestTest = tests[0] || null;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewPerformanceReport.render('${t.id}')">${t.tagNumber}</td>
-                    <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
+                    <td class="font-medium csp-style-d760798ee1"
+                        data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.render('${t.id}')`}">${t.tagNumber}</td>
+                    <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${tests.length > 0
                         ? `<span class="font-medium">${tests.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center;font-weight:600;color:var(--color-success)">
+                    <td class="csp-style-86d4e927d0">
                       ${latestEff ? latestEff.efficiency_pct.toFixed(2) + '%' : '—'}
                     </td>
-                    <td>${latestTest ? _resultBadge(latestTest.result) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                    <td style="font-size:.85rem">
-                      ${latestTest ? _fmtDate(latestTest.testDate) : '<span style="color:var(--color-text-muted)">Never</span>'}
+                    <td>${latestTest ? _resultBadge(latestTest.result) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                    <td class="csp-style-9bcd21d223">
+                      ${latestTest ? _fmtDate(latestTest.testDate) : '<span class="csp-style-e5242a0e2c">Never</span>'}
                     </td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                      <div class="csp-style-5600189ee1">
                         <button class="btn btn-sm btn-outline"
-                          onclick="ViewPerformanceReport.render('${t.id}')">View</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.render('${t.id}')`}">View</button>
                         <button class="btn btn-sm btn-primary"
-                          onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.openAddModal('${t.id}')`}">+ Add Test</button>
                       </div>
                     </td>
                   </tr>`;
@@ -469,9 +468,9 @@ const ViewPerformanceReport = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV · IEC 60076</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewPerformanceReport.render()">← All Transformers</button>
-          <button class="btn btn-outline" onclick="ViewPerformanceReport.printCertificate('${t.id}')">Print Certificate</button>
-          <button class="btn btn-primary" onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Add Test</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.render()`}">← All Transformers</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.printCertificate('${t.id}')`}">Print Certificate</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.openAddModal('${t.id}')`}">+ Add Test</button>
         </div>
       </div>
 
@@ -480,14 +479,14 @@ const ViewPerformanceReport = (() => {
       ${_buildComparisonTable(tests)}
 
       <!-- Efficiency vs Load curve -->
-      <div class="card" style="margin-bottom:1.5rem">
+      <div class="card csp-style-561f378bf0">
         <div class="card-header">
           <h3>Efficiency vs Load Curve</h3>
-          <span style="font-size:.8rem;color:var(--color-text-muted)">
+          <span class="csp-style-1f055d24db">
             Based on latest no-load &amp; load-loss test values
           </span>
         </div>
-        <div class="card-body" style="padding:1rem">
+        <div class="card-body csp-style-ea111ff5eb">
           ${_buildEfficiencyCurve(t.mvaRating, noLoadLoss, loadLossKW)}
         </div>
       </div>
@@ -501,11 +500,11 @@ const ViewPerformanceReport = (() => {
           ? `<div class="card-body">
               <div class="empty-state">
                 <p>No performance tests recorded for this transformer yet.</p>
-                <button class="btn btn-primary" style="margin-top:1rem"
-                  onclick="ViewPerformanceReport.openAddModal('${t.id}')">+ Record First Test</button>
+                <button class="btn btn-primary csp-style-2239d6d55d"
+                  data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.openAddModal('${t.id}')`}">+ Record First Test</button>
               </div>
              </div>`
-          : `<div style="overflow-x:auto">
+          : `<div class="csp-style-0ddf068bfb">
               <table class="data-table">
                 <thead><tr>
                   <th>Code</th><th>Date</th><th>Category</th><th>Location</th>
@@ -521,29 +520,29 @@ const ViewPerformanceReport = (() => {
                       : (r.impedance_pct_measured != null ? r.impedance_pct_measured + '%' : '—');
                     const dev = _impedanceDeviation(r.impedance_pct_measured, r.impedance_pct_specified);
                     const devAlert = dev !== null && dev > 2
-                      ? ` <span style="color:var(--color-danger);font-size:.72rem">⚠${dev.toFixed(1)}%</span>` : '';
+                      ? ` <span class="csp-style-20a35d2392">⚠${dev.toFixed(1)}%</span>` : '';
                     return `<tr>
-                      <td class="font-mono" style="font-size:.82rem">${r.testCode}</td>
-                      <td style="font-size:.85rem;white-space:nowrap">${_fmtDate(r.testDate)}</td>
-                      <td style="font-size:.82rem">${CATEGORY_LABELS[r.testCategory] || r.testCategory}</td>
+                      <td class="font-mono csp-style-1fe8667280">${r.testCode}</td>
+                      <td class="csp-style-c96b3499cc">${_fmtDate(r.testDate)}</td>
+                      <td class="csp-style-1fe8667280">${CATEGORY_LABELS[r.testCategory] || r.testCategory}</td>
                       <td>
                         <span class="badge ${r.testLocation === 'FACTORY' ? 'badge-info' : 'badge-outline'}">
                           ${r.testLocation}
                         </span>
                       </td>
-                      <td style="font-size:.85rem">${impStr}${devAlert}</td>
+                      <td class="csp-style-9bcd21d223">${impStr}${devAlert}</td>
                       <td>${r.noLoadLoss_kW != null ? r.noLoadLoss_kW + ' kW' : '—'}</td>
                       <td>${r.loadLoss_kW   != null ? r.loadLoss_kW   + ' kW' : '—'}</td>
                       <td>${r.totalLoss_kW  != null ? r.totalLoss_kW  + ' kW' : '—'}</td>
-                      <td style="font-weight:600;color:var(--color-success)">
+                      <td class="csp-style-8d2c74a4fd">
                         ${r.efficiency_pct != null ? r.efficiency_pct.toFixed(2) + '%' : '—'}
                       </td>
                       <td>${r.avgWindingTempRise_K != null ? r.avgWindingTempRise_K + ' K' : '—'}</td>
                       <td>${_resultBadge(r.result)}</td>
-                      <td style="font-size:.82rem">${_userName(r.testedById)}</td>
+                      <td class="csp-style-1fe8667280">${_userName(r.testedById)}</td>
                       ${isAdmin
                         ? `<td><button class="btn btn-sm btn-danger"
-                             onclick="ViewPerformanceReport.deleteTest('${r.id}','${t.id}')">Del</button></td>`
+                             data-csp-onclick="${sealDelegatedAction`ViewPerformanceReport.deleteTest('${r.id}','${t.id}')`}">Del</button></td>`
                         : ''}
                     </tr>`;
                   }).join('')}
@@ -563,12 +562,12 @@ const ViewPerformanceReport = (() => {
     const selTf        = transformerId ? Transformers.find(transformerId) : null;
 
     Modal.open('Record Performance Test', `
-      <form id="prf-form" style="max-height:75vh;overflow-y:auto;padding-right:.5rem">
+      <form class="csp-style-700a21af7b" id="prf-form">
         <div class="form-row">
           <div class="form-group">
             <label for="prf-tf">Transformer *</label>
             <select name="transformerId" id="prf-tf" required
-              onchange="ViewPerformanceReport._onTfChange(this.value)">
+              data-csp-onchange="${sealDelegatedAction`ViewPerformanceReport._onTfChange(this.value)`}">
               <option value="">— Select —</option>
               ${transformers.map(t =>
                 `<option value="${t.id}" ${t.id === transformerId ? 'selected' : ''}>
@@ -608,14 +607,13 @@ const ViewPerformanceReport = (() => {
             <label for="performancereport-testedById-5">Tested By *</label>
             <select name="testedById" required id="performancereport-testedById-5">
               <option value="">— Select —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
 
-        <hr style="margin:1rem 0;border-color:var(--color-border)">
-        <div style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);
-          text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem">
+        <hr class="csp-style-be9af60f7b">
+        <div class="csp-style-7750c8ffeb">
           Voltage Ratio
         </div>
         <div class="form-row-3">
@@ -633,16 +631,15 @@ const ViewPerformanceReport = (() => {
           </div>
         </div>
 
-        <hr style="margin:1rem 0;border-color:var(--color-border)">
-        <div style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);
-          text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem">
+        <hr class="csp-style-be9af60f7b">
+        <div class="csp-style-7750c8ffeb">
           Impedance &amp; Losses
         </div>
         <div class="form-row">
           <div class="form-group">
             <label for="prf-imp-m">Impedance Measured (%)</label>
             <input type="number" name="impedance_pct_measured" step="any" id="prf-imp-m"
-              placeholder="e.g. 6.25" oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 6.25" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onLossInput()`}">
           </div>
           <div class="form-group">
             <label for="prf-imp-s">Impedance Specified (%)</label>
@@ -654,30 +651,27 @@ const ViewPerformanceReport = (() => {
           <div class="form-group">
             <label for="prf-nll">No-Load Loss (kW)</label>
             <input type="number" name="noLoadLoss_kW" step="any" id="prf-nll"
-              placeholder="e.g. 25.4" oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 25.4" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onLossInput()`}">
           </div>
           <div class="form-group">
             <label for="prf-ll">Load Loss (kW)</label>
             <input type="number" name="loadLoss_kW" step="any" id="prf-ll"
-              placeholder="e.g. 180" oninput="ViewPerformanceReport._onLossInput()">
+              placeholder="e.g. 180" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onLossInput()`}">
           </div>
           <div class="form-group">
-            <label for="prf-tl">Total Loss (kW) <span id="prf-total-hint" style="color:var(--color-primary)"></span></label>
+            <label for="prf-tl">Total Loss (kW) <span class="csp-style-1e83a9d81d" id="prf-total-hint"></span></label>
             <input type="number" name="totalLoss_kW" step="any" id="prf-tl"
-              placeholder="Auto-calc or enter" oninput="ViewPerformanceReport._onTotalInput()">
+              placeholder="Auto-calc or enter" data-csp-oninput="${sealDelegatedAction`ViewPerformanceReport._onTotalInput()`}">
           </div>
         </div>
         <div class="form-group">
           <label>Calculated Efficiency</label>
-          <div id="prf-eff-display" style="padding:.4rem .6rem;background:var(--color-bg-secondary);
-            border-radius:4px;font-size:.95rem;font-weight:600;color:var(--color-success);
-            min-height:2rem"></div>
+          <div class="csp-style-0b788fbe8f" id="prf-eff-display"></div>
           <input type="hidden" name="efficiency_pct" id="prf-eff-hidden">
         </div>
 
-        <hr style="margin:1rem 0;border-color:var(--color-border)">
-        <div style="font-size:.82rem;font-weight:600;color:var(--color-text-muted);
-          text-transform:uppercase;letter-spacing:.05em;margin-bottom:.75rem">
+        <hr class="csp-style-be9af60f7b">
+        <div class="csp-style-7750c8ffeb">
           Temperature &amp; Other
         </div>
         <div class="form-row">
@@ -705,7 +699,7 @@ const ViewPerformanceReport = (() => {
           <input type="number" name="ambientTemp_C" step="any" placeholder="e.g. 30" id="performancereport-ambientTemp_C-13">
         </div>
 
-        <hr style="margin:1rem 0;border-color:var(--color-border)">
+        <hr class="csp-style-be9af60f7b">
         <div class="form-row">
           <div class="form-group">
             <label for="performancereport-result-14">Result *</label>
@@ -720,7 +714,7 @@ const ViewPerformanceReport = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test Record</button>
         </div>
       </form>
@@ -893,7 +887,7 @@ const ViewPerformanceReport = (() => {
       </head>
       <body>
         <h1>Performance Test Certificate</h1>
-        <div style="font-size:10pt;color:#555">IEC 60076 — Factory &amp; Site Acceptance Tests</div>
+        <div class="csp-style-587dd45efc">IEC 60076 — Factory &amp; Site Acceptance Tests</div>
         <div class="meta">
           <div><span>Transformer Tag:</span> <strong>${t.tagNumber}</strong></div>
           <div><span>Serial No.:</span> ${t.serialNumber}</div>
@@ -908,7 +902,7 @@ const ViewPerformanceReport = (() => {
             <th>Test Code</th><th>Date</th><th>Category</th><th>Location</th>
             <th>Impedance</th><th>Total Loss</th><th>Efficiency</th><th>Result</th>
           </tr></thead>
-          <tbody>${rows || '<tr><td colspan="8" style="text-align:center">No tests recorded</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td class="csp-style-91a87015f4" colspan="8">No tests recorded</td></tr>'}</tbody>
         </table>
         <div class="footer">
           Printed from Transformer FSP · ${new Date().toISOString().slice(0,19).replace('T',' ')}

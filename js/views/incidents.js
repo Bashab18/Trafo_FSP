@@ -3,7 +3,7 @@
  * Record and track safety incidents and corrective actions.
  */
 
-const ViewIncidents = (() => {
+const ViewIncidents = globalThis.ViewIncidents = (() => {
 
   const INCIDENT_TYPES = [
     'NEAR_MISS', 'FIRST_AID', 'MEDICAL_TREATMENT', 'LOST_TIME',
@@ -29,7 +29,7 @@ const ViewIncidents = (() => {
   function severityBadge(sev) {
     const map = {
       CRITICAL: '<span class="badge badge-danger">CRITICAL</span>',
-      HIGH:     '<span class="badge badge-warning" style="background:rgba(239,68,68,0.15);color:#b91c1c">HIGH</span>',
+      HIGH:     '<span class="badge badge-warning csp-style-4bea37fb63">HIGH</span>',
       MEDIUM:   '<span class="badge badge-warning">MEDIUM</span>',
       LOW:      '<span class="badge badge-info">LOW</span>',
     };
@@ -76,22 +76,22 @@ const ViewIncidents = (() => {
     ).length;
 
     return `
-      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:1rem; margin-bottom:1.5rem">
-        <div class="card" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:var(--color-primary)">${total}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Total Incidents</div>
+      <div class="csp-style-3dd2332562">
+        <div class="card csp-style-2bf30d0f0c">
+          <div class="csp-style-a6d0bfaff5">${total}</div>
+          <div class="csp-style-588cd7e8b0">Total Incidents</div>
         </div>
-        <div class="card card-accent-red" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:var(--color-danger)">${open}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Open</div>
+        <div class="card card-accent-red csp-style-2bf30d0f0c">
+          <div class="csp-style-914bcccf04">${open}</div>
+          <div class="csp-style-588cd7e8b0">Open</div>
         </div>
-        <div class="card card-accent-red" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:#b91c1c">${critical}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Critical</div>
+        <div class="card card-accent-red csp-style-2bf30d0f0c">
+          <div class="csp-style-201d0d659c">${critical}</div>
+          <div class="csp-style-588cd7e8b0">Critical</div>
         </div>
-        <div class="card card-accent-green" style="padding:1rem; text-align:center">
-          <div style="font-size:1.75rem; font-weight:700; color:var(--color-success)">${closedMonth}</div>
-          <div style="font-size:.8rem; color:var(--color-text-muted); margin-top:.2rem">Closed This Month</div>
+        <div class="card card-accent-green csp-style-2bf30d0f0c">
+          <div class="csp-style-c85b38e2f6">${closedMonth}</div>
+          <div class="csp-style-588cd7e8b0">Closed This Month</div>
         </div>
       </div>`;
   }
@@ -102,12 +102,12 @@ const ViewIncidents = (() => {
     const nearMiss   = incidents.filter(i => i.type === 'NEAR_MISS').length;
     const hazardObs  = incidents.filter(i => i.type === 'HAZARD_OBSERVATION').length;
     return `
-      <div class="alert alert-info" style="margin-bottom:1.25rem; display:flex; flex-wrap:wrap; gap:1.25rem; align-items:center">
-        <span style="font-weight:600">Safety Stats:</span>
+      <div class="alert alert-info csp-style-6c1a39801d">
+        <span class="csp-style-eed0f8fb89">Safety Stats:</span>
         <span>🕐 <strong>${lostTime}</strong> Lost-Time Incident${lostTime !== 1 ? 's' : ''}</span>
-        <span style="color:var(--color-border)">·</span>
+        <span class="csp-style-6ae93beb92">·</span>
         <span>⚠️ <strong>${nearMiss}</strong> Near Miss${nearMiss !== 1 ? 'es' : ''}</span>
-        <span style="color:var(--color-border)">·</span>
+        <span class="csp-style-6ae93beb92">·</span>
         <span>👁 <strong>${hazardObs}</strong> Hazard Observation${hazardObs !== 1 ? 's' : ''}</span>
       </div>`;
   }
@@ -120,16 +120,16 @@ const ViewIncidents = (() => {
     const canDelete = Auth.can(['ADMIN']);
     return list.map(inc => `
       <tr>
-        <td><span class="font-mono" style="font-size:.82rem">${inc.incidentNo}</span></td>
-        <td style="font-size:.85rem; white-space:nowrap">${typeLbl(inc.type)}</td>
-        <td style="font-weight:500; max-width:220px">${inc.title}</td>
+        <td><span class="font-mono csp-style-1fe8667280">${inc.incidentNo}</span></td>
+        <td class="csp-style-c3af507876">${typeLbl(inc.type)}</td>
+        <td class="csp-style-4ffabfba6c">${esc(inc.title)}</td>
         <td>${severityBadge(inc.severity)}</td>
-        <td style="font-size:.85rem">${fmtD(inc.reportedAt)}</td>
+        <td class="csp-style-9bcd21d223">${fmtD(inc.reportedAt)}</td>
         <td>${statusBadge(inc.status)}</td>
         <td>
-          <div style="display:flex; gap:.4rem; flex-wrap:wrap">
-            <button class="btn btn-sm btn-outline" onclick="ViewIncidents.openUpdateModal('${inc.id}')">Update</button>
-            ${canDelete ? `<button class="btn btn-sm btn-danger" onclick="ViewIncidents.deleteIncident('${inc.id}')">Delete</button>` : ''}
+          <div class="csp-style-a72071ae38">
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewIncidents.openUpdateModal('${inc.id}')`}">Update</button>
+            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewIncidents.deleteIncident('${inc.id}')`}">Delete</button>` : ''}
           </div>
         </td>
       </tr>`).join('');
@@ -158,21 +158,21 @@ const ViewIncidents = (() => {
           <div class="page-sub">Safety incidents, near-misses and hazard observations</div>
         </div>
         <div>
-          <button class="btn btn-primary" onclick="ViewIncidents.openAddModal()">+ Log Incident</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewIncidents.openAddModal()`}">+ Log Incident</button>
         </div>
       </div>
 
       ${renderStatsBanner(incidents)}
       ${renderKPIs(incidents)}
 
-      <div class="card" style="padding:0; overflow:hidden">
-        <div style="padding:.75rem 1rem; border-bottom:1px solid var(--color-border); display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; background:var(--color-bg-alt)">
-          <span style="font-size:.85rem; color:var(--color-text-muted); font-weight:500">Filter:</span>
-          <select id="inc-filter-sev" class="form-control" style="width:auto; padding:.3rem .6rem; font-size:.85rem" onchange="ViewIncidents.filterIncidents()">
+      <div class="card csp-style-e415539bb3">
+        <div class="csp-style-b2ed48dacd">
+          <span class="csp-style-ae5a76a088">Filter:</span>
+          <select id="inc-filter-sev" class="form-control csp-style-1057a9eaa2" data-csp-onchange="${sealDelegatedAction`ViewIncidents.filterIncidents()`}">
             <option value="">All Severities</option>
             ${SEVERITIES.map(s => `<option value="${s}">${s}</option>`).join('')}
           </select>
-          <select id="inc-filter-st" class="form-control" style="width:auto; padding:.3rem .6rem; font-size:.85rem" onchange="ViewIncidents.filterIncidents()">
+          <select id="inc-filter-st" class="form-control csp-style-1057a9eaa2" data-csp-onchange="${sealDelegatedAction`ViewIncidents.filterIncidents()`}">
             <option value="">All Statuses</option>
             ${STATUSES.map(s => `<option value="${s}">${s.replace(/_/g, ' ')}</option>`).join('')}
           </select>
@@ -222,7 +222,7 @@ const ViewIncidents = (() => {
       <form id="inc-add-form">
         <div class="form-group">
           <label for="inc-type" class="form-label">Incident Type *</label>
-          <select id="inc-type" class="form-control" required onchange="ViewIncidents._toggleInjured()">
+          <select id="inc-type" class="form-control" required data-csp-onchange="${sealDelegatedAction`ViewIncidents._toggleInjured()`}">
             <option value="">Select type</option>
             ${INCIDENT_TYPES.map(t => `<option value="${t}">${typeLbl(t)}</option>`).join('')}
           </select>
@@ -235,7 +235,7 @@ const ViewIncidents = (() => {
           <label for="inc-desc" class="form-label">Description *</label>
           <textarea id="inc-desc" class="form-control" rows="3" placeholder="Detailed account of what happened…" required></textarea>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="inc-severity" class="form-label">Severity *</label>
             <select id="inc-severity" class="form-control" required>
@@ -252,7 +252,7 @@ const ViewIncidents = (() => {
           <label for="inc-location" class="form-label">Location</label>
           <input id="inc-location" class="form-control" type="text" placeholder="Site area or location description">
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="inc-wo" class="form-label">Work Order (optional)</label>
             <select id="inc-wo" class="form-control">
@@ -268,7 +268,7 @@ const ViewIncidents = (() => {
             </select>
           </div>
         </div>
-        <div class="form-group" id="inc-injured-group" style="display:none">
+        <div class="form-group csp-style-6b99de8b69" id="inc-injured-group">
           <label for="inc-injured" class="form-label">Injured Person Name</label>
           <input id="inc-injured" class="form-control" type="text" placeholder="Full name of injured person">
         </div>
@@ -288,7 +288,7 @@ const ViewIncidents = (() => {
           <label for="inc-witnesses" class="form-label">Witnesses (names)</label>
           <input id="inc-witnesses" class="form-control" type="text" placeholder="Comma-separated list of witness names">
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="inc-inv-date" class="form-label">Investigation Target Date</label>
             <input id="inc-inv-date" class="form-control" type="date">
@@ -298,20 +298,20 @@ const ViewIncidents = (() => {
             <input id="inc-losttime" class="form-control" type="number" min="0" step="0.5" placeholder="0">
           </div>
         </div>
-        <div style="display:flex; gap:1.5rem; margin-bottom:.75rem">
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal">
-            <input type="checkbox" id="inc-firstaid" style="width:auto"> First Aid Administered
+        <div class="csp-style-d65ece6345">
+          <label class="csp-style-7125c7acad">
+            <input class="csp-style-30e741d98e" type="checkbox" id="inc-firstaid"> First Aid Administered
           </label>
-          <label style="display:flex;align-items:center;gap:.4rem;cursor:pointer;font-size:.85rem;font-weight:normal">
-            <input type="checkbox" id="inc-propdamage" style="width:auto"> Property Damage
+          <label class="csp-style-7125c7acad">
+            <input class="csp-style-30e741d98e" type="checkbox" id="inc-propdamage"> Property Damage
           </label>
         </div>
-        <div class="form-group" id="inc-propdamage-val" style="display:none">
+        <div class="form-group csp-style-6b99de8b69" id="inc-propdamage-val">
           <label for="inc-damage-val" class="form-label">Property Damage Estimate (₹)</label>
           <input id="inc-damage-val" class="form-control" type="number" min="0" placeholder="e.g. 50000">
         </div>
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Log Incident</button>
         </div>
       </form>
@@ -390,8 +390,8 @@ const ViewIncidents = (() => {
     if (!inc) { toast('Incident not found', 'error'); return; }
 
     Modal.open(`Update Incident — ${inc.incidentNo}`, `
-      <div class="alert alert-info" style="margin-bottom:1rem">
-        <strong>${typeLbl(inc.type)}</strong> — ${inc.title}
+      <div class="alert alert-info csp-style-363cdaa22c">
+        <strong>${typeLbl(inc.type)}</strong> — ${esc(inc.title)}
       </div>
       ${(() => {
         const items = [
@@ -403,13 +403,13 @@ const ViewIncidents = (() => {
           ['Investigation target date', inc.investigationTargetDate ? fmtDate(inc.investigationTargetDate) : null],
         ].filter(([, v]) => v !== null && v !== undefined && v !== '');
         return items.length
-          ? `<div style="margin-bottom:1rem;font-size:.8125rem;display:grid;grid-template-columns:1fr 1fr;gap:.35rem .75rem">
-              ${items.map(([k, v]) => `<div><span style="color:var(--color-text-muted)">${k}:</span> ${esc(String(v))}</div>`).join('')}
+          ? `<div class="csp-style-6732682e54">
+              ${items.map(([k, v]) => `<div><span class="csp-style-e5242a0e2c">${k}:</span> ${esc(String(v))}</div>`).join('')}
             </div>`
           : '';
       })()}
       <form id="inc-update-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="upd-status" class="form-label">Status *</label>
             <select id="upd-status" class="form-control" required>
@@ -431,8 +431,8 @@ const ViewIncidents = (() => {
           <label for="upd-actions" class="form-label">Corrective Actions</label>
           <textarea id="upd-actions" class="form-control" rows="4" placeholder="Corrective and preventive actions taken or planned…">${esc(inc.correctionAction || inc.correctiveActionsRequired || '')}</textarea>
         </div>
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Update</button>
         </div>
       </form>
@@ -480,13 +480,13 @@ const ViewIncidents = (() => {
     const inc = DB.find('incidents', id);
     if (!inc) return;
     Modal.open('Delete Incident', `
-      <div class="alert alert-danger" style="margin-bottom:1rem">
+      <div class="alert alert-danger csp-style-363cdaa22c">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
-      <p>Delete incident <strong>${inc.incidentNo} — ${inc.title}</strong>?</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewIncidents._confirmDelete('${id}')">Delete</button>
+      <p>Delete incident <strong>${inc.incidentNo} — ${esc(inc.title)}</strong>?</p>
+      <div class="csp-style-042a0f64b6">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewIncidents._confirmDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }

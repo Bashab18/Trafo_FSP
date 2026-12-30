@@ -2,7 +2,7 @@
  * views/schedule.js — Project Schedule / Gantt View
  */
 
-const ViewSchedule = (() => {
+const ViewSchedule = globalThis.ViewSchedule = (() => {
 
   /* ── Duration defaults by WO type (days) ─────────────────────────── */
   const TYPE_DURATION = {
@@ -79,14 +79,14 @@ const ViewSchedule = (() => {
           const maxD   = dates[dates.length - 1] ? new Date(dates[dates.length - 1]).toLocaleDateString() : '—';
           const statusBadge = _projectStatusBadge(p.status);
           return `<tr>
-            <td style="font-weight:600;">${p.title}
-              <div style="font-size:.75rem; color:var(--color-text-muted);">${p.projectCode}</div>
+            <td class="csp-style-0b87e9e0af">${esc(p.title)}
+              <div class="csp-style-bc3c57b731">${p.projectCode}</div>
             </td>
             <td>${statusBadge}</td>
-            <td style="text-align:center;">${wos.length}</td>
-            <td style="font-size:.8125rem;">${minD === maxD ? minD : `${minD} – ${maxD}`}</td>
+            <td class="csp-style-dac4fe6c9b">${wos.length}</td>
+            <td class="csp-style-7962ce13f7">${minD === maxD ? minD : `${minD} – ${maxD}`}</td>
             <td>
-              <button class="btn btn-primary btn-sm" onclick="ViewSchedule.render('${p.id}')">View Schedule</button>
+              <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewSchedule.render('${p.id}')`}">View Schedule</button>
             </td>
           </tr>`;
         }).join('');
@@ -98,13 +98,13 @@ const ViewSchedule = (() => {
           <div class="page-sub">Gantt timeline of work orders per project</div>
         </div>
       </div>
-      <div class="card" style="padding:0; overflow-x:auto;">
+      <div class="card csp-style-2163497481">
         <table class="data-table">
           <thead>
             <tr>
               <th>Project</th>
               <th>Status</th>
-              <th style="text-align:center;">Work Orders</th>
+              <th class="csp-style-dac4fe6c9b">Work Orders</th>
               <th>Date Range</th>
               <th></th>
             </tr>
@@ -153,32 +153,32 @@ const ViewSchedule = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">${project.title} — Schedule</div>
+          <div class="page-title">${esc(project.title)} — Schedule</div>
           <div class="page-sub">${project.substationName || project.clientName || ''} · ${wos.length} work order${wos.length !== 1 ? 's' : ''}</div>
         </div>
-        <div style="display:flex; gap:.5rem;">
-          <button class="btn btn-primary btn-sm" onclick="Router.navigate('/workorders')">+ New Work Order</button>
+        <div class="csp-style-0b44c8adb4">
+          <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders')`}">+ New Work Order</button>
         </div>
       </div>
 
       ${ganttSvg
-        ? `<div class="card" style="padding:1rem; overflow-x:auto; margin-bottom:1rem;">
+        ? `<div class="card csp-style-4973919ed4">
              ${ganttSvg}
            </div>
-           <div style="margin-bottom:1rem;">${legendHtml}</div>`
-        : `<div class="empty-state" style="margin-bottom:1rem;">
+           <div class="csp-style-16884469a8">${legendHtml}</div>`
+        : `<div class="empty-state csp-style-16884469a8">
              <p>At least 2 work orders with scheduled dates are needed to display the Gantt chart.</p>
-             <button class="btn btn-primary" style="margin-top:.75rem;" onclick="Router.navigate('/workorders')">+ New Work Order</button>
+             <button class="btn btn-primary csp-style-03e223056b" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders')`}">+ New Work Order</button>
            </div>`
       }
 
       <!-- Timeline list -->
-      <div class="card" style="margin-bottom:1rem;padding:1rem 1.25rem">
-        <div style="font-size:.875rem;font-weight:600;color:var(--gray-700);margin-bottom:.75rem">Work Order Timeline</div>
+      <div class="card csp-style-f8448447b1">
+        <div class="csp-style-d2d9b94597">Work Order Timeline</div>
         ${buildTimelineList(wos)}
       </div>
 
-      <div class="card" style="padding:0; overflow-x:auto;">
+      <div class="card csp-style-2163497481">
         <table class="data-table">
           <thead>
             <tr>
@@ -187,7 +187,7 @@ const ViewSchedule = (() => {
               <th>Status</th>
               <th>Scheduled</th>
               <th>Est. End</th>
-              <th style="text-align:center;">Days</th>
+              <th class="csp-style-dac4fe6c9b">Days</th>
             </tr>
           </thead>
           <tbody>${summaryHtml}</tbody>
@@ -228,7 +228,7 @@ const ViewSchedule = (() => {
       return LABEL_W + (days / totalDays) * CHART_W;
     }
 
-    let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEWBOX_W} ${totalH}" width="100%" style="min-width:480px; font-family:inherit; font-size:11px;">`;
+    let svg = `<svg class="csp-style-1525ccafab" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEWBOX_W} ${totalH}" width="100%">`;
 
     // Background
     svg += `<rect x="0" y="0" width="${VIEWBOX_W}" height="${totalH}" fill="#fff" rx="4"/>`;
@@ -329,17 +329,17 @@ const ViewSchedule = (() => {
   /* ── Legend ───────────────────────────────────────────────────────── */
   function buildLegend() {
     const items = Object.entries(STATUS_COLOR).map(([status, color]) =>
-      `<div style="display:flex; align-items:center; gap:.35rem; font-size:.8125rem;">
-        <div style="width:14px; height:14px; border-radius:3px; background:${color}; flex-shrink:0;"></div>
+      `<div class="csp-style-3da845e25c">
+        <div data-csp-style="width:14px; height:14px; border-radius:3px; background:${color}; flex-shrink:0;"></div>
         <span>${STATUS_LABEL[status] || status}</span>
       </div>`
     ).join('');
 
-    return `<div style="display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; padding:.5rem 0; align-items:center;">
-      <span style="font-size:.8125rem; font-weight:600; color:var(--color-text-muted);">Legend:</span>
+    return `<div class="csp-style-c063dc43c9">
+      <span class="csp-style-3b0685faac">Legend:</span>
       ${items}
-      <div style="display:flex; align-items:center; gap:.35rem; font-size:.8125rem;">
-        <div style="width:14px; height:2px; background:#ef4444; flex-shrink:0; border-top:2px dashed #ef4444;"></div>
+      <div class="csp-style-3da845e25c">
+        <div class="csp-style-7d29bf573a"></div>
         <span>Today</span>
       </div>
     </div>`;
@@ -370,13 +370,13 @@ const ViewSchedule = (() => {
 
       return `<div class="timeline-item">
         <div class="timeline-dot ${dotCls}"></div>
-        <div style="flex:1;min-width:0">
-          <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
-            <span style="font-family:monospace;font-weight:700;font-size:.875rem">${wo.workOrderCode || '—'}</span>
-            <span style="font-size:.8125rem;color:var(--gray-600)">${(wo.type || '').replace(/_/g, ' ')}</span>
+        <div class="csp-style-59eddc679e">
+          <div class="csp-style-ab13cc92b8">
+            <span class="csp-style-db0fc20d83">${wo.workOrderCode || '—'}</span>
+            <span class="csp-style-8a42a20d82">${(wo.type || '').replace(/_/g, ' ')}</span>
             ${badge(wo.status)}
           </div>
-          <div style="font-size:.75rem;color:var(--gray-500);margin-top:.2rem">
+          <div class="csp-style-c520067ed4">
             ${startD ? startD.toLocaleDateString() : '—'} → ${endD ? endD.toLocaleDateString() : '—'}
             &nbsp;·&nbsp; ${days} day${days !== 1 ? 's' : ''}
           </div>
@@ -399,17 +399,17 @@ const ViewSchedule = (() => {
       const statusLabel = (wo.status || '').replace(/_/g, ' ');
 
       return `<tr>
-        <td class="font-mono" style="font-size:.875rem; font-weight:600;">${wo.workOrderCode || '—'}</td>
-        <td style="font-size:.8125rem;">${(wo.type || '').replace(/_/g, ' ')}</td>
+        <td class="font-mono csp-style-f735daf651">${wo.workOrderCode || '—'}</td>
+        <td class="csp-style-7962ce13f7">${(wo.type || '').replace(/_/g, ' ')}</td>
         <td>
-          <span style="display:inline-flex; align-items:center; gap:.3rem; font-size:.8125rem;">
-            <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${color};"></span>
+          <span class="csp-style-22ad1b46d7">
+            <span data-csp-style="display:inline-block; width:8px; height:8px; border-radius:50%; background:${color};"></span>
             ${statusLabel}
           </span>
         </td>
-        <td style="font-size:.8125rem;">${startD ? startD.toLocaleDateString() : '—'}</td>
-        <td style="font-size:.8125rem;">${endD ? endD.toLocaleDateString() : '—'}</td>
-        <td style="text-align:center; font-size:.8125rem;">${days}</td>
+        <td class="csp-style-7962ce13f7">${startD ? startD.toLocaleDateString() : '—'}</td>
+        <td class="csp-style-7962ce13f7">${endD ? endD.toLocaleDateString() : '—'}</td>
+        <td class="csp-style-26c33df552">${days}</td>
       </tr>`;
     }).join('');
   }

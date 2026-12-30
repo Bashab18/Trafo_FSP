@@ -13,7 +13,7 @@
  *         closedDate, attachmentNotes, estimatedCostINR, createdAt, updatedAt
  */
 
-const ViewWarranty = (() => {
+const ViewWarranty = globalThis.ViewWarranty = (() => {
 
   const DEFECT_CATEGORIES = [
     'WINDING', 'BUSHING', 'OIL_LEAK', 'COOLING_SYSTEM', 'OLTC',
@@ -149,8 +149,8 @@ const ViewWarranty = (() => {
         <table>
           <thead><tr>
             <th>Tag</th><th>Serial No.</th><th>Project</th>
-            <th style="text-align:center">Total Claims</th>
-            <th style="text-align:center">Open Claims</th>
+            <th class="csp-style-91a87015f4">Total Claims</th>
+            <th class="csp-style-91a87015f4">Open Claims</th>
             <th>Latest Claim</th><th>DLP Status</th><th>Actions</th>
           </tr></thead>
           <tbody>
@@ -172,26 +172,26 @@ const ViewWarranty = (() => {
                   const dlpLeft = nearestDlp ? daysFromNow(nearestDlp) : null;
 
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewWarranty.render('${t.id}')">${t.tagNumber}</td>
+                    <td class="font-medium csp-style-d760798ee1"
+                        data-csp-onclick="${sealDelegatedAction`ViewWarranty.render('${t.id}')`}">${t.tagNumber}</td>
                     <td class="text-sm">${t.serialNumber}</td>
                     <td class="text-sm">${proj ? proj.projectCode : '—'}</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${claims.length > 0
                         ? `<span class="font-medium">${claims.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${open > 0
                         ? `<span class="badge badge-red">${open}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td class="text-sm">${latest ? fmtDate(latest.raisedDate) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                    <td class="text-sm">${latest ? fmtDate(latest.raisedDate) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>${dlpBadge(dlpLeft)}</td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" onclick="ViewWarranty.render('${t.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm"   onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Claim</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWarranty.render('${t.id}')`}">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm"   data-csp-onclick="${sealDelegatedAction`ViewWarranty.openAddModal('${t.id}')`}">${iconPlus()} Claim</button>
                       </div>
                     </td>
                   </tr>`;
@@ -247,27 +247,27 @@ const ViewWarranty = (() => {
           <div class="page-sub">${t.serialNumber} · ${proj ? proj.projectCode : ''} · Defect Liability Period Management</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="ViewWarranty.printClaimReport('${t.id}')">${typeof iconPrint === 'function' ? iconPrint() : '🖨'} Print Report</button>
-          <button class="btn btn-primary"   onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} New Claim</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewWarranty.printClaimReport('${t.id}')`}">${typeof iconPrint === 'function' ? iconPrint() : '🖨'} Print Report</button>
+          <button class="btn btn-primary"   data-csp-onclick="${sealDelegatedAction`ViewWarranty.openAddModal('${t.id}')`}">${iconPlus()} New Claim</button>
         </div>
       </div>
 
       <!-- KPI row -->
-      <div class="stats-row" style="margin-bottom:1.25rem">
+      <div class="stats-row csp-style-3ffdc92604">
         <div class="stat-card">
           <div class="stat-value">${total}</div>
           <div class="stat-label">Total Claims</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="color:var(--color-danger)">${openClaims.length}</div>
+          <div class="stat-value csp-style-2cb6eb9ba8">${openClaims.length}</div>
           <div class="stat-label">Open</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="color:var(--color-warning)">${underRepair}</div>
+          <div class="stat-value csp-style-30d76ad8f3">${underRepair}</div>
           <div class="stat-label">Under Repair</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="color:var(--color-success)">${closed}</div>
+          <div class="stat-value csp-style-79c0b3543a">${closed}</div>
           <div class="stat-label">Closed</div>
         </div>
         <div class="stat-card">
@@ -286,31 +286,31 @@ const ViewWarranty = (() => {
 
       <!-- Filters -->
       <div class="card mb-4">
-        <div class="card-body" style="padding:.75rem 1rem">
-          <div style="display:flex;gap:.75rem;flex-wrap:wrap;align-items:flex-end">
-            <div class="form-group" style="margin:0;min-width:160px">
-              <label for="wty-filter-status" style="font-size:.78rem">Filter by Status</label>
-              <select id="wty-filter-status" onchange="ViewWarranty._filterChange()">
+        <div class="card-body csp-style-8bb7a6d340">
+          <div class="csp-style-40331baef8">
+            <div class="form-group csp-style-ee8e482c82">
+              <label class="csp-style-f63147b2ed" for="wty-filter-status">Filter by Status</label>
+              <select id="wty-filter-status" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange('${t.id}')`}">
                 <option value="">All Statuses</option>
                 ${STATUSES.map(s => `<option value="${s}" ${_activeFilters.status === s ? 'selected' : ''}>${s.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
-            <div class="form-group" style="margin:0;min-width:140px">
-              <label for="wty-filter-severity" style="font-size:.78rem">Filter by Severity</label>
-              <select id="wty-filter-severity" onchange="ViewWarranty._filterChange()">
+            <div class="form-group csp-style-305b194240">
+              <label class="csp-style-f63147b2ed" for="wty-filter-severity">Filter by Severity</label>
+              <select id="wty-filter-severity" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange('${t.id}')`}">
                 <option value="">All Severities</option>
                 ${SEVERITIES.map(s => `<option value="${s}" ${_activeFilters.severity === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </div>
-            <div class="form-group" style="margin:0;min-width:170px">
-              <label for="wty-filter-category" style="font-size:.78rem">Filter by Category</label>
-              <select id="wty-filter-category" onchange="ViewWarranty._filterChange()">
+            <div class="form-group csp-style-65b1b30682">
+              <label class="csp-style-f63147b2ed" for="wty-filter-category">Filter by Category</label>
+              <select id="wty-filter-category" data-csp-onchange="${sealDelegatedAction`ViewWarranty._filterChange('${t.id}')`}">
                 <option value="">All Categories</option>
                 ${DEFECT_CATEGORIES.map(c => `<option value="${c}" ${_activeFilters.category === c ? 'selected' : ''}>${c.replace(/_/g, ' ')}</option>`).join('')}
               </select>
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="ViewWarranty._clearFilters('${t.id}')"
-                    style="align-self:flex-end;margin-bottom:0">Clear Filters</button>
+            <button class="btn btn-secondary btn-sm csp-style-519c04dbbf" data-csp-onclick="${sealDelegatedAction`ViewWarranty._clearFilters('${t.id}')`}"
+                   >Clear Filters</button>
           </div>
         </div>
       </div>
@@ -321,7 +321,7 @@ const ViewWarranty = (() => {
         ${filtered.length === 0
           ? `<div class="card-body"><div class="empty-state">
                <p>${total === 0 ? 'No warranty claims for this transformer' : 'No claims match the current filters'}</p>
-               ${total === 0 ? `<button class="btn btn-primary mt-3" onclick="ViewWarranty.openAddModal('${t.id}')">${iconPlus()} Raise First Claim</button>` : ''}
+               ${total === 0 ? `<button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewWarranty.openAddModal('${t.id}')`}">${iconPlus()} Raise First Claim</button>` : ''}
              </div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
@@ -335,32 +335,32 @@ const ViewWarranty = (() => {
                    const dlpDays    = daysFromNow(c.dlpEndDate);
                    const openDays   = daysOpen(c.raisedDate);
                    const transitions = TRANSITIONS[c.status] || [];
-                   return `<tr style="${agingStyle(openDays)}">
-                     <td class="font-mono text-sm font-medium" style="white-space:nowrap">${c.claimCode}</td>
-                     <td style="max-width:200px">
-                       <div class="font-medium" style="white-space:normal">${String(c.defectDescription || '—').slice(0, 80)}${String(c.defectDescription || '').length > 80 ? '…' : ''}</div>
-                       ${c.raisedByCustomer ? `<span class="badge badge-purple" style="font-size:.65rem;margin-top:.15rem">Customer Raised</span>` : ''}
+                   return `<tr data-csp-style="${agingStyle(openDays)}">
+                     <td class="font-mono text-sm font-medium csp-style-86abdab991">${c.claimCode}</td>
+                     <td class="csp-style-a828909e66">
+                       <div class="font-medium csp-style-f8f979be6c">${esc(String(c.defectDescription || '—').slice(0, 80))}${String(c.defectDescription || '').length > 80 ? '…' : ''}</div>
+                       ${c.raisedByCustomer ? `<span class="badge badge-purple csp-style-1b9285c77d">Customer Raised</span>` : ''}
                      </td>
                      <td class="text-sm">${String(c.defectCategory || '—').replace(/_/g, ' ')}</td>
                      <td>${sevBadge(c.severity)}</td>
                      <td>${statusBadge(c.status)}</td>
                      <td>${dlpBadge(dlpDays)}</td>
                      <td class="text-sm">${fmtDate(c.raisedDate)}</td>
-                     <td class="text-sm" style="white-space:nowrap">
-                       <span style="color:${openDays > 30 ? 'var(--color-danger)' : openDays > 7 ? 'var(--color-warning)' : 'inherit'}">
+                     <td class="text-sm csp-style-86abdab991">
+                       <span data-csp-style="color:${openDays > 30 ? 'var(--color-danger)' : openDays > 7 ? 'var(--color-warning)' : 'inherit'}">
                          ${openDays}d
                        </span>
                      </td>
-                     <td class="text-sm">${c.assignedVendorId || '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td class="text-sm">${c.assignedVendorId || '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td class="text-sm">${fmtINR(c.estimatedCostINR)}</td>
                      <td>
                        <div class="table-action-cell">
-                         <button class="btn btn-secondary btn-sm" onclick="ViewWarranty.openDetailModal('${c.id}')">${iconEye()} View</button>
+                         <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWarranty.openDetailModal('${c.id}')`}">${iconEye()} View</button>
                          ${transitions.length > 0
                            ? transitions.map(next => `<button class="btn btn-primary btn-sm"
-                               onclick="ViewWarranty.updateStatus('${c.id}','${next}','${t.id}')">→ ${next.replace(/_/g, ' ')}</button>`).join('')
+                               data-csp-onclick="${sealDelegatedAction`ViewWarranty.updateStatus('${c.id}','${next}','${t.id}')`}">→ ${next.replace(/_/g, ' ')}</button>`).join('')
                            : ''}
-                         ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="ViewWarranty.deleteClaim('${c.id}','${t.id}')">${iconTrash()}</button>` : ''}
+                         ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWarranty.deleteClaim('${c.id}','${t.id}')`}">${iconTrash()}</button>` : ''}
                        </div>
                      </td>
                    </tr>`;
@@ -372,16 +372,11 @@ const ViewWarranty = (() => {
   }
 
   /* ── Filter handlers ─────────────────────────────────────────────────── */
-  function _filterChange() {
+  function _filterChange(transformerId) {
     _activeFilters.status   = (document.getElementById('wty-filter-status')   || {}).value || '';
     _activeFilters.severity = (document.getElementById('wty-filter-severity') || {}).value || '';
     _activeFilters.category = (document.getElementById('wty-filter-category') || {}).value || '';
-    // Find current transformer id from breadcrumb or re-render with stored state
-    const btn = document.querySelector('[onclick^="ViewWarranty.openAddModal"]');
-    if (btn) {
-      const match = btn.getAttribute('onclick').match(/'([^']+)'/);
-      if (match) { renderForTransformer(match[1]); }
-    }
+    renderForTransformer(transformerId);
   }
 
   function _clearFilters(transformerId) {
@@ -460,7 +455,7 @@ const ViewWarranty = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Raise Claim</button>
         </div>
       </form>
@@ -549,7 +544,7 @@ const ViewWarranty = (() => {
     const t = Transformers.find(c.transformerId);
 
     Modal.open(`Claim ${c.claimCode}`, `
-      <div style="display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap">
+      <div class="csp-style-fef9856af0">
         ${statusBadge(c.status)} ${sevBadge(c.severity)} ${dlpBadge(dlpDays)}
         ${c.raisedByCustomer ? `<span class="badge badge-purple">Customer Raised</span>` : ''}
       </div>
@@ -568,31 +563,31 @@ const ViewWarranty = (() => {
         <div class="info-item"><div class="info-label">Actual Repair</div><div class="info-value">${c.actualRepairDate ? fmtDate(c.actualRepairDate) : '—'}</div></div>
         <div class="info-item"><div class="info-label">Estimated Cost</div><div class="info-value">${fmtINR(c.estimatedCostINR)}</div></div>
         ${c.closedDate ? `<div class="info-item"><div class="info-label">Closed Date</div><div class="info-value">${fmtDate(c.closedDate)}</div></div>` : ''}
-        ${closer ? `<div class="info-item"><div class="info-label">Closed By</div><div class="info-value">${closer.fullName}</div></div>` : ''}
+        ${closer ? `<div class="info-item"><div class="info-label">Closed By</div><div class="info-value">${esc(closer.fullName)}</div></div>` : ''}
       </div>
 
-      <div style="margin-top:1rem">
-        <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.3rem">Defect Description</div>
-        <div style="white-space:pre-wrap;font-size:.9rem">${c.defectDescription}</div>
+      <div class="csp-style-2239d6d55d">
+        <div class="csp-style-1bc2501ba4">Defect Description</div>
+        <div class="csp-style-4b85dbc6ad">${esc(c.defectDescription || '')}</div>
       </div>
       ${c.repairDescription ? `
-      <div style="margin-top:.8rem">
-        <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.3rem">Repair Description</div>
-        <div style="white-space:pre-wrap;font-size:.9rem">${c.repairDescription}</div>
+      <div class="csp-style-6322ad40a6">
+        <div class="csp-style-1bc2501ba4">Repair Description</div>
+        <div class="csp-style-4b85dbc6ad">${c.repairDescription}</div>
       </div>` : ''}
       ${c.rootCause ? `
-      <div style="margin-top:.8rem">
-        <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.3rem">Root Cause</div>
-        <div style="white-space:pre-wrap;font-size:.9rem">${c.rootCause}</div>
+      <div class="csp-style-6322ad40a6">
+        <div class="csp-style-1bc2501ba4">Root Cause</div>
+        <div class="csp-style-4b85dbc6ad">${c.rootCause}</div>
       </div>` : ''}
       ${c.attachmentNotes ? `
-      <div style="margin-top:.8rem">
-        <div style="font-size:.8rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.3rem">Attachments / Documents</div>
-        <div style="font-size:.9rem">${c.attachmentNotes}</div>
+      <div class="csp-style-6322ad40a6">
+        <div class="csp-style-1bc2501ba4">Attachments / Documents</div>
+        <div class="csp-style-d6e47aa9df">${c.attachmentNotes}</div>
       </div>` : ''}
 
-      <div class="form-actions" style="margin-top:1.25rem">
-        <button class="btn btn-secondary" onclick="Modal.close()">Close</button>
+      <div class="form-actions csp-style-b700c0fc47">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>
     `, 'lg');
   }
@@ -678,7 +673,7 @@ const ViewWarranty = (() => {
       <th>Raised Date</th><th>Vendor</th><th>Repair Date</th>
       <th>Est. Cost (₹)</th><th>Raised By</th>
     </tr></thead>
-    <tbody>${rows || '<tr><td colspan="9" style="text-align:center;color:#888">No claims recorded</td></tr>'}</tbody>
+    <tbody>${rows || '<tr><td class="csp-style-2a60f4d510" colspan="9">No claims recorded</td></tr>'}</tbody>
   </table>
   <div class="footer">
     Generated by Transformer FSP · ${today} · This report is for internal / customer handover purposes only.

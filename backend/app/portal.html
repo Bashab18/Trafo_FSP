@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transformer FSP · Live accounts</title>
+  <link rel="stylesheet" href="/portal/portal.css">
+  <script src="/portal/portal.js" defer></script>
+</head>
+<body>
+  <main>
+    <header><h1>Transformer FSP</h1><span>Live backend</span></header>
+    <p id="notice" role="status" aria-live="polite">Connecting to the server… Free hosting may take a minute to wake up.</p>
+    <section id="login-panel" hidden>
+      <h2>Sign in</h2>
+      <form id="login-form">
+        <label>Email <input id="email" type="email" autocomplete="username" required></label>
+        <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+        <label>Authenticator code, if enabled <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+        <button>Sign in</button>
+      </form>
+    </section>
+    <section id="account-panel" hidden>
+      <div class="heading"><div><h2 id="account-name">Account</h2><p id="account-detail"></p></div><button id="logout" type="button">Sign out</button></div>
+      <div class="grid">
+        <section class="card"><h3>Projects</h3><ul id="projects"></ul></section>
+        <section class="card"><h3>Transformers</h3><ul id="transformers"></ul></section>
+      </div>
+      <section class="card"><h3>Change password</h3>
+        <form id="password-form">
+          <label>Current password <input id="current-password" type="password" autocomplete="current-password" required></label>
+          <label>New password <input id="new-password" type="password" autocomplete="new-password" minlength="12" required></label>
+          <button>Change password</button>
+        </form>
+      </section>
+      <section id="admin-panel" class="card" hidden>
+        <h3>Tester accounts</h3>
+        <p>Each email must belong to the tester or be an address you control. Copy each temporary password once and give it directly to that tester.</p>
+        <form id="user-form">
+          <label>Name <input id="tester-name" maxlength="200" required></label>
+          <label>Email <input id="tester-email" type="email" maxlength="320" required></label>
+          <label>Role <select id="tester-role"><option value="VIEWER">Viewer</option><option value="QA_INSPECTOR">QA inspector</option><option value="FIELD_ENGINEER">Field engineer</option><option value="MANUFACTURER_ENGINEER">Manufacturer engineer</option><option value="PROJECT_MANAGER">Project manager</option><option value="SERVICE_MANAGER">Service manager</option><option value="PLANT_HEAD">Plant head</option><option value="SAFETY_OFFICER">Safety officer</option><option value="CUSTOMER_REP">Customer representative</option><option value="THIRD_PARTY_INSPECTOR">Third-party inspector</option></select></label>
+          <button>Create tester</button>
+        </form>
+        <div id="issued-password" class="issued" hidden></div>
+        <ul id="users"></ul>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

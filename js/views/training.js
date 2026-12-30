@@ -10,7 +10,7 @@
  *   trainingRecords — per-user completion records with computed expiry
  */
 
-const ViewTraining = (() => {
+const ViewTraining = globalThis.ViewTraining = (() => {
 
   /* ── Constants ────────────────────────────────────────────────────────── */
   const CATEGORIES = [
@@ -130,10 +130,10 @@ const ViewTraining = (() => {
       { key: 'matrix',  label: 'Competency Matrix' },
       { key: 'courses', label: 'Course Register' },
     ];
-    return `<div class="tab-bar" style="margin-bottom:1.25rem">
+    return `<div class="tab-bar csp-style-3ffdc92604">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              onclick="ViewTraining.switchTab('${t.key}')">${t.label}</div>`
+              data-tab="${t.key}" data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('${t.key}')`}">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -149,8 +149,8 @@ const ViewTraining = (() => {
     if (courses.length === 0) {
       return `<div class="empty-state">
         <p>No training courses defined yet.</p>
-        <button class="btn btn-primary" style="margin-top:.75rem"
-          onclick="ViewTraining.switchTab('courses')">Go to Course Register</button>
+        <button class="btn btn-primary csp-style-8c40c9a553"
+          data-csp-onclick="${sealDelegatedAction`ViewTraining.switchTab('courses')`}">Go to Course Register</button>
       </div>`;
     }
 
@@ -161,19 +161,19 @@ const ViewTraining = (() => {
 
     let bannerHtml = '';
     if (warnExpired > 0) {
-      bannerHtml += `<div class="alert alert-warning" style="margin-bottom:.85rem">
+      bannerHtml += `<div class="alert alert-warning csp-style-c5b093a5ac">
         ✗ <strong>${warnExpired}</strong> certification${warnExpired !== 1 ? 's' : ''} have <strong>expired</strong>.
         &nbsp;⚠ <strong>${warnExpiring}</strong> expiring within 60 days.
       </div>`;
     } else if (warnExpiring > 0) {
-      bannerHtml += `<div class="alert alert-info" style="margin-bottom:.85rem">
+      bannerHtml += `<div class="alert alert-info csp-style-c5b093a5ac">
         ⚠ <strong>${warnExpiring}</strong> certification${warnExpiring !== 1 ? 's' : ''} expiring within 60 days.
       </div>`;
     }
 
     // Legend
     const legendHtml = `
-      <div style="display:flex;gap:1rem;margin-bottom:.75rem;flex-wrap:wrap;font-size:.8125rem;align-items:center">
+      <div class="csp-style-62f8634a7d">
         <strong>Legend:</strong>
         <span><span class="badge badge-success">✓</span> Valid</span>
         <span><span class="badge badge-warning">⚠</span> Expiring ≤ 60 days</span>
@@ -183,9 +183,7 @@ const ViewTraining = (() => {
 
     // Matrix table — sticky first column for user names
     const headerCols = courses.map(c =>
-      `<th style="white-space:nowrap;font-size:.75rem;writing-mode:vertical-rl;
-                  transform:rotate(180deg);max-height:120px;min-width:36px;
-                  padding:.5rem .25rem;text-align:left">
+      `<th class="csp-style-6c9597facf">
         ${c.courseCode}</th>`
     ).join('');
 
@@ -197,19 +195,17 @@ const ViewTraining = (() => {
         const tip    = rec
           ? `Completed: ${rec.completedAt || '?'}${rec.expiresAt ? ' · Expires: ' + rec.expiresAt : ''}`
           : (canEditRecords ? 'Click to add record' : 'Not recorded');
-        return `<td style="text-align:center;${canEditRecords ? 'cursor:pointer;' : ''}padding:.35rem"
+        return `<td data-csp-style="text-align:center;${canEditRecords ? 'cursor:pointer;' : ''}padding:.35rem"
                     title="${tip}"
-                    ${canEditRecords ? `onclick="ViewTraining.openAddRecordModal('${u.id}','${c.id}')"` : ''}>
+                    ${canEditRecords ? `data-csp-onclick="${sealDelegatedAction`ViewTraining.openAddRecordModal('${u.id}','${c.id}')`}"` : ''}>
           ${statusBadge(status)}
         </td>`;
       }).join('');
 
       return `<tr>
-        <td style="white-space:nowrap;font-weight:600;font-size:.8rem;
-                   position:sticky;left:0;background:#fff;z-index:1;
-                   padding:.45rem .75rem;border-right:2px solid var(--color-border)">
+        <td class="csp-style-fb3ac2e7e6">
           ${u.fullName}
-          <div style="font-size:.7rem;color:var(--color-text-muted)">${roleLabel(u.role)}</div>
+          <div class="csp-style-348c0afd7f">${roleLabel(u.role)}</div>
         </td>
         ${cells}
       </tr>`;
@@ -218,12 +214,11 @@ const ViewTraining = (() => {
     return `
       ${bannerHtml}
       ${legendHtml}
-      <div style="overflow-x:auto">
-        <table class="data-table" style="border-collapse:collapse;table-layout:auto">
+      <div class="csp-style-0ddf068bfb">
+        <table class="data-table csp-style-5b899c1534">
           <thead>
             <tr>
-              <th style="position:sticky;left:0;background:#fff;z-index:2;
-                         border-right:2px solid var(--color-border);min-width:160px">Staff Member</th>
+              <th class="csp-style-70822de97f">Staff Member</th>
               ${headerCols}
             </tr>
           </thead>
@@ -244,35 +239,35 @@ const ViewTraining = (() => {
       : courses.map(c => {
           const trained = records.filter(r => r.courseId === c.id).length;
           const validityLabel = c.validityMonths === 0 || !c.validityMonths
-            ? '<span style="color:var(--color-text-muted)">No expiry</span>'
+            ? '<span class="csp-style-e5242a0e2c">No expiry</span>'
             : `${c.validityMonths} month${c.validityMonths !== 1 ? 's' : ''}`;
           return `<tr>
-            <td class="font-mono" style="font-size:.8rem">${c.courseCode}</td>
-            <td style="font-weight:600">${c.name}</td>
-            <td><span class="badge badge-info" style="font-size:.75rem">${CATEGORY_LABEL[c.category] || c.category}</span></td>
-            <td style="font-size:.8125rem">${validityLabel}</td>
-            <td style="text-align:center">
+            <td class="font-mono csp-style-a726b01e4d">${c.courseCode}</td>
+            <td class="csp-style-eed0f8fb89">${esc(c.name)}</td>
+            <td><span class="badge badge-info csp-style-0da13144de">${CATEGORY_LABEL[c.category] || c.category}</span></td>
+            <td class="csp-style-d04bb165c0">${validityLabel}</td>
+            <td class="csp-style-91a87015f4">
               ${trained > 0
                 ? `<span class="badge badge-success">${trained}</span>`
-                : `<span style="color:var(--color-text-muted)">0</span>`}
+                : `<span class="csp-style-e5242a0e2c">0</span>`}
             </td>
             <td>
               ${canManageCourses
-                ? `<button class="btn btn-outline btn-sm" onclick="ViewTraining.openEditCourseModal('${c.id}')">${iconEdit()}</button>`
+                ? `<button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTraining.openEditCourseModal('${c.id}')`}">${iconEdit()}</button>`
                 : ''}
             </td>
           </tr>`;
         }).join('');
 
     return `
-      <div style="display:flex;justify-content:flex-end;margin-bottom:.75rem">
-        ${canManageCourses ? `<button class="btn btn-primary" onclick="ViewTraining.openAddCourseModal()">${iconPlus()} Add Course</button>` : ''}
+      <div class="csp-style-731d0d4818">
+        ${canManageCourses ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTraining.openAddCourseModal()`}">${iconPlus()} Add Course</button>` : ''}
       </div>
       <div class="table-wrap">
         <table class="data-table">
           <thead><tr>
             <th>Code</th><th>Name</th><th>Category</th><th>Validity</th>
-            <th style="text-align:center">Staff Trained</th><th>Actions</th>
+            <th class="csp-style-91a87015f4">Staff Trained</th><th>Actions</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
@@ -307,8 +302,7 @@ const ViewTraining = (() => {
   function switchTab(tab) {
     _activeTab = tab;
     document.querySelectorAll('.tab-item').forEach(el => {
-      const m = el.getAttribute('onclick')?.match(/'([^']+)'/);
-      if (m) el.classList.toggle('active', m[1] === tab);
+      el.classList.toggle('active', el.dataset.tab === tab);
     });
     const content = document.getElementById('training-tab-content');
     if (content) content.innerHTML = _tabContent(tab);
@@ -326,7 +320,7 @@ const ViewTraining = (() => {
       <div class="form-group">
         <label for="crs-f-name" class="form-label">Course Name *</label>
         <input class="form-control" id="crs-f-name" required
-               value="${v.name || ''}" placeholder="e.g. IEC 60076 Transformer Standards">
+               value="${esc(v.name || '')}" placeholder="e.g. IEC 60076 Transformer Standards">
       </div>
       <div class="form-group">
         <label for="crs-f-category" class="form-label">Category *</label>
@@ -337,15 +331,15 @@ const ViewTraining = (() => {
         <input class="form-control" type="number" id="crs-f-validity" min="0"
                value="${v.validityMonths || 0}"
                placeholder="0 = no expiry">
-        <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">Enter 0 for certifications with no expiry date.</div>
+        <div class="csp-style-20d7e20fe1">Enter 0 for certifications with no expiry date.</div>
       </div>
       <div class="form-group">
         <label for="crs-f-desc" class="form-label">Description</label>
         <textarea class="form-control" id="crs-f-desc" rows="3"
-                  placeholder="Course objectives and scope">${v.description || ''}</textarea>
+                  placeholder="Course objectives and scope">${esc(v.description || '')}</textarea>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+      <div class="csp-style-762966ae72">
+        <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">${c ? 'Save Changes' : 'Add Course'}</button>
       </div>
     </form>`;
@@ -426,7 +420,7 @@ const ViewTraining = (() => {
 
     const currentStatus = existing ? computeStatus(existing, course) : 'NOT_DONE';
     const statusInfo    = existing
-      ? `<div class="alert alert-info" style="margin-bottom:1rem;font-size:.8125rem">
+      ? `<div class="alert alert-info csp-style-f81e45979f">
            Current record: Completed <strong>${fmtDate(existing.completedAt)}</strong>
            ${existing.expiresAt ? ` · Expires <strong>${fmtDate(existing.expiresAt)}</strong>` : ' · No expiry'}
            &nbsp;${statusBadge(currentStatus)}
@@ -435,10 +429,10 @@ const ViewTraining = (() => {
       : '';
 
     const validityNote = course.validityMonths > 0
-      ? `<div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">
+      ? `<div class="csp-style-20d7e20fe1">
            Expiry will be auto-computed as completed date + ${course.validityMonths} months.
          </div>`
-      : `<div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.25rem">This course has no expiry.</div>`;
+      : `<div class="csp-style-20d7e20fe1">This course has no expiry.</div>`;
 
     Modal.open(title, `
       ${statusInfo}
@@ -466,10 +460,10 @@ const ViewTraining = (() => {
           <textarea class="form-control" id="rec-f-notes" rows="2"
                     placeholder="Any additional notes">${existing ? (existing.notes || '') : ''}</textarea>
         </div>
-        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-762966ae72">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           ${existing && Auth.can(['ADMIN'])
-            ? `<button type="button" class="btn btn-danger" onclick="ViewTraining.deleteRecord('${existing.id}')">Delete</button>`
+            ? `<button type="button" class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTraining.deleteRecord('${existing.id}')`}">Delete</button>`
             : ''}
           <button type="submit" class="btn btn-primary">Save Record</button>
         </div>
@@ -509,6 +503,14 @@ const ViewTraining = (() => {
 
     // Delete existing record for this user+course to keep one active record
     const existing = recordFor(userId, courseId);
+    if (existing && !Auth.canDelete(existing)) {   // a colleague's record: renew it in place
+      DB.update('trainingRecords', existing.id, data);
+      DB.audit(u.id, 'TrainingRecord', existing.id, 'UPDATE', existing, { ...existing, ...data });
+      Modal.close();
+      toast('Training record updated ✓', 'success');
+      switchTab('matrix');
+      return;
+    }
     if (existing) {
       DB.audit(u.id, 'TrainingRecord', existing.id, 'DELETE', existing, null);
       DB.delete('trainingRecords', existing.id);
@@ -546,10 +548,10 @@ const ViewTraining = (() => {
         </div>
         <div class="form-group">
           <label for="redit-f-notes" class="form-label">Notes</label>
-          <textarea class="form-control" id="redit-f-notes" rows="2">${rec.notes || ''}</textarea>
+          <textarea class="form-control" id="redit-f-notes" rows="2">${esc(rec.notes || '')}</textarea>
         </div>
-        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-762966ae72">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>

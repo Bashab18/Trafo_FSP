@@ -4,7 +4,7 @@
  * Table: hotWorkPermits
  */
 
-const ViewHotWork = (() => {
+const ViewHotWork = globalThis.ViewHotWork = (() => {
 
   const WORK_TYPES = ['WELDING','GRINDING','CUTTING','BRAZING','SOLDERING','OPEN_FLAME','OTHER'];
 
@@ -74,7 +74,7 @@ const ViewHotWork = (() => {
       ACTIVE:     '<span class="badge badge-danger">ACTIVE</span>',
       SUSPENDED:  '<span class="badge badge-warning">SUSPENDED</span>',
       CLOSED:     '<span class="badge badge-success">CLOSED</span>',
-      CANCELLED:  '<span class="badge badge-outline" style="color:var(--color-text-muted);">CANCELLED</span>',
+      CANCELLED:  '<span class="badge badge-outline csp-style-721b6c8c14">CANCELLED</span>',
     };
     return map[status] || `<span class="badge badge-outline">${status}</span>`;
   }
@@ -90,25 +90,25 @@ const ViewHotWork = (() => {
     const u    = Auth.currentUser();
     const btns = [];
 
-    if (p.status === 'DRAFT' && Auth.can(['ADMIN','SAFETY_OFFICER'])) {
-      btns.push(`<button class="btn btn-sm btn-outline" onclick="ViewHotWork.issueHWP('${p.id}')">Issue</button>`);
+    if (p.status === 'DRAFT' && Auth.can(['ADMIN','SAFETY_OFFICER']) && !Auth.created(p)) {
+      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHotWork.issueHWP('${p.id}')`}">Issue</button>`);
     }
     if (p.status === 'ISSUED') {
-      btns.push(`<button class="btn btn-sm btn-primary" onclick="ViewHotWork.activateHWP('${p.id}')">Activate</button>`);
+      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.activateHWP('${p.id}')`}">Activate</button>`);
     }
     if (p.status === 'ACTIVE') {
-      btns.push(`<button class="btn btn-sm btn-outline" onclick="ViewHotWork.suspendHWP('${p.id}')">Suspend</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHotWork.suspendHWP('${p.id}')`}">Suspend</button>`);
     }
     if (p.status === 'SUSPENDED') {
-      btns.push(`<button class="btn btn-sm btn-primary" onclick="ViewHotWork.activateHWP('${p.id}')">Resume</button>`);
+      btns.push(`<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.activateHWP('${p.id}')`}">Resume</button>`);
     }
     if (p.status === 'ACTIVE' || p.status === 'SUSPENDED' || p.status === 'ISSUED') {
-      btns.push(`<button class="btn btn-sm btn-outline" style="color:#22c55e;" onclick="ViewHotWork.closeHWP('${p.id}')">Close</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline csp-style-6fe47583b2" data-csp-onclick="${sealDelegatedAction`ViewHotWork.closeHWP('${p.id}')`}">Close</button>`);
     }
     if (p.status !== 'CLOSED' && p.status !== 'CANCELLED') {
-      btns.push(`<button class="btn btn-sm btn-outline" style="color:#ef4444;" onclick="ViewHotWork.cancelHWP('${p.id}')">Cancel</button>`);
+      btns.push(`<button class="btn btn-sm btn-outline csp-style-9dd1207e58" data-csp-onclick="${sealDelegatedAction`ViewHotWork.cancelHWP('${p.id}')`}">Cancel</button>`);
     }
-    btns.push(`<button class="btn btn-sm btn-outline" onclick="ViewHotWork.printHWP('${p.id}')">Print</button>`);
+    btns.push(`<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHotWork.printHWP('${p.id}')`}">Print</button>`);
     return btns.join(' ');
   }
 
@@ -128,49 +128,48 @@ const ViewHotWork = (() => {
     const active  = permits.filter(p => p.status === 'ACTIVE');
 
     const activeCard = active.length > 0 ? `
-      <div style="border:2px solid #ef4444; border-radius:8px; background:#fef2f2; padding:1rem; margin-bottom:1rem;">
-        <div style="font-weight:700; color:#ef4444; margin-bottom:.5rem;">🔥 ACTIVE HOT WORK IN PROGRESS</div>
+      <div class="csp-style-ce130dc6bc">
+        <div class="csp-style-18b84ad2f9">🔥 ACTIVE HOT WORK IN PROGRESS</div>
         ${active.map(p => `
-          <div style="display:flex; align-items:center; gap:.75rem; padding:.35rem 0;
-            border-bottom:1px solid #fecaca; font-size:.875rem;">
-            <span style="font-weight:600; font-family:monospace;">${p.hwpCode}</span>
+          <div class="csp-style-b660adb229">
+            <span class="csp-style-173cf3afaf">${p.hwpCode}</span>
             <span>${WORK_TYPE_ICONS[p.workType] || ''} ${p.workType}</span>
-            <span style="color:#7f1d1d;">📍 ${p.location}</span>
-            <span style="color:#7f1d1d;">👁 Fire Watch: ${userName(p.fireWatcherId)}</span>
-            <span style="margin-left:auto; font-size:.75rem; color:#7f1d1d;">
+            <span class="csp-style-c699dcdfb1">📍 ${p.location}</span>
+            <span class="csp-style-c699dcdfb1">👁 Fire Watch: ${userName(p.fireWatcherId)}</span>
+            <span class="csp-style-3989dba423">
               Until: ${fmtDateTime(p.validTo)}
             </span>
           </div>`).join('')}
       </div>` : '';
 
     const rows = permits.length === 0
-      ? `<tr><td colspan="8" style="text-align:center; padding:2rem; color:var(--color-text-muted);">
+      ? `<tr><td class="csp-style-39cda39aab" colspan="8">
            No hot work permits for this project.
          </td></tr>`
       : permits.map(p => `
           <tr>
-            <td><span class="font-mono" style="font-size:.8125rem; font-weight:600;">${p.hwpCode}</span></td>
+            <td><span class="font-mono csp-style-b060611c5e">${p.hwpCode}</span></td>
             <td>${WORK_TYPE_ICONS[p.workType] || ''} ${p.workType}</td>
             <td>${p.location}</td>
             <td>${userName(p.fireWatcherId)}</td>
-            <td style="font-size:.8125rem;">${fmtDateTime(p.validFrom)}</td>
-            <td style="font-size:.8125rem;">${fmtDateTime(p.validTo)}</td>
+            <td class="csp-style-7962ce13f7">${fmtDateTime(p.validFrom)}</td>
+            <td class="csp-style-7962ce13f7">${fmtDateTime(p.validTo)}</td>
             <td>${statusBadge(p.status)}</td>
-            <td style="white-space:nowrap;">${actionButtons(p)}</td>
+            <td class="csp-style-a9efa5449f">${actionButtons(p)}</td>
           </tr>`).join('');
 
     renderMain(`
       <div class="page-header">
         <div>
           <div class="page-title">Hot Work Permits — ${project.projectCode}</div>
-          <div class="page-sub">${project.title} · ${project.clientName}</div>
+          <div class="page-sub">${esc(project.title)} · ${esc(project.clientName)}</div>
         </div>
-        <button class="btn btn-primary" onclick="ViewHotWork.openAddModal('${projectId}')">+ New Hot Work Permit</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.openAddModal('${projectId}')`}">+ New Hot Work Permit</button>
       </div>
 
       ${activeCard}
 
-      <div class="card" style="padding:0; overflow-x:auto;">
+      <div class="card csp-style-2163497481">
         <table class="data-table">
           <thead><tr>
             <th>HWP Code</th><th>Work Type</th><th>Location</th><th>Fire Watcher</th>
@@ -204,20 +203,20 @@ const ViewHotWork = (() => {
         ? pHWPs.sort((a,b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0]
         : null;
       return `
-        <tr style="cursor:pointer;" onclick="ViewHotWork.render('${p.id}')">
+        <tr class="csp-style-63d058f849" data-csp-onclick="${sealDelegatedAction`ViewHotWork.render('${p.id}')`}">
           <td>
-            <div class="font-mono" style="font-size:.8125rem; color:var(--color-text-muted);">${p.projectCode}</div>
-            <div style="font-weight:600;">${p.title}</div>
+            <div class="font-mono csp-style-728711384f">${p.projectCode}</div>
+            <div class="csp-style-0b87e9e0af">${esc(p.title)}</div>
           </td>
-          <td>${p.clientName}</td>
-          <td>${p.substationName || '—'}</td>
-          <td style="text-align:center;">${total}</td>
-          <td style="text-align:center;">
+          <td>${esc(p.clientName)}</td>
+          <td>${esc(p.substationName || '—')}</td>
+          <td class="csp-style-dac4fe6c9b">${total}</td>
+          <td class="csp-style-dac4fe6c9b">
             ${activeCount > 0
-              ? `<span class="badge badge-danger" style="font-size:.875rem;">🔥 ${activeCount} ACTIVE</span>`
+              ? `<span class="badge badge-danger csp-style-5163ecf44c">🔥 ${activeCount} ACTIVE</span>`
               : `<span class="badge badge-outline">—</span>`}
           </td>
-          <td style="font-size:.8125rem;">${latest ? fmtDate(latest.createdAt) : '—'}</td>
+          <td class="csp-style-7962ce13f7">${latest ? fmtDate(latest.createdAt) : '—'}</td>
           <td><button class="btn btn-sm btn-outline">View</button></td>
         </tr>`;
     }).join('');
@@ -227,12 +226,12 @@ const ViewHotWork = (() => {
         <div class="page-title">Hot Work Permits</div>
         <div class="page-sub">Select a project to manage hot work permits</div>
       </div>
-      <div class="card" style="padding:0; overflow-x:auto;">
+      <div class="card csp-style-2163497481">
         <table class="data-table">
           <thead><tr>
             <th>Project</th><th>Client</th><th>Substation</th>
-            <th style="text-align:center;">Total HWPs</th>
-            <th style="text-align:center;">Active</th>
+            <th class="csp-style-dac4fe6c9b">Total HWPs</th>
+            <th class="csp-style-dac4fe6c9b">Active</th>
             <th>Latest</th><th></th>
           </tr></thead>
           <tbody>${rows}</tbody>
@@ -247,7 +246,7 @@ const ViewHotWork = (() => {
     const workOrders = DB.filter('workOrders', wo => wo.projectId === projectId);
 
     const userOptions = users.map(u =>
-      `<option value="${u.id}">${u.fullName} (${u.role})</option>`
+      `<option value="${u.id}">${esc(u.fullName)} (${u.role})</option>`
     ).join('');
     const woOptions = workOrders.map(wo =>
       `<option value="${wo.id}">${wo.workOrderCode}</option>`
@@ -257,8 +256,8 @@ const ViewHotWork = (() => {
     ).join('');
 
     const precautionCheckboxes = DEFAULT_PRECAUTIONS.map((text, i) => `
-      <label style="display:flex; gap:.5rem; align-items:flex-start; margin-bottom:.4rem; font-size:.875rem; cursor:pointer;">
-        <input type="checkbox" id="hwp-prec-${i}" checked style="margin-top:.15rem; flex-shrink:0;" />
+      <label class="csp-style-f5171c1066">
+        <input class="csp-style-2e09643249" type="checkbox" id="hwp-prec-${i}" />
         <span>${text}</span>
       </label>`).join('');
 
@@ -271,9 +270,9 @@ const ViewHotWork = (() => {
     };
 
     Modal.open('New Hot Work Permit', `
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
+      <div class="csp-style-4f96fd12b6">
         <div class="form-group">
-          <label for="hwp-type" class="form-label">Work Type <span style="color:#ef4444">*</span></label>
+          <label for="hwp-type" class="form-label">Work Type <span class="csp-style-b0eb59c131">*</span></label>
           <select id="hwp-type" class="form-control">${typeOptions}</select>
         </div>
         <div class="form-group">
@@ -285,12 +284,12 @@ const ViewHotWork = (() => {
         </div>
       </div>
       <div class="form-group">
-        <label for="hwp-location" class="form-label">Location <span style="color:#ef4444">*</span></label>
+        <label for="hwp-location" class="form-label">Location <span class="csp-style-b0eb59c131">*</span></label>
         <input type="text" id="hwp-location" class="form-control"
           placeholder="e.g. Transformer bay 2, grid ref..." />
       </div>
       <div class="form-group">
-        <label for="hwp-desc" class="form-label">Description of work <span style="color:#ef4444">*</span></label>
+        <label for="hwp-desc" class="form-label">Description of work <span class="csp-style-b0eb59c131">*</span></label>
         <textarea id="hwp-desc" class="form-control" rows="2"
           placeholder="Describe the hot work activity..."></textarea>
       </div>
@@ -299,19 +298,19 @@ const ViewHotWork = (() => {
         <input type="text" id="hwp-equip" class="form-control"
           placeholder="e.g. Oxy-acetylene torch, angle grinder model..." />
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
+      <div class="csp-style-4f96fd12b6">
         <div class="form-group">
-          <label for="hwp-from" class="form-label">Valid From <span style="color:#ef4444">*</span></label>
+          <label for="hwp-from" class="form-label">Valid From <span class="csp-style-b0eb59c131">*</span></label>
           <input type="datetime-local" id="hwp-from" class="form-control" value="${toLocalInput(now)}" />
         </div>
         <div class="form-group">
-          <label for="hwp-to" class="form-label">Valid To <span style="color:#ef4444">*</span></label>
+          <label for="hwp-to" class="form-label">Valid To <span class="csp-style-b0eb59c131">*</span></label>
           <input type="datetime-local" id="hwp-to" class="form-control" value="${toLocalInput(to)}" />
         </div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
+      <div class="csp-style-4f96fd12b6">
         <div class="form-group">
-          <label for="hwp-firewatch" class="form-label">Fire Watch Person <span style="color:#ef4444">*</span></label>
+          <label for="hwp-firewatch" class="form-label">Fire Watch Person <span class="csp-style-b0eb59c131">*</span></label>
           <select id="hwp-firewatch" class="form-control">
             <option value="">— Select fire watcher —</option>
             ${userOptions}
@@ -323,15 +322,14 @@ const ViewHotWork = (() => {
         </div>
       </div>
       <div class="form-group">
-        <label class="form-label" style="margin-bottom:.5rem;">
-          <input type="checkbox" id="hwp-extinguisher" checked style="margin-right:.4rem;" />
+        <label class="form-label csp-style-e4917103c8">
+          <input class="csp-style-7558049d4a" type="checkbox" id="hwp-extinguisher" />
           Fire extinguisher verified present and charged
         </label>
       </div>
       <div class="form-group">
-        <label class="form-label" style="font-weight:600; margin-bottom:.5rem;">Safety Precautions Checklist</label>
-        <div style="background:var(--color-bg-alt); border:1px solid var(--color-border-light);
-          border-radius:6px; padding:.75rem;">
+        <label class="form-label csp-style-1c9a169705">Safety Precautions Checklist</label>
+        <div class="csp-style-9f08f73973">
           ${precautionCheckboxes}
         </div>
       </div>
@@ -339,9 +337,9 @@ const ViewHotWork = (() => {
         <label for="hwp-notes" class="form-label">Notes</label>
         <textarea id="hwp-notes" class="form-control" rows="2" placeholder="Additional notes..."></textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHotWork.createHWP('${projectId}')">Create Hot Work Permit</button>
+      <div class="csp-style-a515b617fa">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork.createHWP('${projectId}')`}">Create Hot Work Permit</button>
       </div>
     `, 'lg');
   }
@@ -417,6 +415,7 @@ const ViewHotWork = (() => {
     }
     const p = DB.find('hotWorkPermits', id);
     if (!p || p.status !== 'DRAFT') { toast('Permit must be in DRAFT to issue', 'error'); return; }
+    if (Auth.created(p)) { toast('Someone other than the person who prepared this permit must issue it', 'error'); return; }
     const u   = Auth.currentUser();
     const now = new Date().toISOString();
     DB.update('hotWorkPermits', id, { status: 'ISSUED', issuedById: u.id, updatedAt: now });
@@ -473,12 +472,12 @@ const ViewHotWork = (() => {
     }
 
     Modal.open('Close Hot Work Permit', `
-      <p style="font-size:.875rem; color:var(--color-text-muted); margin-bottom:1rem;">
+      <p class="csp-style-20a6027291">
         Closing permit <strong class="font-mono">${p.hwpCode}</strong>.
         Confirm post-work inspection before closing.
       </p>
       <div class="form-group">
-        <label style="display:flex; gap:.5rem; align-items:center; cursor:pointer; font-size:.875rem;">
+        <label class="csp-style-69cd0ebeb9">
           <input type="checkbox" id="hwp-close-inspection" />
           Post-work fire watch / inspection completed (minimum 60 min)
         </label>
@@ -488,9 +487,9 @@ const ViewHotWork = (() => {
         <textarea id="hwp-close-notes" class="form-control" rows="2"
           placeholder="Any observations or actions taken..."></textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHotWork._doClose('${id}')">Close Permit</button>
+      <div class="csp-style-a515b617fa">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHotWork._doClose('${id}')`}">Close Permit</button>
       </div>
     `, 'sm');
   }
@@ -535,12 +534,12 @@ const ViewHotWork = (() => {
 
     Modal.open('Cancel Permit', `
       <p>Cancel hot work permit <strong class="font-mono">${p.hwpCode}</strong>?</p>
-      <p style="font-size:.875rem; color:var(--color-text-muted); margin-top:.5rem;">
+      <p class="csp-style-d07106c9e4">
         This will mark the permit as cancelled. This cannot be undone.
       </p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Keep Permit</button>
-        <button class="btn btn-danger" onclick="ViewHotWork._doCancel('${id}')">Cancel Permit</button>
+      <div class="csp-style-a515b617fa">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Keep Permit</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewHotWork._doCancel('${id}')`}">Cancel Permit</button>
       </div>
     `, 'sm');
   }
@@ -574,7 +573,7 @@ const ViewHotWork = (() => {
     const precRows = DEFAULT_PRECAUTIONS.map((text, i) => {
       const checked = precautions.includes(text);
       return `<tr>
-        <td style="width:30px; text-align:center;">${checked ? '☑' : '☐'}</td>
+        <td class="csp-style-8fad0181b3">${checked ? '☑' : '☐'}</td>
         <td>${i + 1}. ${text}</td>
       </tr>`;
     }).join('');
@@ -611,12 +610,12 @@ const ViewHotWork = (() => {
 <div class="header">
   <div>
     <h1>Hot Work Permit</h1>
-    <div style="font-size:.875rem; color:#64748b; margin-top:.25rem;">
+    <div class="csp-style-4116694d72">
       ${project ? `${project.projectCode} — ${project.title}` : ''}
       ${wo ? ` | Work Order: ${wo.workOrderCode}` : ''}
     </div>
   </div>
-  <div style="text-align:right;">
+  <div class="csp-style-a527bac1ee">
     <div class="code">${p.hwpCode}</div>
     <span class="status-badge">${p.status}</span>
   </div>
@@ -632,8 +631,8 @@ const ViewHotWork = (() => {
     <div class="field"><label>Clear Radius</label><span>${p.hotWorkAreaClearRadius || 10} metres</span></div>
     <div class="field"><label>Fire Extinguisher Verified</label><span>${p.fireExtinguisherVerified ? '☑ Yes' : '☐ No'}</span></div>
   </div>
-  <div class="field" style="margin-top:.5rem;"><label>Description</label><span style="font-weight:400;">${p.description || '—'}</span></div>
-  ${p.equipmentUsed ? `<div class="field"><label>Equipment / Tools</label><span style="font-weight:400;">${p.equipmentUsed}</span></div>` : ''}
+  <div class="field csp-style-deb1e49545"><label>Description</label><span class="csp-style-f562876969">${esc(p.description || '—')}</span></div>
+  ${p.equipmentUsed ? `<div class="field"><label>Equipment / Tools</label><span class="csp-style-f562876969">${p.equipmentUsed}</span></div>` : ''}
 </div>
 
 <div class="section">
@@ -642,7 +641,7 @@ const ViewHotWork = (() => {
     <div class="field"><label>Requested By</label><span>${requester?.fullName || '—'}</span></div>
     <div class="field"><label>Issued By</label><span>${issuer?.fullName || 'Not yet issued'}</span></div>
     <div class="field"><label>Fire Watch Person</label><span>${fireWatch?.fullName || 'Not assigned'}</span></div>
-    ${inspector ? `<div class="field"><label>Post-Work Inspector</label><span>${inspector.fullName}</span></div>` : ''}
+    ${inspector ? `<div class="field"><label>Post-Work Inspector</label><span>${esc(inspector.fullName)}</span></div>` : ''}
   </div>
 </div>
 
@@ -653,7 +652,7 @@ const ViewHotWork = (() => {
   </table>
 </div>
 
-${p.notes ? `<div class="section"><div class="section-title">Notes</div><p style="font-size:.875rem;">${p.notes}</p></div>` : ''}
+${p.notes ? `<div class="section"><div class="section-title">Notes</div><p class="csp-style-5163ecf44c">${esc(p.notes)}</p></div>` : ''}
 
 ${p.status === 'CLOSED' ? `
 <div class="section">
@@ -667,20 +666,20 @@ ${p.status === 'CLOSED' ? `
 
 <div class="sig-row">
   <div class="sig-box">
-    <div style="margin-bottom:2rem;">Requestor Signature</div>
+    <div class="csp-style-ea03ff07bc">Requestor Signature</div>
     <div>${requester?.fullName || ''}</div>
   </div>
   <div class="sig-box">
-    <div style="margin-bottom:2rem;">Issuer Signature</div>
+    <div class="csp-style-ea03ff07bc">Issuer Signature</div>
     <div>${issuer?.fullName || ''}</div>
   </div>
   <div class="sig-box">
-    <div style="margin-bottom:2rem;">Fire Watcher Signature</div>
+    <div class="csp-style-ea03ff07bc">Fire Watcher Signature</div>
     <div>${fireWatch?.fullName || ''}</div>
   </div>
 </div>
 
-<div style="text-align:center; font-size:.75rem; color:#94a3b8; margin-top:2rem; border-top:1px solid #e2e8f0; padding-top:.75rem;">
+<div class="csp-style-cd3a2b3097">
   Printed: ${new Date().toLocaleString('en-ZA')}
   ${project ? ` | Project: ${project.projectCode}` : ''}
 </div>

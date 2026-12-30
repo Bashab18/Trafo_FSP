@@ -11,7 +11,7 @@
  *         securityBadgeNumber, idProofType, idProofRef, notes, createdAt, updatedAt
  */
 
-const ViewVisitors = (() => {
+const ViewVisitors = globalThis.ViewVisitors = (() => {
 
   const PURPOSE_ICONS = {
     AUDIT:        '🔍',
@@ -100,12 +100,8 @@ const ViewVisitors = (() => {
   /* ── On-site pulsing badge ────────────────────────────────────────────── */
 
   function onSiteBadge() {
-    return `<span style="
-      display:inline-flex; align-items:center; gap:.35rem;
-      background:#dcfce7; color:#16a34a; font-size:.72rem; font-weight:700;
-      padding:.15rem .55rem; border-radius:99px; border:1px solid #86efac;
-      animation: vis-pulse 1.8s ease-in-out infinite;">
-      <span style="width:6px;height:6px;background:#16a34a;border-radius:50%;display:inline-block;"></span>ON SITE
+    return `<span class="csp-style-7cc8e651cf">
+      <span class="csp-style-a3d9e9fb15"></span>ON SITE
     </span>
     <style>
       @keyframes vis-pulse {
@@ -120,24 +116,24 @@ const ViewVisitors = (() => {
   function renderOnSiteCard(projectId) {
     const onSite = onSiteVisitors(projectId);
     if (onSite.length === 0) {
-      return `<div style="border:2px solid var(--color-border); border-radius:8px; background:var(--color-bg-alt); padding:1rem; margin-bottom:1.5rem; color:var(--color-text-muted); font-size:.9rem;">
+      return `<div class="csp-style-45344abba9">
         🟢 Currently On Site — <strong>0</strong> visitor(s)
-        <span style="margin-left:.5rem; font-size:.82rem;">All visitors have checked out.</span>
+        <span class="csp-style-063834c7ba">All visitors have checked out.</span>
       </div>`;
     }
     const rows = onSite.map(v => `
-      <div style="display:flex; align-items:center; justify-content:space-between; padding:.45rem 0; border-bottom:1px solid #bbf7d0; flex-wrap:wrap; gap:.5rem;">
+      <div class="csp-style-047d957b93">
         <div>
-          <span style="font-weight:600">${escHtml(v.visitorName)}</span>
-          <span style="color:#166534; margin-left:.4rem; font-size:.85rem;">${escHtml(v.organisation || '—')}</span>
-          <span style="margin-left:.5rem; font-size:.82rem;">${purposeLabel(v.purposeOfVisit)}</span>
-          <span style="margin-left:.5rem; font-size:.78rem; color:#166534;">In: ${fmtTime(v.checkInAt)}</span>
-          <span style="margin-left:.4rem; font-size:.78rem; color:#166534;">Host: ${userName(v.hostUserId)}</span>
+          <span class="csp-style-eed0f8fb89">${escHtml(v.visitorName)}</span>
+          <span class="csp-style-6414f9dc54">${escHtml(v.organisation || '—')}</span>
+          <span class="csp-style-063834c7ba">${purposeLabel(v.purposeOfVisit)}</span>
+          <span class="csp-style-1185d148e5">In: ${fmtTime(v.checkInAt)}</span>
+          <span class="csp-style-26fafece40">Host: ${userName(v.hostUserId)}</span>
         </div>
-        <button class="btn btn-sm btn-outline" style="border-color:#16a34a; color:#16a34a;" onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>
+        <button class="btn btn-sm btn-outline csp-style-cf54e5e539" data-csp-onclick="${sealDelegatedAction`ViewVisitors.checkOut('${v.id}')`}">Check Out</button>
       </div>`).join('');
-    return `<div style="border:2px solid var(--color-success); border-radius:8px; background:#f0fdf4; padding:1rem; margin-bottom:1.5rem;">
-      <div style="font-weight:700; color:var(--color-success); margin-bottom:.5rem;">
+    return `<div class="csp-style-50b1f5f514">
+      <div class="csp-style-f1e78d8f52">
         🟢 Currently On Site — ${onSite.length} visitor(s)
       </div>
       ${rows}
@@ -153,23 +149,23 @@ const ViewVisitors = (() => {
     const canDelete = Auth.can(['ADMIN']);
     return list.map(v => `
       <tr>
-        <td><span class="font-mono" style="font-size:.82rem">${escHtml(v.visitCode || '—')}</span></td>
-        <td style="font-weight:500">${escHtml(v.visitorName)}</td>
-        <td style="font-size:.85rem">${escHtml(v.organisation || '—')}</td>
-        <td style="font-size:.82rem">${purposeLabel(v.purposeOfVisit)}</td>
-        <td style="font-size:.82rem">${fmtDT(v.checkInAt)}</td>
-        <td style="font-size:.82rem">${v.checkOutAt ? fmtDT(v.checkOutAt) : onSiteBadge()}</td>
-        <td style="font-size:.82rem">${escHtml(userName(v.hostUserId))}</td>
+        <td><span class="font-mono csp-style-1fe8667280">${escHtml(v.visitCode || '—')}</span></td>
+        <td class="csp-style-02a2d333e2">${escHtml(v.visitorName)}</td>
+        <td class="csp-style-9bcd21d223">${escHtml(v.organisation || '—')}</td>
+        <td class="csp-style-1fe8667280">${purposeLabel(v.purposeOfVisit)}</td>
+        <td class="csp-style-1fe8667280">${fmtDT(v.checkInAt)}</td>
+        <td class="csp-style-1fe8667280">${v.checkOutAt ? fmtDT(v.checkOutAt) : onSiteBadge()}</td>
+        <td class="csp-style-1fe8667280">${escHtml(userName(v.hostUserId))}</td>
         <td>
-          <div style="display:flex; gap:.25rem; flex-wrap:wrap; font-size:.75rem">
+          <div class="csp-style-60a0f74232">
             ${v.inductionDone ? '<span class="badge badge-success">Inducted</span>' : '<span class="badge badge-warning">No Induction</span>'}
             ${v.ppeIssued ? '<span class="badge badge-info">PPE Issued</span>' : ''}
           </div>
         </td>
         <td>
-          <div style="display:flex; gap:.35rem; flex-wrap:wrap">
-            ${!v.checkOutAt ? `<button class="btn btn-sm btn-outline" onclick="ViewVisitors.checkOut('${v.id}')">Check Out</button>` : ''}
-            ${canDelete ? `<button class="btn btn-sm btn-danger" onclick="ViewVisitors.deleteVisitor('${v.id}')">Delete</button>` : ''}
+          <div class="csp-style-cdd6c2c1ef">
+            ${!v.checkOutAt ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewVisitors.checkOut('${v.id}')`}">Check Out</button>` : ''}
+            ${canDelete ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewVisitors.deleteVisitor('${v.id}')`}">Delete</button>` : ''}
           </div>
         </td>
       </tr>`).join('');
@@ -198,16 +194,16 @@ const ViewVisitors = (() => {
     const rows = projects.map(p => {
       const projVis = allVis.filter(v => v.projectId === p.id);
       const onSite  = projVis.filter(v => !v.checkOutAt).length;
-      return `<tr style="cursor:pointer" onclick="ViewVisitors.render('${p.id}')">
-        <td><span class="font-mono" style="font-size:.82rem">${escHtml(p.projectCode || '—')}</span></td>
-        <td style="font-weight:500">${escHtml(p.title)}</td>
-        <td style="font-size:.85rem">${escHtml(p.clientName || '—')}</td>
-        <td style="font-size:.85rem">${escHtml(p.substationName || '—')}</td>
-        <td style="text-align:center"><span class="badge badge-outline">${projVis.length}</span></td>
-        <td style="text-align:center">
+      return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`ViewVisitors.render('${p.id}')`}">
+        <td><span class="font-mono csp-style-1fe8667280">${escHtml(p.projectCode || '—')}</span></td>
+        <td class="csp-style-02a2d333e2">${escHtml(p.title)}</td>
+        <td class="csp-style-9bcd21d223">${escHtml(p.clientName || '—')}</td>
+        <td class="csp-style-9bcd21d223">${escHtml(p.substationName || '—')}</td>
+        <td class="csp-style-91a87015f4"><span class="badge badge-outline">${projVis.length}</span></td>
+        <td class="csp-style-91a87015f4">
           ${onSite > 0
-            ? `<span class="badge badge-success" style="animation:vis-pulse 1.8s ease-in-out infinite">${onSite} On Site</span>`
-            : `<span class="badge badge-outline" style="color:var(--color-text-muted)">0</span>`}
+            ? `<span class="badge badge-success csp-style-a0f501538e">${onSite} On Site</span>`
+            : `<span class="badge badge-outline csp-style-e5242a0e2c">0</span>`}
         </td>
         <td><button class="btn btn-sm btn-primary">View Register</button></td>
       </tr>`;
@@ -221,7 +217,7 @@ const ViewVisitors = (() => {
         </div>
       </div>
       <style>@keyframes vis-pulse { 0%,100%{opacity:1}50%{opacity:.55} }</style>
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead>
             <tr>
@@ -229,8 +225,8 @@ const ViewVisitors = (() => {
               <th>Project</th>
               <th>Client</th>
               <th>Substation</th>
-              <th style="text-align:center">Total Visitors</th>
-              <th style="text-align:center">Currently On Site</th>
+              <th class="csp-style-91a87015f4">Total Visitors</th>
+              <th class="csp-style-91a87015f4">Currently On Site</th>
               <th></th>
             </tr>
           </thead>
@@ -259,16 +255,16 @@ const ViewVisitors = (() => {
           <div class="page-title">Visitor Register — ${escHtml(project.projectCode || project.title)}</div>
           <div class="page-sub">${escHtml(project.clientName || '')}${project.substationName ? ' · ' + escHtml(project.substationName) : ''}</div>
         </div>
-        <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewVisitors.printVisitorLog('${projectId}')">🖨 Print Log</button>
-          <button class="btn btn-outline btn-danger-soft" onclick="ViewVisitors.checkOutAll('${projectId}')">Check Out All</button>
-          <button class="btn btn-primary" onclick="ViewVisitors.openAddModal('${projectId}')">+ Register Visitor</button>
+        <div class="csp-style-e3065d76ff">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewVisitors.printVisitorLog('${projectId}')`}">🖨 Print Log</button>
+          <button class="btn btn-outline btn-danger-soft" data-csp-onclick="${sealDelegatedAction`ViewVisitors.checkOutAll('${projectId}')`}">Check Out All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewVisitors.openAddModal('${projectId}')`}">+ Register Visitor</button>
         </div>
       </div>
 
       ${renderOnSiteCard(projectId)}
 
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead>
             <tr>
@@ -309,7 +305,7 @@ const ViewVisitors = (() => {
 
     Modal.open(`Register Visitor — ${escHtml(project.projectCode || project.title)}`, `
       <form id="vis-add-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="vis-name" class="form-label">Visitor Name *</label>
             <input id="vis-name" class="form-control" type="text" placeholder="Full name" required>
@@ -319,7 +315,7 @@ const ViewVisitors = (() => {
             <input id="vis-org" class="form-control" type="text" placeholder="Company or organisation" required>
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="vis-desig" class="form-label">Designation</label>
             <input id="vis-desig" class="form-control" type="text" placeholder="Job title / designation">
@@ -332,7 +328,7 @@ const ViewVisitors = (() => {
             </select>
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="vis-vehicle" class="form-label">Vehicle Number</label>
             <input id="vis-vehicle" class="form-control" type="text" placeholder="e.g. MH12AB1234">
@@ -350,14 +346,14 @@ const ViewVisitors = (() => {
           <input id="vis-checkin" class="form-control" type="datetime-local" value="${nowLocalDT()}" required>
         </div>
 
-        <div style="border:1px solid var(--color-border-light); border-radius:6px; padding:.75rem; margin-bottom:1rem">
-          <div class="form-group" style="margin-bottom:.5rem">
-            <label style="display:flex; align-items:center; gap:.5rem; cursor:pointer; font-weight:500;">
-              <input type="checkbox" id="vis-induction" onchange="ViewVisitors._toggleInduction()">
+        <div class="csp-style-7fb1fced6a">
+          <div class="form-group csp-style-e9520ddd6e">
+            <label class="csp-style-7d617c4975">
+              <input type="checkbox" id="vis-induction" data-csp-onchange="${sealDelegatedAction`ViewVisitors._toggleInduction()`}">
               Induction Completed
             </label>
           </div>
-          <div id="vis-induction-group" style="display:none" class="form-group" style="margin-bottom:0">
+          <div id="vis-induction-group" class="form-group csp-style-6b99de8b69 csp-style-ef0b7a1148">
             <label for="vis-induction-by" class="form-label">Induction Conducted By</label>
             <select id="vis-induction-by" class="form-control">
               <option value="">Select person</option>
@@ -366,14 +362,14 @@ const ViewVisitors = (() => {
           </div>
         </div>
 
-        <div style="border:1px solid var(--color-border-light); border-radius:6px; padding:.75rem; margin-bottom:1rem">
-          <div class="form-group" style="margin-bottom:.5rem">
-            <label style="display:flex; align-items:center; gap:.5rem; cursor:pointer; font-weight:500;">
-              <input type="checkbox" id="vis-ppe" onchange="ViewVisitors._togglePPE()">
+        <div class="csp-style-7fb1fced6a">
+          <div class="form-group csp-style-e9520ddd6e">
+            <label class="csp-style-7d617c4975">
+              <input type="checkbox" id="vis-ppe" data-csp-onchange="${sealDelegatedAction`ViewVisitors._togglePPE()`}">
               PPE Issued
             </label>
           </div>
-          <div id="vis-ppe-group" style="display:none" class="form-group" style="margin-bottom:0">
+          <div id="vis-ppe-group" class="form-group csp-style-6b99de8b69 csp-style-ef0b7a1148">
             <label for="vis-ppe-details" class="form-label">PPE Details</label>
             <input id="vis-ppe-details" class="form-control" type="text" placeholder="e.g. Hard hat, safety boots, vest">
           </div>
@@ -384,7 +380,7 @@ const ViewVisitors = (() => {
           <input id="vis-access" class="form-control" type="text" placeholder="e.g. Control room, switchyard — no transformer bay">
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="vis-id-type" class="form-label">ID Proof Type</label>
             <select id="vis-id-type" class="form-control">
@@ -397,7 +393,7 @@ const ViewVisitors = (() => {
             <input id="vis-id-ref" class="form-control" type="text" placeholder="ID number or reference">
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="vis-badge" class="form-label">Security Badge Number</label>
             <input id="vis-badge" class="form-control" type="text" placeholder="Issued badge number">
@@ -407,8 +403,8 @@ const ViewVisitors = (() => {
           <label for="vis-notes" class="form-label">Notes</label>
           <textarea id="vis-notes" class="form-control" rows="2" placeholder="Any additional notes…"></textarea>
         </div>
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Check In Visitor</button>
         </div>
       </form>
@@ -537,13 +533,13 @@ const ViewVisitors = (() => {
     const v = DB.find('visitors', id);
     if (!v) return;
     Modal.open('Delete Visitor Record', `
-      <div class="alert alert-warning" style="margin-bottom:1rem">
+      <div class="alert alert-warning csp-style-363cdaa22c">
         <strong>Warning:</strong> This action cannot be undone.
       </div>
       <p>Delete visitor record <strong>${escHtml(v.visitCode || v.badgeNo || '—')} — ${escHtml(v.visitorName)}</strong>?</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewVisitors._confirmDelete('${id}')">Delete</button>
+      <div class="csp-style-042a0f64b6">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewVisitors._confirmDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }
@@ -574,7 +570,7 @@ const ViewVisitors = (() => {
 
     const tableRows = printList.map((v, i) => `
       <tr>
-        <td style="text-align:center">${i + 1}</td>
+        <td class="csp-style-91a87015f4">${i + 1}</td>
         <td>${escHtml(v.visitCode)}</td>
         <td>${escHtml(v.visitorName)}</td>
         <td>${escHtml(v.organisation || '—')}</td>
@@ -588,7 +584,7 @@ const ViewVisitors = (() => {
         <td>${escHtml(v.securityBadgeNumber || '—')}</td>
         <td>${fmtDT(v.checkInAt)}</td>
         <td>${v.checkOutAt ? fmtDT(v.checkOutAt) : 'ON SITE'}</td>
-        <td style="width:80px">&nbsp;</td>
+        <td class="csp-style-8573bae381">&nbsp;</td>
       </tr>`).join('');
 
     const html = `<!DOCTYPE html>
@@ -638,7 +634,7 @@ const ViewVisitors = (() => {
         <th>Signature</th>
       </tr>
     </thead>
-    <tbody>${tableRows || '<tr><td colspan="15" style="text-align:center;padding:12px;color:#888">No visitors recorded.</td></tr>'}</tbody>
+    <tbody>${tableRows || '<tr><td class="csp-style-aa4bb431e1" colspan="15">No visitors recorded.</td></tr>'}</tbody>
   </table>
   <div class="footer">
     <span>Printed: ${new Date().toLocaleString('en-IN')}</span>

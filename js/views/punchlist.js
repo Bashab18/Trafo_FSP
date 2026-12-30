@@ -12,7 +12,7 @@
  *         createdAt, updatedAt
  */
 
-const ViewPunchList = (() => {
+const ViewPunchList = globalThis.ViewPunchList = (() => {
 
   const CATEGORIES = [
     'CIVIL', 'ELECTRICAL', 'MECHANICAL', 'DOCUMENTATION',
@@ -101,7 +101,7 @@ const ViewPunchList = (() => {
   function userOptions(selectedId) {
     const users = DB.all('users');
     return `<option value="">— Unassigned —</option>` +
-      users.map(u => `<option value="${u.id}" ${selectedId === u.id ? 'selected' : ''}>${u.fullName}</option>`).join('');
+      users.map(u => `<option value="${u.id}" ${selectedId === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`).join('');
   }
 
   function isDone(status) {
@@ -119,8 +119,8 @@ const ViewPunchList = (() => {
     const color = pct === 100 ? 'var(--color-success)'
                 : pct > 50   ? 'var(--color-warning)'
                 :               'var(--color-danger)';
-    return `<div style="background:#e2e8f0; border-radius:99px; height:6px; width:100%;">
-      <div style="background:${color}; width:${pct}%; height:100%; border-radius:99px;"></div>
+    return `<div class="csp-style-1c13bab4d6">
+      <div data-csp-style="background:${color}; width:${pct}%; height:100%; border-radius:99px;"></div>
     </div>`;
   }
 
@@ -147,14 +147,14 @@ const ViewPunchList = (() => {
 
       ${workOrders.length === 0
         ? `<div class="empty-state"><p>No work orders found. Create a work order first.</p></div>`
-        : `<div class="card" style="padding:0; overflow-x:auto">
+        : `<div class="card csp-style-811b697b85">
             <table class="data-table">
               <thead><tr>
                 <th>Work Order</th>
                 <th>Type</th>
                 <th>Status</th>
-                <th style="text-align:center">Total Items</th>
-                <th style="text-align:center">Open</th>
+                <th class="csp-style-91a87015f4">Total Items</th>
+                <th class="csp-style-91a87015f4">Open</th>
                 <th>Resolved %</th>
                 <th>Actions</th>
               </tr></thead>
@@ -165,23 +165,23 @@ const ViewPunchList = (() => {
                   const open = items.filter(p => p.status === 'OPEN').length;
                   return `<tr>
                     <td>
-                      <div style="font-weight:600; cursor:pointer; color:var(--color-primary)"
-                           onclick="ViewPunchList.render('${wo.id}')">${wo.workOrderCode}</div>
+                      <div class="csp-style-1e5fd36772"
+                           data-csp-onclick="${sealDelegatedAction`ViewPunchList.render('${wo.id}')`}">${wo.workOrderCode}</div>
                     </td>
                     <td><span class="badge badge-info">${wo.type.replace(/_/g, ' ')}</span></td>
                     <td>${statusBadge(wo.status)}</td>
-                    <td style="text-align:center; font-weight:600">${total}</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-0ee3f89e5b">${total}</td>
+                    <td class="csp-style-91a87015f4">
                       ${open > 0
                         ? `<span class="badge badge-danger">${open}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
-                    <td style="min-width:120px">
-                      <div style="font-size:.8rem; color:var(--color-text-muted); margin-bottom:3px">${resolved}/${total} (${pct}%)</div>
-                      ${total > 0 ? progressBar(pct) : `<span style="color:var(--color-text-muted); font-size:.8rem">No items</span>`}
+                    <td class="csp-style-651945a073">
+                      <div class="csp-style-f973bb4d1b">${resolved}/${total} (${pct}%)</div>
+                      ${total > 0 ? progressBar(pct) : `<span class="csp-style-321119be3d">No items</span>`}
                     </td>
                     <td>
-                      <button class="btn btn-sm btn-outline" onclick="ViewPunchList.render('${wo.id}')">Open →</button>
+                      <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.render('${wo.id}')`}">Open →</button>
                     </td>
                   </tr>`;
                 }).join('')}
@@ -213,44 +213,44 @@ const ViewPunchList = (() => {
           <div class="page-title">Punch List — ${wo.workOrderCode}</div>
           <div class="page-sub">Pre-handover snag tracker</div>
         </div>
-        <div style="display:flex; gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewPunchList.render()">← All Work Orders</button>
-          <button class="btn btn-outline" onclick="ViewPunchList.printPunchList('${woId}')">🖨 Print</button>
-          <button class="btn btn-primary" onclick="ViewPunchList.openAddModal('${woId}')">+ Add Item</button>
+        <div class="csp-style-dd5596e165">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.render()`}">← All Work Orders</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.printPunchList('${woId}')`}">🖨 Print</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPunchList.openAddModal('${woId}')`}">+ Add Item</button>
         </div>
       </div>
 
       ${allClear
-        ? `<div class="alert alert-info" style="margin-bottom:1.25rem; text-align:center; font-size:1.1rem; font-weight:600; padding:1rem 1.5rem">
+        ? `<div class="alert alert-info csp-style-458bf40f3e">
              ✅ Punch List Clear! All ${total} items resolved/waived/closed. Ready for handover.
            </div>`
         : ''}
 
       <!-- Progress summary -->
-      <div class="card" style="padding:1.1rem; margin-bottom:1.25rem">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:.5rem; flex-wrap:wrap; gap:.5rem">
-          <div style="font-size:.9rem; font-weight:600">${resolved} / ${total} items resolved (${pct}%)</div>
-          <div style="display:flex; gap:.5rem; flex-wrap:wrap; font-size:.82rem; color:var(--color-text-muted)">
-            <span>Open: <strong style="color:var(--color-danger)">${items.filter(p => p.status === 'OPEN').length}</strong></span>
+      <div class="card csp-style-fc256fe32d">
+        <div class="csp-style-e642626425">
+          <div class="csp-style-51a0046e48">${resolved} / ${total} items resolved (${pct}%)</div>
+          <div class="csp-style-83807b4fd4">
+            <span>Open: <strong class="csp-style-2cb6eb9ba8">${items.filter(p => p.status === 'OPEN').length}</strong></span>
             <span>·</span>
-            <span>In Progress: <strong style="color:var(--color-warning)">${items.filter(p => p.status === 'IN_PROGRESS').length}</strong></span>
+            <span>In Progress: <strong class="csp-style-30d76ad8f3">${items.filter(p => p.status === 'IN_PROGRESS').length}</strong></span>
             <span>·</span>
-            <span>High Priority: <strong style="color:var(--color-danger)">${items.filter(p => p.priority === 'HIGH').length}</strong></span>
+            <span>High Priority: <strong class="csp-style-2cb6eb9ba8">${items.filter(p => p.priority === 'HIGH').length}</strong></span>
           </div>
         </div>
-        ${total > 0 ? progressBar(pct) : `<div style="color:var(--color-text-muted); font-size:.85rem">No items yet</div>`}
+        ${total > 0 ? progressBar(pct) : `<div class="csp-style-aa300c9c89">No items yet</div>`}
       </div>
 
       <!-- Filter bar -->
-      <div class="card" style="padding:.75rem 1rem; margin-bottom:1rem; display:flex; gap:.75rem; flex-wrap:wrap; align-items:center; background:var(--color-bg-alt)">
-        <span style="font-size:.85rem; color:var(--color-text-muted); font-weight:500">Filter:</span>
-        <select id="pl-filter-status" class="form-control" style="width:auto; padding:.3rem .6rem; font-size:.85rem"
-                onchange="ViewPunchList.filterPunchList('${woId}')">
+      <div class="card csp-style-cebd8a4e49">
+        <span class="csp-style-ae5a76a088">Filter:</span>
+        <select id="pl-filter-status" class="form-control csp-style-1057a9eaa2"
+                data-csp-onchange="${sealDelegatedAction`ViewPunchList.filterPunchList('${woId}')`}">
           <option value="">All Statuses</option>
           ${STATUSES.map(s => `<option value="${s}">${s.replace('_', ' ')}</option>`).join('')}
         </select>
-        <select id="pl-filter-cat" class="form-control" style="width:auto; padding:.3rem .6rem; font-size:.85rem"
-                onchange="ViewPunchList.filterPunchList('${woId}')">
+        <select id="pl-filter-cat" class="form-control csp-style-1057a9eaa2"
+                data-csp-onchange="${sealDelegatedAction`ViewPunchList.filterPunchList('${woId}')`}">
           <option value="">All Categories</option>
           ${CATEGORIES.map(c => `<option value="${c}">${categoryLabel(c)}</option>`).join('')}
         </select>
@@ -259,9 +259,9 @@ const ViewPunchList = (() => {
       ${items.length === 0
         ? `<div class="empty-state">
              <p>No punch items yet for this work order.</p>
-             <button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewPunchList.openAddModal('${woId}')">+ Add First Item</button>
+             <button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewPunchList.openAddModal('${woId}')`}">+ Add First Item</button>
            </div>`
-        : `<div class="card" style="padding:0; overflow-x:auto">
+        : `<div class="card csp-style-811b697b85">
              <table class="data-table">
                <thead><tr>
                  <th>Code</th>
@@ -289,22 +289,22 @@ const ViewPunchList = (() => {
     }
     return items.map(p => `
       <tr>
-        <td><span class="font-mono" style="font-size:.82rem">${p.punchCode}</span></td>
-        <td style="font-size:.85rem; white-space:nowrap">${categoryLabel(p.category)}</td>
+        <td><span class="font-mono csp-style-1fe8667280">${p.punchCode}</span></td>
+        <td class="csp-style-c3af507876">${categoryLabel(p.category)}</td>
         <td>
-          <div style="font-weight:500">${p.title}</div>
-          ${p.description ? `<div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.15rem">${p.description.slice(0, 80)}${p.description.length > 80 ? '…' : ''}</div>` : ''}
+          <div class="csp-style-02a2d333e2">${esc(p.title)}</div>
+          ${p.description ? `<div class="csp-style-2b1e502c40">${esc(p.description.slice(0, 80))}${p.description.length > 80 ? '…' : ''}</div>` : ''}
         </td>
         <td>${priorityBadge(p.priority)}</td>
         <td>${statusBadge(p.status)}</td>
-        <td style="font-size:.82rem">${userName(p.raisedById)}</td>
-        <td style="font-size:.82rem">${p.assignedToId ? userName(p.assignedToId) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-        <td style="font-size:.82rem">${p.targetDate ? fmtDate(p.targetDate) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-        <td style="font-size:.82rem">${p.resolvedAt ? fmtDate(p.resolvedAt) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+        <td class="csp-style-1fe8667280">${userName(p.raisedById)}</td>
+        <td class="csp-style-1fe8667280">${p.assignedToId ? userName(p.assignedToId) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+        <td class="csp-style-1fe8667280">${p.targetDate ? fmtDate(p.targetDate) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+        <td class="csp-style-1fe8667280">${p.resolvedAt ? fmtDate(p.resolvedAt) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
         <td>
-          <div style="display:flex; gap:.4rem; flex-wrap:wrap">
-            <button class="btn btn-sm btn-outline" onclick="ViewPunchList.openUpdateModal('${p.id}')">Update</button>
-            ${isAdmin && p.status === 'OPEN' ? `<button class="btn btn-sm btn-danger" onclick="ViewPunchList.deleteItem('${p.id}')">Delete</button>` : ''}
+          <div class="csp-style-a72071ae38">
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPunchList.openUpdateModal('${p.id}')`}">Update</button>
+            ${isAdmin && p.status === 'OPEN' ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPunchList.deleteItem('${p.id}')`}">Delete</button>` : ''}
           </div>
         </td>
       </tr>
@@ -333,7 +333,7 @@ const ViewPunchList = (() => {
 
     Modal.open(`New Punch Item — ${wo.workOrderCode}`, `
       <form id="pl-add-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="pl-cat" class="form-label">Category *</label>
             <select id="pl-cat" class="form-control" required>
@@ -359,7 +359,7 @@ const ViewPunchList = (() => {
           <textarea id="pl-desc" class="form-control" rows="3" placeholder="Detailed description of the issue, location, specification reference…"></textarea>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="pl-assign" class="form-label">Assigned To</label>
             <select id="pl-assign" class="form-control">
@@ -372,8 +372,8 @@ const ViewPunchList = (() => {
           </div>
         </div>
 
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Item</button>
         </div>
       </form>
@@ -432,17 +432,17 @@ const ViewPunchList = (() => {
     if (!p) { toast('Item not found', 'danger'); return; }
 
     Modal.open(`Update Punch Item — ${p.punchCode}`, `
-      <div style="padding:.6rem .85rem; border-radius:6px; background:var(--color-bg-alt); border:1px solid var(--color-border-light); margin-bottom:1rem">
-        <div style="font-size:.78rem; color:var(--color-text-muted); margin-bottom:.3rem">${categoryLabel(p.category)}</div>
-        <div style="font-weight:600">${p.title}</div>
-        ${p.description ? `<div style="font-size:.82rem; color:var(--color-text-muted); margin-top:.2rem">${p.description}</div>` : ''}
+      <div class="csp-style-08981219f1">
+        <div class="csp-style-b0690f7760">${categoryLabel(p.category)}</div>
+        <div class="csp-style-eed0f8fb89">${esc(p.title)}</div>
+        ${p.description ? `<div class="csp-style-55448f1220">${esc(p.description)}</div>` : ''}
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+      <div class="csp-style-cdbe4cf058">
         <div class="form-group">
           <label for="pl-upd-status" class="form-label">Status *</label>
           <select id="pl-upd-status" class="form-control"
-                  onchange="ViewPunchList._toggleResolutionNote()">
+                  data-csp-onchange="${sealDelegatedAction`ViewPunchList._toggleResolutionNote()`}">
             ${STATUSES.map(s => `<option value="${s}" ${p.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`).join('')}
           </select>
         </div>
@@ -454,7 +454,7 @@ const ViewPunchList = (() => {
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+      <div class="csp-style-cdbe4cf058">
         <div class="form-group">
           <label for="pl-upd-assign" class="form-label">Assigned To</label>
           <select id="pl-upd-assign" class="form-control">
@@ -468,15 +468,15 @@ const ViewPunchList = (() => {
       </div>
 
       <div class="form-group" id="pl-upd-res-group"
-           style="display:${['RESOLVED', 'WAIVED'].includes(p.status) ? '' : 'none'}">
+           data-csp-style="display:${['RESOLVED', 'WAIVED'].includes(p.status) ? '' : 'none'}">
         <label for="pl-upd-resolution" class="form-label">Resolution Note / Waiver Justification <span id="pl-upd-res-required">${['RESOLVED', 'WAIVED'].includes(p.status) ? '*' : ''}</span></label>
         <textarea id="pl-upd-resolution" class="form-control" rows="3"
                   placeholder="Describe how this item was resolved, or why it is waived…">${p.resolutionNote || ''}</textarea>
       </div>
 
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewPunchList.updateItem('${itemId}')">Save Changes</button>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPunchList.updateItem('${itemId}')`}">Save Changes</button>
       </div>
     `);
   }
@@ -555,7 +555,7 @@ const ViewPunchList = (() => {
     if (!p) { toast('Item not found', 'danger'); return; }
     if (p.status !== 'OPEN') { toast('Only OPEN items can be deleted', 'danger'); return; }
 
-    Modal.confirmDanger('Delete Punch Item', `Delete punch item ${p.punchCode} — "${p.title}"? This cannot be undone.`, () => {
+    Modal.confirmDanger('Delete Punch Item', `Delete punch item ${p.punchCode} — "${esc(p.title)}"? This cannot be undone.`, () => {
       const u = Auth.currentUser();
       DB.audit(u.id, 'PunchList', itemId, 'DELETE', p, null);
       DB.delete('punchItems', itemId);
@@ -584,18 +584,18 @@ const ViewPunchList = (() => {
 
     const rows = items.map(p => `
       <tr>
-        <td style="font-family:monospace; font-size:11px; white-space:nowrap">${p.punchCode}</td>
-        <td style="font-size:12px">${categoryLabel(p.category)}</td>
-        <td style="font-size:12px; max-width:220px">
-          <div style="font-weight:600">${p.title}</div>
-          ${p.description ? `<div style="color:#666; font-size:11px; margin-top:2px">${p.description.slice(0, 100)}${p.description.length > 100 ? '…' : ''}</div>` : ''}
+        <td class="csp-style-3d71ff38a7">${p.punchCode}</td>
+        <td class="csp-style-6cb285c61d">${categoryLabel(p.category)}</td>
+        <td class="csp-style-4b17064b30">
+          <div class="csp-style-eed0f8fb89">${esc(p.title)}</div>
+          ${p.description ? `<div class="csp-style-7535e58042">${esc(p.description.slice(0, 100))}${p.description.length > 100 ? '…' : ''}</div>` : ''}
         </td>
-        <td style="font-size:11px; font-weight:700; color:${priColor[p.priority] || '#333'}">${p.priority}</td>
-        <td style="font-size:11px; font-weight:700; color:${stColor[p.status] || '#333'}">${p.status.replace('_', ' ')}</td>
-        <td style="font-size:11px">${userName(p.assignedToId)}</td>
-        <td style="font-size:11px">${p.targetDate ? fmtDate(p.targetDate) : '—'}</td>
-        <td style="font-size:11px">${p.resolvedAt ? fmtDate(p.resolvedAt) : '—'}</td>
-        <td style="font-size:11px; max-width:160px">${p.resolutionNote || '—'}</td>
+        <td data-csp-style="font-size:11px; font-weight:700; color:${priColor[p.priority] || '#333'}">${p.priority}</td>
+        <td data-csp-style="font-size:11px; font-weight:700; color:${stColor[p.status] || '#333'}">${p.status.replace('_', ' ')}</td>
+        <td class="csp-style-11a508128d">${userName(p.assignedToId)}</td>
+        <td class="csp-style-11a508128d">${p.targetDate ? fmtDate(p.targetDate) : '—'}</td>
+        <td class="csp-style-11a508128d">${p.resolvedAt ? fmtDate(p.resolvedAt) : '—'}</td>
+        <td class="csp-style-45a76494e9">${p.resolutionNote || '—'}</td>
       </tr>
     `).join('');
 
@@ -636,23 +636,23 @@ const ViewPunchList = (() => {
     </div>
     <div class="kpi">
       <div class="kpi-label">Resolved</div>
-      <div class="kpi-value" style="color:${progColor}">${resolved}</div>
+      <div class="kpi-value" data-csp-style="color:${progColor}">${resolved}</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">Open</div>
-      <div class="kpi-value" style="color:#dc2626">${items.filter(p => p.status === 'OPEN').length}</div>
+      <div class="kpi-value csp-style-2056554381">${items.filter(p => p.status === 'OPEN').length}</div>
     </div>
     <div class="kpi">
       <div class="kpi-label">High Priority</div>
-      <div class="kpi-value" style="color:#dc2626">${items.filter(p => p.priority === 'HIGH').length}</div>
+      <div class="kpi-value csp-style-2056554381">${items.filter(p => p.priority === 'HIGH').length}</div>
     </div>
   </div>
 
-  <div style="font-size:12px; font-weight:600; margin-bottom:4px">Progress: ${resolved}/${total} items (${pct}%)</div>
-  <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+  <div class="csp-style-4837051a10">Progress: ${resolved}/${total} items (${pct}%)</div>
+  <div class="prog-bar"><div class="prog-fill" data-csp-style="width:${pct}%"></div></div>
 
   ${items.length === 0
-    ? `<p style="color:#888; text-align:center; padding:24px">No punch items recorded for this work order.</p>`
+    ? `<p class="csp-style-c23241c291">No punch items recorded for this work order.</p>`
     : `<table>
         <thead><tr>
           <th>Code</th>

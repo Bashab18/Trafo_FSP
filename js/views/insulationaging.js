@@ -6,7 +6,7 @@
  * Codes: INS-001, INS-002 …
  */
 
-const ViewInsulationAging = (() => {
+const ViewInsulationAging = globalThis.ViewInsulationAging = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
   const CONDITIONS = ['NEW', 'GOOD', 'FAIR', 'POOR', 'CRITICAL'];
@@ -31,7 +31,7 @@ const ViewInsulationAging = (() => {
 
   /* ── Badge helpers ───────────────────────────────────────────────────── */
   function conditionBadge(cond) {
-    if (!cond) return '<span style="color:var(--color-text-muted)">—</span>';
+    if (!cond) return '<span class="csp-style-e5242a0e2c">—</span>';
     const m = CONDITION_META[cond] || CONDITION_META.CRITICAL;
     return `<span class="badge ${m.badgeCls}">${m.label}</span>`;
   }
@@ -184,8 +184,8 @@ const ViewInsulationAging = (() => {
     const xEnd      = xScale(span);
 
     return `
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"
-           style="display:block;max-width:100%;overflow:visible">
+      <svg class="csp-style-2668b10865" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"
+          >
 
         <!-- Background bar (full life span) -->
         <rect x="${padX}" y="${barY}" width="${barW}" height="${barH}" rx="4"
@@ -239,7 +239,7 @@ const ViewInsulationAging = (() => {
     // Oldest first, up to 8 points
     const data = [...assessments].reverse().slice(-8);
     if (data.length < 2) {
-      return `<div style="font-size:.82rem;color:var(--color-text-muted);padding:.5rem 0">Need at least 2 assessments for a trend chart.</div>`;
+      return `<div class="csp-style-610408d822">Need at least 2 assessments for a trend chart.</div>`;
     }
 
     const W = 420, H = 130, padL = 36, padR = 16, padT = 12, padB = 36;
@@ -297,8 +297,8 @@ const ViewInsulationAging = (() => {
     ).join(' ');
 
     return `
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"
-           style="display:block;max-width:100%;overflow:visible">
+      <svg class="csp-style-2668b10865" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"
+          >
         <defs>
           <linearGradient id="ins-trend-grad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="var(--color-primary)" stop-opacity="0.25"/>
@@ -333,13 +333,13 @@ const ViewInsulationAging = (() => {
 
   /* ── Mini remaining-life bar (fleet overview) ────────────────────────── */
   function miniLifeBar(pct, cond) {
-    if (pct == null) return `<span style="color:var(--color-text-muted)">—</span>`;
+    if (pct == null) return `<span class="csp-style-e5242a0e2c">—</span>`;
     const color = conditionColor(cond || 'FAIR');
-    return `<div style="display:flex;align-items:center;gap:.5rem">
-      <div style="width:80px;height:7px;background:var(--color-border);border-radius:4px;overflow:hidden;flex-shrink:0">
-        <div style="width:${Math.max(0,Math.min(100,pct))}%;height:100%;background:${color};border-radius:4px"></div>
+    return `<div class="csp-style-615b9ada2b">
+      <div class="csp-style-c921232886">
+        <div data-csp-style="width:${Math.max(0,Math.min(100,pct))}%;height:100%;background:${color};border-radius:4px"></div>
       </div>
-      <span style="font-size:.8rem;font-weight:600;color:${color}">${pct}%</span>
+      <span data-csp-style="font-size:.8rem;font-weight:600;color:${color}">${pct}%</span>
     </div>`;
   }
 
@@ -364,16 +364,16 @@ const ViewInsulationAging = (() => {
           <div class="page-sub">IEC 60076-7 Arrhenius thermal aging model — remaining insulation life estimation</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewInsulationAging.openAddModal()">+ New Assessment</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal()`}">+ New Assessment</button>
         </div>
       </div>
 
       <!-- Fleet KPI strip -->
       ${renderFleetKPIs(transformers)}
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
-          <h3 style="font-size:.9rem;margin:0">Fleet Insulation Status</h3>
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-e0e600b591">
+          <h3 class="csp-style-42f8c5f3a5">Fleet Insulation Status</h3>
         </div>
         <table class="data-table">
           <thead>
@@ -389,24 +389,24 @@ const ViewInsulationAging = (() => {
               : transformers.map(t => {
                   const latest = latestAssessment(t.id);
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewInsulationAging.render('${t.id}')">${t.tagNumber}</td>
-                    <td style="font-size:.82rem;font-family:monospace">${t.serialNumber}</td>
+                    <td class="font-medium csp-style-d760798ee1"
+                        data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.render('${t.id}')`}">${t.tagNumber}</td>
+                    <td class="csp-style-2a49d3428e">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td style="font-size:.85rem">${latest ? fmtD(latest.assessedDate) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                    <td class="csp-style-9bcd21d223">${latest ? fmtD(latest.assessedDate) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                     <td>
                       ${latest
                         ? miniLifeBar(latest.remainingLifePct, latest.condition)
-                        : '<span style="color:var(--color-text-muted)">—</span>'}
+                        : '<span class="csp-style-e5242a0e2c">—</span>'}
                     </td>
-                    <td>${latest ? conditionBadge(latest.condition) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                    <td style="font-size:.82rem;max-width:200px;white-space:normal">
-                      ${latest ? (RECOMMENDATIONS[latest.condition] || '—') : '<span style="color:var(--color-text-muted)">—</span>'}
+                    <td>${latest ? conditionBadge(latest.condition) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                    <td class="csp-style-681a4144ea">
+                      ${latest ? (RECOMMENDATIONS[latest.condition] || '—') : '<span class="csp-style-e5242a0e2c">—</span>'}
                     </td>
                     <td>
-                      <div style="display:flex;gap:.3rem">
-                        <button class="btn btn-sm btn-outline" onclick="ViewInsulationAging.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewInsulationAging.openAddModal('${t.id}')">+ Assess</button>
+                      <div class="csp-style-e81a0b93b6">
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal('${t.id}')`}">+ Assess</button>
                       </div>
                     </td>
                   </tr>`;
@@ -431,11 +431,11 @@ const ViewInsulationAging = (() => {
       { label: 'CRITICAL',          value: counts.CRITICAL,           color: '#dc2626' },
       { label: 'Not Yet Assessed',  value: counts.unassessed,         color: 'var(--color-text-muted)' },
     ];
-    return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1rem;margin-bottom:1.25rem">
+    return `<div class="csp-style-e388bc02f3">
       ${kpis.map(k => `
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.8rem;font-weight:700;color:${k.color}">${k.value}</div>
-          <div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.2rem">${k.label}</div>
+        <div class="card csp-style-860db85bee">
+          <div data-csp-style="font-size:1.8rem;font-weight:700;color:${k.color}">${k.value}</div>
+          <div class="csp-style-15631ecc7f">${k.label}</div>
         </div>`).join('')}
     </div>`;
   }
@@ -461,18 +461,17 @@ const ViewInsulationAging = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${assessments.length} assessment(s)</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="ViewInsulationAging.render()">All Transformers</button>
-          <button class="btn btn-primary" onclick="ViewInsulationAging.openAddModal('${t.id}')">+ New Assessment</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.render()`}">All Transformers</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal('${t.id}')`}">+ New Assessment</button>
         </div>
       </div>
 
       ${latest ? `
         <!-- Latest assessment summary card -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.25rem;align-items:start">
-          <div class="card" style="padding:1.25rem">
-            <div style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;
-                        letter-spacing:.05em;margin-bottom:.75rem">Latest Assessment — ${fmtD(latest.assessedDate)}</div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+        <div class="csp-style-4c7530a4b6">
+          <div class="card csp-style-a88071cf58">
+            <div class="csp-style-68bb0e2d8d">Latest Assessment — ${fmtD(latest.assessedDate)}</div>
+            <div class="csp-style-6eff6b2841">
               ${[
                 ['Assessment Code',     latest.assessmentCode],
                 ['Design Life',         (latest.designLifeYears || 40) + ' years'],
@@ -488,47 +487,45 @@ const ViewInsulationAging = (() => {
                 ['Cooling Type',        latest.coolingType || '—'],
               ].map(([lbl, val]) => `
                 <div>
-                  <div style="font-size:.7rem;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em">${lbl}</div>
-                  <div style="font-weight:600;font-size:.9rem">${val}</div>
+                  <div class="csp-style-7431c2ca3c">${lbl}</div>
+                  <div class="csp-style-ed6db4dff7">${val}</div>
                 </div>`).join('')}
             </div>
-            <div style="margin-top:1rem;display:flex;align-items:center;gap:.75rem">
+            <div class="csp-style-3efc45b298">
               <div>${conditionBadge(latest.condition)}</div>
-              <div style="font-size:.85rem;color:var(--color-text-muted)">${RECOMMENDATIONS[latest.condition] || ''}</div>
+              <div class="csp-style-e5bf63b2af">${RECOMMENDATIONS[latest.condition] || ''}</div>
             </div>
           </div>
-          <div class="card" style="padding:1.25rem">
-            <div style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;
-                        letter-spacing:.05em;margin-bottom:.75rem">Lifecycle Timeline</div>
-            <div style="overflow-x:auto">${buildLifecycleBar(latest)}</div>
+          <div class="card csp-style-a88071cf58">
+            <div class="csp-style-68bb0e2d8d">Lifecycle Timeline</div>
+            <div class="csp-style-0ddf068bfb">${buildLifecycleBar(latest)}</div>
           </div>
         </div>
 
         <!-- Trend chart -->
         ${assessments.length >= 2 ? `
-        <div class="card" style="padding:1.25rem;margin-bottom:1.25rem">
-          <div style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;
-                      letter-spacing:.05em;margin-bottom:.75rem">Remaining Life Trend</div>
-          <div style="overflow-x:auto">${buildTrendChart(assessments)}</div>
+        <div class="card csp-style-1b9651e332">
+          <div class="csp-style-a9aa637b30">Remaining Life Trend</div>
+          <div class="csp-style-0ddf068bfb">${buildTrendChart(assessments)}</div>
         </div>` : ''}
 
         ${latest.notes ? `
-        <div class="alert alert-info" style="margin-bottom:1.25rem">
-          <strong>Notes:</strong> ${latest.notes}
+        <div class="alert alert-info csp-style-3ffdc92604">
+          <strong>Notes:</strong> ${esc(latest.notes)}
         </div>` : ''}
       ` : `
-        <div class="empty-state" style="margin-bottom:1.25rem">
+        <div class="empty-state csp-style-3ffdc92604">
           <p>No insulation assessments recorded for this transformer yet.</p>
-          <button class="btn btn-primary" style="margin-top:.75rem"
-            onclick="ViewInsulationAging.openAddModal('${t.id}')">+ New Assessment</button>
+          <button class="btn btn-primary csp-style-8c40c9a553"
+            data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.openAddModal('${t.id}')`}">+ New Assessment</button>
         </div>
       `}
 
       <!-- Assessment history table -->
       ${assessments.length > 0 ? `
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
-          <h3 style="font-size:.9rem;margin:0">Assessment History (${assessments.length})</h3>
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-e0e600b591">
+          <h3 class="csp-style-42f8c5f3a5">Assessment History (${assessments.length})</h3>
         </div>
         <table class="data-table">
           <thead>
@@ -541,8 +538,8 @@ const ViewInsulationAging = (() => {
           <tbody>
             ${assessments.map(a => `
               <tr>
-                <td style="font-family:monospace;font-size:.82rem">${a.assessmentCode}</td>
-                <td style="font-size:.85rem">${fmtD(a.assessedDate)}</td>
+                <td class="csp-style-036b5a8d57">${a.assessmentCode}</td>
+                <td class="csp-style-9bcd21d223">${fmtD(a.assessedDate)}</td>
                 <td>${(+a.currentAgeYears || 0).toFixed(1)}</td>
                 <td>${a.degreeOfPolymerization || '—'}</td>
                 <td>${a.moisturePercent != null ? a.moisturePercent + '%' : '—'}</td>
@@ -552,7 +549,7 @@ const ViewInsulationAging = (() => {
                 <td>${conditionBadge(a.condition)}</td>
                 ${isAdmin ? `<td>
                   <button class="btn btn-sm btn-danger"
-                    onclick="ViewInsulationAging.deleteAssessment('${a.id}','${t.id}')">Delete</button>
+                    data-csp-onclick="${sealDelegatedAction`ViewInsulationAging.deleteAssessment('${a.id}','${t.id}')`}">Delete</button>
                 </td>` : ''}
               </tr>`).join('')}
           </tbody>
@@ -574,10 +571,10 @@ const ViewInsulationAging = (() => {
 
     Modal.open('New Insulation Assessment', `
       <form id="ins-form">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label class="form-label">Assessment Code</label>
-            <input class="form-control" value="${code}" disabled style="font-family:monospace" aria-label="Assessment Code">
+            <input class="form-control csp-style-72126da263" value="${code}" disabled aria-label="Assessment Code">
           </div>
           <div class="form-group">
             <label for="ins-date" class="form-label">Assessment Date *</label>
@@ -587,59 +584,59 @@ const ViewInsulationAging = (() => {
         <div class="form-group">
           <label for="ins-transformer" class="form-label">Transformer *</label>
           <select id="ins-transformer" name="transformerId" class="form-control" required
-                  onchange="ViewInsulationAging._updatePreview()">
+                  data-csp-onchange="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
             <option value="">Select transformer</option>
             ${transformers.map(t => `<option value="${t.id}" ${presetTransformerId===t.id?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="ins-comm" class="form-label">Commissioning Date</label>
             <input id="ins-comm" name="commissioningDate" class="form-control" type="date" value="${defComm}"
-                   oninput="ViewInsulationAging._updateAge();ViewInsulationAging._updatePreview()">
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updateAge();ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="ins-age" class="form-label">Current Age (years)</label>
             <input id="ins-age" name="currentAgeYears" class="form-control" type="number" step="0.1" min="0"
-                   value="${defAge}" oninput="ViewInsulationAging._updatePreview()" placeholder="Auto-calc">
+                   value="${defAge}" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}" placeholder="Auto-calc">
           </div>
           <div class="form-group">
             <label for="ins-design" class="form-label">Design Life (years)</label>
             <input id="ins-design" name="designLifeYears" class="form-control" type="number" min="1" value="40"
-                   oninput="ViewInsulationAging._updatePreview()">
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="ins-dp" class="form-label">Degree of Polymerization (DP)</label>
             <input id="ins-dp" name="degreeOfPolymerization" class="form-control" type="number" min="0" max="1200"
-                   value="800" oninput="ViewInsulationAging._updatePreview()">
-            <div style="font-size:.7rem;color:var(--color-text-muted);margin-top:.2rem">Fresh≈1000 · EOL≤200</div>
+                   value="800" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
+            <div class="csp-style-f1bfe81811">Fresh≈1000 · EOL≤200</div>
           </div>
           <div class="form-group">
             <label for="ins-furan" class="form-label">Furan Content (ppb)</label>
             <input id="ins-furan" name="furanContentPpb" class="form-control" type="number" min="0" value="50"
-                   oninput="ViewInsulationAging._updatePreview()">
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="ins-moisture" class="form-label">Moisture (%)</label>
             <input id="ins-moisture" name="moisturePercent" class="form-control" type="number" step="0.01"
-                   min="0" max="10" value="0.5" oninput="ViewInsulationAging._updatePreview()">
+                   min="0" max="10" value="0.5" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">
+        <div class="csp-style-02c5db5b66">
           <div class="form-group">
             <label for="ins-hs" class="form-label">Rated Hotspot Temp (°C)</label>
-            <input id="ins-hs" name="hotspotTempC" class="form-control" type="number" value="98"
-                   oninput="ViewInsulationAging._updatePreview()">
+            <input id="ins-hs" name="hotspotTempC" class="form-control" type="number" min="-40" max="200" value="98"
+                   data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="ins-load" class="form-label">Avg Load Factor (0–1)</label>
             <input id="ins-load" name="avgLoadFactor" class="form-control" type="number" step="0.01"
-                   min="0" max="1.5" value="0.8" oninput="ViewInsulationAging._updatePreview()">
+                   min="0" max="1.5" value="0.8" data-csp-oninput="${sealDelegatedAction`ViewInsulationAging._updatePreview()`}">
           </div>
           <div class="form-group">
             <label for="insulationaging-coolingType-1" class="form-label">Cooling Type</label>
@@ -649,7 +646,7 @@ const ViewInsulationAging = (() => {
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="insulationaging-oilConditionScore-2" class="form-label">Oil Condition Score (1–10)</label>
             <input name="oilConditionScore" class="form-control" type="number" min="1" max="10" value="8" id="insulationaging-oilConditionScore-2">
@@ -666,25 +663,23 @@ const ViewInsulationAging = (() => {
         </div>
 
         <!-- Live calculation preview -->
-        <div id="ins-preview-box"
-             style="border:1px solid var(--color-border);border-radius:8px;padding:.85rem 1rem;margin-bottom:.75rem;
-                    background:var(--color-bg-alt)">
-          <div style="font-size:.75rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;
-                      letter-spacing:.05em;margin-bottom:.6rem">Arrhenius Calculation Preview</div>
-          <div id="ins-preview-content" style="display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem">
-            <div><div style="font-size:.7rem;color:var(--color-text-muted)">FAA Factor</div>
-              <div id="ins-prev-faa" style="font-weight:700">—</div></div>
-            <div><div style="font-size:.7rem;color:var(--color-text-muted)">Equiv. Aging (yr)</div>
-              <div id="ins-prev-ea" style="font-weight:700">—</div></div>
-            <div><div style="font-size:.7rem;color:var(--color-text-muted)">Remaining (yr)</div>
-              <div id="ins-prev-rl" style="font-weight:700">—</div></div>
-            <div><div style="font-size:.7rem;color:var(--color-text-muted)">Condition</div>
-              <div id="ins-prev-cond" style="font-weight:700">—</div></div>
+        <div class="csp-style-2995df9e2a" id="ins-preview-box"
+            >
+          <div class="csp-style-7423ec29aa">Arrhenius Calculation Preview</div>
+          <div class="csp-style-9b97369282" id="ins-preview-content">
+            <div><div class="csp-style-348c0afd7f">FAA Factor</div>
+              <div class="csp-style-e3ec02ace9" id="ins-prev-faa">—</div></div>
+            <div><div class="csp-style-348c0afd7f">Equiv. Aging (yr)</div>
+              <div class="csp-style-e3ec02ace9" id="ins-prev-ea">—</div></div>
+            <div><div class="csp-style-348c0afd7f">Remaining (yr)</div>
+              <div class="csp-style-e3ec02ace9" id="ins-prev-rl">—</div></div>
+            <div><div class="csp-style-348c0afd7f">Condition</div>
+              <div class="csp-style-e3ec02ace9" id="ins-prev-cond">—</div></div>
           </div>
         </div>
 
-        <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:.5rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-46a6a80a1f">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Assessment</button>
         </div>
       </form>
@@ -714,9 +709,18 @@ const ViewInsulationAging = (() => {
       return el ? el.value : '';
     };
     const num = (id, def) => { const v = parseFloat(g(id)); return Number.isNaN(v) ? def : v; };
+    const hotspot = Number(g('ins-hs'));
+    const load = Number(g('ins-load'));
+    if (!Number.isFinite(hotspot) || hotspot < -40 || hotspot > 200 || !Number.isFinite(load) || load < 0 || load > 1.5) {
+      ['ins-prev-faa', 'ins-prev-ea', 'ins-prev-rl', 'ins-prev-cond'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = 'Invalid input';
+      });
+      return;
+    }
     const result = _calcLife({
-      hotspotTempC:           parseFloat(g('ins-hs'))       || 98,
-      avgLoadFactor:          num('ins-load', 0.8),
+      hotspotTempC:           hotspot,
+      avgLoadFactor:          load,
       currentAgeYears:        parseFloat(g('ins-age'))       || 0,
       designLifeYears:        parseFloat(g('ins-design'))    || 40,
       degreeOfPolymerization: num('ins-dp', 800),
@@ -758,7 +762,7 @@ const ViewInsulationAging = (() => {
       : Math.max(0, ageInput);
 
     const calcParams = {
-      hotspotTempC:           parseFloat(fd.get('hotspotTempC'))           || 98,
+      hotspotTempC:           Number(fd.get('hotspotTempC')),
       avgLoadFactor:          num('avgLoadFactor', 0.8),
       currentAgeYears:        ageYears,
       designLifeYears:        parseFloat(fd.get('designLifeYears'))        || 40,
@@ -766,6 +770,12 @@ const ViewInsulationAging = (() => {
       moisturePercent:        num('moisturePercent', 0.5),
       furanContentPpb:        num('furanContentPpb', 50),
     };
+
+    if (!Number.isFinite(calcParams.hotspotTempC) || calcParams.hotspotTempC < -40 || calcParams.hotspotTempC > 200 ||
+        !Number.isFinite(calcParams.avgLoadFactor) || calcParams.avgLoadFactor < 0 || calcParams.avgLoadFactor > 1.5) {
+      toast('Hotspot must be -40 to 200°C and load factor 0 to 1.5', 'error');
+      return;
+    }
 
     const calc = _calcLife(calcParams);
 

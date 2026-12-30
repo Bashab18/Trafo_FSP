@@ -2,7 +2,7 @@
  * views/commissioning.js — Commissioning Step detail + checklist
  */
 
-const ViewCommissioning = (() => {
+const ViewCommissioning = globalThis.ViewCommissioning = (() => {
 
   const STEP_STATUSES = ['PENDING','IN_PROGRESS','PASSED','FAILED','WAIVED','BLOCKED_BY_ENV'];
 
@@ -29,12 +29,12 @@ const ViewCommissioning = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <div class="page-title">Step ${step.sequence} — ${step.title}</div>
+          <div class="page-title">Step ${step.sequence} — ${esc(step.title)}</div>
           <div class="page-sub">${step.stepCode} · WO: ${wo.workOrderCode}</div>
         </div>
         <div class="page-actions">
-          ${canUpdate ? `<button class="btn btn-secondary" onclick="ViewCommissioning.openStatusUpdate('${stepId}','${workOrderId}')">${iconEdit()} Update Status</button>` : ''}
-          ${canTest ? `<button class="btn btn-primary" onclick="ViewTestRecords.openAdd('${stepId}','${workOrderId}')">${iconPlus()} Add Test Result</button>` : ''}
+          ${canUpdate ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewCommissioning.openStatusUpdate('${stepId}','${workOrderId}')`}">${iconEdit()} Update Status</button>` : ''}
+          ${canTest ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTestRecords.openAdd('${stepId}','${workOrderId}')`}">${iconPlus()} Add Test Result</button>` : ''}
         </div>
       </div>
 
@@ -51,23 +51,23 @@ const ViewCommissioning = (() => {
             <div class="info-item"><div class="info-label">Started</div><div class="info-value">${fmtDateTime(step.startedAt)}</div></div>
             <div class="info-item"><div class="info-label">Completed</div><div class="info-value">${fmtDateTime(step.completedAt)}</div></div>
           </div>
-          <div style="margin-top:1rem">
+          <div class="csp-style-2239d6d55d">
             <div class="info-label">Description</div>
-            <div style="margin-top:.35rem;font-size:.88rem;line-height:1.55">${step.description}</div>
+            <div class="csp-style-29ec2649a6">${esc(step.description)}</div>
           </div>
-          ${step.notes ? `<div class="alert alert-info mt-3">${step.notes}</div>` : ''}
+          ${step.notes ? `<div class="alert alert-info mt-3">${esc(step.notes)}</div>` : ''}
         </div>
       </div>
 
       <div class="tab-bar">
-        <div class="tab-item active" id="tab-tests" onclick="showTab('tests')">Test Records <span class="tab-count">${tests.length}</span></div>
-        <div class="tab-item" id="tab-checks" onclick="showTab('checks')">Checklist <span class="tab-count">${checks.length}</span></div>
+        <div class="tab-item active" id="tab-tests" data-csp-onclick="${sealDelegatedAction`showTab('tests')`}">Test Records <span class="tab-count">${tests.length}</span></div>
+        <div class="tab-item" id="tab-checks" data-csp-onclick="${sealDelegatedAction`showTab('checks')`}">Checklist <span class="tab-count">${checks.length}</span></div>
       </div>
 
       <!-- Test records -->
       <div id="panel-tests">
         ${tests.length === 0
-          ? `<div class="empty-state"><p>No test records yet</p>${canTest ? `<button class="btn btn-primary mt-3" onclick="ViewTestRecords.openAdd('${stepId}','${workOrderId}')">${iconPlus()} Add First Test</button>`:''}</div>`
+          ? `<div class="empty-state"><p>No test records yet</p>${canTest ? `<button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewTestRecords.openAdd('${stepId}','${workOrderId}')`}">${iconPlus()} Add First Test</button>`:''}</div>`
           : `<div class="table-wrap"><table>
               <thead><tr><th>Type</th><th>Result</th><th>Measured</th><th>Standard</th><th>Conducted By</th><th>Date</th></tr></thead>
               <tbody>
@@ -76,8 +76,8 @@ const ViewCommissioning = (() => {
                   return `<tr>
                     <td class="font-medium">${r.testType}</td>
                     <td>${badge(r.resultStatus)}</td>
-                    <td>${r.measuredValue != null ? `${r.measuredValue} ${r.unit||''}` : '—'}</td>
-                    <td>${r.standardLimit != null ? `${r.standardLimit} ${r.unit||''}` : '—'}</td>
+                    <td>${r.measuredValue != null ? `${r.measuredValue} ${esc(r.unit||'')}` : '—'}</td>
+                    <td>${r.standardLimit != null ? `${r.standardLimit} ${esc(r.unit||'')}` : '—'}</td>
                     <td class="text-sm">${by ? by.fullName : '—'}</td>
                     <td class="text-sm">${fmtDate(r.conductedAt)}</td>
                   </tr>`;
@@ -89,20 +89,20 @@ const ViewCommissioning = (() => {
       <!-- Checklist -->
       <div id="panel-checks" class="hidden">
         ${checks.length === 0
-          ? `<div class="empty-state"><p>No checklist items</p>${canUpdate ? `<button class="btn btn-primary mt-3" onclick="ViewCommissioning.openAddChecklistItem('${stepId}','${workOrderId}')">${iconPlus()} Add Item</button>`:''}</div>`
+          ? `<div class="empty-state"><p>No checklist items</p>${canUpdate ? `<button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewCommissioning.openAddChecklistItem('${stepId}','${workOrderId}')`}">${iconPlus()} Add Item</button>`:''}</div>`
           : `<div>
-              ${canUpdate ? `<div class="mb-3"><button class="btn btn-secondary btn-sm" onclick="ViewCommissioning.openAddChecklistItem('${stepId}','${workOrderId}')">${iconPlus()} Add Item</button></div>` : ''}
+              ${canUpdate ? `<div class="mb-3"><button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewCommissioning.openAddChecklistItem('${stepId}','${workOrderId}')`}">${iconPlus()} Add Item</button></div>` : ''}
               <div class="table-wrap"><table>
                 <thead><tr><th>Code</th><th>Item</th><th>Blocking</th><th>Response</th><th>Observation</th><th>Action</th></tr></thead>
                 <tbody>
                   ${checks.map(c => `<tr>
                     <td class="text-sm font-medium">${c.itemCode}</td>
-                    <td>${c.description}</td>
+                    <td>${esc(c.description)}</td>
                     <td>${c.isBlocking ? '<span class="badge badge-red">Yes</span>' : '<span class="badge badge-gray">No</span>'}</td>
                     <td>${c.response ? badge(c.response) : '<span class="text-gray-400">—</span>'}</td>
                     <td class="text-sm">${c.observation||'—'}</td>
                     <td>
-                      ${canUpdate ? `<button class="btn btn-secondary btn-sm" onclick="ViewCommissioning.respondChecklist('${c.id}','${stepId}','${workOrderId}')">${iconEdit()} Respond</button>` : ''}
+                      ${canUpdate ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewCommissioning.respondChecklist('${c.id}','${stepId}','${workOrderId}')`}">${iconEdit()} Respond</button>` : ''}
                     </td>
                   </tr>`).join('')}
                 </tbody>
@@ -134,16 +134,16 @@ const ViewCommissioning = (() => {
         <label for="step-assignee">Assignee</label>
         <select id="step-assignee">
           <option value="">Unassigned</option>
-          ${users.map(u => `<option value="${u.id}" ${s.assignedToId===u.id?'selected':''}>${u.fullName}</option>`).join('')}
+          ${users.map(u => `<option value="${u.id}" ${s.assignedToId===u.id?'selected':''}>${esc(u.fullName)}</option>`).join('')}
         </select>
       </div>
       <div class="form-group">
         <label for="step-notes">Notes / Remarks</label>
-        <textarea id="step-notes" placeholder="Optional observations or remarks…">${s.notes||''}</textarea>
+        <textarea id="step-notes" placeholder="Optional observations or remarks…">${esc(s.notes||'')}</textarea>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewCommissioning.saveStatusUpdate('${stepId}','${workOrderId}')">Save</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCommissioning.saveStatusUpdate('${stepId}','${workOrderId}')`}">Save</button>
       </div>
     `);
   }
@@ -214,15 +214,15 @@ const ViewCommissioning = (() => {
             <label for="commissioning-assignedToId-6">Assignee</label>
             <select name="assignedToId" id="commissioning-assignedToId-6">
               <option value="">Unassigned</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
         </div>
         <div class="form-group">
-          <label><input type="checkbox" name="isMandatory" checked style="margin-right:.4rem">Mandatory step</label>
+          <label><input class="csp-style-42e4e7d18d" type="checkbox" name="isMandatory" checked>Mandatory step</label>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Step</button>
         </div>
       </form>
@@ -257,7 +257,7 @@ const ViewCommissioning = (() => {
             <input name="itemCode" required placeholder="CHK-001" id="commissioning-itemCode-7">
           </div>
           <div class="form-group">
-            <label><input type="checkbox" name="isBlocking" style="margin-right:.4rem">Blocking item</label>
+            <label><input class="csp-style-42e4e7d18d" type="checkbox" name="isBlocking">Blocking item</label>
           </div>
         </div>
         <div class="form-group">
@@ -265,7 +265,7 @@ const ViewCommissioning = (() => {
           <input name="description" required placeholder="What to verify" id="commissioning-description-8">
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Add Item</button>
         </div>
       </form>
@@ -290,7 +290,7 @@ const ViewCommissioning = (() => {
   function respondChecklist(checkId, stepId, workOrderId) {
     const c = DB.find('checklistItems', checkId);
     Modal.open('Respond to Checklist Item', `
-      <div class="alert alert-info mb-3">${c.description}</div>
+      <div class="alert alert-info mb-3">${esc(c.description)}</div>
       <div class="form-group">
         <label for="cl-response">Response *</label>
         <select id="cl-response">
@@ -302,8 +302,8 @@ const ViewCommissioning = (() => {
         <textarea id="cl-observation" placeholder="Add notes or observations…">${c.observation||''}</textarea>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewCommissioning.saveChecklistResponse('${checkId}','${stepId}','${workOrderId}')">Save Response</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewCommissioning.saveChecklistResponse('${checkId}','${stepId}','${workOrderId}')`}">Save Response</button>
       </div>
     `);
   }

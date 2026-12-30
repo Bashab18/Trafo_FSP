@@ -4,7 +4,7 @@
  * Calculates: No-load loss, Load loss, Total loss, Efficiency at 25/50/75/100/125%
  * Also: All-day efficiency, Energy saving, CO₂ emission comparison
  */
-const ViewEfficiencyCalc = (() => {
+const ViewEfficiencyCalc = globalThis.ViewEfficiencyCalc = (() => {
 
   /* ── DB helpers ──────────────────────────────────────────────── */
   function transformers() { return DB.all('transformers'); }
@@ -83,13 +83,18 @@ const ViewEfficiencyCalc = (() => {
 
   function recalcLive(edited) {
     if (edited) _refFilled = false;
-    const noLoad  = parseFloat(document.getElementById('ec-noload')?.value) || 0;
-    const loadL   = parseFloat(document.getElementById('ec-load')?.value)   || 0;
-    const mva     = parseFloat(document.getElementById('ec-mva')?.value)    || 1;
-    const pf      = parseFloat(document.getElementById('ec-pf')?.value)     || 0.85;
+    const noLoad  = Number(document.getElementById('ec-noload')?.value);
+    const loadL   = Number(document.getElementById('ec-load')?.value);
+    const mva     = Number(document.getElementById('ec-mva')?.value);
+    const pf      = Number(document.getElementById('ec-pf')?.value);
     const tbody   = document.getElementById('ec-result-body');
     const totalSpan = document.getElementById('ec-annual-loss');
-    if (!tbody || noLoad === 0 || loadL === 0) return;
+    if (!tbody) return;
+    if (![noLoad, loadL, mva, pf].every(Number.isFinite) || noLoad < 0 || loadL < 0 || mva <= 0 || pf <= 0 || pf > 1 || noLoad + loadL === 0) {
+      tbody.innerHTML = '<tr><td colspan="7">Enter positive MVA, power factor from 0 to 1, and non-negative losses.</td></tr>';
+      if (totalSpan) totalSpan.textContent = '';
+      return;
+    }
 
     const loads = [25, 50, 75, 100, 125];
     const rows = loads.map(lp => {
@@ -104,7 +109,7 @@ const ViewEfficiencyCalc = (() => {
         <td>${r.varLoadLossW.toFixed(0)} W</td>
         <td>${r.totalLossW.toFixed(0)} W</td>
         <td>${(r.inputW/1e6).toFixed(3)} MW</td>
-        <td style="font-weight:700;color:${color};">${eff} %</td>
+        <td data-csp-style="font-weight:700;color:${color};">${eff} %</td>
       </tr>`;
     }).join('');
     tbody.innerHTML = rows;
@@ -155,97 +160,97 @@ const ViewEfficiencyCalc = (() => {
     _refFilled = false;
 
     renderMain(`
-    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+    <div class="page-header csp-style-da5a377057">
       <div>
         <h1 class="page-title">Transformer Efficiency Calculator</h1>
-        <p class="page-sub" style="color:var(--gray-500);margin:0;">IEC 60076-1 / IS 2026-1 — Loss & Efficiency Analysis</p>
+        <p class="page-sub csp-style-982a9d5eea">IEC 60076-1 / IS 2026-1 — Loss & Efficiency Analysis</p>
       </div>
-      ${canAdd ? `<button class="btn btn-primary" onclick="ViewEfficiencyCalc.openCalc()">+ New Calculation</button>` : ''}
+      ${canAdd ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEfficiencyCalc.openCalc()`}">+ New Calculation</button>` : ''}
     </div>
 
-    <div class="info-banner" style="margin-bottom:1.5rem;">
+    <div class="info-banner csp-style-bece355826">
       <strong>IEC 60076-1 Clause 10:</strong> Efficiency η = P_out / (P_out + P_no-load + K² × P_load) × 100%.
       Maximum efficiency occurs when variable loss = constant loss (K_opt = √(P_no-load / P_load)).
     </div>
 
     <!-- Live Calculator Card -->
-    <div class="card" style="margin-bottom:1.5rem;">
+    <div class="card csp-style-bece355826">
       <h3 class="section-heading">Live Efficiency Calculator</h3>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;margin-bottom:1rem;">
-        <div class="form-group" style="margin:0;">
+      <div class="csp-style-b06307c604">
+        <div class="form-group csp-style-1da9facb4d">
           <label for="ec-trf">Transformer</label>
-          <select id="ec-trf" onchange="ViewEfficiencyCalc.autoFillRef()">
+          <select id="ec-trf" data-csp-onchange="${sealDelegatedAction`ViewEfficiencyCalc.autoFillRef()`}">
             <option value="">Custom / Manual…</option>
             ${transformers().map(t=>`<option value="${t.id}">${t.tagNumber} (${t.mvaRating} MVA)</option>`).join('')}
           </select>
         </div>
-        <div class="form-group" style="margin:0;">
+        <div class="form-group csp-style-1da9facb4d">
           <label for="ec-mva">Rating (MVA)</label>
-          <input type="number" id="ec-mva" value="1" step="0.001" min="0.001" oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-mva" value="1" step="0.001" min="0.001" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive()`}"/>
         </div>
-        <div class="form-group" style="margin:0;">
+        <div class="form-group csp-style-1da9facb4d">
           <label for="ec-kv">HV Voltage (kV)</label>
           <input type="number" id="ec-kv" value="11" step="0.1"/>
         </div>
-        <div class="form-group" style="margin:0;">
+        <div class="form-group csp-style-1da9facb4d">
           <label for="ec-noload">No-Load Loss P₀ (W)</label>
-          <input type="number" id="ec-noload" value="1000" step="1" oninput="ViewEfficiencyCalc.recalcLive(true)"/>
+          <input type="number" id="ec-noload" value="1000" step="1" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive(true)`}"/>
         </div>
-        <div class="form-group" style="margin:0;">
+        <div class="form-group csp-style-1da9facb4d">
           <label for="ec-load">Load Loss Pk (W)</label>
-          <input type="number" id="ec-load" value="10500" step="1" oninput="ViewEfficiencyCalc.recalcLive(true)"/>
+          <input type="number" id="ec-load" value="10500" step="1" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive(true)`}"/>
         </div>
-        <div class="form-group" style="margin:0;">
+        <div class="form-group csp-style-1da9facb4d">
           <label for="ec-imp">Impedance (%)</label>
           <input type="number" id="ec-imp" value="5.0" step="0.01"/>
         </div>
-        <div class="form-group" style="margin:0;">
+        <div class="form-group csp-style-1da9facb4d">
           <label for="ec-pf">Load Power Factor</label>
-          <input type="number" id="ec-pf" value="0.85" step="0.01" min="0.1" max="1.0" oninput="ViewEfficiencyCalc.recalcLive()"/>
+          <input type="number" id="ec-pf" value="0.85" step="0.01" min="0.1" max="1.0" data-csp-oninput="${sealDelegatedAction`ViewEfficiencyCalc.recalcLive()`}"/>
         </div>
       </div>
 
-      <div style="overflow-x:auto;">
-        <table class="table table-zebra" style="min-width:600px;">
+      <div class="csp-style-d0698c48c3">
+        <table class="table table-zebra csp-style-3f696d6c68">
           <thead><tr>
             <th>Load %</th><th>Output (MW)</th><th>No-Load Loss (W)</th>
             <th>Load Loss (W)</th><th>Total Loss (W)</th><th>Input (MW)</th><th>Efficiency (%)</th>
           </tr></thead>
           <tbody id="ec-result-body">
-            <tr><td colspan="7" style="text-align:center;color:var(--gray-500);">Enter transformer parameters above…</td></tr>
+            <tr><td class="csp-style-3f095b636f" colspan="7">Enter transformer parameters above…</td></tr>
           </tbody>
         </table>
       </div>
-      <div id="ec-annual-loss" style="margin-top:.75rem;font-size:.9rem;color:var(--gray-600);"></div>
+      <div class="csp-style-2a8ef71dfb" id="ec-annual-loss"></div>
 
-      ${canAdd ? `<div style="margin-top:1rem;">
-        <button class="btn btn-sm btn-primary" onclick="ViewEfficiencyCalc.saveCalcFromLive()">💾 Save This Calculation</button>
+      ${canAdd ? `<div class="csp-style-0cf8f93b0e">
+        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEfficiencyCalc.saveCalcFromLive()`}">💾 Save This Calculation</button>
       </div>` : ''}
     </div>
 
     <!-- IEC 60076-1 Optimal Load -->
-    <div class="card" style="margin-bottom:1.5rem;">
+    <div class="card csp-style-bece355826">
       <h3 class="section-heading">Optimal Loading Point (IEC 60076-1)</h3>
-      <div style="font-size:.9rem;color:var(--gray-600);line-height:1.8;">
+      <div class="csp-style-cd21d7a70f">
         Maximum efficiency occurs at load K_opt where: &nbsp;<strong>K_opt = √(P₀ / Pk)</strong><br>
         For max efficiency: Variable loss (K² × Pk) = Constant loss (P₀)<br><br>
         <strong>Example:</strong> P₀ = 1000W, Pk = 10500W → K_opt = √(1000/10500) = 0.309 pu (30.9% load)<br>
         Efficiency at K_opt is the peak efficiency of the transformer.
       </div>
-      <div id="ec-optimal" style="margin-top:1rem;font-weight:600;color:var(--brand-600);"></div>
+      <div class="csp-style-f67a925b10" id="ec-optimal"></div>
     </div>
 
     <!-- IEC Standard Loss Reference -->
-    <div class="card" style="margin-bottom:1.5rem;">
+    <div class="card csp-style-bece355826">
       <h3 class="section-heading">IEC 60076-1 — Typical Guaranteed Loss Values</h3>
-      <div style="overflow-x:auto;">
-        <table class="table table-zebra" style="min-width:500px;font-size:.85rem;">
+      <div class="csp-style-d0698c48c3">
+        <table class="table table-zebra csp-style-05b32279ff">
           <thead><tr><th>Rating (MVA)</th><th>No-Load Loss P₀ (W)</th><th>Load Loss Pk (W)</th><th>Impedance (%)</th><th>η @100%, pf=0.85 (%)</th></tr></thead>
           <tbody>
             ${[1,10,25,63,100,160,250,315,400].map(mva => {
               const ref = IEC_LOSS_REF[mva] || findRefLoss(mva);
               const r = calcEfficiency(ref.noLoad, ref.loadLoss, mva, 0.85, 100);
-              return `<tr><td>${mva}</td><td>${ref.noLoad.toLocaleString('en-IN')}</td><td>${ref.loadLoss.toLocaleString('en-IN')}</td><td>${ref.impPct}</td><td style="font-weight:600;color:var(--brand-600);">${r.efficiency.toFixed(4)}</td></tr>`;
+              return `<tr><td>${mva}</td><td>${ref.noLoad.toLocaleString('en-IN')}</td><td>${ref.loadLoss.toLocaleString('en-IN')}</td><td>${ref.impPct}</td><td class="csp-style-02ef842815">${r.efficiency.toFixed(4)}</td></tr>`;
             }).join('')}
           </tbody>
         </table>
@@ -256,7 +261,7 @@ const ViewEfficiencyCalc = (() => {
     ${calcs.length > 0 ? `
     <div class="card">
       <h3 class="section-heading">Saved Calculations</h3>
-      <table class="table table-zebra" style="overflow-x:auto;">
+      <table class="table table-zebra csp-style-d0698c48c3">
         <thead><tr><th>Date</th><th>Transformer</th><th>P₀ (W)</th><th>Pk (W)</th><th>η @75%</th><th>η @100%</th><th>Annual Loss (kWh)</th><th>By</th></tr></thead>
         <tbody>
           ${calcs.map(c => {
@@ -280,9 +285,9 @@ const ViewEfficiencyCalc = (() => {
     </div>` : ''}
 
     <!-- Standards reference -->
-    <div class="card" style="margin-top:1.5rem;">
+    <div class="card csp-style-2a01802927">
       <h3 class="section-heading">Standards Reference</h3>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;font-size:.88rem;color:var(--gray-600);line-height:1.7;">
+      <div class="csp-style-6e15011daa">
         <div>
           <strong>IEC 60076-1 Cl. 10 — Efficiency</strong><br>
           η = P_out / (P_out + P₀ + K² × Pk)<br>
@@ -319,7 +324,7 @@ const ViewEfficiencyCalc = (() => {
   function openCalc() {
     const trfs = transformers();
     Modal.open('Save Efficiency Calculation', `
-    <form id="eff-save-form" onsubmit="ViewEfficiencyCalc.saveCalc(event)" style="display:grid;gap:1rem;">
+    <form class="csp-style-7f846215b2" id="eff-save-form" data-csp-onsubmit="${sealDelegatedAction`ViewEfficiencyCalc.saveCalc(event)`}">
       <div class="form-group">
         <label for="eff-trf">Transformer</label>
         <select id="eff-trf">
@@ -327,15 +332,15 @@ const ViewEfficiencyCalc = (() => {
           ${trfs.map(t=>`<option value="${t.id}">${t.tagNumber} — ${t.mvaRating} MVA</option>`).join('')}
         </select>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group"><label for="eff-mva">MVA Rating</label><input type="number" id="eff-mva" value="1" step="0.001" min="0.001" required/></div>
         <div class="form-group"><label for="eff-imp">Impedance (%)</label><input type="number" id="eff-imp" value="5.0" step="0.01"/></div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group"><label for="eff-p0">No-Load Loss P₀ (W) *</label><input type="number" id="eff-p0" min="0" step="any" required/></div>
         <div class="form-group"><label for="eff-pk">Load Loss Pk at rated (W) *</label><input type="number" id="eff-pk" min="0" step="any" required/></div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group"><label for="eff-pf">Load Power Factor</label><input type="number" id="eff-pf" value="0.85" step="0.01" min="0.1" max="1"/></div>
         <div class="form-group">
           <label for="eff-src">Source of Data</label>
@@ -348,8 +353,8 @@ const ViewEfficiencyCalc = (() => {
         </div>
       </div>
       <div class="form-group"><label for="eff-notes">Notes</label><textarea id="eff-notes" rows="2"></textarea></div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;">
-        <button type="button" class="btn" onclick="Modal.close()">Cancel</button>
+      <div class="csp-style-6e9fc9df7b">
+        <button type="button" class="btn" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">Save</button>
       </div>
     </form>`);
@@ -357,16 +362,17 @@ const ViewEfficiencyCalc = (() => {
 
   function saveCalcFromLive() {
     if (!Auth.canDo('accessTesting')) { toast('You do not have permission to save calculations', 'error'); return; }
-    const mva    = parseFloat(document.getElementById('ec-mva')?.value) || 0;
-    const noLoad = parseFloat(document.getElementById('ec-noload')?.value) || 0;
-    const loadL  = parseFloat(document.getElementById('ec-load')?.value)   || 0;
-    if (!(mva > 0) || !(noLoad > 0) || !(loadL > 0)) { toast('Fill in valid, positive transformer data first','error'); return; }
+    const mva    = Number(document.getElementById('ec-mva')?.value);
+    const noLoad = Number(document.getElementById('ec-noload')?.value);
+    const loadL  = Number(document.getElementById('ec-load')?.value);
+    const pf = Number(document.getElementById('ec-pf')?.value);
+    if (![mva, noLoad, loadL, pf].every(Number.isFinite) || mva <= 0 || noLoad < 0 || loadL < 0 || noLoad + loadL === 0 || pf <= 0 || pf > 1) { toast('Enter positive MVA, power factor from 0 to 1, and non-negative losses','error'); return; }
     const u = Auth.currentUser();
     const trfId = document.getElementById('ec-trf')?.value || null;
     const rec = {
       transformerId: trfId || null,
       mva, noLoadW: noLoad, loadLossW: loadL,
-      powerFactor: parseFloat(document.getElementById('ec-pf')?.value) || 0.85,
+      powerFactor: pf,
       impedancePct: parseFloat(document.getElementById('ec-imp')?.value) || null,
       source: _refFilled ? 'IEC_TABLE' : 'FIELD_MEASURED',
       calculatedById: u.id,
@@ -386,13 +392,13 @@ const ViewEfficiencyCalc = (() => {
       mva:       parseFloat(document.getElementById('eff-mva').value),
       noLoadW:   parseFloat(document.getElementById('eff-p0').value),
       loadLossW: parseFloat(document.getElementById('eff-pk').value),
-      powerFactor: parseFloat(document.getElementById('eff-pf').value) || 0.85,
+      powerFactor: Number(document.getElementById('eff-pf').value),
       impedancePct: parseFloat(document.getElementById('eff-imp').value) || null,
       source: document.getElementById('eff-src').value,
       notes:  document.getElementById('eff-notes').value,
       calculatedById: u.id,
     };
-    if (!(rec.mva > 0) || !(rec.noLoadW >= 0) || !(rec.loadLossW >= 0)) { toast('MVA must be > 0 and losses must be non-negative','error'); return; }
+    if (![rec.mva, rec.noLoadW, rec.loadLossW, rec.powerFactor].every(Number.isFinite) || rec.mva <= 0 || rec.noLoadW < 0 || rec.loadLossW < 0 || rec.noLoadW + rec.loadLossW === 0 || rec.powerFactor <= 0 || rec.powerFactor > 1) { toast('Enter positive MVA, power factor from 0 to 1, and non-negative losses','error'); return; }
     const ins = DB.insert('efficiencyCalcs', rec);
     DB.audit(u.id, 'EfficiencyCalc', ins.id, 'CREATE', null, rec);
     Modal.close();

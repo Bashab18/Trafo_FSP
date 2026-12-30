@@ -34,6 +34,11 @@ function now() { return new Date().toISOString(); }
  */
 const BACKEND_KEY     = 'tfsp_v2_backend';        // 'ls' (default) | 'idb'
 const IDB_SWITCH_BYTES = 4.5 * 1024 * 1024;       // migrate before quota pain
+const OWNER_KEY       = 'tfsp_v2_owner';          // account the active store belongs to (see Account stores)
+
+function _lsGet(key)      { try { return localStorage.getItem(key) ?? null; } catch (e) { return null; } }
+function _lsSet(key, val) { try { localStorage.setItem(key, val); return true; } catch (e) { return false; } }
+function _lsRemove(key)   { try { localStorage.removeItem(key); } catch (e) {} }
 
 let _storeCache = null;
 let _saveTimer  = null;
@@ -41,6 +46,8 @@ let _dirty      = false;
 let _backend    = (() => { try { return localStorage.getItem(BACKEND_KEY) === 'idb' ? 'idb' : 'ls'; } catch(e) { return 'ls'; } })();
 let _idbLoaded  = _backend !== 'idb';   // ls backend needs no async load
 let _idbWriteChain = Promise.resolve(); // serializes IDB writes
+let _activeOwner   = 'pre-live';        // owner this tab loaded; another tab may have changed it since
+let _persistFailed = false;             // the cache is newer than storage because a write failed
 
 /* Minimal key-value IndexedDB wrapper for the primary store
    (separate DB from the 'tfsp_backups' snapshot engine). */
@@ -52,28 +59,50 @@ const _PrimaryIDB = (() => {
       if (_db) return resolve(_db);
       const rq = indexedDB.open(NAME, 1);
       rq.onupgradeneeded = () => rq.result.createObjectStore(STORE);
-      rq.onsuccess = () => { _db = rq.result; resolve(_db); };
+      rq.onsuccess = () => {
+        _db = rq.result;
+        _db.onclose = () => { _db = null; };
+        _db.onversionchange = () => { _db.close(); _db = null; };
+        resolve(_db);
+      };
       rq.onerror   = () => reject(rq.error);
     });
   }
-  async function get(key) {
+  /* Run `work(objectStore, done)` in one transaction; resolves with the value
+     passed to done() once the transaction has committed. A full disk aborts the
+     transaction without an error event, so onabort must be handled too. */
+  async function run(mode, work) {
     const db = await open();
     return new Promise((resolve, reject) => {
-      const rq = db.transaction(STORE, 'readonly').objectStore(STORE).get(key);
-      rq.onsuccess = () => resolve(rq.result);
-      rq.onerror   = () => reject(rq.error);
-    });
-  }
-  async function set(key, val) {
-    const db = await open();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).put(val, key);
-      tx.oncomplete = () => resolve();
+      let result;
+      const tx = db.transaction(STORE, mode, mode === 'readwrite' ? { durability: 'strict' } : undefined);
+      tx.oncomplete = () => resolve(result);
       tx.onerror    = () => reject(tx.error);
+      tx.onabort    = () => reject(tx.error || new Error('Transaction aborted'));
+      try { work(tx.objectStore(STORE), value => { result = value; }); }
+      catch (e) { try { tx.abort(); } catch (err) {} reject(e); }
     });
   }
-  return { get, set };
+  function get(key) {
+    return run('readonly', (kv, done) => { kv.get(key).onsuccess = e => done(e.target.result); });
+  }
+  function set(key, val) { return run('readwrite', kv => { kv.put(val, key); }); }
+  function remove(key)   { return run('readwrite', kv => { kv.delete(key); }); }
+  /* Write the active store together with its owner. Resolves 'other' without
+     writing when the store belongs to somebody else by now, and 'changed' when
+     its content is no longer `expect`. */
+  function putActive(json, owner, { force = false, expect } = {}) {
+    return run('readwrite', (kv, done) => {
+      const write = () => { kv.put(json, DB_KEY); kv.put(owner, OWNER_KEY); done('ok'); };
+      kv.get(OWNER_KEY).onsuccess = e => {
+        const held = e.target.result;
+        if (!force && held && held !== owner) return done('other');
+        if (expect === undefined) return write();
+        kv.get(DB_KEY).onsuccess = e2 => ((e2.target.result ?? null) === expect ? write() : done('changed'));
+      };
+    });
+  }
+  return { get, set, remove, run, putActive };
 })();
 
 /* Set when stored data existed but could not be read. Boot continues against an
@@ -87,21 +116,32 @@ function loadStore() {
   let raw = null;
   try {
     raw = localStorage.getItem(DB_KEY);
-    if (raw) { _storeCache = JSON.parse(raw); return _storeCache; }
+    if (raw) {
+      _storeCache = JSON.parse(raw);
+      _activeOwner = _ownerKey(_ownerOf(_storeCache));
+      if (_lsGet(OWNER_KEY) !== _activeOwner) _lsSet(OWNER_KEY, _activeOwner);
+      return _storeCache;
+    }
   } catch(e) {
     console.error('TFSP: stored data could not be parsed', e);
     _loadFault = 'CORRUPT';
-    if (raw) { try { localStorage.setItem(DB_KEY + '_corrupt_' + Date.now(), raw); } catch(err) {} }
+    // A second copy often exceeds the localStorage quota; keep it in IndexedDB then.
+    const spare = DB_KEY + '_corrupt_' + Date.now();
+    if (raw && !_lsSet(spare, raw)) _PrimaryIDB.set(spare, raw).catch(() => {});
   }
   return null;
 }
 
-function _persistToIDBResult(json) {
+function _persistToIDBResult(json, force = false) {
   let ok = false;
+  const owner = _activeOwner;
   _idbWriteChain = _idbWriteChain
-    .then(() => _PrimaryIDB.set(DB_KEY, json))
-    .then(() => { ok = true; })
+    .then(() => _PrimaryIDB.putActive(json, owner, { force }))
+    .then(result => (result === 'other' ? _divertWrite(owner, json) : true))
+    .then(saved => { ok = saved; _persistFailed = !saved; })
     .catch(e => {
+      _persistFailed = true;
+      _dirty = true;               // try again with the next change or on leaving the page
       console.error('TFSP: IndexedDB persist failed', e);
       if (typeof toast === 'function') toast('Failed to save data — export a backup now.', 'danger', 8000);
     });
@@ -115,7 +155,7 @@ function _persistToIDB(json) {
 function _switchToIDB(json) {
   _backend = 'idb';
   console.warn('TFSP: database migrated from localStorage to IndexedDB');
-  const done = _persistToIDBResult(json).then(ok => {
+  const done = _persistToIDBResult(json, true).then(ok => {
     if (ok) {
       // Route the next boot to IndexedDB and free the localStorage copy only
       // after the IDB write has committed.
@@ -135,10 +175,17 @@ function _flushStore() {
   if (!_dirty || !_storeCache) return;
   _dirty = false;
   const json = JSON.stringify(_storeCache);
+  if (_backend === 'ls') {
+    // Another tab may have handed the store to another account, or moved it.
+    const held = _lsGet(OWNER_KEY);
+    if (held && held !== _activeOwner) return _divertWrite(_activeOwner, json);
+    if (_lsGet(BACKEND_KEY) === 'idb') _backend = 'idb';
+  }
   if (_backend === 'idb') return _persistToIDB(json);
   if (json.length > IDB_SWITCH_BYTES) return _switchToIDB(json);
   try {
     localStorage.setItem(DB_KEY, json);
+    _persistFailed = false;
   } catch(e) {
     // Quota exceeded — fail over to IndexedDB instead of losing the write.
     console.warn('TFSP: localStorage quota hit — switching to IndexedDB', e);
@@ -167,7 +214,13 @@ const _readyPromise = new Promise(r => { _readyResolve = r; });
   if (_backend !== 'idb') { _readyResolve(); return; }
   _PrimaryIDB.get(DB_KEY).then(raw => {
     if (raw) {
-      try { _storeCache = JSON.parse(raw); }
+      try {
+        _storeCache = JSON.parse(raw);
+        _activeOwner = _ownerKey(_ownerOf(_storeCache));
+        _PrimaryIDB.run('readwrite', kv => {   // stores written before owners were recorded
+          kv.get(OWNER_KEY).onsuccess = ev => { if (!ev.target.result) kv.put(_activeOwner, OWNER_KEY); };
+        }).catch(() => {});
+      }
       catch(e) {
         console.error('TFSP: corrupt IDB store', e);
         _loadFault = 'CORRUPT';
@@ -283,7 +336,10 @@ function getStore() {
     // it would shadow the real database. Serve a transient store instead
     // (bootstrap awaits DB.ready() before rendering, so this is a safety net).
     if (_backend === 'idb' && !_idbLoaded) return buildInitialStore();
-    s = buildInitialStore(); _migrateStore(s); saveStore(s); _migrationsDone = true; return s;
+    s = buildInitialStore(); _migrateStore(s);
+    _activeOwner = PRE_LIVE;
+    if (_backend === 'ls') _lsSet(OWNER_KEY, _activeOwner);
+    saveStore(s); _migrationsDone = true; return s;
   }
   if (_migrationsDone) return s;   // v3: migrations run once per session, not per call
   _migrationsDone = true;
@@ -814,6 +870,492 @@ const StepSequence = (() => {
   return { STAGES, enabled, isOpen, status, assertAllowed, forceUnlock, relock };
 })();
 
+/* ── Account stores ───────────────────────────────────────────────────────
+   The device holds one ACTIVE store (localStorage or IndexedDB, as above) and
+   any number of PARKED stores in IndexedDB, one per account that has used it.
+   Signing in as somebody else parks the active store and brings back the
+   account's own one, so nobody sees, uploads or erases another person's work.
+
+   Order of every change of account, so that a reload at any point is safe:
+     1. write the parked copy and read it back           (active store untouched)
+     2. replace the active store in one atomic step, only if nobody changed it
+     3. drop the parked copy that has just become active
+   A crash after 1 or 2 leaves a duplicate parked copy, never a missing one. The
+   active store always wins over a parked copy with the same owner. The owner is
+   recorded inside the store itself (`_owner`), so it cannot drift from the data. */
+const PARK_PREFIX    = 'tfsp_parked:';
+const PRE_LIVE       = 'pre-live';
+const SERVER_KEY     = 'tfsp_server_account';   // account the server cookie belongs to
+const SIDE_OWNER_KEY = 'tfsp_side_owner';
+const DEVICE_KEY     = 'tfsp_device_id';
+const ADMIN_KEY      = 'tfsp_admin_settings';
+/* Per-account state that other modules keep beside the store. */
+const SIDE_KEYS      = ['tfsp_last_sync', 'tfsp_notif_seen', 'tfsp_recent_searches', 'tfsp_nav_recent', 'tfsp_nav_pinned'];
+const DRAFT_PREFIX   = 'tfsp_draft_';
+const VIEW_PREFIXES  = ['tfsp_filter_', 'tfsp_page_'];
+const _DEVICE_ONLY   = new Set(['users', 'auditTrail', 'actionQueue', 'notifications', 'errorLog', 'recycleBin', 'sensorReadings']);
+
+const PARK_FLAG      = 'tfsp_has_parked';       // tells "none parked" from "cannot look"
+
+let _generation = 0;   // changes whenever a different store becomes active
+let _switching  = 0;   // > 0 from before a sign-in request until its store is ready
+
+/* The device id is part of the server's idempotency key: random, but stable. */
+let _deviceIdMem = null;
+function _deviceId() {
+  const known = _lsGet(DEVICE_KEY) || _deviceIdMem;
+  if (known) return known;
+  _deviceIdMem = uid();
+  _lsSet(DEVICE_KEY, _deviceIdMem);
+  return _deviceIdMem;
+}
+_deviceId();
+
+/** The live account a store belongs to, or null for data from before live sign-in. */
+function _ownerOf(store) {
+  if (store?._owner?.userId) return store._owner;
+  const users = Array.isArray(store?.users) ? store.users : [];
+  // Stores written before `_owner` existed: one live user, without a password.
+  const live = users.find(u => u?.tenantId) || (users.length === 1 && users[0]?.id && users[0].passwordHash === undefined ? users[0] : null);
+  return live ? { tenantId: live.tenantId || null, userId: live.id, email: live.email, role: live.role,
+    extraRoles: live.extraRoles || [], assignedTransformerId: live.assignedTransformerId ?? null } : null;
+}
+function _ownerKey(owner) { return owner ? `acct:${owner.tenantId || '?'}:${owner.userId}` : PRE_LIVE; }
+
+function _emptyStore() {
+  const s = buildInitialStore();
+  Object.keys(s).forEach(table => { s[table] = []; });
+  _migrateStore(s);
+  return s;
+}
+
+/* Demo rows have random ids but otherwise fixed content, so a row that matches a
+   freshly built one apart from its ids is certainly demo data. A demo row that
+   was edited no longer matches; it is recognised by its creation time, which is
+   a whole minute (records people create carry milliseconds). */
+let _demoRows = null;
+function _fingerprint(value) {
+  const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object'
+    ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
+  return JSON.stringify(sorted(value)).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '#');
+}
+function _rowOrigin(table, row) {
+  if (row?.createdAt && !/:00\.000Z$/.test(row.createdAt)) return 'real';
+  if (!_demoRows) {
+    const demo = buildInitialStore();
+    _migrateStore(demo);
+    _demoRows = new Set(Object.entries(JSON.parse(JSON.stringify(demo)))
+      .flatMap(([name, rows]) => rows.map(r => name + _fingerprint(r))));
+  }
+  return _demoRows.has(table + _fingerprint(row)) ? 'demo' : 'changed';
+}
+/** True only for the untouched demo dataset, which is not worth keeping. */
+function _isPristineDemo(store) {
+  return Object.entries(store).every(([table, rows]) => !Array.isArray(rows) || rows.every(r => _rowOrigin(table, r) === 'demo'));
+}
+
+function _describeStore(store) {
+  const owner = _ownerOf(store);
+  let records = 0, entered = 0, lastChange = null;
+  Object.entries(store).forEach(([table, rows]) => {
+    if (!Array.isArray(rows) || _DEVICE_ONLY.has(table)) return;
+    records += rows.length;
+    rows.forEach(r => {
+      if (!owner && _rowOrigin(table, r) !== 'demo') entered++;
+      if (r?.updatedAt && (!lastChange || r.updatedAt > lastChange)) lastChange = r.updatedAt;
+    });
+  });
+  return { kind: owner ? 'account' : PRE_LIVE, tenantId: owner?.tenantId || null, userId: owner?.userId || null,
+    label: owner ? owner.email || owner.userId : 'Data from before live sign-in',
+    records, entered, lastChange, unsent: (store.actionQueue || []).filter(a => a.status !== 'DONE').length };
+}
+
+function _parkingError() {
+  return Object.assign(new Error('Sign-in was stopped because the data already on this device could not be stored safely. ' +
+    'Nothing was deleted. Free up storage space or leave private browsing, then try again.'), { code: 'PARK_FAILED' });
+}
+
+/* Write a store to its parked place and read it back. Data from before live
+   sign-in has no account to tell copies apart, so an earlier copy is kept. */
+async function _parkRaw(ownerKey, raw, extra = {}) {
+  const store = JSON.parse(raw);
+  const record = { ..._describeStore(store), ...extra, parkedAt: now(), json: raw };
+  let key = PARK_PREFIX + ownerKey;
+  await _PrimaryIDB.run('readwrite', kv => {
+    kv.get(key).onsuccess = e => {
+      const held = e.target.result;
+      if (ownerKey === PRE_LIVE && held && held.json !== raw) key += '~' + Date.now();
+      kv.put({ ...record, key }, key);
+    };
+  });
+  if ((await _PrimaryIDB.get(key))?.json !== raw) throw new Error('Parked copy does not match');
+  _lsSet(PARK_FLAG, '1');
+  return key;
+}
+
+/* Another tab gave the active store to somebody else. This tab's writes belong
+   with its own account, which now lives in the parked copy. */
+function _divertWrite(ownerKey, raw) {
+  if (ownerKey === PRE_LIVE && _isPristineDemo(JSON.parse(raw))) return Promise.resolve(true);
+  return _parkRaw(ownerKey, raw).then(() => true, e => {
+    console.error('TFSP: could not keep changes from the previous account', e);
+    if (typeof toast === 'function') toast('Failed to save data — export a backup now.', 'danger', 8000);
+    return false;
+  });
+}
+
+window.addEventListener('storage', async e => {
+  if (e.key !== OWNER_KEY || !e.newValue || !_storeCache || e.newValue === _activeOwner || _switching) return;
+  _generation++;
+  try { await _flushStore(); } catch (err) {}
+  location.reload();
+});
+
+/* When IndexedDB fails to open, boot falls back to localStorage and leaves the
+   real store behind. Once it opens again, keep that store as a parked copy. */
+async function _rescueStrandedStore() {
+  if (_backend !== 'ls') return;
+  const raw = await _PrimaryIDB.get(DB_KEY).catch(() => null);
+  if (!raw) return;
+  let store = null;
+  try { store = JSON.parse(raw); } catch (e) {}
+  if (!store) await _PrimaryIDB.set(DB_KEY + '_corrupt_' + Date.now(), raw);
+  else if (!_isPristineDemo(store)) {
+    const key = _ownerKey(_ownerOf(store));
+    const held = await _PrimaryIDB.get(PARK_PREFIX + key);
+    const active = getStore(), owner = _ownerOf(active);
+    if (owner && _ownerKey(owner) === key) {
+      // This account kept working without it: bring its unsent changes back.
+      const lost = _carryUnsent(store, owner);
+      await _parkRaw(`${key}~recovered-${Date.now()}`, raw, { archived: true, carried: lost.actionQueue.length, unsent: 0 });
+      Object.entries(lost).forEach(([table, rows]) => {
+        const have = new Set((active[table] = active[table] || []).map(r => r.id));
+        active[table].push(...rows.filter(r => !have.has(r.id)));
+      });
+      saveStore(active);
+    } else {
+      await _parkRaw(held && held.json !== raw ? `${key}~recovered-${Date.now()}` : key, raw);
+    }
+  }
+  await _PrimaryIDB.run('readwrite', kv => { kv.delete(DB_KEY); kv.delete(OWNER_KEY); });
+}
+
+/* What storage holds now. The cache may be older: another tab may have been
+   working in this store while this one sat on the sign-in screen. */
+async function _readActive() {
+  getStore();
+  await _flushStore();
+  await _idbWriteChain;
+  if (_lsGet(BACKEND_KEY) === 'idb') _backend = 'idb';
+  const disk = (_backend === 'idb' ? await _PrimaryIDB.get(DB_KEY) : _lsGet(DB_KEY)) ?? null;
+  if (disk && !_persistFailed) {
+    try { return { disk, raw: disk, store: JSON.parse(disk) }; } catch (e) {}
+  }
+  const raw = JSON.stringify(_storeCache);
+  return { disk, raw, store: JSON.parse(raw) };
+}
+
+/* Replace the active store if it is still `disk`. `commit` runs together with
+   the write. Returns false when another tab changed the store meanwhile. */
+async function _swapActive(disk, json, ownerKey, commit) {
+  if (_backend === 'ls') {
+    if (_lsGet(DB_KEY) !== disk) return false;
+    if (json.length <= IDB_SWITCH_BYTES) {
+      const held = _lsGet(OWNER_KEY);
+      if (_lsSet(OWNER_KEY, ownerKey) && _lsSet(DB_KEY, json)) { commit(); return true; }
+      if (held) _lsSet(OWNER_KEY, held); else _lsRemove(OWNER_KEY);
+    }
+    await _PrimaryIDB.putActive(json, ownerKey, { force: true });
+    if (_lsGet(DB_KEY) !== disk || !_lsSet(BACKEND_KEY, 'idb')) {
+      await _PrimaryIDB.run('readwrite', kv => { kv.delete(DB_KEY); kv.delete(OWNER_KEY); });
+      if (_lsGet(DB_KEY) !== disk) return false;
+      throw new Error('Storage backend could not be switched');
+    }
+    _backend = 'idb';
+    commit();
+    _lsRemove(DB_KEY);
+    _lsSet(OWNER_KEY, ownerKey);
+    return true;
+  }
+  if (await _PrimaryIDB.putActive(json, ownerKey, { force: true, expect: disk }) !== 'ok') return false;
+  commit();
+  _lsSet(OWNER_KEY, ownerKey);
+  return true;
+}
+
+/* ── Per-account state beside the store ── */
+function _sessionKeys(prefixes) {
+  try { return Object.keys(sessionStorage).filter(k => prefixes.some(p => k.startsWith(p))); } catch (e) { return []; }
+}
+function _captureSide(ownerKey) {
+  const holder = _lsGet(SIDE_OWNER_KEY);
+  if (holder && holder !== ownerKey) return null;
+  const side = { local: {}, drafts: {} };
+  SIDE_KEYS.forEach(k => { const v = _lsGet(k); if (v !== null) side.local[k] = v; });
+  _sessionKeys([DRAFT_PREFIX]).forEach(k => { side.drafts[k] = sessionStorage.getItem(k); });
+  return side;
+}
+function _applySide(ownerKey, side, adopt) {
+  const holder = _lsGet(SIDE_OWNER_KEY);
+  if (holder === ownerKey || (!holder && adopt)) { _lsSet(SIDE_OWNER_KEY, ownerKey); return; }
+  SIDE_KEYS.forEach(_lsRemove);
+  _sessionKeys([DRAFT_PREFIX, ...VIEW_PREFIXES]).forEach(k => sessionStorage.removeItem(k));
+  Object.entries(side?.local || {}).forEach(([k, v]) => _lsSet(k, v));
+  try { Object.entries(side?.drafts || {}).forEach(([k, v]) => sessionStorage.setItem(k, v)); } catch (e) {}
+  _lsSet(SIDE_OWNER_KEY, ownerKey);
+}
+/* Admin settings apply to everyone on the device, but not across organizations. */
+function _swapAdminSettings(from, to) {
+  if (!from?.tenantId || from.tenantId === to.tenantId) return;
+  const current = _lsGet(ADMIN_KEY);
+  if (current !== null && !_lsSet(`${ADMIN_KEY}@${from.tenantId}`, current)) return;
+  const own = _lsGet(`${ADMIN_KEY}@${to.tenantId}`);
+  if (own === null) _lsRemove(ADMIN_KEY); else _lsSet(ADMIN_KEY, own);
+}
+
+/* ── Changing account ── */
+function _liveOwner(user) {
+  return { tenantId: user.tenant?.id || null, tenantName: user.tenant?.name || null, userId: user.id, email: user.email,
+    role: user.role, extraRoles: user.extra_roles || [], assignedTransformerId: user.assigned_transformer_id ?? null };
+}
+const _rolesOf = owner => [owner.role, ...(owner.extraRoles || [])].filter(Boolean);
+function _scopeNarrowed(before, after) {
+  const roles = _rolesOf(after);
+  return (before.assignedTransformerId ?? null) !== after.assignedTransformerId ||
+    (!roles.includes('ADMIN') && _rolesOf(before).some(r => !roles.includes(r)));
+}
+
+/* New store after access was narrowed: unsent work travels, together with the
+   rows it concerns where the account may still see them. The rest is re-pulled. */
+function _carryUnsent(store, owner) {
+  const next = _emptyStore();
+  next.actionQueue = (store.actionQueue || []).filter(a => a.status !== 'DONE');
+  const limited = _rolesOf(owner).every(r => r === 'CUSTOMER_REP');
+  next.actionQueue.forEach(a => {
+    const row = (store[a.type] || []).find(r => r.id === a.payload?.id);
+    if (!row || !Array.isArray(next[a.type]) || next[a.type].some(r => r.id === row.id)) return;
+    const own = ['INSERT', 'CREATE'].includes(String(a.operation).toUpperCase());
+    const assigned = owner.assignedTransformerId &&
+      (a.type === 'transformers' ? row.id : row.transformerId) === owner.assignedTransformerId;
+    if (!limited || own || assigned) next[a.type].push(row);
+  });
+  return next;
+}
+
+/* Work cut off by a sign-out or a lost connection goes back in line. The
+   operation id is unchanged, so the server ignores anything it already has.
+   Rejections and conflicts are left for the person to look at. */
+function _requeueInterrupted(store) {
+  (store.actionQueue || []).forEach(a => {
+    const cutOff = a.status === 'PROCESSING' || (a.status === 'FAILED' && !a.serverRejected &&
+      /^(ACCOUNT_CHANGED|NETWORK|NO_SERVER_ACK|UNAUTHENTICATED|Failed to fetch|Load failed|NetworkError|Server sync unavailable|API 5\d\d|The signed-in account changed)/i.test(a.errorMessage || ''));
+    if (cutOff) { a.status = 'PENDING'; a.errorMessage = null; }
+  });
+}
+
+function _stampOwner(store, owner, user) {
+  store._owner = owner;
+  store.users = [{ id: user.id, email: user.email, fullName: user.display_name || user.email,
+    tenantId: owner.tenantId, role: owner.role, extraRoles: owner.extraRoles,
+    assignedTransformerId: owner.assignedTransformerId, isActive: true, createdAt: now(), updatedAt: now() }];
+}
+
+async function _loadParked(ownerKey) {
+  const held = await _PrimaryIDB.get(PARK_PREFIX + ownerKey);
+  if (!held) return null;
+  let store = null;
+  try { store = JSON.parse(held.json); } catch (e) {}
+  if (store && _ownerKey(_ownerOf(store)) === ownerKey) return { store, side: held.side, key: held.key };
+  // Unreadable: keep it out of the way of the next parked copy, and say so.
+  await _PrimaryIDB.run('readwrite', kv => { kv.put(held, `tfsp_parked_corrupt:${ownerKey}:${Date.now()}`); kv.delete(PARK_PREFIX + ownerKey); });
+  _loadFault = 'CORRUPT';
+  return null;
+}
+
+async function _activateAccount(user) {
+  const target = _liveOwner(user), targetKey = _ownerKey(target);
+  try {
+    await _rescueStrandedStore();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const { disk, raw, store } = await _readActive();
+      const owner = _ownerOf(store), ownerKey = _ownerKey(owner);
+      const same = !!owner && owner.userId === target.userId && (!owner.tenantId || owner.tenantId === target.tenantId);
+      const narrowed = same && _scopeNarrowed(owner, target);
+      let next = store, side = null, usedKey = null;
+      if (narrowed) {
+        next = _carryUnsent(store, target);
+        await _parkRaw(`${ownerKey}~scope-${Date.now()}`, raw, { archived: true, carried: next.actionQueue.length, unsent: 0 });
+      } else if (!same) {
+        // Untouched demo data needs no copy, so a new device can always be used.
+        if (owner || !_isPristineDemo(store)) await _parkRaw(ownerKey, raw, { side: _captureSide(ownerKey) });
+        const own = await _loadParked(targetKey)
+          .then(found => found || _loadParked(`acct:?:${target.userId}`))
+          .catch(e => { if (owner || _lsGet(PARK_FLAG) || _loadFault) throw e; return null; });
+        next = own?.store || _emptyStore();
+        side = own?.side;
+        usedKey = own?.key;
+        const before = own && _ownerOf(next);
+        if (before && _scopeNarrowed(before, target)) {
+          const full = JSON.stringify(next);
+          next = _carryUnsent(next, target);
+          await _parkRaw(`${targetKey}~scope-${Date.now()}`, full, { archived: true, carried: next.actionQueue.length, unsent: 0 });
+        }
+      }
+      _migrateStore(next);
+      // More access than before: earlier pulls skipped rows that are now visible.
+      const before = _ownerOf(next);
+      if (before && _rolesOf(target).some(r => !_rolesOf(before).includes(r))) delete next._sync;
+      _requeueInterrupted(next);
+      _stampOwner(next, target, user);
+      const swapped = await _swapActive(disk, JSON.stringify(next), targetKey, () => {
+        if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+        // A late change by the previous account goes to its parked copy.
+        if (_dirty && !same) _divertWrite(ownerKey, JSON.stringify(_storeCache));
+        _dirty = false;
+        _persistFailed = false;
+        _storeCache = next;
+        _migrationsDone = true;
+        _activeOwner = targetKey;
+        if (!same || narrowed) { _undo.stack.length = 0; _generation++; }
+        if (!same) _swapAdminSettings(owner, target);
+        _applySide(targetKey, side, same);
+      });
+      if (!swapped) continue;
+      if (usedKey) await _PrimaryIDB.remove(usedKey).catch(() => {});
+      return next.users[0];
+    }
+    throw new Error('The store kept changing in another tab');
+  } catch (e) {
+    console.error('TFSP: account change stopped', e);
+    throw _parkingError();
+  }
+}
+
+/* One change of account at a time, across tabs where the browser supports it. */
+let _switchChain = Promise.resolve();
+function _withSwitchLock(fn) {
+  const locks = typeof navigator !== 'undefined' && navigator.locks;
+  const run = _switchChain.then(() => locks ? locks.request('tfsp-account-switch', fn) : fn());
+  _switchChain = run.catch(() => {});
+  return run;
+}
+
+/* ── Parked stores: listing, copies, import ───────────────────────────────── */
+function _withoutPasswords(v) {
+  if (Array.isArray(v)) return v.map(_withoutPasswords);
+  if (!v || typeof v !== 'object') return v;
+  return Object.fromEntries(Object.entries(v).filter(([k]) => !/^password(hash)?$/i.test(k)).map(([k, x]) => [k, _withoutPasswords(x)]));
+}
+
+const ParkedStores = {
+  /** Every parked store except a leftover copy of the active one. Never returns contents. */
+  async list() {
+    const mine = _ownerOf(getStore());
+    const held = await _PrimaryIDB.run('readonly', (kv, done) => {
+      kv.getAll(IDBKeyRange.bound(PARK_PREFIX, PARK_PREFIX + '\uffff')).onsuccess = e => done(e.target.result);
+    });
+    return held.filter(p => p.kind === PRE_LIVE || p.key !== PARK_PREFIX + _activeOwner)
+      .map(({ json, side, ...p }) => ({ ...p, bytes: json.length, mine: !!mine && p.userId === mine.userId,
+        sameTenant: !!mine?.tenantId && p.tenantId === mine.tenantId }))
+      .sort((a, b) => b.parkedAt.localeCompare(a.parkedAt));
+  },
+
+  /* Contents are for administrators of the same organization, or for data that
+     has no organization yet. */
+  async _open(key) {
+    const me = _ownerOf(getStore());
+    const held = await _PrimaryIDB.get(key);
+    if (!held) throw new Error('This copy is no longer on the device');
+    if (me?.role !== 'ADMIN' || (held.kind !== PRE_LIVE && held.tenantId !== me.tenantId)) throw new Error('This copy belongs to another organization');
+    return { held, store: JSON.parse(held.json) };
+  },
+
+  /** A readable copy without password hashes. */
+  async copy(key) { return _withoutPasswords((await ParkedStores._open(key)).store); },
+
+  async remove(key) {
+    if (!key.startsWith(PARK_PREFIX) || _ownerOf(getStore())?.role !== 'ADMIN') throw new Error('Not allowed');
+    await _PrimaryIDB.remove(key);
+  },
+
+  /** What an import would bring in: rows per table, split by origin. */
+  async preview(key) {
+    const { held, store } = await ParkedStores._open(key);
+    if (held.kind !== PRE_LIVE) throw new Error('Only data from before live sign-in can be imported');
+    const synced = typeof RecordRegistry !== 'undefined' ? RecordRegistry : store;
+    // Parents first, so the server knows a project before its transformers.
+    const first = ['projects', 'transformers', 'workOrders', 'commissioningSteps', 'checklistItems'];
+    const names = [...first, ...Object.keys(store).filter(t => !first.includes(t))]
+      .filter(t => Array.isArray(store[t]) && !_DEVICE_ONLY.has(t) && t in synced);
+    const active = getStore();
+    const tables = names.map(table => {
+      const out = { table, real: [], changed: [], demo: 0, present: 0 };
+      const have = new Set((active[table] || []).map(r => r.id));
+      store[table].forEach(row => {
+        const origin = _rowOrigin(table, row);
+        if (origin === 'demo') out.demo++;
+        else if (have.has(row.id)) out.present++;
+        else out[origin].push(row);
+      });
+      return out;
+    }).filter(t => t.real.length || t.changed.length || t.demo || t.present);
+    return { held, store, tables };
+  },
+
+  /**
+   * Add records from before live sign-in to the signed-in account and queue each
+   * one as a new operation. The parked copy stays until it is deleted.
+   * A record whose project, transformer, work order or step is not coming along
+   * (demo data, usually) is left behind: the server could not place it.
+   */
+  async importPreLive(key, { tables, includeChanged = false } = {}) {
+    const generation = _generation;
+    const { held, store, tables: found } = await ParkedStores.preview(key);
+    if (generation !== _generation) throw new Error('The signed-in account changed');
+    const active = getStore();
+    let chosen = found.filter(t => !tables || tables.includes(t.table))
+      .flatMap(t => [...t.real, ...(includeChanged ? t.changed : [])].map(row => ({ table: t.table, row })));
+    const asked = chosen.length;
+    const parents = { projectId: 'projects', transformerId: 'transformers', workOrderId: 'workOrders', stepId: 'commissioningSteps' };
+    for (let before = -1; before !== chosen.length;) {
+      before = chosen.length;
+      const coming = new Set(chosen.map(c => c.row.id));
+      chosen = chosen.filter(({ row }) => Object.entries(parents).every(([field, table]) =>
+        !row[field] || coming.has(row[field]) || (active[table] || []).some(r => r.id === row[field]) ||
+        !(store[table] || []).some(r => r.id === row[field])));
+    }
+    // The person's own earlier local account becomes their live one.
+    const me = _ownerOf(active);
+    const mine = new Set((store.users || []).filter(u => u.email && u.email.toLowerCase() === String(me.email).toLowerCase()).map(u => u.id));
+    const adopt = v => typeof v === 'string' ? (mine.has(v) ? me.userId : v) : Array.isArray(v) ? v.map(adopt)
+      : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, adopt(x)])) : v;
+    let imported = 0;
+    chosen.forEach(({ table, row }) => {
+      const { serverVersion, ...record } = adopt(row);
+      if (DB.restore(table, record)) imported++;
+    });
+    await _flushStore();
+    if (!_persistFailed) {
+      const { json, ...meta } = held;
+      await _PrimaryIDB.run('readwrite', kv => { kv.put({ ...meta, importedAt: now(), importedBy: me.email, json }, key); }).catch(() => {});
+    }
+    return { imported, leftBehind: asked - chosen.length };
+  },
+
+  /** What to tell the person who just signed in, without naming anybody. */
+  async notices() {
+    const parked = await ParkedStores.list();
+    const waiting = parked.filter(p => p.kind !== PRE_LIVE && p.unsent > 0);
+    const out = [];
+    if (waiting.some(p => !p.mine)) out.push('Unsent changes from another account are kept on this device and will upload when they sign in.');
+    if (waiting.some(p => p.mine)) out.push('Some of your earlier unsent changes are kept on this device and were not uploaded. An administrator can find them in the Admin Panel under Data Management.');
+    if (parked.some(p => p.kind === PRE_LIVE && p.entered > 0 && !p.importedAt)) {
+      out.push('Records entered before live sign-in are kept on this device. An administrator can import them in the Admin Panel under Data Management.');
+    }
+    return out;
+  },
+};
+
 /* ── Generic CRUD ─────────────────────────────────────────────────────── */
 const DB = {
   /** 'CORRUPT' | 'BACKEND_SWITCH' | null — see loadStore(). */
@@ -853,7 +1395,7 @@ const DB = {
     _journal({ op: 'DELETE', table, id, before: JSON.parse(JSON.stringify(victim)) });
     s[table] = s[table].filter(r => r.id !== id);
     saveStore(s);
-    _fireMutation('DELETE', table, id, null);
+    _fireMutation('DELETE', table, id, victim);
     return true;
   },
 
@@ -875,6 +1417,8 @@ const DB = {
       }
       if (e.op === 'UPDATE') {
         const idx = (s[e.table] || []).findIndex(r => r.id === e.id);
+        // Fields the change added: the server only drops them when they are sent as empty.
+        if (idx !== -1) Object.keys(s[e.table][idx]).forEach(k => { if (!(k in e.before) && k !== 'serverVersion') e.before[k] = undefined; });
         if (idx !== -1) { s[e.table][idx] = e.before; saveStore(s); _fireMutation('UPDATE', e.table, e.id, e.before); }
         return `Reverted change in ${e.table}`;
       }
@@ -915,9 +1459,9 @@ const DB = {
   /* ── Storage stats (v3) ─────────────────────────────────────────────── */
   stats() {
     const s = getStore();
-    const tables = Object.keys(s).map(t => ({
+    const tables = DB._tableNames().map(t => ({
       table: t,
-      count: Array.isArray(s[t]) ? s[t].length : 1,
+      count: s[t].length,
       bytes: (() => { try { return JSON.stringify(s[t]).length; } catch(e) { return 0; } })(),
     })).sort((a, b) => b.bytes - a.bytes);
     return {
@@ -975,24 +1519,49 @@ const DB = {
         !Array.isArray(data.users) || data.users.length === 0 || !Array.isArray(data.projects)) {
       throw new Error('Not a valid Transformer FSP database (missing users/projects tables)');
     }
+    // On a live account only the records are replaced. The account stays, and a
+    // queue exported by somebody else is not sent in this person's name.
+    const current = loadStore(), owner = _ownerOf(current);
+    if (owner) {
+      const own = _ownerKey(owner) === _ownerKey(_ownerOf(data));
+      data = { ...data, users: current.users, _owner: owner, actionQueue: own && data.actionQueue || [] };
+      delete data._sync;
+    }
     if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
+    _activeOwner = _ownerKey(_ownerOf(data));
+    if (_backend === 'ls') _lsSet(OWNER_KEY, _activeOwner);
+    _undo.stack.length = 0;      // would undo changes to records that are gone
     _storeCache = data;
     _migrationsDone = false;     // re-run forward migrations on imported data
     _dirty = true;
+    if (_backend === 'idb') {
+      _dirty = false;
+      return _persistToIDBResult(JSON.stringify(data), true).then(() => undefined);
+    }
     return Promise.resolve(_flushStore());
   },
 
-  /** v4: wipe the primary store from every backend (factory reset).
-      Resolves when both localStorage and IndexedDB copies are gone. */
+  /** v4: wipe the active store from every backend (factory reset).
+      Resolves when both localStorage and IndexedDB copies are gone. Work that
+      other accounts have parked on this device is not touched. */
   async _wipe() {
+    const mine = PARK_PREFIX + _activeOwner;
     if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; }
     _dirty = false;
+    await _idbWriteChain;        // a write still under way would bring it back
     _storeCache = null;
     _migrationsDone = false;
-    try { localStorage.removeItem(DB_KEY); } catch(e) {}
-    try { localStorage.removeItem(BACKEND_KEY); } catch(e) {}
+    _undo.stack.length = 0;
+    _generation++;
+    [DB_KEY, BACKEND_KEY, OWNER_KEY, SIDE_OWNER_KEY, ...SIDE_KEYS].forEach(_lsRemove);
     _backend = 'ls';
-    try { await _PrimaryIDB.set(DB_KEY, null); } catch(e) {}
+    try {
+      await _PrimaryIDB.run('readwrite', kv => {
+        kv.delete(DB_KEY);
+        kv.delete(OWNER_KEY);
+        if (mine !== PARK_PREFIX + PRE_LIVE) kv.delete(mine);   // leftover copy of the same store
+      });
+    } catch(e) {}
   },
 
   /**
@@ -1005,8 +1574,79 @@ const DB = {
     saveStore(s);
   },
 
+  /**
+   * Make the signed-in live account's own store the active one, parking whatever
+   * store was active before. Resolves with the local user row; rejects, with
+   * everything as it was, when the previous store could not be parked.
+   */
+  async _useLiveUser(user) {
+    if (!user?.id) throw new Error('Sign-in returned no account.');
+    await _readyPromise;
+    _switching++;
+    try { return await _withSwitchLock(() => _activateAccount(user)); }
+    finally { _switching--; }
+  },
+
+  /** Hold all sync traffic while a sign-in is under way. Call the returned function to release it. */
+  _holdSync() {
+    let held = true;
+    _switching++;
+    return () => { if (held) { held = false; _switching--; } };
+  },
+
+  /** Remember which account the server cookie belongs to (null after sign-out). */
+  _setServerAccount(user) {
+    if (user) _lsSet(SERVER_KEY, _ownerKey(_liveOwner(user))); else _lsRemove(SERVER_KEY);
+  },
+
+  /**
+   * Guard for anything that talks to the server and awaits. Take a token before
+   * the first await and pass it to assertAccount() after each one; it throws an
+   * error with code ACCOUNT_CHANGED once the active store or the server session
+   * is no longer the same person's.
+   */
+  accountToken() { getStore(); return _generation; },
+  accountReady(token = _generation) {
+    const server = _lsGet(SERVER_KEY);
+    return !_switching && token === _generation && (!server || server === _ownerKey(_ownerOf(getStore())));
+  },
+  assertAccount(token) {
+    if (!DB.accountReady(token)) throw Object.assign(new Error('The signed-in account changed'), { code: 'ACCOUNT_CHANGED' });
+  },
+
+  /** Sync bookkeeping (for example a pull cursor) that must travel with the store. */
+  syncState(key)          { return getStore()._sync?.[key] ?? null; },
+  setSyncState(key, value) { const s = getStore(); s._sync = { ...s._sync, [key]: value }; saveStore(s); },
+
+  /** Random id of this browser, part of the server's idempotency key. */
+  deviceId() { return _deviceId(); },
+
+  /** Apply an acknowledged server row without creating an outgoing mutation. */
+  _applyServerRecord(table, record, version) {
+    if (!record?.id || !Array.isArray(getStore()[table])) return false;
+    const s = getStore();
+    const idx = s[table].findIndex(row => row.id === record.id);
+    // Server concurrency metadata must not overwrite a document's business
+    // revision (also called `version` in the field specification).
+    const next = { ...(idx < 0 ? {} : s[table][idx]), ...record, serverVersion: version };
+    if (idx < 0) s[table].push(next); else s[table][idx] = next;
+    saveStore(s);
+    return true;
+  },
+
+  /** Apply a server tombstone without enqueueing a second delete operation. */
+  _applyServerDelete(table, id, version) {
+    if (!id || !Array.isArray(getStore()[table])) return false;
+    const s = getStore();
+    const idx = s[table].findIndex(row => row.id === id);
+    if (idx < 0) return false;
+    s[table].splice(idx, 1);
+    saveStore(s);
+    return true;
+  },
+
   /** Return list of all table names in the store. */
-  _tableNames() { return Object.keys(getStore()); },
+  _tableNames() { return Object.entries(getStore()).filter(([, rows]) => Array.isArray(rows)).map(([t]) => t); },
 };
 
 /* ── Domain helpers ───────────────────────────────────────────────────── */
@@ -2093,11 +2733,21 @@ const Backup = (() => {
     });
   }
 
+  /* Snapshots hold a whole store, so each account sees and prunes only its own.
+     Older ones carry no owner; it is read from their content. */
+  function _ownerOfSnapshot(rec) {
+    if (rec.owner) return rec.owner;
+    try { return _ownerKey(_ownerOf(JSON.parse(rec.data))); } catch (e) { return PRE_LIVE; }
+  }
+  const _own = rec => _ownerOfSnapshot(rec) === _ownerKey(_ownerOf(getStore()));
+  const _visible = rec => _own(rec) || _ownerOfSnapshot(rec) === PRE_LIVE;
+
   async function snapshot(label = 'Manual snapshot', auto = false) {
     _flushStore();
     const data = JSON.stringify(getStore());
     const rec = {
       id: uid(), label, auto,
+      owner: _ownerKey(_ownerOf(getStore())),
       at: now(),
       bytes: data.length,
       records: DB.stats().totalRecords,
@@ -2112,7 +2762,7 @@ const Backup = (() => {
 
   async function _prune(db) {
     const all = await _tx(db, 'readonly', s => s.getAll());
-    const list = (all || []).sort((a, b) => b.at.localeCompare(a.at));
+    const list = (all || []).filter(_own).sort((a, b) => b.at.localeCompare(a.at));
     if (list.length <= MAX_SNAPSHOTS) return;
     for (const old of list.slice(MAX_SNAPSHOTS)) {
       await _tx(db, 'readwrite', s => s.delete(old.id));
@@ -2124,15 +2774,26 @@ const Backup = (() => {
     const all = await _tx(db, 'readonly', s => s.getAll());
     db.close();
     return (all || [])
+      .filter(_visible)
       .sort((a, b) => b.at.localeCompare(a.at))
-      .map(({ id, label, at, bytes, records, auto }) => ({ id, label, at, bytes, records, auto }));
+      .map(rec => ({ id: rec.id, label: _own(rec) ? rec.label : `${rec.label} (before live sign-in)`,
+        at: rec.at, bytes: rec.bytes, records: rec.records, auto: rec.auto }));
   }
 
   async function get(id) {
     const db = await _open();
     const rec = await _tx(db, 'readonly', s => s.get(id));
     db.close();
-    return rec || null;
+    return rec && _visible(rec) ? rec : null;
+  }
+
+  /** Remove this account's snapshots; other accounts keep theirs. */
+  async function removeOwn() {
+    const db = await _open();
+    for (const rec of (await _tx(db, 'readonly', s => s.getAll()) || []).filter(_own)) {
+      await _tx(db, 'readwrite', s => s.delete(rec.id));
+    }
+    db.close();
   }
 
   async function remove(id) {
@@ -2145,6 +2806,7 @@ const Backup = (() => {
   async function restore(id) {
     const rec = await get(id);
     if (!rec) throw new Error('Snapshot not found');
+    if (!_own(rec)) throw new Error('This snapshot is from before live sign-in. Download it, or import the earlier records in the Admin Panel under Data Management.');
     await DB._setRaw(JSON.parse(rec.data));   // v4: wait for backend commit before reload
     location.reload();
   }
@@ -2153,13 +2815,14 @@ const Backup = (() => {
   async function autoDaily() {
     try {
       const today = new Date().toISOString().slice(0, 10);
-      if (localStorage.getItem(AUTO_KEY) === today) return;
+      const done = `${today}|${_ownerKey(_ownerOf(getStore()))}`;
+      if (localStorage.getItem(AUTO_KEY) === done) return;
       await snapshot(`Auto backup ${today}`, true);
-      localStorage.setItem(AUTO_KEY, today);
+      localStorage.setItem(AUTO_KEY, done);
     } catch (e) { console.warn('TFSP: auto-backup failed', e); }
   }
 
-  return { snapshot, list, get, remove, restore, autoDaily, MAX_SNAPSHOTS };
+  return { snapshot, list, get, remove, removeOwn, restore, autoDaily, MAX_SNAPSHOTS };
 })();
 
 // Kick off the daily auto-backup shortly after load (idle, non-blocking).

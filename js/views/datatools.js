@@ -8,7 +8,7 @@
  *  - Session undo history (Ctrl+Z also works globally)
  *  - Full JSON export / import and per-table CSV export
  */
-const ViewDataTools = (() => {
+const ViewDataTools = globalThis.ViewDataTools = (() => {
 
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c =>
@@ -42,94 +42,94 @@ const ViewDataTools = (() => {
           <h2>Data &amp; Backup</h2>
           <p class="page-sub">Local datastore health, snapshots, recovery and export tools</p>
         </div>
-        <div style="display:flex;gap:.5rem">
-          <button class="btn btn-secondary" onclick="ViewDataTools.exportJSON()">Export JSON</button>
-          <button class="btn btn-primary" onclick="ViewDataTools.createSnapshot()">Create Snapshot</button>
+        <div class="csp-style-80cb878caf">
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewDataTools.exportJSON()`}">Export JSON</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDataTools.createSnapshot()`}">Create Snapshot</button>
         </div>
       </div>
 
-      <div class="grid-2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem;align-items:start">
+      <div class="grid-2 csp-style-ecfa8f42c5">
 
         <!-- Storage overview -->
-        <div class="card" style="padding:1rem">
-          <h3 style="margin:0 0 .25rem">Storage Overview</h3>
-          <p class="page-sub" style="margin:0 0 .75rem">
+        <div class="card csp-style-ea111ff5eb">
+          <h3 class="csp-style-b03c3d6deb">Storage Overview</h3>
+          <p class="page-sub csp-style-28951462f7">
             ${stats.totalRecords.toLocaleString()} records ·
             ${fmtBytes(stats.totalBytes)} in localStorage ·
             ${stats.tables.length} tables
           </p>
           ${topTables.map(t => `
-            <div style="display:flex;align-items:center;gap:.5rem;margin:.3rem 0">
-              <span style="flex:0 0 150px;font-size:.78rem;color:var(--gray-600);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.table)}</span>
-              <div style="flex:1;background:var(--gray-100);border-radius:4px;height:8px;overflow:hidden">
-                <div style="width:${Math.max(2, Math.round(t.bytes / maxBytes * 100))}%;height:100%;background:var(--brand-600,#4f46e5)"></div>
+            <div class="csp-style-58e7792df6">
+              <span class="csp-style-ecbdbb6813">${esc(t.table)}</span>
+              <div class="csp-style-27eb2aaf22">
+                <div data-csp-style="width:${Math.max(2, Math.round(t.bytes / maxBytes * 100))}%;height:100%;background:var(--brand-600,#4f46e5)"></div>
               </div>
-              <span style="flex:0 0 110px;text-align:right;font-size:.72rem;color:var(--gray-500)">${t.count} · ${fmtBytes(t.bytes)}</span>
+              <span class="csp-style-4cc1c3f51c">${t.count} · ${fmtBytes(t.bytes)}</span>
             </div>`).join('')}
-          <div style="margin-top:.75rem;display:flex;gap:.5rem;flex-wrap:wrap">
-            <select id="dt-csv-table" class="form-select" style="max-width:220px">
+          <div class="csp-style-94e6234b54">
+            <select id="dt-csv-table" class="form-select csp-style-27af8985f8">
               ${stats.tables.filter(t => t.count > 0).map(t => `<option value="${esc(t.table)}">${esc(t.table)} (${t.count})</option>`).join('')}
             </select>
-            <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.exportCSV()">Export table as CSV</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.exportCSV()`}">Export table as CSV</button>
           </div>
         </div>
 
         <!-- Undo -->
-        <div class="card" style="padding:1rem">
-          <h3 style="margin:0 0 .25rem">Session Undo</h3>
-          <p class="page-sub" style="margin:0 0 .75rem">
+        <div class="card csp-style-ea111ff5eb">
+          <h3 class="csp-style-b03c3d6deb">Session Undo</h3>
+          <p class="page-sub csp-style-28951462f7">
             ${DB.undoCount()} reversible change${DB.undoCount() === 1 ? '' : 's'} recorded this session.
             Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> anywhere to undo the most recent one.
           </p>
-          <button class="btn btn-secondary" ${DB.undoCount() ? '' : 'disabled'} onclick="ViewDataTools.undoLast()">Undo last change</button>
+          <button class="btn btn-secondary" ${DB.undoCount() ? '' : 'disabled'} data-csp-onclick="${sealDelegatedAction`ViewDataTools.undoLast()`}">Undo last change</button>
         </div>
 
         <!-- Snapshots -->
-        <div class="card" style="padding:1rem;grid-column:1/-1">
-          <h3 style="margin:0 0 .25rem">Snapshots</h3>
-          <p class="page-sub" style="margin:0 0 .75rem">
+        <div class="card csp-style-f63d6da618">
+          <h3 class="csp-style-b03c3d6deb">Snapshots</h3>
+          <p class="page-sub csp-style-28951462f7">
             Point-in-time copies of the entire database, stored in IndexedDB.
             One automatic snapshot per day; the newest ${Backup.MAX_SNAPSHOTS} are retained.
           </p>
-          <div id="dt-snapshots"><em style="color:var(--gray-500)">Loading snapshots…</em></div>
+          <div id="dt-snapshots"><em class="csp-style-eee182bf80">Loading snapshots…</em></div>
         </div>
 
         <!-- Recycle bin -->
-        <div class="card" style="padding:1rem;grid-column:1/-1">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <h3 style="margin:0">Recycle Bin <span style="font-weight:400;color:var(--gray-500);font-size:.85rem">(${bin.length})</span></h3>
-            ${bin.length ? `<button class="btn btn-danger btn-sm" onclick="ViewDataTools.emptyBin()">Empty bin</button>` : ''}
+        <div class="card csp-style-f63d6da618">
+          <div class="csp-style-13313b1a3a">
+            <h3 class="csp-style-1169661891">Recycle Bin <span class="csp-style-0833501433">(${bin.length})</span></h3>
+            ${bin.length ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.emptyBin()`}">Empty bin</button>` : ''}
           </div>
-          <p class="page-sub" style="margin:.25rem 0 .75rem">Deleted records are kept here (most recent 300) and can be restored.</p>
+          <p class="page-sub csp-style-2e11b77e72">Deleted records are kept here (most recent 300) and can be restored.</p>
           ${bin.length ? `
           <div class="table-wrap"><table>
-            <thead><tr><th>Record</th><th>Table</th><th>Deleted</th><th style="width:160px"></th></tr></thead>
+            <thead><tr><th>Record</th><th>Table</th><th>Deleted</th><th class="csp-style-28c0f6ec6e"></th></tr></thead>
             <tbody>
               ${bin.slice(0, 50).map(b => `
                 <tr>
                   <td>${esc(recordLabel(b.record))}</td>
                   <td><code>${esc(b.table)}</code></td>
                   <td>${Fmt.relative(b.deletedAt)}</td>
-                  <td style="text-align:right">
-                    <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.restoreBin('${b.id}')">Restore</button>
-                    <button class="btn btn-danger btn-sm" onclick="ViewDataTools.purgeBin('${b.id}')">Purge</button>
+                  <td class="csp-style-54c2afb7ba">
+                    <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.restoreBin('${b.id}')`}">Restore</button>
+                    <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.purgeBin('${b.id}')`}">Purge</button>
                   </td>
                 </tr>`).join('')}
             </tbody>
           </table></div>
-          ${bin.length > 50 ? `<p class="page-sub" style="margin-top:.5rem">Showing newest 50 of ${bin.length}.</p>` : ''}`
-          : `<em style="color:var(--gray-500)">Bin is empty.</em>`}
+          ${bin.length > 50 ? `<p class="page-sub csp-style-b310ca1dcf">Showing newest 50 of ${bin.length}.</p>` : ''}`
+          : `<em class="csp-style-eee182bf80">Bin is empty.</em>`}
         </div>
 
         <!-- Import -->
-        <div class="card" style="padding:1rem;grid-column:1/-1">
-          <h3 style="margin:0 0 .25rem">Import Database</h3>
-          <p class="page-sub" style="margin:0 0 .75rem">
+        <div class="card csp-style-f63d6da618">
+          <h3 class="csp-style-b03c3d6deb">Import Database</h3>
+          <p class="page-sub csp-style-28951462f7">
             Replace the entire local database with a previously exported JSON file.
             A safety snapshot is taken automatically before the import is applied.
           </p>
-          <input type="file" id="dt-import-file" accept=".json,application/json" style="font-size:.8rem" />
-          <button class="btn btn-danger" style="margin-left:.5rem" onclick="ViewDataTools.importJSON()">Import &amp; replace</button>
+          <input class="csp-style-a726b01e4d" type="file" id="dt-import-file" accept=".json,application/json" />
+          <button class="btn btn-danger csp-style-10664d47b1" data-csp-onclick="${sealDelegatedAction`ViewDataTools.importJSON()`}">Import &amp; replace</button>
         </div>
       </div>
     `);
@@ -143,27 +143,27 @@ const ViewDataTools = (() => {
     if (!el) return;
     try {
       const list = await Backup.list();
-      if (!list.length) { el.innerHTML = '<em style="color:var(--gray-500)">No snapshots yet.</em>'; return; }
+      if (!list.length) { el.innerHTML = '<em class="csp-style-eee182bf80">No snapshots yet.</em>'; return; }
       el.innerHTML = `
         <div class="table-wrap"><table>
-          <thead><tr><th>Label</th><th>Taken</th><th>Records</th><th>Size</th><th style="width:230px"></th></tr></thead>
+          <thead><tr><th>Label</th><th>Taken</th><th>Records</th><th>Size</th><th class="csp-style-45d1f59d3e"></th></tr></thead>
           <tbody>
             ${list.map(s => `
               <tr>
-                <td>${esc(s.label)} ${s.auto ? '<span class="badge" style="font-size:.65rem">auto</span>' : ''}</td>
+                <td>${esc(s.label)} ${s.auto ? '<span class="badge csp-style-7171988908">auto</span>' : ''}</td>
                 <td title="${esc(s.at)}">${Fmt.relative(s.at)}</td>
                 <td>${(s.records || 0).toLocaleString()}</td>
                 <td>${fmtBytes(s.bytes || 0)}</td>
-                <td style="text-align:right">
-                  <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.downloadSnapshot('${s.id}')">Download</button>
-                  <button class="btn btn-secondary btn-sm" onclick="ViewDataTools.restoreSnapshot('${s.id}')">Restore</button>
-                  <button class="btn btn-danger btn-sm" onclick="ViewDataTools.deleteSnapshot('${s.id}')">Delete</button>
+                <td class="csp-style-54c2afb7ba">
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.downloadSnapshot('${s.id}')`}">Download</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.restoreSnapshot('${s.id}')`}">Restore</button>
+                  <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDataTools.deleteSnapshot('${s.id}')`}">Delete</button>
                 </td>
               </tr>`).join('')}
           </tbody>
         </table></div>`;
     } catch (e) {
-      el.innerHTML = '<em style="color:var(--gray-500)">Snapshots unavailable (IndexedDB blocked in this browser).</em>';
+      el.innerHTML = '<em class="csp-style-eee182bf80">Snapshots unavailable (IndexedDB blocked in this browser).</em>';
     }
   }
 

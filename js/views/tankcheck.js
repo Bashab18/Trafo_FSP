@@ -5,7 +5,7 @@
  * Source: Service Software Development Rev 1 spec.
  */
 
-const ViewTankCheck = (() => {
+const ViewTankCheck = globalThis.ViewTankCheck = (() => {
 
   const CHECK_TYPES = [
     { value: 'PRE_UNLOADING',       label: 'Pre-Unloading Check',        seq: 1 },
@@ -140,12 +140,12 @@ const ViewTankCheck = (() => {
           <div class="page-sub">Main tank inspections — pre-unloading, post-placement, daily exposure</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewTankCheck.openAdd()">+ New Check</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.openAdd()`}">+ New Check</button>
         </div>
       </div>
 
       <!-- Summary cards -->
-      <div class="stats-grid" style="margin-bottom:1.5rem">
+      <div class="stats-grid csp-style-561f378bf0">
         ${['PRE_UNLOADING','POST_PLACEMENT','POST_COOLER','DAILY_EXPOSURE'].map(type => {
           const cnt   = allChecks.filter(c => c.checkType === type).length;
           const fails = allChecks.filter(c => c.checkType === type && c.overallStatus === 'FAIL').length;
@@ -160,13 +160,13 @@ const ViewTankCheck = (() => {
 
       <!-- Filter bar -->
       <div class="filter-bar">
-        <input type="search" id="tc-search" placeholder="Search transformer tag or serial…"
-          oninput="ViewTankCheck.applyFilter()" style="min-width:220px">
-        <select id="tc-type" onchange="ViewTankCheck.applyFilter()">
+        <input class="csp-style-5af557a50a" type="search" id="tc-search" placeholder="Search transformer tag or serial…"
+          data-csp-oninput="${sealDelegatedAction`ViewTankCheck.applyFilter()`}">
+        <select id="tc-type" data-csp-onchange="${sealDelegatedAction`ViewTankCheck.applyFilter()`}">
           <option value="">All Check Types</option>
           ${CHECK_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
         </select>
-        <select id="tc-status" onchange="ViewTankCheck.applyFilter()">
+        <select id="tc-status" data-csp-onchange="${sealDelegatedAction`ViewTankCheck.applyFilter()`}">
           <option value="">All Statuses</option>
           <option value="PASS">Pass</option>
           <option value="FAIL">Fail</option>
@@ -175,8 +175,8 @@ const ViewTankCheck = (() => {
         </select>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div class="table-wrap" style="margin:0">
+      <div class="card csp-style-b9e7e46305">
+        <div class="table-wrap csp-style-1169661891">
           <table>
             <thead><tr>
               <th>Date</th>
@@ -219,30 +219,30 @@ const ViewTankCheck = (() => {
     if (!tbody) return;
 
     if (page.items.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state" style="padding:2.5rem">
-        <p style="font-weight:500">No tank checks recorded yet</p>
-        <p class="text-sm text-gray-400" style="margin-top:.25rem">Click "New Check" to start recording</p>
+      tbody.innerHTML = `<tr><td colspan="10"><div class="empty-state csp-style-ebb73b4e8a">
+        <p class="csp-style-02a2d333e2">No tank checks recorded yet</p>
+        <p class="text-sm text-gray-400 csp-style-4b4bfd433b">Click "New Check" to start recording</p>
       </div></td></tr>`;
     } else {
       tbody.innerHTML = page.items.map(c => {
         const t = Transformers.find(c.transformerId);
-        return `<tr style="cursor:pointer" onclick="ViewTankCheck.renderDetail('${c.id}')">
+        return `<tr class="csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.renderDetail('${c.id}')`}">
           <td class="text-sm">${fmtDate(c.checkDate)}</td>
           <td>
-            <div class="font-medium" style="color:var(--brand-600)">${t?.tagNumber || '—'}</div>
+            <div class="font-medium csp-style-66fca6d96a">${t?.tagNumber || '—'}</div>
             <div class="text-xs text-gray-400">${t?.serialNumber || ''}</div>
           </td>
-          <td><span class="badge badge-indigo" style="font-size:.68rem">${typeMeta(c.checkType).label}</span></td>
+          <td><span class="badge badge-indigo csp-style-229fef1faa">${typeMeta(c.checkType).label}</span></td>
           <td class="text-sm">${c.oltcCondition || '—'}</td>
           <td class="text-sm">${c.pressureKPa != null ? c.pressureKPa + ' kPa' : '—'}</td>
           <td class="text-sm">${c.cftIrValue != null ? c.cftIrValue + '°C' : '—'}</td>
           <td class="text-sm">${c.dewPointCelsius != null ? c.dewPointCelsius + '°C' : '—'}</td>
           <td class="text-sm">${c.shockRecorderRemoved ? '<span class="badge badge-green">Removed</span>' : '<span class="badge badge-gray">—</span>'}</td>
           <td>${statusBadge(c.overallStatus || 'PENDING')}</td>
-          <td onclick="event.stopPropagation()">
+          <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
             <div class="table-action-cell">
-              <button class="btn btn-secondary btn-sm" onclick="ViewTankCheck.renderDetail('${c.id}')">View</button>
-              <button class="btn btn-ghost btn-icon btn-sm" onclick="ViewTankCheck.confirmDelete('${c.id}')" title="Delete">${iconTrash()}</button>
+              <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.renderDetail('${c.id}')`}">View</button>
+              ${Auth.canDelete(c) ? `<button class="btn btn-ghost btn-icon btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.confirmDelete('${c.id}')`}" title="Delete">${iconTrash()}</button>` : ''}
             </div>
           </td>
         </tr>`;
@@ -275,12 +275,12 @@ const ViewTankCheck = (() => {
           <div class="page-sub">${t ? `${t.tagNumber} · ${t.serialNumber}` : ''} · ${fmtDate(c.checkDate)}</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-outline" onclick="Router.navigate('/tank-checks')">← Back</button>
-          <button class="btn btn-primary" onclick="ViewTankCheck.openEdit('${id}')">Edit</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tank-checks')`}">← Back</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.openEdit('${id}')`}">Edit</button>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem">
+      <div class="csp-style-338bb37dab">
 
         <!-- Core Measurements -->
         <div class="card">
@@ -303,7 +303,7 @@ const ViewTankCheck = (() => {
             ${row('Shock Recorder Reading', c.shockRecorderReading)}
             ${row('Overall Status', statusBadge(c.overallStatus || 'PENDING'))}
             ${row('Conducted By', actor?.fullName)}
-            ${row('Work Order', wo ? `<span style="color:var(--brand-600)">${wo.workOrderCode}</span>` : null)}
+            ${row('Work Order', wo ? `<span class="csp-style-66fca6d96a">${wo.workOrderCode}</span>` : null)}
           </div>
         </div>
 
@@ -321,20 +321,20 @@ const ViewTankCheck = (() => {
         <!-- Notes & Observations -->
         <div class="card">
           <h3 class="card-title">Notes & Observations</h3>
-          <div style="padding:.25rem 0">
-            ${c.observations ? `<p style="font-size:.875rem;line-height:1.6;color:var(--gray-700)">${c.observations}</p>` : `<p class="text-muted text-sm">No observations recorded</p>`}
-            ${c.deviationNoted ? `<div class="alert alert-warning" style="margin-top:.75rem">⚠ Deviation noted: ${c.deviationNoted}</div>` : ''}
+          <div class="csp-style-45d2bbbf1c">
+            ${c.observations ? `<p class="csp-style-3b50630a42">${esc(c.observations)}</p>` : `<p class="text-muted text-sm">No observations recorded</p>`}
+            ${c.deviationNoted ? `<div class="alert alert-warning csp-style-8c40c9a553">⚠ Deviation noted: ${c.deviationNoted}</div>` : ''}
           </div>
         </div>
 
       </div>
 
       ${c.checkType === 'INTERNAL_INSPECTION' && c.iicResults ? `
-        <div class="card" style="margin-top:1.25rem">
+        <div class="card csp-style-b700c0fc47">
           <h3 class="card-title">Internal Inspection Checklist — TRAFO-SITE-IIC-001</h3>
-          <div style="font-size:.75rem;color:var(--gray-500);margin-bottom:.5rem">
+          <div class="csp-style-36f350d2f4">
             ${Object.values(c.iicResults).filter(x=>x.r==='OK').length} OK ·
-            <span style="color:var(--red-600);font-weight:600">${Object.values(c.iicResults).filter(x=>x.r==='NC').length} N/C</span> ·
+            <span class="csp-style-c234e639b2">${Object.values(c.iicResults).filter(x=>x.r==='NC').length} N/C</span> ·
             ${Object.values(c.iicResults).filter(x=>x.r==='NA').length} N/A
             — Core-Frame IR: ${c.iicCoreFrameIrMOhm != null ? c.iicCoreFrameIrMOhm + ' MΩ' : '—'} ·
             Frame-Tank IR: ${c.iicFrameTankIrMOhm != null ? c.iicFrameTankIrMOhm + ' MΩ' : '—'} ·
@@ -343,15 +343,15 @@ const ViewTankCheck = (() => {
           ${IIC_SECTIONS.map(sec => {
             const rows = sec.items.filter(([iid]) => c.iicResults[iid]);
             if (!rows.length) return '';
-            return `<div style="font-weight:600;font-size:.78rem;margin:.5rem 0 .25rem">${sec.key}. ${sec.title}</div>` +
+            return `<div class="csp-style-d43fed6797">${sec.key}. ${esc(sec.title)}</div>` +
               rows.map(([iid, text]) => {
                 const res = c.iicResults[iid];
                 const color = res.r === 'OK' ? 'var(--green-600)' : res.r === 'NC' ? 'var(--red-600)' : 'var(--gray-400)';
-                return `<div style="display:flex;gap:.5rem;font-size:.75rem;padding:.15rem 0;border-bottom:1px solid var(--gray-100)">
-                  <span style="min-width:34px;color:var(--gray-500);font-weight:600">${iid}</span>
-                  <span style="flex:1">${text}</span>
-                  <span style="font-weight:700;color:${color};min-width:32px">${res.r === 'NC' ? 'N/C' : res.r === 'NA' ? 'N/A' : res.r}</span>
-                  ${res.note ? `<span style="color:var(--gray-500);max-width:220px">${esc(res.note)}</span>` : ''}
+                return `<div class="csp-style-209647124a">
+                  <span class="csp-style-a9016c2902">${iid}</span>
+                  <span class="csp-style-97445a8d93">${text}</span>
+                  <span data-csp-style="font-weight:700;color:${color};min-width:32px">${res.r === 'NC' ? 'N/C' : res.r === 'NA' ? 'N/A' : res.r}</span>
+                  ${res.note ? `<span class="csp-style-c679543df5">${esc(res.note)}</span>` : ''}
                 </div>`;
               }).join('');
           }).join('')}
@@ -369,14 +369,14 @@ const ViewTankCheck = (() => {
       <div class="form-row">
         <div class="form-group">
           <label for="tc-f-transformer">Transformer *</label>
-          <select id="tc-f-transformer" data-field="transformerId" onchange="ViewTankCheck._loadWOs(this.value)">
+          <select id="tc-f-transformer" data-field="transformerId" data-csp-onchange="${sealDelegatedAction`ViewTankCheck._loadWOs(this.value)`}">
             <option value="">Select transformer…</option>
             ${transformers.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
         </div>
         <div class="form-group">
           <label for="tc-f-type">Check Type *</label>
-          <select id="tc-f-type" data-field="checkType" onchange="ViewTankCheck._toggleIic()">
+          <select id="tc-f-type" data-field="checkType" data-csp-onchange="${sealDelegatedAction`ViewTankCheck._toggleIic()`}">
             ${CHECK_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
           </select>
         </div>
@@ -445,8 +445,8 @@ const ViewTankCheck = (() => {
       <div class="form-section-title">Shock Recorder</div>
       <div class="form-row">
         <div class="form-group">
-          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
-            <input type="checkbox" id="tc-f-shockremoved" style="width:auto;accent-color:var(--brand-600)">
+          <label class="csp-style-79731a164c">
+            <input class="csp-style-155a62aad8" type="checkbox" id="tc-f-shockremoved">
             Shock recorder removed
           </label>
         </div>
@@ -457,41 +457,41 @@ const ViewTankCheck = (() => {
       </div>
 
       <!-- Internal Inspection Checklist (IIC-001) — shown only for that check type -->
-      <div id="tc-iic-panel" style="display:none">
+      <div class="csp-style-6b99de8b69" id="tc-iic-panel">
         <div class="form-section-title">Internal Inspection Checklist — TRAFO-SITE-IIC-001</div>
-        <div class="info-banner" style="font-size:.75rem;margin-bottom:.6rem">
+        <div class="info-banner csp-style-ccd54ec4b6">
           Complete under continuous dry-air control before the tank is sealed and oil-filled.
           <strong>OK</strong> = conforms · <strong>N/C</strong> = non-conforming — raise an NCR and record it in
           Observations; do not close until dispositioned · <strong>N/A</strong> = not applicable.
           Interval dew-point readings go in separate <em>Daily Exposure Record</em> entries.
         </div>
         ${IIC_SECTIONS.map(sec => `
-          <div style="font-weight:600;font-size:.78rem;margin:.6rem 0 .3rem;color:var(--gray-700)">${sec.key}. ${sec.title}</div>
+          <div class="csp-style-19bc241d17">${sec.key}. ${esc(sec.title)}</div>
           ${sec.items.map(([id, text]) => `
-            <div style="display:grid;grid-template-columns:1fr 90px 160px;gap:.4rem;align-items:center;padding:.2rem 0;border-bottom:1px solid var(--gray-100)">
-              <div style="font-size:.75rem;color:var(--gray-700)"><span style="color:var(--gray-500);font-weight:600">${id}</span> ${text}</div>
-              <select id="tc-iic-r-${id}" style="font-size:.75rem;padding:.2rem">
+            <div class="csp-style-45509ebddf">
+              <div class="csp-style-dc33c78ffc"><span class="csp-style-9f6ff94b3b">${id}</span> ${text}</div>
+              <select class="csp-style-57eb79897f" id="tc-iic-r-${id}">
                 <option value=""></option>
                 <option value="OK">OK</option>
                 <option value="NC">N/C</option>
                 <option value="NA">N/A</option>
               </select>
-              <input id="tc-iic-n-${id}" placeholder="Remarks" style="font-size:.75rem;padding:.2rem .4rem">
+              <input class="csp-style-cd3277f500" id="tc-iic-n-${id}" placeholder="Remarks">
             </div>`).join('')}
         `).join('')}
-        <div style="font-weight:600;font-size:.78rem;margin:.8rem 0 .3rem;color:var(--gray-700)">I. Electrical Checks During Internal Inspection</div>
-        <div style="font-size:.72rem;color:var(--gray-500);margin-bottom:.4rem">Compare with works (factory) results; investigate any unexpected deviation with the OEM before closing the tank.</div>
+        <div class="csp-style-92613a40a9">I. Electrical Checks During Internal Inspection</div>
+        <div class="csp-style-8da377f787">Compare with works (factory) results; investigate any unexpected deviation with the OEM before closing the tank.</div>
         <div class="form-row-3">
           <div class="form-group">
-            <label for="tc-iic-corefr" style="font-size:.75rem">Core-to-Frame IR @ 1 kV, 1 min (MΩ)</label>
+            <label class="csp-style-0da13144de" for="tc-iic-corefr">Core-to-Frame IR @ 1 kV, 1 min (MΩ)</label>
             <input type="number" id="tc-iic-corefr" step="any" min="0">
           </div>
           <div class="form-group">
-            <label for="tc-iic-frtank" style="font-size:.75rem">Frame-to-Tank IR @ 1 kV, 1 min (MΩ)</label>
+            <label class="csp-style-0da13144de" for="tc-iic-frtank">Frame-to-Tank IR @ 1 kV, 1 min (MΩ)</label>
             <input type="number" id="tc-iic-frtank" step="any" min="0">
           </div>
           <div class="form-group">
-            <label for="tc-iic-earthcont" style="font-size:.75rem">Core Single-Point Earth Continuity</label>
+            <label class="csp-style-0da13144de" for="tc-iic-earthcont">Core Single-Point Earth Continuity</label>
             <select id="tc-iic-earthcont">
               <option value=""></option>
               <option value="OK">OK — Continuous</option>
@@ -515,7 +515,7 @@ const ViewTankCheck = (() => {
         <div class="form-group">
           <label for="tc-f-actor">Conducted By</label>
           <select id="tc-f-actor" data-field="conductedById">
-            ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+            ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
           </select>
         </div>
       </div>
@@ -529,8 +529,8 @@ const ViewTankCheck = (() => {
       </div>
 
       <div class="form-actions">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTankCheck.save()">Save Check</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.save()`}">Save Check</button>
       </div>
     `, 'lg');
 
@@ -667,11 +667,12 @@ const ViewTankCheck = (() => {
   }
 
   function confirmDelete(id) {
+    if (Auth.refuseDelete(TankChecks.find(id))) return;
     Modal.open('Delete Check', `
       <p>Permanently delete this tank check record?</p>
       <div class="form-actions">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewTankCheck._doDelete('${id}')">Delete</button>
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTankCheck._doDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }
@@ -697,22 +698,22 @@ const ViewTankCheck = (() => {
       <div class="page-header">
         <div><h2 class="page-title">Tank Checks — ${t?.tagNumber || tid}</h2></div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewTankCheck.openAdd('${tid}')">+ New Check</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.openAdd('${tid}')`}">+ New Check</button>
         </div>
       </div>
       ${checks.length === 0
         ? `<div class="empty-state"><p>No checks recorded for this transformer</p></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
-          <div class="table-wrap" style="margin:0"><table>
+        : `<div class="card csp-style-b9e7e46305">
+          <div class="table-wrap csp-style-1169661891"><table>
             <thead><tr><th>Date</th><th>Check Type</th><th>Pressure</th><th>CFT-IR</th><th>Dew Point</th><th>Status</th><th></th></tr></thead>
             <tbody>${checks.map(c => `<tr>
               <td class="text-sm">${fmtDate(c.checkDate)}</td>
-              <td><span class="badge badge-indigo" style="font-size:.68rem">${typeMeta(c.checkType).label}</span></td>
+              <td><span class="badge badge-indigo csp-style-229fef1faa">${typeMeta(c.checkType).label}</span></td>
               <td class="text-sm">${c.pressureKPa != null ? c.pressureKPa+' kPa' : '—'}</td>
               <td class="text-sm">${c.cftIrValue != null ? c.cftIrValue+'°C' : '—'}</td>
               <td class="text-sm">${c.dewPointCelsius != null ? c.dewPointCelsius+'°C' : '—'}</td>
               <td>${statusBadge(c.overallStatus||'PENDING')}</td>
-              <td><button class="btn btn-secondary btn-sm" onclick="ViewTankCheck.renderDetail('${c.id}')">View</button></td>
+              <td><button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTankCheck.renderDetail('${c.id}')`}">View</button></td>
             </tr>`).join('')}</tbody>
           </table></div>
         </div>`}

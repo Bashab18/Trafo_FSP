@@ -3,7 +3,7 @@
  * LOTO records track equipment isolation points for safe working.
  */
 
-const ViewLOTO = (() => {
+const ViewLOTO = globalThis.ViewLOTO = (() => {
 
   const LOCKOUT_TYPES = ['ELECTRICAL', 'MECHANICAL', 'PNEUMATIC', 'HYDRAULIC', 'THERMAL', 'GRAVITY'];
 
@@ -26,7 +26,7 @@ const ViewLOTO = (() => {
     const removed  = records.filter(r => r.removedAt);
 
     const rows = records.length === 0
-      ? `<tr><td colspan="7" class="text-center text-muted" style="padding:2rem">No LOTO records. Records are created from Permit to Work pages.</td></tr>`
+      ? `<tr><td colspan="7" class="text-center text-muted csp-style-42aa6d9c6f">No LOTO records. Records are created from Permit to Work pages.</td></tr>`
       : records.map(r => {
           const permit = PermitsToWork.find(r.permitId);
           const tagger = Users.find(r.taggedById);
@@ -34,10 +34,10 @@ const ViewLOTO = (() => {
           return `<tr>
             <td>
               <div class="font-medium font-mono">${r.equipmentTag}</div>
-              <div class="text-muted" style="font-size:.75rem">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
+              <div class="text-muted csp-style-0da13144de">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
             </td>
             <td><span class="badge badge-gray">${r.lockoutType}</span></td>
-            <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td class="text-sm">${r.notes ? `<span title="${esc(r.notes)}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
             <td>${tagger?.fullName ?? '—'}</td>
             <td>${fmtDateTime(r.taggedAt)}</td>
             <td>${r.removedAt
@@ -46,9 +46,9 @@ const ViewLOTO = (() => {
             <td>
               <div class="table-action-cell">
                 ${!r.removedAt ? `
-                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
-                  <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
-                ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
+                  <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewLOTO.openEditNotes('${r.id}')`}" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline text-danger" data-csp-onclick="${sealDelegatedAction`ViewLOTO.confirmRemove('${r.id}')`}">Remove Tag</button>
+                ` : (remover ? `<span class="text-muted text-sm">by ${esc(remover.fullName)}</span>` : '—')}
               </div>
             </td>
           </tr>`;
@@ -60,29 +60,29 @@ const ViewLOTO = (() => {
           <h2 class="page-title">LOTO Records</h2>
           <p class="page-sub">Lockout-Tagout equipment isolation records</p>
         </div>
-        <button class="btn btn-primary" onclick="ViewLOTO.openAddModal()">+ Add LOTO Record</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLOTO.openAddModal()`}">+ Add LOTO Record</button>
       </div>
 
       <!-- Filter bar -->
-      <div class="filter-bar" style="margin-bottom:1rem">
-        <select id="loto-filter-status" onchange="ViewLOTO.applyFilter()">
+      <div class="filter-bar csp-style-363cdaa22c">
+        <select id="loto-filter-status" data-csp-onchange="${sealDelegatedAction`ViewLOTO.applyFilter()`}">
           <option value="">All Records</option>
           <option value="active">Active Tags Only</option>
           <option value="removed">Removed Only</option>
         </select>
-        <select id="loto-filter-type" onchange="ViewLOTO.applyFilter()">
+        <select id="loto-filter-type" data-csp-onchange="${sealDelegatedAction`ViewLOTO.applyFilter()`}">
           <option value="">All Types</option>
           ${LOCKOUT_TYPES.map(t => `<option value="${t}">${t}</option>`).join('')}
         </select>
       </div>
 
-      <div class="stats-row" style="margin-bottom:1rem">
+      <div class="stats-row csp-style-363cdaa22c">
         <div class="stat-card"><div class="stat-value">${records.length}</div><div class="stat-label">Total Records</div></div>
         <div class="stat-card"><div class="stat-value text-danger">${active.length}</div><div class="stat-label">Active Tags</div></div>
         <div class="stat-card"><div class="stat-value text-success">${removed.length}</div><div class="stat-label">Removed</div></div>
       </div>
 
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table" id="loto-table">
           <thead><tr><th>Equipment Tag</th><th>Lockout Type</th><th>Notes</th><th>Tagged By</th><th>Tagged At</th><th>Status</th><th></th></tr></thead>
           <tbody id="loto-tbody">${rows}</tbody>
@@ -106,7 +106,7 @@ const ViewLOTO = (() => {
     const u = Auth.currentUser();
 
     const rows = records.length === 0
-      ? `<tr><td colspan="5" class="text-center text-muted" style="padding:1.5rem">No LOTO records for this permit</td></tr>`
+      ? `<tr><td colspan="5" class="text-center text-muted csp-style-0c936fa08a">No LOTO records for this permit</td></tr>`
       : records.map(r => {
           const tagger = Users.find(r.taggedById);
           return `<tr>
@@ -116,7 +116,7 @@ const ViewLOTO = (() => {
             <td>${fmtDateTime(r.taggedAt)}</td>
             <td>${r.removedAt
               ? `<span class="badge badge-green">Removed</span>`
-              : `<button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>`}</td>
+              : `<button class="btn btn-sm btn-outline text-danger" data-csp-onclick="${sealDelegatedAction`ViewLOTO.confirmRemove('${r.id}')`}">Remove Tag</button>`}</td>
           </tr>`;
         }).join('');
 
@@ -126,9 +126,9 @@ const ViewLOTO = (() => {
           <h2 class="page-title">LOTO — ${permit.permitNumber || permit.ptwNumber || '—'}</h2>
           <p class="page-sub">${records.length} isolation point(s)</p>
         </div>
-        <button class="btn btn-primary" onclick="ViewLOTO.openAddModal('${permitId}')">+ Add Isolation Point</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLOTO.openAddModal('${permitId}')`}">+ Add Isolation Point</button>
       </div>
-      <div class="card" style="padding:0; overflow-x:auto">
+      <div class="card csp-style-811b697b85">
         <table class="data-table">
           <thead><tr><th>Equipment Tag</th><th>Type</th><th>Tagged By</th><th>Tagged At</th><th></th></tr></thead>
           <tbody>${rows}</tbody>
@@ -164,9 +164,9 @@ const ViewLOTO = (() => {
         <label for="loto-notes" class="form-label">Notes</label>
         <textarea id="loto-notes" class="form-control" rows="2" placeholder="Isolation procedure details..."></textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewLOTO.createRecord()">Tag Equipment</button>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLOTO.createRecord()`}">Tag Equipment</button>
       </div>
     `, 'sm');
   }
@@ -197,14 +197,14 @@ const ViewLOTO = (() => {
     const r = DB.find('lotoRecords', recordId);
     if (!r) return;
     Modal.open('Remove LOTO Tag', `
-      <div class="alert alert-warning" style="margin-bottom:1rem">
+      <div class="alert alert-warning csp-style-363cdaa22c">
         <strong>⚠ Warning:</strong> Only remove this tag after verifying the equipment is safe to energize.
       </div>
       <p>Equipment: <strong class="font-mono">${r.equipmentTag}</strong></p>
-      <p style="margin-top:.5rem">Type: <strong>${r.lockoutType}</strong></p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1.25rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewLOTO.doRemove('${recordId}')">Confirm Remove</button>
+      <p class="csp-style-b310ca1dcf">Type: <strong>${r.lockoutType}</strong></p>
+      <div class="csp-style-042a0f64b6">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewLOTO.doRemove('${recordId}')`}">Confirm Remove</button>
       </div>
     `, 'sm');
   }
@@ -224,9 +224,9 @@ const ViewLOTO = (() => {
     if (!r) return;
     const typeOptions = LOCKOUT_TYPES.map(t => `<option value="${t}" ${t===r.lockoutType?'selected':''}>${t}</option>`).join('');
     Modal.open('Edit LOTO Record', `
-      <div style="margin-bottom:1rem;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.6rem .85rem">
-        <div style="font-size:.8rem;color:var(--gray-500)">Equipment Tag</div>
-        <div class="font-medium font-mono" style="font-size:1rem">${r.equipmentTag}</div>
+      <div class="csp-style-6cd72c21b6">
+        <div class="csp-style-e2f1e08b45">Equipment Tag</div>
+        <div class="font-medium font-mono csp-style-951b72dbdd">${r.equipmentTag}</div>
       </div>
       <div class="form-group">
         <label for="loto-edit-type" class="form-label">Lockout Type</label>
@@ -234,11 +234,11 @@ const ViewLOTO = (() => {
       </div>
       <div class="form-group">
         <label for="loto-edit-notes" class="form-label">Notes / Isolation Procedure</label>
-        <textarea id="loto-edit-notes" class="form-control" rows="4" placeholder="Isolation procedure details, safety observations…">${r.notes||''}</textarea>
+        <textarea id="loto-edit-notes" class="form-control" rows="4" placeholder="Isolation procedure details, safety observations…">${esc(r.notes||'')}</textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewLOTO.saveNotes('${recordId}')">Save Changes</button>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewLOTO.saveNotes('${recordId}')`}">Save Changes</button>
       </div>
     `, 'sm');
   }
@@ -270,7 +270,7 @@ const ViewLOTO = (() => {
     if (!tbody) return;
     const permits = PermitsToWork.all();
     tbody.innerHTML = list.length === 0
-      ? `<tr><td colspan="7" class="text-center text-muted" style="padding:1.5rem">No matching records</td></tr>`
+      ? `<tr><td colspan="7" class="text-center text-muted csp-style-0c936fa08a">No matching records</td></tr>`
       : list.map(r => {
           const permit  = PermitsToWork.find(r.permitId);
           const tagger  = Users.find(r.taggedById);
@@ -278,10 +278,10 @@ const ViewLOTO = (() => {
           return `<tr>
             <td>
               <div class="font-medium font-mono">${r.equipmentTag}</div>
-              <div class="text-muted" style="font-size:.75rem">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
+              <div class="text-muted csp-style-0da13144de">${permit?.permitNumber || permit?.ptwNumber || '—'}</div>
             </td>
             <td><span class="badge badge-gray">${r.lockoutType}</span></td>
-            <td class="text-sm">${r.notes ? `<span title="${r.notes}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td class="text-sm">${r.notes ? `<span title="${esc(r.notes)}">${r.notes.slice(0,40)}${r.notes.length>40?'…':''}</span>` : '<span class="text-muted">—</span>'}</td>
             <td>${tagger?.fullName ?? '—'}</td>
             <td>${fmtDateTime(r.taggedAt)}</td>
             <td>${r.removedAt
@@ -290,9 +290,9 @@ const ViewLOTO = (() => {
             <td>
               <div class="table-action-cell">
                 ${!r.removedAt ? `
-                  <button class="btn btn-sm btn-outline" onclick="ViewLOTO.openEditNotes('${r.id}')" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
-                  <button class="btn btn-sm btn-outline text-danger" onclick="ViewLOTO.confirmRemove('${r.id}')">Remove Tag</button>
-                ` : (remover ? `<span class="text-muted text-sm">by ${remover.fullName}</span>` : '—')}
+                  <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewLOTO.openEditNotes('${r.id}')`}" aria-label="Edit LOTO notes" title="Edit notes">${iconEdit()}</button>
+                  <button class="btn btn-sm btn-outline text-danger" data-csp-onclick="${sealDelegatedAction`ViewLOTO.confirmRemove('${r.id}')`}">Remove Tag</button>
+                ` : (remover ? `<span class="text-muted text-sm">by ${esc(remover.fullName)}</span>` : '—')}
               </div>
             </td>
           </tr>`;

@@ -12,7 +12,7 @@
  * Table: erectionDeviceChecks
  */
 
-const ViewErectionDeviceChecks = (() => {
+const ViewErectionDeviceChecks = globalThis.ViewErectionDeviceChecks = (() => {
 
   /* ── Device list for IR checks ─────────────────────────────────────── */
   const DEVICE_LIST = [
@@ -39,8 +39,8 @@ const ViewErectionDeviceChecks = (() => {
   ];
 
   /* ── Status helpers ─────────────────────────────────────────────────── */
-  const PASS_FAIL = ['PASS', 'FAIL', 'NA', 'PENDING'];
-  const OK_NOK    = ['OK', 'NOT_OK', 'NA', 'PENDING'];
+  const PASS_FAIL = ['PENDING', 'PASS', 'FAIL', 'NA'];
+  const OK_NOK    = ['PENDING', 'OK', 'NOT_OK', 'NA'];
 
   /* R1 review (Section 09): CT checks per IEC 61869-1/-2, IEEE C57.13/.13.1,
      IS 16227 / IS 2705, CBIP Manual. Turret / bushing / neutral CTs — count
@@ -70,7 +70,7 @@ const ViewErectionDeviceChecks = (() => {
     all()       { return DB.all('erectionDeviceChecks').sort((a,b) => (b.checkDate||b.createdAt||'').localeCompare(a.checkDate||a.createdAt||'')); },
     find(id)    { return DB.find('erectionDeviceChecks', id); },
     forTx(tid)  { return EDC.all().filter(c => c.transformerId === tid); },
-    create(d)   { return DB.insert('erectionDeviceChecks', d); },
+    create(d)   { return DB.insert('erectionDeviceChecks', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('erectionDeviceChecks', id, d); },
     remove(id)  { return DB.delete('erectionDeviceChecks', id); },
   };
@@ -102,21 +102,21 @@ const ViewErectionDeviceChecks = (() => {
       const done = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'PASS').length;
       const pct  = DEVICE_LIST.length ? Math.round(done / DEVICE_LIST.length * 100) : 0;
       return `
-        <div class="card card-hover" onclick="Router.navigate('/erectiondevicechecks/${tx.id}')" style="cursor:pointer">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectiondevicechecks/${tx.id}')`}">
+          <div class="csp-style-4c81210574">
             <div>
-              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
+              <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
+              <div class="csp-style-83661f3539">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:1rem;font-weight:700;color:${pct===100?'#10b981':'#6366f1'}">${done}/${DEVICE_LIST.length}</div>
-              <div style="font-size:.75rem;color:var(--gray-500)">devices checked</div>
+            <div class="csp-style-1d6bcfa923">
+              <div data-csp-style="font-size:1rem;font-weight:700;color:${pct===100?'#10b981':'#6366f1'}">${done}/${DEVICE_LIST.length}</div>
+              <div class="csp-style-bc4e39aebc">devices checked</div>
             </div>
           </div>
-          <div style="margin-top:.5rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${pct===100?'#10b981':'#6366f1'}"></div>
+          <div class="csp-style-f336660112">
+            <div data-csp-style="height:100%;width:${pct}%;background:${pct===100?'#10b981':'#6366f1'}"></div>
           </div>
-          ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.4rem">${checks.length} record${checks.length!==1?'s':''} · Last: ${_fmtDate(latest.checkDate)}</div>` : '<div style="font-size:.78rem;color:var(--gray-500);margin-top:.4rem">No records yet</div>'}
+          ${latest ? `<div class="csp-style-7bb803ee7e">${checks.length} record${checks.length!==1?'s':''} · Last: ${_fmtDate(latest.checkDate)}</div>` : '<div class="csp-style-7bb803ee7e">No records yet</div>'}
         </div>`;
     }).join('');
 
@@ -127,7 +127,7 @@ const ViewErectionDeviceChecks = (() => {
           <p class="page-subtitle">Procedure Part D &amp; E — Device IR values, atmospheric monitoring &amp; pressure tests</p>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+      <div class="csp-style-f4a166b669">
         ${cards || '<div class="alert alert-info">No transformers found.</div>'}
       </div>`;
   }
@@ -144,8 +144,8 @@ const ViewErectionDeviceChecks = (() => {
       const passed = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'PASS').length;
       const failed = DEVICE_LIST.filter(d => devChecks[d.id]?.irResult === 'FAIL').length;
       const stageBadge = c.checkStage === 'PRE_COMMISSIONING'
-        ? `<span class="badge badge-warning" style="font-size:.7rem">Pre-Comm Repeat</span>`
-        : `<span class="badge badge-default" style="font-size:.7rem">Erection</span>`;
+        ? `<span class="badge badge-warning csp-style-652db75ef3">Pre-Comm Repeat</span>`
+        : `<span class="badge badge-default csp-style-652db75ef3">Erection</span>`;
       const mboxOk = Object.values(c.mboxChecks||{}).filter(x=>x.result==='OK').length;
       return `
         <tr>
@@ -158,14 +158,14 @@ const ViewErectionDeviceChecks = (() => {
             ${passed ? `<span class="badge badge-success">${passed} Pass</span>` : ''}
             ${failed ? `<span class="badge badge-danger">${failed} Fail</span>` : ''}
           </td>
-          <td style="font-size:.8rem">${c.ambientTempC != null ? c.ambientTempC + '°C' : '—'} · ${c.dewPointC != null ? c.dewPointC + '°C dp' : ''} · ${c.rh != null ? c.rh + '%RH' : ''}</td>
-          <td style="font-size:.8rem">
+          <td class="csp-style-a726b01e4d">${c.ambientTempC != null ? c.ambientTempC + '°C' : '—'} · ${c.dewPointC != null ? c.dewPointC + '°C dp' : ''} · ${c.rh != null ? c.rh + '%RH' : ''}</td>
+          <td class="csp-style-a726b01e4d">
             ${c.checkedBy || '—'}
-            ${mboxOk > 0 ? `<br><span style="font-size:.75rem;color:var(--gray-500)">MBox: ${mboxOk}/${MBOX_ITEMS.length} OK</span>` : ''}
+            ${mboxOk > 0 ? `<br><span class="csp-style-bc4e39aebc">MBox: ${mboxOk}/${MBOX_ITEMS.length} OK</span>` : ''}
           </td>
           <td>
-            <button class="btn btn-sm btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')">Edit</button>
-            <button class="btn btn-sm btn-danger" onclick="ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
+            <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.openForm('${tx.id}','${c.id}')`}">Edit</button>
+            ${Auth.canDelete(c) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>` : ''}
           </td>
         </tr>`;
     }).join('');
@@ -176,15 +176,15 @@ const ViewErectionDeviceChecks = (() => {
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Erection Device Checks</h1>
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</p>
         </div>
-        <div style="display:flex;gap:.5rem">
-          <button class="btn btn-secondary" onclick="Router.navigate('/erectiondevicechecks')">← All</button>
-          <button class="btn btn-primary" onclick="ViewErectionDeviceChecks.openForm('${tx.id}')">+ New Check</button>
+        <div class="csp-style-80cb878caf">
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectiondevicechecks')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks.openForm('${tx.id}')`}">+ New Check</button>
         </div>
       </div>
-      <div class="card" style="overflow:auto">
+      <div class="card csp-style-a632715a5f">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Type</th><th>IR Results</th><th>Conditions</th><th>Checked By</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-500)">No checks yet</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td class="csp-style-4d9d7cc0a0" colspan="6">No checks yet</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -199,25 +199,25 @@ const ViewErectionDeviceChecks = (() => {
     const expLog = existing?.exposureLog || [];
 
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${esc(t.name||'')}</option>`).join('');
 
     /* ── Atmospheric log rows (up to 5 daily entries) ─── */
     const atmosRows = Array.from({ length: Math.max(5, atmos.length) }, (_, i) => atmos[i] || {}).map((r,i) => `
       <tr>
-        <td><input type="date" id="edc-atm-date-${i}" value="${r.date||''}" style="width:120px" /></td>
-        <td><input type="number" id="edc-atm-dewpt-${i}" value="${r.dewPointC!=null?r.dewPointC:''}" step="0.1" style="width:70px" /></td>
-        <td><input type="number" id="edc-atm-amb-${i}" value="${r.ambientTempC!=null?r.ambientTempC:''}" step="0.1" style="width:70px" /></td>
-        <td><input type="number" id="edc-atm-rh-${i}" value="${r.rh!=null?r.rh:''}" step="0.1" style="width:60px" /></td>
-        <td><input type="number" id="edc-atm-exp-${i}" value="${r.exposureHrs!=null?r.exposureHrs:''}" step="0.5" style="width:60px" /></td>
+        <td><input class="csp-style-465bfea3ed" type="date" id="edc-atm-date-${i}" value="${r.date||''}" /></td>
+        <td><input class="csp-style-ec6626e1ed" type="number" id="edc-atm-dewpt-${i}" value="${r.dewPointC!=null?r.dewPointC:''}" step="0.1" /></td>
+        <td><input class="csp-style-ec6626e1ed" type="number" id="edc-atm-amb-${i}" value="${r.ambientTempC!=null?r.ambientTempC:''}" step="0.1" /></td>
+        <td><input class="csp-style-bd09c419b5" type="number" id="edc-atm-rh-${i}" value="${r.rh!=null?r.rh:''}" step="0.1" /></td>
+        <td><input class="csp-style-bd09c419b5" type="number" id="edc-atm-exp-${i}" value="${r.exposureHrs!=null?r.exposureHrs:''}" step="0.5" /></td>
         <td>
-          <select id="edc-atm-dryair-${i}" style="font-size:.78rem;padding:.2rem .35rem;width:80px">
+          <select class="csp-style-7fc7918bbb" id="edc-atm-dryair-${i}">
             <option value="">—</option>
             <option value="YES" ${r.dryAirApplied==='YES'?'selected':''}>Applied</option>
             <option value="NO" ${r.dryAirApplied==='NO'?'selected':''}>Not applied</option>
           </select>
         </td>
         <td>
-          <select id="edc-atm-wx-${i}" style="font-size:.78rem;padding:.2rem .35rem;width:90px">
+          <select class="csp-style-b77595ffc7" id="edc-atm-wx-${i}">
             <option value="">—</option>
             ${['SUNNY','PARTLY_CLOUDY','CLOUDY','LIGHT_RAIN','HEAVY_RAIN','STORMY'].map(w=>`<option value="${w}" ${r.weather===w?'selected':''}>${w.replace('_',' ')}</option>`).join('')}
           </select>
@@ -227,10 +227,10 @@ const ViewErectionDeviceChecks = (() => {
     /* ── Exposure log rows (up to 3 days) ─── */
     const expRows = Array.from({ length: Math.max(3, expLog.length) }, (_, i) => expLog[i] || {}).map((r,i) => `
       <tr>
-        <td style="font-weight:500">Day-${i+1}</td>
-        <td><input type="date" id="edc-exp-date-${i}" value="${r.date||''}" style="width:120px" /></td>
-        <td><input type="text" id="edc-exp-desc-${i}" value="${r.description||''}" style="width:200px" placeholder="Work description" /></td>
-        <td><input type="number" id="edc-exp-hrs-${i}" value="${r.exposureHrs!=null?r.exposureHrs:''}" step="0.5" style="width:60px" /></td>
+        <td class="csp-style-02a2d333e2">Day-${i+1}</td>
+        <td><input class="csp-style-465bfea3ed" type="date" id="edc-exp-date-${i}" value="${r.date||''}" /></td>
+        <td><input class="csp-style-2acaf3b57e" type="text" id="edc-exp-desc-${i}" value="${esc(r.description||'')}" placeholder="Work description" /></td>
+        <td><input class="csp-style-bd09c419b5" type="number" id="edc-exp-hrs-${i}" value="${r.exposureHrs!=null?r.exposureHrs:''}" step="0.5" /></td>
       </tr>`).join('');
 
     /* ── Device IR checks ─── */
@@ -238,33 +238,33 @@ const ViewErectionDeviceChecks = (() => {
       const d = devChecks[dev.id] || {};
       return `
         <tr id="edc-row-${dev.id}">
-          <td style="font-size:.8125rem;font-weight:500">${dev.label}</td>
-          <td><input type="text" id="edc-contactid-${dev.id}" value="${d.contactId||''}" placeholder="e.g. 1,2" style="width:80px" /></td>
+          <td class="csp-style-4a272977af">${dev.label}</td>
+          <td><input class="csp-style-8573bae381" type="text" id="edc-contactid-${dev.id}" value="${d.contactId||''}" placeholder="e.g. 1,2" /></td>
           <td>
-            <input type="number" id="edc-ir-${dev.id}" value="${d.irValue!=null?d.irValue:''}" step="0.1" placeholder="MΩ" style="width:80px" />
-            <span style="font-size:.75rem;color:var(--gray-500)"> @500V</span>
+            <input class="csp-style-8573bae381" type="number" id="edc-ir-${dev.id}" value="${d.irValue!=null?d.irValue:''}" step="0.1" placeholder="MΩ" />
+            <span class="csp-style-bc4e39aebc"> @500V</span>
           </td>
           ${dev.hasContactOp ? `<td>
-            <select id="edc-contop-${dev.id}" style="font-size:.78rem;padding:.2rem;width:90px">
+            <select class="csp-style-fc40b7a7fe" id="edc-contop-${dev.id}">
               <option value="">—</option>
               ${OK_NOK.map(v=>`<option value="${v}" ${d.contactOpStatus===v?'selected':''}>${v}</option>`).join('')}
             </select>
-          </td>` : '<td style="color:var(--gray-300)">—</td>'}
+          </td>` : '<td class="csp-style-6c0c91b246">—</td>'}
           ${dev.hasMountDir ? `<td>
-            <select id="edc-dir-${dev.id}" style="font-size:.78rem;padding:.2rem;width:90px">
+            <select class="csp-style-fc40b7a7fe" id="edc-dir-${dev.id}">
               <option value="">—</option>
               <option value="CORRECT" ${d.directionStatus==='CORRECT'?'selected':''}>Correct</option>
               <option value="REVERSED" ${d.directionStatus==='REVERSED'?'selected':''}>Reversed</option>
               <option value="NA" ${d.directionStatus==='NA'?'selected':''}>N/A</option>
             </select>
-          </td>` : '<td style="color:var(--gray-300)">—</td>'}
+          </td>` : '<td class="csp-style-6c0c91b246">—</td>'}
           <td>
-            <select id="edc-ir-result-${dev.id}" style="font-size:.78rem;padding:.2rem;width:80px"
-              onchange="ViewErectionDeviceChecks._onIRResult('${dev.id}',this.value)">
+            <select class="csp-style-443aa77135" id="edc-ir-result-${dev.id}"
+              data-csp-onchange="${sealDelegatedAction`ViewErectionDeviceChecks._onIRResult('${dev.id}',this.value)`}">
               ${PASS_FAIL.map(v=>`<option value="${v}" ${d.irResult===v?'selected':''}>${v}</option>`).join('')}
             </select>
           </td>
-          <td><input type="text" id="edc-remarks-${dev.id}" value="${d.remarks||''}" placeholder="Remarks" style="width:120px" /></td>
+          <td><input class="csp-style-465bfea3ed" type="text" id="edc-remarks-${dev.id}" value="${esc(d.remarks||'')}" placeholder="Remarks" /></td>
         </tr>`;
     }).join('');
 
@@ -296,7 +296,7 @@ const ViewErectionDeviceChecks = (() => {
         <div class="form-group"><label for="edc-dp">Dew Point (°C)</label><input type="number" id="edc-dp" value="${existing?.dewPointC??''}" step="0.1" /></div>
         <div class="form-group"><label for="edc-rh">% RH</label><input type="number" id="edc-rh" value="${existing?.rh??''}" step="0.1" max="100" /></div>
       </div>
-      <p style="font-size:.8125rem;color:var(--orange-600,#f59e0b);background:#fffbeb;padding:.5rem .75rem;border-radius:6px;margin-bottom:1rem">
+      <p class="csp-style-0bdf5d59e7">
         ⚠️ No erection work on main tank if RH &gt; 80%. All erection to be done under dry air flow.
       </p>
 
@@ -309,13 +309,13 @@ const ViewErectionDeviceChecks = (() => {
       </div>
 
       <!-- Device IR checks table -->
-      <div class="form-section-title" style="margin-top:1rem">Device IR Values @ 500 V DC (Before Mounting)</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <div class="form-section-title csp-style-2239d6d55d">Device IR Values @ 500 V DC (Before Mounting)</div>
+      <p class="csp-style-3f317733c4">
         Contact operation check to be done before mounting on the main tank. BR arrow must point towards conservator.
         All IR measured @ 500 V DC.
       </p>
-      <div style="overflow-x:auto">
-        <table class="data-table" style="min-width:700px">
+      <div class="csp-style-0ddf068bfb">
+        <table class="data-table csp-style-3f69389924">
           <thead>
             <tr>
               <th>Device</th>
@@ -332,8 +332,8 @@ const ViewErectionDeviceChecks = (() => {
       </div>
 
       <!-- Cable IR checks -->
-      <div class="form-section-title" style="margin-top:1.5rem">Cable IR Values (Before Termination)</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <div class="form-section-title csp-style-fc511f0ce0">Cable IR Values (Before Termination)</div>
+      <p class="csp-style-3f317733c4">
         Record IR values of cables before termination on MB and device end.
         For CT control cables record before termination on CT terminals.
       </p>
@@ -347,8 +347,8 @@ const ViewErectionDeviceChecks = (() => {
       </div>
 
       <!-- MBox Cabling Checks -->
-      <div class="form-section-title" style="margin-top:1.5rem">Marshalling Box (MBox) Cabling Checks</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <div class="form-section-title csp-style-fc511f0ce0">Marshalling Box (MBox) Cabling Checks</div>
+      <p class="csp-style-3f317733c4">
         Verify all cable runs, terminal connections, tagging and loop IR after full cabling assembly.
         Repeat in Pre-Commissioning stage to confirm no damage after oil filling / filtration.
       </p>
@@ -356,10 +356,10 @@ const ViewErectionDeviceChecks = (() => {
         <div class="form-group"><label for="edc-mbox-make">MBox Make / Type</label><input type="text" id="edc-mbox-make" value="${existing?.mboxMake||''}" placeholder="e.g. Rittal 400×600" /></div>
         <div class="form-group"><label for="edc-mbox-tb-count">No. of Terminal Blocks</label><input type="number" id="edc-mbox-tb-count" value="${existing?.mboxTBCount??''}" min="1" /></div>
       </div>
-      <div style="overflow-x:auto">
-        <table class="data-table" style="min-width:500px">
+      <div class="csp-style-0ddf068bfb">
+        <table class="data-table csp-style-04ffae98db">
           <thead>
-            <tr><th style="width:55%">Check Item</th><th>Result</th><th>Remarks</th></tr>
+            <tr><th class="csp-style-aa550ac6a0">Check Item</th><th>Result</th><th>Remarks</th></tr>
           </thead>
           <tbody>
             ${[
@@ -373,20 +373,20 @@ const ViewErectionDeviceChecks = (() => {
             ].map(item => {
               const chk = (existing?.mboxChecks||{})[item.id] || {};
               return `<tr>
-                <td style="font-size:.8125rem;font-weight:500">${item.label}</td>
+                <td class="csp-style-4a272977af">${item.label}</td>
                 <td>
-                  <select id="edc-mb-${item.id}" style="font-size:.78rem;padding:.2rem;width:100px">
+                  <select class="csp-style-78c66afe5d" id="edc-mb-${item.id}">
                     <option value="">—</option>
                     ${OK_NOK.map(v=>`<option value="${v}" ${chk.result===v?'selected':''}>${v}</option>`).join('')}
                   </select>
                 </td>
-                <td><input type="text" id="edc-mb-rem-${item.id}" value="${chk.remarks||''}" style="width:150px" placeholder="Remarks" /></td>
+                <td><input class="csp-style-7c07cdf8bd" type="text" id="edc-mb-rem-${item.id}" value="${esc(chk.remarks||'')}" placeholder="Remarks" /></td>
               </tr>`;
             }).join('')}
           </tbody>
         </table>
       </div>
-      <div class="form-row" style="margin-top:.75rem">
+      <div class="form-row csp-style-8c40c9a553">
         <div class="form-group">
           <label for="edc-mbox-loop-ir">Loop / Circuit IR after Full Cabling (MΩ @ 1 kV DC)</label>
           <input type="number" id="edc-mbox-loop-ir" value="${existing?.mboxLoopIrMOhm??''}" step="0.1" placeholder="e.g. 200" />
@@ -402,8 +402,8 @@ const ViewErectionDeviceChecks = (() => {
       </div>
 
       <!-- CT checks (R1 review, Section 09) -->
-      <div class="form-section-title" style="margin-top:1.5rem">Current Transformer Checks (IEC 61869 / IEEE C57.13 / IS 16227)</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <div class="form-section-title csp-style-fc511f0ce0">Current Transformer Checks (IEC 61869 / IEEE C57.13 / IS 16227)</div>
+      <p class="csp-style-3f317733c4">
         Turret-mounted and core-coil-assembly CTs. The number of CTs varies per transformer — record the count and
         complete the mechanical (M) and electrical (E) checks. Safety: never leave a CT secondary open while the
         primary is energized — short unused secondaries at the terminal block.
@@ -412,23 +412,23 @@ const ViewErectionDeviceChecks = (() => {
         <div class="form-group"><label for="edc-ct-count">No. of CTs on This Unit</label><input type="number" id="edc-ct-count" min="0" value="${existing?.ctCount??''}" placeholder="Turret + bushing + neutral CTs" /></div>
         <div class="form-group"><label for="edc-ct-locations">CT Location(s)</label><input type="text" id="edc-ct-locations" value="${existing?.ctLocations||''}" placeholder="e.g. HV turret ×3, neutral ×1" /></div>
       </div>
-      <div style="overflow-x:auto">
-        <table class="data-table" style="min-width:560px">
+      <div class="csp-style-0ddf068bfb">
+        <table class="data-table csp-style-85c8a158b4">
           <thead>
-            <tr><th style="width:60%">Check / Test Item</th><th>Result</th><th>Remarks</th></tr>
+            <tr><th class="csp-style-69a0fd5a03">Check / Test Item</th><th>Result</th><th>Remarks</th></tr>
           </thead>
           <tbody>
             ${CT_ITEMS.map(item => {
               const chk = (existing?.ctChecks||{})[item.id] || {};
               return `<tr>
-                <td style="font-size:.78rem;font-weight:500">${item.label}</td>
+                <td class="csp-style-67f9211dc6">${item.label}</td>
                 <td>
-                  <select id="edc-ct-${item.id}" style="font-size:.78rem;padding:.2rem;width:100px">
+                  <select class="csp-style-78c66afe5d" id="edc-ct-${item.id}">
                     <option value="">—</option>
                     ${OK_NOK.map(v=>`<option value="${v}" ${chk.result===v?'selected':''}>${v}</option>`).join('')}
                   </select>
                 </td>
-                <td><input type="text" id="edc-ct-rem-${item.id}" value="${chk.remarks||''}" style="width:150px" placeholder="Value / remarks" /></td>
+                <td><input class="csp-style-7c07cdf8bd" type="text" id="edc-ct-rem-${item.id}" value="${esc(chk.remarks||'')}" placeholder="Value / remarks" /></td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -436,13 +436,13 @@ const ViewErectionDeviceChecks = (() => {
       </div>
 
       <!-- Daily atmospheric monitoring -->
-      <div class="form-section-title" style="margin-top:1.5rem">Daily Atmospheric Monitoring During Erection</div>
-      <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <div class="form-section-title csp-style-fc511f0ce0">Daily Atmospheric Monitoring During Erection</div>
+      <p class="csp-style-3f317733c4">
         Record dew point, ambient temperature, % RH and daily exposure hours for the duration of main tank intervention.
         N₂ / dry air pressure to be applied at end of each day's work.
       </p>
-      <div style="overflow-x:auto">
-        <table class="data-table" style="min-width:650px">
+      <div class="csp-style-0ddf068bfb">
+        <table class="data-table csp-style-85fbd901c6">
           <thead>
             <tr><th>Date</th><th>Dew Pt (°C)</th><th>Amb Temp (°C)</th><th>%RH</th><th>Exposure (hrs)</th><th>Dry Air End of Day</th><th>Weather</th></tr>
           </thead>
@@ -451,21 +451,21 @@ const ViewErectionDeviceChecks = (() => {
       </div>
 
       <!-- Exposure log -->
-      <div class="form-section-title" style="margin-top:1.5rem">Main Tank Exposure Log</div>
+      <div class="form-section-title csp-style-fc511f0ce0">Main Tank Exposure Log</div>
       <div class="form-row">
         <div class="form-group"><label for="edc-erect-start">Start Date of Erection</label><input type="date" id="edc-erect-start" value="${existing?.erectionStartDate||''}" /></div>
         <div class="form-group"><label for="edc-erect-end">End Date of Erection</label><input type="date" id="edc-erect-end" value="${existing?.erectionEndDate||''}" /></div>
         <div class="form-group"><label for="edc-total-exp">Total Exposure (hrs)</label><input type="number" id="edc-total-exp" value="${existing?.totalExposureHrs??''}" step="0.5" /></div>
       </div>
-      <div style="overflow-x:auto">
-        <table class="data-table" style="min-width:500px">
+      <div class="csp-style-0ddf068bfb">
+        <table class="data-table csp-style-04ffae98db">
           <thead><tr><th>Day</th><th>Date</th><th>Work Description</th><th>Exposure (hrs)</th></tr></thead>
           <tbody>${expRows}</tbody>
         </table>
       </div>
 
       <!-- Pressure test record -->
-      <div class="form-section-title" style="margin-top:1.5rem">Pressure Test Record (5 PSI)</div>
+      <div class="form-section-title csp-style-fc511f0ce0">Pressure Test Record (5 PSI)</div>
       <div class="form-row">
         <div class="form-group"><label for="edc-pt-start">Pressure Test Start Date</label><input type="date" id="edc-pt-start" value="${existing?.pressureTestStartDate||''}" /></div>
         <div class="form-group"><label for="edc-pt-end">Pressure Test End Date</label><input type="date" id="edc-pt-end" value="${existing?.pressureTestEndDate||''}" /></div>
@@ -491,9 +491,9 @@ const ViewErectionDeviceChecks = (() => {
         <div class="form-group"><label for="edc-remarks">Remarks / Observations</label><textarea id="edc-remarks" rows="3">${existing?.remarks||''}</textarea></div>
       </div>
 
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewErectionDeviceChecks._save(${existingId?`'${existingId}'`:'null'})">
+      <div class="csp-style-f1a7f8467d">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewErectionDeviceChecks._save(${existingId || null})`}">
           ${existingId ? 'Update' : 'Save'} Device Check
         </button>
       </div>`, 'lg');
@@ -634,6 +634,7 @@ const ViewErectionDeviceChecks = (() => {
   }
 
   function confirmDelete(id, tid) {
+    if (Auth.refuseDelete(EDC.find(id))) return;
     Modal.confirmDanger('Delete Device Check', 'Delete this device check record?', () => _doDelete(id, tid));
   }
 

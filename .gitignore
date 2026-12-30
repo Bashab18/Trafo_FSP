@@ -1,11 +1,24 @@
 # Dependencies
 node_modules/
+frontend-dist/
 
 # OS / editor noise
 .DS_Store
 Thumbs.db
 *.log
 .env
+
+# Transformer FSP backend local/runtime files
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/.venv/
+backend/data/
+backend/**/__pycache__/
+backend/*.egg-info/
+backend/.pytest_cache/
+backend/*.sqlite
+data/
 
 # Large binary docs — kept out of version control to keep clones fast
 *.docx
@@ -27,3 +40,26 @@ scripts/pptx_work/
 scripts/review_text/
 scripts/deck/render/
 scripts/deck/sheet_*.png
+backend_design_proposal.pdf
+SOFTWARE_DOCUMENTATION_SUMMARY.md
+TRANSFORMER_NAMEPLATE_ECE_2023.md
+WEBSITE_TEST_REPORT.md
+WhatsApp Image 2026-12-19 at 2.20.13 PM.jpeg
+WhatsApp Image 2026-12-21 at 10.54.23 AM.jpeg
+tmp/pdfs/proposal-01.png
+tmp/pdfs/proposal-02.png
+tmp/pdfs/proposal-03.png
+tmp/pdfs/proposal-04.png
+tmp/pdfs/proposal-05.png
+tmp/pdfs/proposal-06.png
+tmp/pdfs/proposal-07.png
+tmp/pdfs/proposal-08.png
+tmp/pdfs/proposal-09.png
+tmp/pdfs/proposal-10.png
+
+# Local planning, audit reports, and user attachments
+docs/
+.codex-attachments/
+SECURITY_ROADMAP.md
+SECURITY_REPORT.md
+tmp_coverage_rows.txt

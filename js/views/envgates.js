@@ -3,7 +3,7 @@
  * Gates block commissioning steps until sensor thresholds are satisfied.
  */
 
-const ViewEnvGates = (() => {
+const ViewEnvGates = globalThis.ViewEnvGates = (() => {
 
   const GATE_TYPES = [
     { type: 'DEW_POINT',    label: 'Dew Point',        unit: '°C',  direction: 'lte', defaultThreshold: -5   },
@@ -56,7 +56,7 @@ const ViewEnvGates = (() => {
     const canOverride  = Auth.canDo('gateOverride');
 
     const gateRows = gates.length === 0
-      ? `<tr><td colspan="6" class="text-center text-muted" style="padding:2rem">No environment gates configured. Open a commissioning step to add gates.</td></tr>`
+      ? `<tr><td colspan="6" class="text-center text-muted csp-style-42aa6d9c6f">No environment gates configured. Open a commissioning step to add gates.</td></tr>`
       : gates.map(g => {
           const step = CommissioningSteps.find(g.stepId);
           const wo   = step ? WorkOrders.find(step.workOrderId) : null;
@@ -69,7 +69,7 @@ const ViewEnvGates = (() => {
           return `<tr>
             <td>
               <div class="font-medium">${gateLabel(g.gateType)}</div>
-              <div class="text-muted" style="font-size:.75rem">${step?.stepCode ?? '—'}: ${step?.title ?? '—'}</div>
+              <div class="text-muted csp-style-0da13144de">${step?.stepCode ?? '—'}: ${step?.title ?? '—'}</div>
             </td>
             <td>${wo?.workOrderCode ?? '—'}</td>
             <td class="font-mono">${dir} ${gateThreshold(g)} ${gateUnit(g.gateType)}</td>
@@ -81,11 +81,11 @@ const ViewEnvGates = (() => {
               : `<span class="badge badge-orange">Blocking</span>`}
             </td>
             <td>
-              ${!canOverride ? '<span class="text-muted" style="font-size:.75rem">Override: Admin / Plant Head</span>'
+              ${!canOverride ? '<span class="text-muted csp-style-0da13144de">Override: Admin / Plant Head</span>'
                 : !g.isCleared ? `
-                <button class="btn btn-sm btn-outline" onclick="ViewEnvGates.simulateClear('${g.id}')">Override Clear</button>
-                <button class="btn btn-sm btn-outline text-danger" onclick="ViewEnvGates.deleteGate('${g.id}')" style="margin-left:.25rem">✕</button>
-              ` : `<button class="btn btn-sm btn-outline" onclick="ViewEnvGates.deleteGate('${g.id}')">Remove</button>`}
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.simulateClear('${g.id}')`}">Override Clear</button>
+                ${Auth.canDelete(g) ? `<button class="btn btn-sm btn-outline text-danger csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.deleteGate('${g.id}')`}">✕</button>` : ''}
+              ` : Auth.canDelete(g) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.deleteGate('${g.id}')`}">Remove</button>` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -98,16 +98,16 @@ const ViewEnvGates = (() => {
         </div>
       </div>
 
-      <div class="stats-row" style="margin-bottom:1rem">
+      <div class="stats-row csp-style-363cdaa22c">
         <div class="stat-card"><div class="stat-value">${gates.length}</div><div class="stat-label">Total Gates</div></div>
         <div class="stat-card"><div class="stat-value text-danger">${blockedSteps.length}</div><div class="stat-label">Blocked Steps</div></div>
         <div class="stat-card"><div class="stat-value text-success">${clearedToday}</div><div class="stat-label">Cleared</div></div>
       </div>
 
-      <div class="card" style="padding:0; overflow-x:auto">
-        <div style="padding:.875rem 1.25rem; border-bottom:1px solid var(--gray-200); font-weight:600; font-size:.9375rem; display:flex; justify-content:space-between; align-items:center">
+      <div class="card csp-style-811b697b85">
+        <div class="csp-style-ad88134e3b">
           All Gates
-          <button class="btn btn-sm btn-primary" onclick="ViewEnvGates.openAddModal()">+ Add Gate</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.openAddModal()`}">+ Add Gate</button>
         </div>
         <table class="data-table">
           <thead><tr><th>Gate</th><th>Work Order</th><th>Threshold</th><th>Current Value</th><th>Status</th><th>Actions</th></tr></thead>
@@ -116,17 +116,17 @@ const ViewEnvGates = (() => {
       </div>
 
       ${blockedSteps.length > 0 ? `
-        <div class="card" style="border-color:var(--color-warning); margin-top:1rem">
-          <div style="font-weight:600; margin-bottom:.75rem">⚠ Blocked Steps (${blockedSteps.length})</div>
-          <div style="display:flex; flex-direction:column; gap:.5rem">
+        <div class="card csp-style-847a3c6302">
+          <div class="csp-style-9c5b09354f">⚠ Blocked Steps (${blockedSteps.length})</div>
+          <div class="csp-style-50a98a0d63">
             ${blockedSteps.map(s => {
               const wo = WorkOrders.find(s.workOrderId);
-              return `<div style="display:flex; justify-content:space-between; align-items:center; padding:.5rem; background:var(--gray-50); border-radius:6px">
+              return `<div class="csp-style-c91600c852">
                 <div>
-                  <span class="font-medium">${s.stepCode}: ${s.title}</span>
-                  <span class="text-muted" style="font-size:.8125rem; margin-left:.5rem">${wo?.workOrderCode ?? ''}</span>
+                  <span class="font-medium">${s.stepCode}: ${esc(s.title)}</span>
+                  <span class="text-muted csp-style-3dff8bc730">${wo?.workOrderCode ?? ''}</span>
                 </div>
-                <button class="btn btn-sm btn-outline" onclick="Router.navigate('/workorders/${s.workOrderId}/steps/${s.id}')">View Step →</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${s.workOrderId}/steps/${s.id}')`}">View Step →</button>
               </div>`;
             }).join('')}
           </div>
@@ -137,11 +137,16 @@ const ViewEnvGates = (() => {
   /* ── Add gate modal ───────────────────────────────────────────────── */
   function openAddModal() {
     const steps = CommissioningSteps.all().filter(s => !['PASSED','FAILED','WAIVED'].includes(s.status));
+    if (!steps.length) {
+      toast('Add a commissioning step to a work order before configuring a gate', 'warning');
+      Router.navigate('/workorders');
+      return;
+    }
     const stepOptions = steps.map(s => {
       const wo = WorkOrders.find(s.workOrderId);
-      return `<option value="${s.id}">${wo?.workOrderCode ?? ''} — ${s.stepCode}: ${s.title}</option>`;
+      return `<option value="${s.id}">${wo?.workOrderCode ?? ''} — ${s.stepCode}: ${esc(s.title)}</option>`;
     }).join('');
-    const typeOptions = GATE_TYPES.map(g => `<option value="${g.type}">${g.label} (${g.unit})</option>`).join('');
+    const typeOptions = GATE_TYPES.map(g => `<option value="${g.type}">${g.label} (${esc(g.unit)})</option>`).join('');
 
     Modal.open('Add Environment Gate', `
       <div class="form-group">
@@ -150,13 +155,13 @@ const ViewEnvGates = (() => {
       </div>
       <div class="form-group">
         <label for="gate-type" class="form-label">Gate Type</label>
-        <select id="gate-type" class="form-control" onchange="ViewEnvGates.updateDefaultThreshold()">${typeOptions}</select>
+        <select id="gate-type" class="form-control" data-csp-onchange="${sealDelegatedAction`ViewEnvGates.updateDefaultThreshold()`}">${typeOptions}</select>
       </div>
       <div class="form-group">
         <label for="gate-threshold" class="form-label">Threshold Value</label>
-        <div style="display:flex; gap:.5rem; align-items:center">
-          <input type="number" id="gate-threshold" class="form-control" step="0.1" value="${GATE_TYPES[0].defaultThreshold}" style="flex:1" />
-          <span id="gate-unit" class="text-muted" style="white-space:nowrap">${GATE_TYPES[0].unit}</span>
+        <div class="csp-style-1f3501b464">
+          <input type="number" id="gate-threshold" class="form-control csp-style-97445a8d93" step="0.1" value="${GATE_TYPES[0].defaultThreshold}" />
+          <span id="gate-unit" class="text-muted csp-style-86abdab991">${GATE_TYPES[0].unit}</span>
         </div>
       </div>
       <div class="form-group">
@@ -166,9 +171,9 @@ const ViewEnvGates = (() => {
           <option value="gte">≥ (must be at or above threshold)</option>
         </select>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewEnvGates.createGate()">Add Gate</button>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.createGate()`}">Add Gate</button>
       </div>
     `, 'sm');
   }
@@ -217,14 +222,14 @@ const ViewEnvGates = (() => {
     const gate  = DB.find('envGates', gateId);
     if (!gate) return;
     Modal.open('Override Environmental Gate', `
-      <p class="text-muted" style="margin-bottom:.75rem">${gateLabel(gate.gateType)} — this clears the gate without a compliant sensor reading. The override is recorded in the audit trail.</p>
+      <p class="text-muted csp-style-248fd4434b">${gateLabel(gate.gateType)} — this clears the gate without a compliant sensor reading. The override is recorded in the audit trail.</p>
       <div class="form-group">
         <label for="gate-override-reason" class="form-label">Override reason *</label>
         <textarea id="gate-override-reason" class="form-control" rows="3"></textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewEnvGates.confirmClear('${gateId}')">Override &amp; Clear</button>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEnvGates.confirmClear('${gateId}')`}">Override &amp; Clear</button>
       </div>
     `, 'sm');
   }
@@ -264,7 +269,7 @@ const ViewEnvGates = (() => {
       'The environmental gate and its threshold configuration are deleted.',
       () => {
         const gate = DB.find('envGates', gateId);
-        if (!gate) return;
+        if (!gate || Auth.refuseDelete(gate)) return;
         const step = CommissioningSteps.find(gate.stepId);
         DB.delete('envGates', gateId);
         DB.audit(Auth.currentUser().id, 'EnvGate', gateId, 'DELETE', gate, null);

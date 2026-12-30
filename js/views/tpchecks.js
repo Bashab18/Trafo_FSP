@@ -12,7 +12,7 @@
  * Table: tpReadinessChecks
  */
 
-const ViewTPChecks = (() => {
+const ViewTPChecks = globalThis.ViewTPChecks = (() => {
 
   /* ── T&P availability checklist items ──────────────────────────────── */
   const TP_ITEMS = [
@@ -76,7 +76,7 @@ const ViewTPChecks = (() => {
     { id: 'pf_no_mseal',        label: 'No damage and no M-seal applied in threaded joints and welded joints' },
   ];
 
-  const STATUS_OPTIONS = ['OK', 'NOT_OK', 'NA', 'PENDING'];
+  const STATUS_OPTIONS = ['PENDING', 'OK', 'NOT_OK', 'NA'];
   const STATUS_COLORS  = { OK:'#10b981', NOT_OK:'#ef4444', NA:'#94a3b8', PENDING:'#f59e0b' };
 
   /* ── Domain helpers ─────────────────────────────────────────────────── */
@@ -84,7 +84,7 @@ const ViewTPChecks = (() => {
     all()       { return DB.all('tpReadinessChecks').sort((a,b) => (b.checkDate||b.createdAt||'').localeCompare(a.checkDate||a.createdAt||'')); },
     find(id)    { return DB.find('tpReadinessChecks', id); },
     forTx(tid)  { return TPC.all().filter(c => c.transformerId === tid); },
-    create(d)   { return DB.insert('tpReadinessChecks', d); },
+    create(d)   { return DB.insert('tpReadinessChecks', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('tpReadinessChecks', id, d); },
     remove(id)  { return DB.delete('tpReadinessChecks', id); },
   };
@@ -133,21 +133,21 @@ const ViewTPChecks = (() => {
       const avail = latest ? _availablePct(latest) : 0;
       const barColor = pct === 100 ? '#10b981' : pct > 50 ? '#f59e0b' : '#6366f1';
       return `
-        <div class="card card-hover" onclick="Router.navigate('/tpchecks/${tx.id}')" style="cursor:pointer">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tpchecks/${tx.id}')`}">
+          <div class="csp-style-4c81210574">
             <div>
-              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500)">${tx.name||''} · ${tx.voltageRating||''}</div>
+              <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
+              <div class="csp-style-83661f3539">${esc(tx.name||'')} · ${tx.voltageRating||''}</div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:1rem;font-weight:700;color:${barColor}">${pct}%</div>
-              <div style="font-size:.75rem;color:var(--gray-500)">${checks.length} check${checks.length!==1?'s':''}</div>
+            <div class="csp-style-1d6bcfa923">
+              <div data-csp-style="font-size:1rem;font-weight:700;color:${barColor}">${pct}%</div>
+              <div class="csp-style-bc4e39aebc">${checks.length} check${checks.length!==1?'s':''}</div>
             </div>
           </div>
-          <div style="margin-top:.6rem;background:var(--gray-100);border-radius:4px;height:5px;overflow:hidden">
-            <div style="height:100%;width:${pct}%;background:${barColor}"></div>
+          <div class="csp-style-b7db86b1db">
+            <div data-csp-style="height:100%;width:${pct}%;background:${barColor}"></div>
           </div>
-          ${latest ? `<div style="font-size:.78rem;color:var(--gray-500);margin-top:.4rem">T&P Available: ${avail}% · Last: ${_fmtDate(latest.checkDate)}</div>` : ''}
+          ${latest ? `<div class="csp-style-7bb803ee7e">T&P Available: ${avail}% · Last: ${_fmtDate(latest.checkDate)}</div>` : ''}
         </div>`;
     }).join('');
 
@@ -158,7 +158,7 @@ const ViewTPChecks = (() => {
           <p class="page-subtitle">Procedure Part C — Oil tank, filter machine, dry air generator and tools availability</p>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+      <div class="csp-style-f4a166b669">
         ${cards || '<div class="alert alert-info">No transformers found.</div>'}
       </div>`;
   }
@@ -177,8 +177,8 @@ const ViewTPChecks = (() => {
         <td>${_availablePct(c)}%</td>
         <td>${c.checkedBy || '—'}</td>
         <td>
-          <button class="btn btn-sm btn-primary" onclick="ViewTPChecks.openForm('${tx.id}','${c.id}')">Edit</button>
-          <button class="btn btn-sm btn-danger" onclick="ViewTPChecks.confirmDelete('${c.id}','${tx.id}')">Del</button>
+          <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.openForm('${tx.id}','${c.id}')`}">Edit</button>
+          ${Auth.canDelete(c) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.confirmDelete('${c.id}','${tx.id}')`}">Del</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -186,17 +186,17 @@ const ViewTPChecks = (() => {
       <div class="page-header">
         <div>
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — T&amp;P Readiness</h1>
-          <p class="page-subtitle">${tx.name||''} · ${tx.voltageRating||''}</p>
+          <p class="page-subtitle">${esc(tx.name||'')} · ${tx.voltageRating||''}</p>
         </div>
-        <div style="display:flex;gap:.5rem">
-          <button class="btn btn-secondary" onclick="Router.navigate('/tpchecks')">← All</button>
-          <button class="btn btn-primary" onclick="ViewTPChecks.openForm('${tx.id}')">+ New Check</button>
+        <div class="csp-style-80cb878caf">
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tpchecks')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTPChecks.openForm('${tx.id}')`}">+ New Check</button>
         </div>
       </div>
-      <div class="card" style="overflow-x:auto">
+      <div class="card csp-style-0ddf068bfb">
         <table class="data-table">
           <thead><tr><th>Date</th><th>Checklist %</th><th>T&P Available %</th><th>Checked By</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="5" style="text-align:center;color:var(--gray-500)">No checks yet</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td class="csp-style-4d9d7cc0a0" colspan="5">No checks yet</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -209,21 +209,21 @@ const ViewTPChecks = (() => {
       const cur = (existingChecks||{})[item.id] || 'PENDING';
       const remark = (existingChecks||{})[`${item.id}_remark`] || '';
       return `
-        <div class="tpc-item" id="tpc-wrap-${keyPrefix}-${item.id}"
-          style="display:flex;align-items:flex-start;gap:.75rem;padding:.5rem .75rem;border-radius:6px;border:1px solid var(--gray-200);margin-bottom:.35rem;background:var(--gray-50)">
-          <div style="flex:1;font-size:.875rem;color:var(--gray-800)">${item.label}</div>
-          <input type="text" id="tpc-remark-${keyPrefix}-${item.id}" value="${esc(remark)}"
-            placeholder="Remarks" style="font-size:.78rem;width:150px;padding:.25rem .4rem" />
-          <select id="tpc-sel-${keyPrefix}-${item.id}"
-            onchange="ViewTPChecks._onItemChange('${keyPrefix}-${item.id}',this.value)"
-            style="flex-shrink:0;font-size:.8125rem;padding:.25rem .4rem;width:100px">
+        <div class="tpc-item csp-style-ecef54689c" id="tpc-wrap-${keyPrefix}-${item.id}"
+         >
+          <div class="csp-style-23a6d9b59a">${item.label}</div>
+          <input class="csp-style-b75e8e1115" type="text" id="tpc-remark-${keyPrefix}-${item.id}" value="${esc(remark)}"
+            placeholder="Remarks" />
+          <select class="csp-style-b6ed1b4170" id="tpc-sel-${keyPrefix}-${item.id}"
+            data-csp-onchange="${sealDelegatedAction`ViewTPChecks._onItemChange('${keyPrefix}-${item.id}',this.value)`}"
+           >
             ${STATUS_OPTIONS.map(s => `<option value="${s}" ${s===cur?'selected':''}>${s}</option>`).join('')}
           </select>
         </div>`;
     }).join('');
     return `
-      <div style="margin-bottom:1.25rem">
-        <div class="form-section-title" style="margin-bottom:.6rem">${sectionLabel}</div>
+      <div class="csp-style-3ffdc92604">
+        <div class="form-section-title csp-style-630cfbaace">${sectionLabel}</div>
         ${rows}
       </div>`;
   }
@@ -236,29 +236,29 @@ const ViewTPChecks = (() => {
       const serial   = (avail[item.id]||{}).serial   || '';
       const calibDate= (avail[item.id]||{}).calibDate|| '';
       return `
-        <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:.6rem .75rem;margin-bottom:.35rem">
-          <div style="font-size:.875rem;font-weight:500;color:var(--gray-800);margin-bottom:.4rem">${item.label}</div>
-          <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center">
-            <select id="tpa-avail-${item.id}" style="font-size:.78rem;padding:.2rem .35rem;width:90px">
+        <div class="csp-style-699abb11b4">
+          <div class="csp-style-893837e06d">${item.label}</div>
+          <div class="csp-style-5809966e9d">
+            <select class="csp-style-b77595ffc7" id="tpa-avail-${item.id}">
               <option value="">—</option>
               <option value="YES" ${curAvail==='YES'?'selected':''}>Available</option>
               <option value="NO" ${curAvail==='NO'?'selected':''}>Not Available</option>
               <option value="PARTIAL" ${curAvail==='PARTIAL'?'selected':''}>Partial</option>
             </select>
-            <input type="text" id="tpa-make-${item.id}" value="${esc(make)}" placeholder="Make/Model"
-              style="font-size:.78rem;padding:.2rem .35rem;width:130px" />
-            <input type="text" id="tpa-serial-${item.id}" value="${esc(serial)}" placeholder="Serial No."
-              style="font-size:.78rem;padding:.2rem .35rem;width:110px" />
-            ${item.requiresCalib ? `<input type="date" id="tpa-calib-${item.id}" value="${calibDate}"
-              title="Calibration expiry" style="font-size:.78rem;padding:.2rem .35rem;width:130px" />` : ''}
+            <input class="csp-style-ee4c1f3b6b" type="text" id="tpa-make-${item.id}" value="${esc(make)}" placeholder="Make/Model"
+              />
+            <input class="csp-style-6006ef0936" type="text" id="tpa-serial-${item.id}" value="${esc(serial)}" placeholder="Serial No."
+              />
+            ${item.requiresCalib ? `<input class="csp-style-ee4c1f3b6b" type="date" id="tpa-calib-${item.id}" value="${calibDate}"
+              title="Calibration expiry" />` : ''}
           </div>
         </div>`;
     }).join('');
 
     return `
-      <div style="margin-bottom:1.25rem">
-        <div class="form-section-title" style="margin-bottom:.6rem">T&amp;P Availability List</div>
-        <p style="font-size:.8125rem;color:var(--gray-500);margin-bottom:.75rem">
+      <div class="csp-style-3ffdc92604">
+        <div class="form-section-title csp-style-630cfbaace">T&amp;P Availability List</div>
+        <p class="csp-style-3f317733c4">
           If T&amp;P is not available or calibration is not valid, the related ETC activities cannot proceed.
         </p>
         ${rows}
@@ -274,17 +274,17 @@ const ViewTPChecks = (() => {
     ];
     const rows = transfers.map((t, i) => `
       <tr>
-        <td style="font-weight:500">${t.tank}</td>
-        <td><input type="number" id="ot-cap-${i}" value="${t.capacity}" placeholder="kL" style="width:70px" /></td>
-        <td><input type="date" id="ot-start-${i}" value="${t.startDate}" style="width:120px" /></td>
-        <td><input type="date" id="ot-end-${i}" value="${t.endDate}" style="width:120px" /></td>
-        <td><input type="number" id="ot-bdv-${i}" value="${t.bdv}" step="0.1" placeholder="kV" style="width:70px" /></td>
-        <td><input type="number" id="ot-ppm-${i}" value="${t.ppm}" step="0.1" placeholder="ppm" style="width:70px" /></td>
+        <td class="csp-style-02a2d333e2">${t.tank}</td>
+        <td><input class="csp-style-ec6626e1ed" type="number" id="ot-cap-${i}" value="${t.capacity}" placeholder="kL" /></td>
+        <td><input class="csp-style-465bfea3ed" type="date" id="ot-start-${i}" value="${t.startDate}" /></td>
+        <td><input class="csp-style-465bfea3ed" type="date" id="ot-end-${i}" value="${t.endDate}" /></td>
+        <td><input class="csp-style-ec6626e1ed" type="number" id="ot-bdv-${i}" value="${t.bdv}" step="0.1" placeholder="kV" /></td>
+        <td><input class="csp-style-ec6626e1ed" type="number" id="ot-ppm-${i}" value="${t.ppm}" step="0.1" placeholder="ppm" /></td>
       </tr>`).join('');
 
     return `
-      <div style="margin-bottom:1.25rem">
-        <div class="form-section-title" style="margin-bottom:.6rem">Oil Transfer — Drums to Storage Tanks</div>
+      <div class="csp-style-3ffdc92604">
+        <div class="form-section-title csp-style-630cfbaace">Oil Transfer — Drums to Storage Tanks</div>
         <div class="form-row">
           <div class="form-group"><label for="ot-oil-make">Oil Make</label><input type="text" id="ot-oil-make" value="${esc(existing?.oilMake||'')}" placeholder="e.g. AGIP Nytro 10X" /></div>
           <div class="form-group"><label for="ot-oil-type">Oil Type / Grade</label><input type="text" id="ot-oil-type" value="${esc(existing?.oilType||'')}" placeholder="e.g. IEC 60296 Class II" /></div>
@@ -300,13 +300,13 @@ const ViewTPChecks = (() => {
             </select>
           </div>
         </div>
-        <table class="data-table" style="margin-top:.5rem">
+        <table class="data-table csp-style-b310ca1dcf">
           <thead>
             <tr><th>Tank</th><th>Capacity (kL)</th><th>Filtration Start</th><th>Filtration End</th><th>BDV (kV)</th><th>PPM</th></tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
-        <p style="font-size:.78rem;color:var(--gray-500);margin-top:.5rem">
+        <p class="csp-style-7c12958e3f">
           After filtration, oil sample from each tank to be lab-tested and results submitted to OEM for approval.
         </p>
       </div>`;
@@ -350,9 +350,9 @@ const ViewTPChecks = (() => {
       ${_oilTransferSection(existing)}
       ${_tpAvailabilitySection(existing)}
 
-      <div style="display:flex;gap:.75rem;justify-content:flex-end;margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--gray-200)">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTPChecks._save(${existingId?`'${existingId}'`:'null'})">
+      <div class="csp-style-f1a7f8467d">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTPChecks._save(${existingId || null})`}">
           ${existingId ? 'Update' : 'Save'} Readiness Check
         </button>
       </div>`;
@@ -457,6 +457,7 @@ const ViewTPChecks = (() => {
   }
 
   function confirmDelete(id, tid) {
+    if (Auth.refuseDelete(TPC.find(id))) return;
     Modal.confirmDanger('Delete T&P Check', 'Delete this T&amp;P readiness check?', () => _doDelete(id, tid));
   }
 

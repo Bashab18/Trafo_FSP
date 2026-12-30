@@ -2,7 +2,7 @@
  * shortcircuit.js — Short Circuit Withstand Assessment
  * Standards: IEC 60076-5, IEEE C57.12.00
  */
-const ViewShortCircuit = (() => {
+const ViewShortCircuit = globalThis.ViewShortCircuit = (() => {
 
   /* ── helpers ─────────────────────────────────────────────────── */
   function users()        { return DB.all('users'); }
@@ -47,28 +47,28 @@ const ViewShortCircuit = (() => {
     const canManage = canAdd;
 
     renderMain(`
-    <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+    <div class="page-header csp-style-da5a377057">
       <div>
         <h1 class="page-title">Short Circuit Assessment</h1>
-        <p class="page-sub" style="color:var(--gray-500);margin:0;">IEC 60076-5 — Ability to Withstand Short Circuit</p>
+        <p class="page-sub csp-style-982a9d5eea">IEC 60076-5 — Ability to Withstand Short Circuit</p>
       </div>
-      ${canAdd ? `<button class="btn btn-primary" onclick="ViewShortCircuit.openCreate()">+ New Record</button>` : ''}
+      ${canAdd ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewShortCircuit.openCreate()`}">+ New Record</button>` : ''}
     </div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem;">
+    <div class="csp-style-f4524e5d9a">
       ${statCard('Total',recs.length,'var(--brand-500)')}
       ${statCard('Pass',pass,'#16a34a')}
       ${statCard('Caution',caution,'#d97706')}
       ${statCard('Fail',fail,'#dc2626')}
     </div>
 
-    <div class="info-banner warning" style="margin-bottom:1.5rem;">
+    <div class="info-banner warning csp-style-bece355826">
       <strong>IEC 60076-5 Clause 8.2:</strong> A transformer has withstood a short circuit if the impedance change (ΔZ%) after test is within limits:
       ≥100 MVA → ≤1% | 10–100 MVA → ≤2% | &lt;10 MVA → ≤4%. SFRA comparison and visual inspection are also required.
     </div>
 
     ${recs.length === 0 ? `<div class="empty-state"><div class="empty-icon">⚡</div><p>No short circuit records yet.</p></div>` : `
-    <div class="card" style="overflow:auto;">
+    <div class="card csp-style-16a8a8b00c">
       <table class="table table-zebra table-clickable">
         <thead><tr>
           <th>Event Date</th><th>Transformer</th><th>Type</th>
@@ -83,7 +83,7 @@ const ViewShortCircuit = (() => {
             const dz = r.impedanceAfterPct != null && r.impedanceBeforePct != null
               ? ((r.impedanceAfterPct - r.impedanceBeforePct) / r.impedanceBeforePct * 100).toFixed(3)
               : '—';
-            return `<tr onclick="Router.navigate('/shortcircuit/${r.id}')">
+            return `<tr data-csp-onclick="${sealDelegatedAction`Router.navigate('/shortcircuit/${r.id}')`}">
               <td>${fmtDate(r.eventDate)}</td>
               <td><strong>${trfTag(r.transformerId)}</strong></td>
               <td><span class="chip chip-blue">${r.faultType||'—'}</span></td>
@@ -94,24 +94,24 @@ const ViewShortCircuit = (() => {
               <td>${dz !== '—' ? deltaZBadge(parseFloat(dz), mva) : '—'}</td>
               <td>${r.sfraCompared ? '<span class="badge badge-blue">Done</span>' : '<span class="badge badge-gray">—</span>'}</td>
               <td>${badge(r.overallResult||'PENDING')}</td>
-              <td>${canManage ? `<button class="btn btn-sm btn-danger" onclick="event.stopPropagation();ViewShortCircuit.deleteRecord('${r.id}')">Delete</button>` : ''}</td>
+              <td>${canManage && Auth.canDelete(r) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`event.stopPropagation();ViewShortCircuit.deleteRecord('${r.id}')`}">Delete</button>` : ''}</td>
             </tr>`;
           }).join('')}
         </tbody>
       </table>
     </div>`}
 
-    <div class="card" style="margin-top:1.5rem;">
-      <h3 style="font-weight:600;margin-bottom:1rem;">IEC 60076-5 Impedance Change Limits</h3>
+    <div class="card csp-style-2a01802927">
+      <h3 class="csp-style-d4bba2fea9">IEC 60076-5 Impedance Change Limits</h3>
       <table class="table">
         <thead><tr><th>Rating (MVA)</th><th>Max ΔZ (%)</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td>≥ 100 MVA</td><td style="color:var(--brand-600);font-weight:600;">≤ 1.0 %</td><td>Including auto-transformers</td></tr>
-          <tr><td>10 – 100 MVA</td><td style="color:var(--brand-600);font-weight:600;">≤ 2.0 %</td><td></td></tr>
-          <tr><td>&lt; 10 MVA</td><td style="color:var(--brand-600);font-weight:600;">≤ 4.0 %</td><td>Distribution class</td></tr>
+          <tr><td>≥ 100 MVA</td><td class="csp-style-9d2eed9d2b">≤ 1.0 %</td><td>Including auto-transformers</td></tr>
+          <tr><td>10 – 100 MVA</td><td class="csp-style-9d2eed9d2b">≤ 2.0 %</td><td></td></tr>
+          <tr><td>&lt; 10 MVA</td><td class="csp-style-9d2eed9d2b">≤ 4.0 %</td><td>Distribution class</td></tr>
         </tbody>
       </table>
-      <p style="color:var(--gray-500);font-size:.85rem;margin-top:.75rem;">
+      <p class="csp-style-a6e7025a19">
         ΔZ% = (Z_after – Z_before) / Z_before × 100. Also required: SFRA post-fault comparison per IEC 60076-18,
         visual inspection, and repeat DGA within 48h per IEC 60599.
       </p>
@@ -120,9 +120,9 @@ const ViewShortCircuit = (() => {
   }
 
   function statCard(label, val, color) {
-    return `<div class="card" style="text-align:center;padding:1rem;">
-      <div style="font-size:1.8rem;font-weight:700;color:${color};">${val}</div>
-      <div style="color:var(--gray-500);font-size:.85rem;">${label}</div>
+    return `<div class="card csp-style-57b4ea8404">
+      <div data-csp-style="font-size:1.8rem;font-weight:700;color:${color};">${val}</div>
+      <div class="csp-style-743f69b656">${label}</div>
     </div>`;
   }
 
@@ -144,18 +144,18 @@ const ViewShortCircuit = (() => {
     ]);
 
     renderMain(`
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.75rem;">
+    <div class="csp-style-99ae97f3c1">
       <div>
         <h1 class="page-title">${r.recordNo || 'SC Record'}</h1>
-        <p style="color:var(--gray-500);margin:0;">Short Circuit Event Assessment — ${trfTag(r.transformerId)}</p>
+        <p class="csp-style-982a9d5eea">Short Circuit Event Assessment — ${trfTag(r.transformerId)}</p>
       </div>
-      <div style="display:flex;gap:.5rem;">
+      <div class="csp-style-ebb20b420f">
         ${badge(r.overallResult||'PENDING')}
-        <button class="btn btn-sm" onclick="window.print()">🖨 Print</button>
+        <button class="btn btn-sm" data-csp-onclick="${sealDelegatedAction`window.print()`}">🖨 Print</button>
       </div>
     </div>
 
-    <div class="spec-grid" style="margin-bottom:1.5rem;">
+    <div class="spec-grid csp-style-bece355826">
       <div><span class="spec-label">Transformer</span><span class="spec-value">${trfTag(r.transformerId)} — ${t ? t.serialNumber : ''}</span></div>
       <div><span class="spec-label">MVA Rating</span><span class="spec-value">${mva} MVA</span></div>
       <div><span class="spec-label">Event Date</span><span class="spec-value">${fmtDateTime(r.eventDate)}</span></div>
@@ -167,20 +167,20 @@ const ViewShortCircuit = (() => {
     </div>
 
     ${dz != null ? `
-    <div class="info-banner ${Math.abs(parseFloat(dz))>lim?'danger':Math.abs(parseFloat(dz))>lim*0.7?'warning':'success'}" style="margin-bottom:1.5rem;">
+    <div class="info-banner ${Math.abs(parseFloat(dz))>lim?'danger':Math.abs(parseFloat(dz))>lim*0.7?'warning':'success'}" data-csp-style="margin-bottom:1.5rem;">
       <strong>Impedance Change ΔZ = ${dz}%</strong> &nbsp;|&nbsp; IEC 60076-5 limit for ${mva} MVA: ≤ ${lim}%
       &nbsp;→&nbsp; ${deltaZBadge(parseFloat(dz), mva)}
     </div>` : ''}
 
     <div class="tabs" id="sc-tabs">
-      <button class="tab-btn active" onclick="ViewShortCircuit.switchTab('sc-tabs',0,this)">Impedance Test</button>
-      <button class="tab-btn"        onclick="ViewShortCircuit.switchTab('sc-tabs',1,this)">Short Circuit Data</button>
-      <button class="tab-btn"        onclick="ViewShortCircuit.switchTab('sc-tabs',2,this)">Post-Fault Checks</button>
-      <button class="tab-btn"        onclick="ViewShortCircuit.switchTab('sc-tabs',3,this)">IEC 60076-5 Reference</button>
+      <button class="tab-btn active" data-csp-onclick="${sealDelegatedAction`ViewShortCircuit.switchTab('sc-tabs',0,this)`}">Impedance Test</button>
+      <button class="tab-btn"        data-csp-onclick="${sealDelegatedAction`ViewShortCircuit.switchTab('sc-tabs',1,this)`}">Short Circuit Data</button>
+      <button class="tab-btn"        data-csp-onclick="${sealDelegatedAction`ViewShortCircuit.switchTab('sc-tabs',2,this)`}">Post-Fault Checks</button>
+      <button class="tab-btn"        data-csp-onclick="${sealDelegatedAction`ViewShortCircuit.switchTab('sc-tabs',3,this)`}">IEC 60076-5 Reference</button>
     </div>
 
     <!-- Tab 0: Impedance -->
-    <div class="tab-panel active" style="margin-top:1rem;">
+    <div class="tab-panel active csp-style-0cf8f93b0e">
       <div class="card">
         <h3 class="section-heading">Impedance Measurement (IEC 60076-5 Clause 8.2)</h3>
         <table class="table">
@@ -204,14 +204,14 @@ const ViewShortCircuit = (() => {
             </tr>
           </tbody>
         </table>
-        <p style="color:var(--gray-500);font-size:.85rem;margin-top:.75rem;">
+        <p class="csp-style-a6e7025a19">
           Test method: Short circuit one winding, apply reduced voltage to other. Measure V, I, power at rated frequency. IEC 60076-1 Clause 11.
         </p>
       </div>
     </div>
 
     <!-- Tab 1: SC Data -->
-    <div class="tab-panel" style="margin-top:1rem;">
+    <div class="tab-panel csp-style-0cf8f93b0e">
       <div class="card">
         <h3 class="section-heading">Short Circuit Event Data</h3>
         <div class="spec-grid">
@@ -225,9 +225,9 @@ const ViewShortCircuit = (() => {
           <div><span class="spec-label">X/R Ratio</span><span class="spec-value">${r.xrRatio||'—'}</span></div>
         </div>
       </div>
-      <div class="card" style="margin-top:1rem;">
+      <div class="card csp-style-0cf8f93b0e">
         <h3 class="section-heading">IEC 60076-5 Short Circuit Capability Formula</h3>
-        <div style="background:var(--gray-50);border-radius:var(--radius-sm);padding:1rem;font-family:monospace;font-size:.85rem;line-height:1.8;">
+        <div class="csp-style-c80364564f">
           Asymmetrical peak current: î_pk = √2 × κ × I_k<br>
           κ = 1.02 + 0.98 × exp(-3 × R/X) &nbsp;[IEC 60076-5 Eq. 1]<br>
           Thermal equivalent current: I_th = I_k × √(1 + (τ/Tk) × (κ²/2 - 1))<br>
@@ -237,7 +237,7 @@ const ViewShortCircuit = (() => {
     </div>
 
     <!-- Tab 2: Post-fault checks -->
-    <div class="tab-panel" style="margin-top:1rem;">
+    <div class="tab-panel csp-style-0cf8f93b0e">
       <div class="card">
         <h3 class="section-heading">Post-Fault Inspection Checklist (IEC 60076-5 Clause 8)</h3>
         <table class="table">
@@ -253,11 +253,11 @@ const ViewShortCircuit = (() => {
           </tbody>
         </table>
       </div>
-      ${r.observations ? `<div class="card" style="margin-top:1rem;"><h3 class="section-heading">Observations</h3><p>${r.observations}</p></div>` : ''}
+      ${r.observations ? `<div class="card csp-style-0cf8f93b0e"><h3 class="section-heading">Observations</h3><p>${esc(r.observations)}</p></div>` : ''}
     </div>
 
     <!-- Tab 3: Reference -->
-    <div class="tab-panel" style="margin-top:1rem;">
+    <div class="tab-panel csp-style-0cf8f93b0e">
       <div class="card">
         <h3 class="section-heading">IEC 60076-5:2006 — Key Requirements</h3>
         <table class="table">
@@ -268,7 +268,7 @@ const ViewShortCircuit = (() => {
             <tr><td>&lt; 10 MVA</td><td>≤ 4.0 %</td><td>Impedance, Visual</td></tr>
           </tbody>
         </table>
-        <div style="margin-top:1rem;color:var(--gray-600);font-size:.9rem;line-height:1.7;">
+        <div class="csp-style-720cf79b7f">
           <strong>Clause 4.3 — Test current:</strong> The fault current shall correspond to minimum short-circuit impedance of the system.
           For 3-phase test: I_sc = U_n / (√3 × Z_k).<br><br>
           <strong>Clause 8.3 — Acceptance:</strong> After short circuit test, the transformer shall be capable of carrying rated current continuously and shall show no sign of internal fault (via DGA and SFRA).<br><br>
@@ -290,15 +290,15 @@ const ViewShortCircuit = (() => {
     if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
     const trfs = transformers();
     Modal.open('New Short Circuit Record', `
-    <form id="sc-form" onsubmit="ViewShortCircuit.save(event)" style="display:grid;gap:1rem;">
-      <div style="background:var(--gray-50);padding:.75rem;border-radius:var(--radius-sm);font-size:.85rem;color:var(--gray-600);">
+    <form class="csp-style-7f846215b2" id="sc-form" data-csp-onsubmit="${sealDelegatedAction`ViewShortCircuit.save(event)`}">
+      <div class="csp-style-f340ef10a1">
         IEC 60076-5 — Record short circuit events and post-fault impedance measurements.
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group">
           <label for="sc-trf">Transformer *</label>
-          <select id="sc-trf" required onchange="ViewShortCircuit.loadWOs(this.value)">
+          <select id="sc-trf" required data-csp-onchange="${sealDelegatedAction`ViewShortCircuit.loadWOs(this.value)`}">
             <option value="">Select transformer…</option>
             ${trfs.map(t=>`<option value="${t.id}">${t.tagNumber} — ${t.serialNumber}</option>`).join('')}
           </select>
@@ -309,12 +309,12 @@ const ViewShortCircuit = (() => {
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group"><label for="sc-no">Record No</label><input id="sc-no" placeholder="SC-2025-001"/></div>
         <div class="form-group"><label for="sc-date">Event Date *</label><input type="datetime-local" id="sc-date" required/></div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group">
           <label for="sc-type">Fault Type *</label>
           <select id="sc-type" required>
@@ -329,31 +329,31 @@ const ViewShortCircuit = (() => {
         <div class="form-group"><label for="sc-sysvolt">System Voltage (kV)</label><input type="number" id="sc-sysvolt" step="0.1"/></div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem;">
+      <div class="csp-style-3bf12e37e3">
         <div class="form-group"><label for="sc-ikA">Sym. Fault Current (kA)</label><input type="number" id="sc-ikA" step="0.01" placeholder="e.g. 25.5"/></div>
         <div class="form-group"><label for="sc-ipk">Peak Current (kA)</label><input type="number" id="sc-ipk" step="0.01"/></div>
         <div class="form-group"><label for="sc-dur">Duration (ms)</label><input type="number" id="sc-dur" step="1" placeholder="e.g. 150"/></div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group"><label for="sc-shots">Number of Shots</label><input type="number" id="sc-shots" value="1" min="1" max="20"/></div>
         <div class="form-group"><label for="sc-xr">X/R Ratio</label><input type="number" id="sc-xr" step="0.1" placeholder="e.g. 14.0"/></div>
       </div>
 
-      <h4 style="font-weight:600;margin:.5rem 0 0;">Impedance Measurement (IEC 60076-5 Cl. 8.2)</h4>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <h4 class="csp-style-c342974974">Impedance Measurement (IEC 60076-5 Cl. 8.2)</h4>
+      <div class="csp-style-12cf066420">
         <div class="form-group"><label for="sc-zb">Z₁ Before Fault (%)</label><input type="number" id="sc-zb" step="0.001" placeholder="e.g. 12.145"/></div>
-        <div class="form-group"><label for="sc-za">Z₁ After Fault (%)</label><input type="number" id="sc-za" step="0.001" onchange="ViewShortCircuit.calcDZ()" placeholder="e.g. 12.182"/></div>
+        <div class="form-group"><label for="sc-za">Z₁ After Fault (%)</label><input type="number" id="sc-za" step="0.001" data-csp-onchange="${sealDelegatedAction`ViewShortCircuit.calcDZ()`}" placeholder="e.g. 12.182"/></div>
       </div>
-      <div id="sc-dz-result" style="font-weight:600;color:var(--brand-600);"></div>
+      <div class="csp-style-02ef842815" id="sc-dz-result"></div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;">
+      <div class="csp-style-12cf066420">
         <div class="form-group"><label for="sc-z0b">Z₀ Before Fault (%)</label><input type="number" id="sc-z0b" step="0.001"/></div>
         <div class="form-group"><label for="sc-z0a">Z₀ After Fault (%)</label><input type="number" id="sc-z0a" step="0.001"/></div>
       </div>
 
-      <h4 style="font-weight:600;margin:.5rem 0 0;">Post-Fault Checks</h4>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;">
+      <h4 class="csp-style-c342974974">Post-Fault Checks</h4>
+      <div class="csp-style-cd3296704c">
         ${checkRow('sc-chk-oil',    'No oil leaks observed')}
         ${checkRow('sc-chk-bush',   'No bushing damage')}
         ${checkRow('sc-chk-buch',   'Buchholz relay clear')}
@@ -369,19 +369,19 @@ const ViewShortCircuit = (() => {
       <div class="form-group">
         <label for="sc-by">Recorded By</label>
         <select id="sc-by">
-          ${users().map(u=>`<option value="${u.id}">${u.fullName} — ${roleLabel(u.role)}</option>`).join('')}
+          ${users().map(u=>`<option value="${u.id}">${esc(u.fullName)} — ${roleLabel(u.role)}</option>`).join('')}
         </select>
       </div>
 
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.5rem;">
-        <button type="button" class="btn" onclick="Modal.close()">Cancel</button>
+      <div class="csp-style-463b1e8efa">
+        <button type="button" class="btn" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">Save Record</button>
       </div>
     </form>`);
   }
 
   function checkRow(id, label) {
-    return `<label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.9rem;">
+    return `<label class="csp-style-762ae62bb1">
       <input type="checkbox" id="${id}"/> ${label}
     </label>`;
   }
@@ -468,6 +468,7 @@ const ViewShortCircuit = (() => {
 
   function deleteRecord(id) {
     if (!Auth.canDo('manageProjects')) { toast('Permission denied', 'error'); return; }
+    if (Auth.refuseDelete(DB.find('shortCircuitRecords', id))) return;
     Modal.confirmDanger('Delete Short Circuit Record', 'Delete this short circuit record?', () => {
       const u = Auth.currentUser();
       const rec = DB.find('shortCircuitRecords', id);

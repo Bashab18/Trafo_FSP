@@ -3,7 +3,7 @@
  * Modern card-grid layout, lifecycle pipeline, 4-tab detail view
  */
 
-const ViewTransformers = (() => {
+const ViewTransformers = globalThis.ViewTransformers = (() => {
 
   /* ── Constants ─────────────────────────────────────────────────────── */
   /* Stage sequence: Transit → Receipt → Pre-erection → Installation →
@@ -128,12 +128,12 @@ const ViewTransformers = (() => {
           <div class="page-sub">${all.length} transformer${all.length !== 1 ? 's' : ''} across ${projects.length} project${projects.length !== 1 ? 's' : ''}</div>
         </div>
         <div class="page-actions">
-          ${canManage ? `<button class="btn btn-primary" onclick="ViewTransformers.openCreate(null)">${iconPlus()} Add Transformer</button>` : ''}
-          <div class="view-toggle" style="display:flex;gap:4px;margin-left:8px;">
-            <button id="btn-card-view" class="btn btn-secondary btn-sm btn-icon active" title="Card view" onclick="ViewTransformers._setView('cards')" style="padding:6px 10px;">
+          ${canManage ? `<button type="button" id="add-transformer-btn" class="btn btn-primary">${iconPlus()} Add Transformer</button>` : ''}
+          <div class="view-toggle csp-style-1a50961800">
+            <button id="btn-card-view" class="btn btn-secondary btn-sm btn-icon active csp-style-22ca54a87e" title="Card view" data-csp-onclick="${sealDelegatedAction`ViewTransformers._setView('cards')`}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             </button>
-            <button id="btn-table-view" class="btn btn-ghost btn-sm btn-icon" title="Table view" onclick="ViewTransformers._setView('table')" style="padding:6px 10px;">
+            <button id="btn-table-view" class="btn btn-ghost btn-sm btn-icon csp-style-22ca54a87e" title="Table view" data-csp-onclick="${sealDelegatedAction`ViewTransformers._setView('table')`}">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
           </div>
@@ -141,24 +141,24 @@ const ViewTransformers = (() => {
       </div>
 
       <!-- Lifecycle Pipeline Bar -->
-      <div class="card mb-4" style="overflow:hidden;">
-        <div class="card-body" style="padding:12px 16px;">
-          <div style="display:flex;gap:3px;height:44px;border-radius:8px;overflow:hidden;">
+      <div class="card mb-4 csp-style-f3a426b43a">
+        <div class="card-body csp-style-d41936879b">
+          <div class="csp-style-2cd0d0ae52">
             ${STATUS_ORDER.map(s => {
               const c   = stageColor(s);
               const cnt = counts[s];
               const pct = all.length ? Math.max(cnt / all.length * 100, cnt > 0 ? 6 : 0) : (100 / STATUS_ORDER.length);
               return `
-                <div title="${STAGE_LABELS[s]}: ${cnt}" onclick="document.getElementById('tf-status').value='${s}';ViewTransformers.applyFilter()"
-                  style="flex:${pct} 0 0;background:${c.hex};display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s;min-width:${cnt>0?'36px':'12px'};opacity:${cnt>0?1:.35};"
-                  onmouseenter="this.style.opacity='.8'" onmouseleave="this.style.opacity='${cnt>0?1:.35}'">
-                  ${cnt > 0 ? `<span style="color:#fff;font-size:11px;font-weight:700;line-height:1.1;">${cnt}</span>
-                  <span style="color:#fff;font-size:9px;opacity:.85;white-space:nowrap;overflow:hidden;max-width:100%;padding:0 2px;">${STAGE_LABELS[s]}</span>` : ''}
+                <div title="${STAGE_LABELS[s]}: ${cnt}" data-csp-onclick="${sealDelegatedAction`document.getElementById('tf-status').value='${s}';ViewTransformers.applyFilter()`}"
+                  data-csp-style="flex:${pct} 0 0;background:${c.hex};display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .15s;min-width:${cnt>0?'36px':'12px'};opacity:${cnt>0?1:.35};"
+                  data-csp-onmouseenter="${sealDelegatedAction`this.style.opacity='.8'`}" data-csp-onmouseleave="${sealDelegatedAction`this.style.opacity='${cnt>0?1:.35}'`}">
+                  ${cnt > 0 ? `<span class="csp-style-858b1d0bb9">${cnt}</span>
+                  <span class="csp-style-16960f4d9b">${STAGE_LABELS[s]}</span>` : ''}
                 </div>`;
             }).join('')}
           </div>
-          <div style="display:flex;justify-content:flex-end;margin-top:6px;">
-            <button class="btn btn-ghost btn-sm" onclick="document.getElementById('tf-status').value='';ViewTransformers.applyFilter()" style="font-size:11px;padding:2px 8px;">
+          <div class="csp-style-2e0733175f">
+            <button class="btn btn-ghost btn-sm csp-style-9037feece6" data-csp-onclick="${sealDelegatedAction`document.getElementById('tf-status').value='';ViewTransformers.applyFilter()`}">
               Clear filter
             </button>
           </div>
@@ -167,22 +167,22 @@ const ViewTransformers = (() => {
 
       <!-- Filter Bar -->
       <div class="filter-bar">
-        <input type="search" id="tf-search" placeholder="Search serial / tag number…" oninput="ViewTransformers.applyFilter()" style="flex:2;min-width:180px;">
-        <select id="tf-status" onchange="ViewTransformers.applyFilter()" style="min-width:170px;">
+        <input class="csp-style-439e27bfa7" type="search" id="tf-search" placeholder="Search serial / tag number…" data-csp-oninput="${sealDelegatedAction`ViewTransformers.applyFilter()`}">
+        <select class="csp-style-01c44e3b6d" id="tf-status" data-csp-onchange="${sealDelegatedAction`ViewTransformers.applyFilter()`}">
           <option value="">All Statuses</option>
           ${STATUS_ORDER.map(s => `<option value="${s}">${STAGE_LABELS[s]}</option>`).join('')}
         </select>
-        <select id="tf-project" onchange="ViewTransformers.applyFilter()" style="min-width:200px;">
+        <select class="csp-style-b450225efd" id="tf-project" data-csp-onchange="${sealDelegatedAction`ViewTransformers.applyFilter()`}">
           <option value="">All Projects</option>
           ${projOpts}
         </select>
       </div>
 
       <!-- Card Grid (default) -->
-      <div id="tf-card-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;"></div>
+      <div class="csp-style-013f9b0671" id="tf-card-grid"></div>
 
       <!-- Table View (hidden by default) -->
-      <div id="tf-table-view" style="display:none;">
+      <div class="csp-style-c8be1ccba6" id="tf-table-view">
         <div class="table-wrap">
           <table>
             <thead><tr>
@@ -201,6 +201,11 @@ const ViewTransformers = (() => {
       </div>
     `);
 
+    // Bind this action directly after rendering. Inline handlers are fragile
+    // here because this view is lazy-loaded and the app uses top-level const
+    // modules; a direct listener remains valid after route refreshes/cache
+    // updates.
+    document.getElementById('add-transformer-btn')?.addEventListener('click', () => openCreate(null));
     applyFilter();
   }
 
@@ -245,10 +250,10 @@ const ViewTransformers = (() => {
 
     if (list.length === 0) {
       grid.innerHTML = `
-        <div class="empty-state" style="grid-column:1/-1;">
+        <div class="empty-state csp-style-97294b207c">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
           <p>No transformers match your filters</p>
-          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('tf-search').value='';document.getElementById('tf-status').value='';document.getElementById('tf-project').value='';ViewTransformers.applyFilter()">Clear filters</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`document.getElementById('tf-search').value='';document.getElementById('tf-status').value='';document.getElementById('tf-project').value='';ViewTransformers.applyFilter()`}">Clear filters</button>
         </div>`;
       return;
     }
@@ -265,70 +270,70 @@ const ViewTransformers = (() => {
         : t.status === 'IN_TRANSIT' ? 'card-accent-yellow'
         : '';
       return `
-        <div class="card tf-card card-interactive ${_accentCls}" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')"
-          style="cursor:pointer;border-top:3px solid ${c.hex};">
+        <div class="card tf-card card-interactive ${_accentCls}" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${t.projectId}/transformers/${t.id}')`}"
+          data-csp-style="cursor:pointer;border-top:3px solid ${c.hex};">
 
-          <div class="card-body" style="padding:16px;">
+          <div class="card-body csp-style-cf37034751">
 
             <!-- Tag + serial -->
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+            <div class="csp-style-55801f56b9">
               <div>
-                <div style="font-family:monospace;font-size:17px;font-weight:700;letter-spacing:.5px;color:var(--color-gray-900)">${t.tagNumber}</div>
-                <div style="font-size:11px;color:var(--color-gray-500);margin-top:2px;">${t.serialNumber}</div>
+                <div class="csp-style-86d62871e2">${esc(t.tagNumber)}</div>
+                <div class="csp-style-777afa200d">${esc(t.serialNumber)}</div>
               </div>
               ${badge(t.status)}
             </div>
 
             <!-- MVA + kV specs -->
-            <div style="display:flex;gap:8px;margin-bottom:10px;">
-              <div style="flex:1;background:var(--color-gray-50);border-radius:6px;padding:6px 10px;text-align:center;">
-                <div style="font-size:15px;font-weight:700;color:var(--color-gray-900)">${t.mvaRating}</div>
-                <div style="font-size:10px;color:var(--color-gray-500);text-transform:uppercase;letter-spacing:.5px;">MVA</div>
+            <div class="csp-style-bd7a631593">
+              <div class="csp-style-aa5a3fde7a">
+                <div class="csp-style-cb69479343">${t.mvaRating}</div>
+                <div class="csp-style-159d6cfff1">MVA</div>
               </div>
-              <div style="flex:1;background:var(--color-gray-50);border-radius:6px;padding:6px 10px;text-align:center;">
-                <div style="font-size:13px;font-weight:700;color:var(--color-gray-900)">${t.kvPrimary}</div>
-                <div style="font-size:10px;color:var(--color-gray-500);">kV HV</div>
+              <div class="csp-style-aa5a3fde7a">
+                <div class="csp-style-ed3ecbd19b">${t.kvPrimary}</div>
+                <div class="csp-style-038fd02194">kV HV</div>
               </div>
-              <div style="flex:1;background:var(--color-gray-50);border-radius:6px;padding:6px 10px;text-align:center;">
-                <div style="font-size:13px;font-weight:700;color:var(--color-gray-900)">${t.kvSecondary}</div>
-                <div style="font-size:10px;color:var(--color-gray-500);">kV LV</div>
+              <div class="csp-style-aa5a3fde7a">
+                <div class="csp-style-ed3ecbd19b">${t.kvSecondary}</div>
+                <div class="csp-style-038fd02194">kV LV</div>
               </div>
             </div>
 
             <!-- Project + substation -->
             ${proj ? `
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;color:var(--color-gray-500)"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                <span style="font-size:12px;color:var(--color-gray-600);font-weight:500;">${proj.projectCode}</span>
-                ${proj.substationName ? `<span style="font-size:11px;color:var(--color-gray-500);">· ${proj.substationName}</span>` : ''}
+              <div class="csp-style-067aa8f191">
+                <svg class="csp-style-62d92ab3fd" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span class="csp-style-9536d848ef">${esc(proj.projectCode)}</span>
+                ${proj.substationName ? `<span class="csp-style-d7bb8eedda">· ${esc(proj.substationName)}</span>` : ''}
               </div>` : ''}
 
             <!-- Vector group + cooling chips -->
-            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;">
-              ${t.vectorGroup ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-gray-100);color:var(--color-gray-600);font-family:monospace;font-weight:600;">${t.vectorGroup}</span>` : ''}
-              ${t.coolingType ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-blue-50);color:var(--color-blue-600);font-weight:600;">${t.coolingType}</span>` : ''}
-              ${t.oilVolumeLitres ? `<span style="font-size:10px;padding:2px 7px;border-radius:20px;background:var(--color-gray-100);color:var(--color-gray-500);">${Number(t.oilVolumeLitres).toLocaleString()} L</span>` : ''}
+            <div class="csp-style-954999ffe3">
+              ${t.vectorGroup ? `<span class="csp-style-099f95caa7">${esc(t.vectorGroup)}</span>` : ''}
+              ${t.coolingType ? `<span class="csp-style-9452fefa87">${esc(t.coolingType)}</span>` : ''}
+              ${t.oilVolumeLitres ? `<span class="csp-style-091c05bf8b">${Number(t.oilVolumeLitres).toLocaleString()} L</span>` : ''}
             </div>
 
             <!-- Commissioning progress -->
             ${prog.total > 0 ? `
-              <div style="margin-bottom:8px;">
-                <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--color-gray-500);margin-bottom:3px;">
+              <div class="csp-style-e4ad4a163b">
+                <div class="csp-style-ffaf3c6212">
                   <span>Commissioning progress</span>
-                  <span style="font-weight:600;">${prog.done}/${prog.total} steps</span>
+                  <span class="csp-style-0b87e9e0af">${prog.done}/${prog.total} steps</span>
                 </div>
-                <div class="progress-bar-wrap" style="height:5px;border-radius:3px;">
-                  <div class="progress-bar" style="width:${prog.pct}%;background:${prog.pct === 100 ? '#16a34a' : c.hex};border-radius:3px;height:100%;transition:width .4s;"></div>
+                <div class="progress-bar-wrap csp-style-b3ecfd42fb">
+                  <div class="progress-bar" data-csp-style="width:${prog.pct}%;background:${prog.pct === 100 ? '#16a34a' : c.hex};border-radius:3px;height:100%;transition:width .4s;"></div>
                 </div>
               </div>` : `
-              <div style="margin-bottom:8px;font-size:11px;color:var(--color-gray-500);font-style:italic;">No work orders yet</div>`}
+              <div class="csp-style-792458e446">No work orders yet</div>`}
 
             <!-- Last test date footer -->
-            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--color-gray-100);">
-              <span style="font-size:11px;color:var(--color-gray-500);">
+            <div class="csp-style-36c64eaeaa">
+              <span class="csp-style-d7bb8eedda">
                 ${lastDt ? `Last test: ${fmtDate(lastDt)}` : 'No tests recorded'}
               </span>
-              <span style="font-size:11px;color:${c.hex};font-weight:600;">${STAGE_LABELS[t.status]}</span>
+              <span data-csp-style="font-size:11px;color:${c.hex};font-weight:600;">${esc(STAGE_LABELS[t.status])}</span>
             </div>
 
           </div>
@@ -347,31 +352,31 @@ const ViewTransformers = (() => {
       const proj  = Projects.find(t.projectId);
       const prog  = commProgress(t.id);
       const c     = stageColor(t.status);
-      return `<tr style="cursor:pointer;" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">
+      return `<tr class="csp-style-63d058f849" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${t.projectId}/transformers/${t.id}')`}">
         <td>
-          <div style="font-family:monospace;font-weight:700;font-size:13px;">${t.tagNumber}</div>
-          <div style="font-size:11px;color:var(--color-gray-500);">${t.serialNumber}</div>
+          <div class="csp-style-5e9fb295a1">${esc(t.tagNumber)}</div>
+          <div class="csp-style-d7bb8eedda">${esc(t.serialNumber)}</div>
         </td>
-        <td><span style="font-weight:600;">${t.mvaRating}</span> MVA</td>
-        <td style="font-size:12px;white-space:nowrap;">${t.kvPrimary} / ${t.kvSecondary} kV</td>
-        <td style="font-size:12px;">
-          ${t.vectorGroup ? `<span style="font-family:monospace;">${t.vectorGroup}</span>` : '—'}
-          ${t.coolingType ? ` · ${t.coolingType}` : ''}
+        <td><span class="csp-style-0b87e9e0af">${t.mvaRating}</span> MVA</td>
+        <td class="csp-style-eefc7e7a2b">${t.kvPrimary} / ${t.kvSecondary} kV</td>
+        <td class="csp-style-e71ae94b55">
+          ${t.vectorGroup ? `<span class="csp-style-8ff9961267">${esc(t.vectorGroup)}</span>` : '—'}
+          ${t.coolingType ? ` · ${esc(t.coolingType)}` : ''}
         </td>
-        <td style="font-size:12px;">${proj ? `${proj.projectCode}` : '—'}</td>
+        <td class="csp-style-e71ae94b55">${proj ? esc(proj.projectCode) : '—'}</td>
         <td>${badge(t.status)}</td>
-        <td style="min-width:100px;">
+        <td class="csp-style-101e74c297">
           ${prog.total > 0 ? `
-            <div style="display:flex;align-items:center;gap:6px;">
-              <div class="progress-bar-wrap" style="flex:1;height:5px;border-radius:3px;">
-                <div class="progress-bar" style="width:${prog.pct}%;background:${c.hex};height:100%;border-radius:3px;"></div>
+            <div class="csp-style-ac86ac1128">
+              <div class="progress-bar-wrap csp-style-e020aa0042">
+                <div class="progress-bar" data-csp-style="width:${prog.pct}%;background:${c.hex};height:100%;border-radius:3px;"></div>
               </div>
-              <span style="font-size:11px;color:var(--color-gray-500);white-space:nowrap;">${prog.pct}%</span>
-            </div>` : '<span style="font-size:11px;color:var(--color-gray-500);">—</span>'}
+              <span class="csp-style-d27339db0c">${prog.pct}%</span>
+            </div>` : '<span class="csp-style-d7bb8eedda">—</span>'}
         </td>
-        <td onclick="event.stopPropagation()">
+        <td data-csp-onclick="${sealDelegatedAction`event.stopPropagation()`}">
           <div class="table-action-cell">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/projects/${t.projectId}/transformers/${t.id}')">${iconEye()} View</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${t.projectId}/transformers/${t.id}')`}">${iconEye()} View</button>
           </div>
         </td>
       </tr>`;
@@ -402,42 +407,42 @@ const ViewTransformers = (() => {
     renderMain(`
       <!-- Page Header -->
       <div class="page-header">
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-          <div style="width:48px;height:48px;border-radius:10px;background:${c.hex};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <div class="csp-style-d047ef380f">
+          <div data-csp-style="width:48px;height:48px;border-radius:10px;background:${c.hex};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
             ${iconTransformer().replace('width="20" height="20"','width="22" height="22"').replace('stroke="currentColor"','stroke="#fff"')}
           </div>
           <div>
-            <div class="page-title" style="font-family:monospace;letter-spacing:.5px;">${t.tagNumber}</div>
-            <div class="page-sub" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-              <span style="font-family:monospace;font-size:12px;">${t.serialNumber}</span>
-              <span style="color:var(--color-gray-300);">·</span>
+            <div class="page-title csp-style-0c8b6a2a4b">${t.tagNumber}</div>
+            <div class="page-sub csp-style-6b6f9f12cc">
+              <span class="csp-style-5dc9771e89">${t.serialNumber}</span>
+              <span class="csp-style-8c62e734c0">·</span>
               <span>${t.mvaRating} MVA</span>
-              <span style="color:var(--color-gray-300);">·</span>
+              <span class="csp-style-8c62e734c0">·</span>
               <span>${t.kvPrimary}/${t.kvSecondary} kV</span>
-              ${proj ? `<span style="color:var(--color-gray-300);">·</span><span>${proj.projectCode}${proj.substationName ? ' — ' + proj.substationName : ''}</span>` : ''}
+              ${proj ? `<span class="csp-style-8c62e734c0">·</span><span>${proj.projectCode}${proj.substationName ? ' — ' + proj.substationName : ''}</span>` : ''}
             </div>
           </div>
         </div>
         <div class="page-actions">
           ${badge(t.status)}
-          ${canManage ? `<button class="btn btn-secondary" onclick="ViewTransformers.openEdit('${t.id}')">${iconEdit()} Edit</button>` : ''}
-          ${canManage ? `<button class="btn btn-secondary" onclick="ViewTransformers.openStatusUpdate('${t.id}')">${iconCheck()} Advance Stage</button>` : ''}
-          ${canCreateWO ? `<button class="btn btn-primary" onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Work Order</button>` : ''}
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTransformers.openEdit('${t.id}')`}">${iconEdit()} Edit</button>` : ''}
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewTransformers.openStatusUpdate('${t.id}')`}">${iconCheck()} Advance Stage</button>` : ''}
+          ${canCreateWO ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openCreate('${t.id}','${t.projectId}')`}">${iconPlus()} Work Order</button>` : ''}
         </div>
       </div>
 
       <!-- Lifecycle Stepper -->
       <div class="card mb-4">
-        <div class="card-body" style="padding:20px 16px 16px;">
-          <div style="display:flex;align-items:center;overflow-x:auto;padding-bottom:4px;">
+        <div class="card-body csp-style-77fe5a4917">
+          <div class="csp-style-b27baea6f0">
             ${STATUS_ORDER.map((s, i) => {
               const done    = i < sIdx;
               const current = i === sIdx;
               const col     = stageColor(s).hex;
               return `
-                ${i > 0 ? `<div style="flex:1;height:2px;min-width:12px;background:${done||current ? col : 'var(--color-gray-200)'};transition:background .3s;"></div>` : ''}
-                <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;">
-                  <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+                ${i > 0 ? `<div data-csp-style="flex:1;height:2px;min-width:12px;background:${done||current ? col : 'var(--color-gray-200)'};transition:background .3s;"></div>` : ''}
+                <div class="csp-style-9500278fb2">
+                  <div data-csp-style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
                     background:${done||current ? col : 'var(--color-gray-100)'};
                     color:${done||current ? '#fff' : 'var(--color-gray-400)'};
                     border:2px solid ${current ? col : done ? col : 'var(--color-gray-200)'};
@@ -445,25 +450,25 @@ const ViewTransformers = (() => {
                     transition:all .3s;">
                     ${done ? '✓' : i + 1}
                   </div>
-                  <div style="font-size:9px;font-weight:${current?'700':'400'};color:${current ? col : done ? 'var(--color-gray-600)' : 'var(--color-gray-400)'};white-space:nowrap;text-transform:uppercase;letter-spacing:.4px;">
+                  <div data-csp-style="font-size:9px;font-weight:${current?'700':'400'};color:${current ? col : done ? 'var(--color-gray-600)' : 'var(--color-gray-400)'};white-space:nowrap;text-transform:uppercase;letter-spacing:.4px;">
                     ${STAGE_LABELS[s]}
                   </div>
                 </div>`;
             }).join('')}
           </div>
           ${prog.total > 0 ? `
-            <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--color-gray-100);display:flex;align-items:center;gap:10px;">
-              <span style="font-size:12px;color:var(--color-gray-500);white-space:nowrap;">Commissioning: ${prog.done}/${prog.total} steps</span>
-              <div class="progress-bar-wrap" style="flex:1;height:6px;border-radius:4px;">
-                <div class="progress-bar" style="width:${prog.pct}%;height:100%;border-radius:4px;background:${c.hex};transition:width .5s;"></div>
+            <div class="csp-style-0fa9715352">
+              <span class="csp-style-93a3d5d808">Commissioning: ${prog.done}/${prog.total} steps</span>
+              <div class="progress-bar-wrap csp-style-ffc2eb404e">
+                <div class="progress-bar" data-csp-style="width:${prog.pct}%;height:100%;border-radius:4px;background:${c.hex};transition:width .5s;"></div>
               </div>
-              <span style="font-size:12px;font-weight:700;color:${c.hex};">${prog.pct}%</span>
+              <span data-csp-style="font-size:12px;font-weight:700;color:${c.hex};">${prog.pct}%</span>
             </div>` : ''}
         </div>
       </div>
 
       <!-- Spec Grid (3 columns) -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-bottom:20px;">
+      <div class="csp-style-8c8f37b5c7">
         ${_specCard('MVA Rating',   t.mvaRating + ' MVA', '#3b82f6')}
         ${_specCard('kV Primary',   t.kvPrimary + ' kV',  '#8b5cf6')}
         ${_specCard('kV Secondary', t.kvSecondary + ' kV','#ec4899')}
@@ -476,71 +481,71 @@ const ViewTransformers = (() => {
 
       <!-- 4-Tab Panel -->
       <div class="card">
-        <div style="display:flex;border-bottom:1px solid var(--color-gray-200);padding:0 4px;gap:2px;overflow-x:auto;">
+        <div class="csp-style-f2bf50bc6d">
           ${['work-orders','dga','test-records'].map((tab, i) => {
             const labels = [
               `Work Orders <span class="tab-count">${workOrders.length}</span>`,
               'DGA History',
               'Test Records',
             ];
-            return `<button id="tab-btn-${tab}" onclick="ViewTransformers._switchTab('${id}','${tab}')"
-              style="padding:12px 16px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;white-space:nowrap;
+            return `<button id="tab-btn-${tab}" data-csp-onclick="${sealDelegatedAction`ViewTransformers._switchTab('${id}','${tab}')`}"
+              data-csp-style="padding:12px 16px;font-size:13px;font-weight:500;border:none;background:none;cursor:pointer;white-space:nowrap;
                 border-bottom:2px solid ${i===0 ? c.hex : 'transparent'};
                 color:${i===0 ? c.hex : 'var(--color-gray-500)'};transition:all .15s;"
-              onmouseenter="if(this.style.borderBottomColor===''||this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-800)'}"
-              onmouseleave="if(this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-500)'}"
+              data-csp-onmouseenter="${sealDelegatedAction`if(this.style.borderBottomColor===''||this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-800)'}`}"
+              data-csp-onmouseleave="${sealDelegatedAction`if(this.style.color!=='${c.hex}'){this.style.color='var(--color-gray-500)'}`}"
             >${labels[i]}</button>`;
           }).join('')}
         </div>
-        <div id="tab-content" style="min-height:200px;">
+        <div class="csp-style-9bef318bc9" id="tab-content">
           ${_tabWorkOrders(t, workOrders, canCreateWO, c.hex)}
         </div>
       </div>
 
       <!-- Commissioning Modules -->
-      <div class="card" style="margin-top:1rem">
+      <div class="card csp-style-2239d6d55d">
         <div class="card-header"><h3 class="card-title">Commissioning Modules</h3></div>
-        <div class="card-body" style="padding:.75rem">
-          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Field Service Stages</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem;margin-bottom:1rem">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/transportationlog/${t.id}')">Transport Log</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/receiptinspection/${t.id}')">Receipt Insp.</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/oillog/${t.id}')">Oil Log</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/foundation-checks/${t.id}')">Foundation</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tank-checks/${t.id}')">Tank Checks</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/cabletests/${t.id}')">Cable Tests</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/noisevib/${t.id}')">Noise / Vib</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/erectionlog/${t.id}')">Installation Log</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/erectiondevicechecks/${t.id}')">Device IR Chk</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tpchecks/${t.id}')">T&amp;P Checks</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/oiltreatment/${t.id}')">Oil Treatment</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/vacuumprocessing/${t.id}')">Vacuum Proc.</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/precommtests/${t.id}')">Pre-Comm Tests</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/commissioningchecklist/${t.id}')">Comm Checklist</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/charging-clearances/${t.id}')">Charging Gate</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/post-charging/${t.id}')">Post-Charging</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/postcommissioninglog/${t.id}')">Post-Comm Log</button>
+        <div class="card-body csp-style-01e04aaf68">
+          <div class="csp-style-9e64780f1e">Field Service Stages</div>
+          <div class="csp-style-25c6d36127">
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/transportationlog/${t.id}')`}">Transport Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/receiptinspection/${t.id}')`}">Receipt Insp.</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/oillog/${t.id}')`}">Oil Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/foundation-checks/${t.id}')`}">Foundation</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tank-checks/${t.id}')`}">Tank Checks</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/cabletests/${t.id}')`}">Cable Tests</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/noisevib/${t.id}')`}">Noise / Vib</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectionlog/${t.id}')`}">Installation Log</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/erectiondevicechecks/${t.id}')`}">Device IR Chk</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tpchecks/${t.id}')`}">T&amp;P Checks</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/oiltreatment/${t.id}')`}">Oil Treatment</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/vacuumprocessing/${t.id}')`}">Vacuum Proc.</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/precommtests/${t.id}')`}">Pre-Comm Tests</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/commissioningchecklist/${t.id}')`}">Comm Checklist</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/charging-clearances/${t.id}')`}">Charging Gate</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/post-charging/${t.id}')`}">Post-Charging</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/postcommissioninglog/${t.id}')`}">Post-Comm Log</button>
           </div>
-          <div style="font-size:.6875rem;font-weight:700;color:var(--gray-500);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.5rem">Diagnostics &amp; Analysis</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.375rem">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${t.id}')">${iconChart()} DGA</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/healthindex/${t.id}')">${iconHealth()} Health Index</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/insulationaging/${t.id}')">Insulation Life</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/tapchanger/${t.id}')">Tap Changer</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/thermal/${t.id}')">Thermal Img</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/energymeter/${t.id}')">Energy Meter</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/loadprofile/${t.id}')">Load Profile</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/alarmmanager/${t.id}')">Alarms</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/spareparts/${t.id}')">Spare Parts</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/warranty/${t.id}')">Warranty</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/performancereport/${t.id}')">Performance</button>
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/failureanalysis/${t.id}')">Failure RCA</button>
+          <div class="csp-style-9e64780f1e">Diagnostics &amp; Analysis</div>
+          <div class="csp-style-29f7fc9479">
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dga/${t.id}')`}">${iconChart()} DGA</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/healthindex/${t.id}')`}">${iconHealth()} Health Index</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/insulationaging/${t.id}')`}">Insulation Life</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/tapchanger/${t.id}')`}">Tap Changer</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/thermal/${t.id}')`}">Thermal Img</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/energymeter/${t.id}')`}">Energy Meter</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/loadprofile/${t.id}')`}">Load Profile</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/alarmmanager/${t.id}')`}">Alarms</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/spareparts/${t.id}')`}">Spare Parts</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/warranty/${t.id}')`}">Warranty</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/performancereport/${t.id}')`}">Performance</button>
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/failureanalysis/${t.id}')`}">Failure RCA</button>
           </div>
         </div>
       </div>
-      ${canManage ? `
-        <div style="display:flex;justify-content:flex-end;margin-top:.75rem">
-          <button class="btn btn-danger btn-sm" onclick="ViewTransformers.confirmDelete('${t.id}')">
+      ${canManage && Auth.canDelete(t) ? `
+        <div class="csp-style-7984e33716">
+          <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewTransformers.confirmDelete('${t.id}')`}">
             ${iconTrash()} Delete Transformer
           </button>
         </div>` : ''}
@@ -549,9 +554,9 @@ const ViewTransformers = (() => {
 
   function _specCard(label, value, color) {
     return `
-      <div style="background:var(--color-gray-50);border-radius:10px;padding:12px 14px;border-left:3px solid ${color};">
-        <div style="font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--color-gray-500);margin-bottom:4px;">${label}</div>
-        <div style="font-size:14px;font-weight:700;color:var(--color-gray-800);font-family:${label.includes('Vector')||label.includes('MVA')||label.includes('kV') ? 'monospace' : 'inherit'};">${value}</div>
+      <div data-csp-style="background:var(--color-gray-50);border-radius:10px;padding:12px 14px;border-left:3px solid ${color};">
+        <div class="csp-style-b07aa98b11">${label}</div>
+        <div data-csp-style="font-size:14px;font-weight:700;color:var(--color-gray-800);font-family:${label.includes('Vector')||label.includes('MVA')||label.includes('kV') ? 'monospace' : 'inherit'};">${value}</div>
       </div>`;
   }
 
@@ -588,7 +593,7 @@ const ViewTransformers = (() => {
         <div class="empty-state">
           ${iconWorkOrder()}
           <p>No work orders for this transformer</p>
-          ${canCreateWO ? `<button class="btn btn-primary btn-sm" onclick="ViewWorkOrders.openCreate('${t.id}','${t.projectId}')">${iconPlus()} Create Work Order</button>` : ''}
+          ${canCreateWO ? `<button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWorkOrders.openCreate('${t.id}','${t.projectId}')`}">${iconPlus()} Create Work Order</button>` : ''}
         </div>
       </div>`;
     }
@@ -604,23 +609,23 @@ const ViewTransformers = (() => {
             const done  = steps.filter(s => s.status === 'PASSED').length;
             const pct   = steps.length ? Math.round(done / steps.length * 100) : 0;
             return `<tr>
-              <td><span class="font-medium" style="font-family:monospace;font-size:12px;">${wo.workOrderCode}</span></td>
-              <td style="font-size:12px;">${(wo.type || '').replace(/_/g,' ')}</td>
+              <td><span class="font-medium csp-style-5dc9771e89">${wo.workOrderCode}</span></td>
+              <td class="csp-style-e71ae94b55">${(wo.type || '').replace(/_/g,' ')}</td>
               <td>${badge(wo.status)}</td>
-              <td style="font-size:12px;">${asgn ? asgn.fullName : '—'}</td>
-              <td style="font-size:12px;">${fmtDate(wo.scheduledDate)}</td>
-              <td style="min-width:100px;">
+              <td class="csp-style-e71ae94b55">${asgn ? asgn.fullName : '—'}</td>
+              <td class="csp-style-e71ae94b55">${fmtDate(wo.scheduledDate)}</td>
+              <td class="csp-style-101e74c297">
                 ${steps.length > 0 ? `
-                  <div style="display:flex;align-items:center;gap:6px;">
-                    <div class="progress-bar-wrap" style="flex:1;height:5px;border-radius:3px;">
-                      <div class="progress-bar" style="width:${pct}%;height:100%;border-radius:3px;background:${accentColor};"></div>
+                  <div class="csp-style-ac86ac1128">
+                    <div class="progress-bar-wrap csp-style-e020aa0042">
+                      <div class="progress-bar" data-csp-style="width:${pct}%;height:100%;border-radius:3px;background:${accentColor};"></div>
                     </div>
-                    <span style="font-size:11px;color:var(--color-gray-500);">${done}/${steps.length}</span>
-                  </div>` : '<span style="font-size:11px;color:var(--color-gray-500);">No steps</span>'}
+                    <span class="csp-style-d7bb8eedda">${done}/${steps.length}</span>
+                  </div>` : '<span class="csp-style-d7bb8eedda">No steps</span>'}
               </td>
               <td>
                 <div class="table-action-cell">
-                  <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/workorders/${wo.id}')">${iconEye()} View</button>
+                  <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${wo.id}')`}">${iconEye()} View</button>
                 </div>
               </td>
             </tr>`;
@@ -641,7 +646,7 @@ const ViewTransformers = (() => {
         <div class="empty-state">
           ${iconChart()}
           <p>No DGA readings recorded for this transformer</p>
-          <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/dga/${transformerId}')">Go to DGA Analysis</button>
+          <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dga/${transformerId}')`}">Go to DGA Analysis</button>
         </div>
       </div>`;
     }
@@ -654,23 +659,23 @@ const ViewTransformers = (() => {
           ${allDGA.map(r => {
             const sev = tdcgLabel(r.tdcg);
             return `<tr>
-              <td style="font-size:12px;">${fmtDate(r.sampledAt || r.createdAt)}</td>
+              <td class="csp-style-e71ae94b55">${fmtDate(r.sampledAt || r.createdAt)}</td>
               <td>${r.h2 ?? '—'}</td>
               <td>${r.ch4 ?? '—'}</td>
               <td>${r.c2h2 ?? '—'}</td>
               <td>${r.c2h4 ?? '—'}</td>
               <td>${r.co ?? '—'}</td>
               <td>${r.co2 ?? '—'}</td>
-              <td style="font-weight:700;">${r.tdcg ?? '—'}</td>
+              <td class="csp-style-758a887326">${r.tdcg ?? '—'}</td>
               <td><span class="badge ${sev.cls}">${sev.text}</span></td>
             </tr>`;
           }).join('')}
         </tbody>
       </table>
     </div>
-    <div style="padding:8px 16px;font-size:11px;color:var(--color-gray-500);">
+    <div class="csp-style-c90d203c73">
       Showing last ${allDGA.length} reading${allDGA.length !== 1 ? 's' : ''}.
-      <button class="btn btn-ghost btn-sm" onclick="Router.navigate('/dga/${transformerId}')" style="font-size:11px;padding:2px 8px;">View full history →</button>
+      <button class="btn btn-ghost btn-sm csp-style-9037feece6" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dga/${transformerId}')`}">View full history →</button>
     </div>`;
   }
 
@@ -703,11 +708,11 @@ const ViewTransformers = (() => {
             const st = r.resultStatus || r.result || (r.passed === true ? 'PASS' : '');
             const stCls = st === 'PASS' ? 'badge-success' : st === 'MARGINAL' ? 'badge-warning' : st === 'FAIL' ? 'badge-danger' : 'badge-outline';
             return `<tr>
-              <td style="font-size:12px;">${fmtDate(r.conductedAt || r.createdAt)}</td>
-              <td style="font-size:12px;">${step ? step.name || step.stepCode || '—' : '—'}</td>
-              <td style="font-size:12px;">${esc(st) || '—'}</td>
-              <td style="font-size:12px;font-family:monospace;">${r.measuredValue ?? r.value ?? '—'}</td>
-              <td style="font-size:12px;">${r.unit || '—'}</td>
+              <td class="csp-style-e71ae94b55">${fmtDate(r.conductedAt || r.createdAt)}</td>
+              <td class="csp-style-e71ae94b55">${step ? step.name || step.stepCode || '—' : '—'}</td>
+              <td class="csp-style-e71ae94b55">${esc(st) || '—'}</td>
+              <td class="csp-style-606cdac1f0">${r.measuredValue ?? r.value ?? '—'}</td>
+              <td class="csp-style-e71ae94b55">${esc(r.unit || '—')}</td>
               <td><span class="badge ${stCls}">${esc(st) || '—'}</span></td>
             </tr>`;
           }).join('')}
@@ -723,6 +728,7 @@ const ViewTransformers = (() => {
   function openCreate(projectId) {
     const projects = Projects.all();
     Modal.open('Add Transformer', _formHtml(null, projectId, projects), 'lg');
+    _bindCountryControls();
     document.getElementById('tf-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = _collectForm();
@@ -743,6 +749,7 @@ const ViewTransformers = (() => {
     const t        = Transformers.find(id);
     const projects = Projects.all();
     Modal.open('Edit Transformer', _formHtml(t, t.projectId, projects), 'lg');
+    _bindCountryControls();
     document.getElementById('tf-form').addEventListener('submit', e => {
       e.preventDefault();
       const data = _collectForm();
@@ -755,15 +762,69 @@ const ViewTransformers = (() => {
     });
   }
 
+  function _bindCountryControls() {
+    const form = document.getElementById('tf-form');
+    const operating = form.elements.operatingCountry;
+    const origin = form.elements.countryOfOrigin;
+    const japanRegion = form.elements.japanGridRegion;
+    const japanRegionRow = document.getElementById('transformers-japan-region-row');
+    const frequency = form.elements.frequencyHz;
+    const hv = form.elements.kvPrimary;
+    const phase = form.elements.phase;
+    const threePhase = phase.querySelector('option[value="three-phase"]');
+    const hint = document.getElementById('transformers-frequency-hint');
+    const profiles = FspCountries.fixed;
+    let lastCountry = operating.value;
+    let lastJapanRegion = japanRegion.value;
+    const update = () => {
+      japanRegionRow.hidden = operating.value !== 'Japan';
+      japanRegionRow.style.display = operating.value === 'Japan' ? '' : 'none';
+      if (operating.value !== 'Japan') japanRegion.value = '';
+      const japanProfile = FspCountries.japanFrequency[japanRegion.value];
+      const expected = operating.value === 'Japan' ? japanProfile?.hz : profiles[operating.value];
+      if (expected) {
+        frequency.value = String(expected);
+        frequency.readOnly = true;
+        hint.textContent = operating.value === 'Japan' ? `${japanProfile.side} Japan uses ${expected} Hz. Frequency is locked and cannot be edited here.` : `${operating.value} uses a nominal ${expected} Hz grid profile. Frequency is locked and cannot be edited here.`;
+        frequency.title = hint.textContent;
+      } else {
+        frequency.readOnly = false;
+        if (operating.value !== lastCountry || japanRegion.value !== lastJapanRegion) frequency.value = '';
+        hint.textContent = operating.value === 'Japan' ? 'Select the Japan location above to lock the correct frequency.' : operating.value === 'Saudi Arabia' ? 'Confirm the governing project grid profile before entering frequency.' : 'Enter the frequency from the applicable grid specification.';
+        frequency.title = hint.textContent;
+      }
+      lastCountry = operating.value;
+      lastJapanRegion = japanRegion.value;
+      const singleOnly = operating.value === 'India' && Number(hv.value) >= 765;
+      threePhase.disabled = singleOnly;
+      if (singleOnly) phase.value = 'single-phase';
+    };
+    operating.addEventListener('change', update);
+    japanRegion.addEventListener('change', update);
+    let previousOrigin = origin.value;
+    origin.addEventListener('change', () => {
+      if (!operating.value || operating.value === previousOrigin) {
+        operating.value = origin.value;
+        update();
+      }
+      previousOrigin = origin.value;
+    });
+    hv.addEventListener('input', update);
+    frequency.addEventListener('focus', () => {
+      if (frequency.readOnly) toast(hint.textContent, 'info', 5000);
+    });
+    update();
+  }
+
   function openStatusUpdate(id) {
     const t    = Transformers.find(id);
     const sIdx = stageIndex(t.status);
     Modal.open('Advance Lifecycle Stage', `
-      <div style="margin-bottom:16px;">
-        <div style="font-size:13px;color:var(--color-gray-500);margin-bottom:8px;">Current stage</div>
-        <div style="display:flex;align-items:center;gap:8px;">
+      <div class="csp-style-79a1c5a5db">
+        <div class="csp-style-db6299c659">Current stage</div>
+        <div class="csp-style-e3f61041ef">
           ${badge(t.status)}
-          <span style="font-size:13px;color:var(--color-gray-600);">${STAGE_LABELS[t.status]}</span>
+          <span class="csp-style-e4c8509dba">${STAGE_LABELS[t.status]}</span>
         </div>
       </div>
       <div class="form-group">
@@ -777,11 +838,11 @@ const ViewTransformers = (() => {
       </div>
       <div class="form-group">
         <label for="status-notes">Notes (optional)</label>
-        <textarea id="status-notes" rows="2" placeholder="Reason for status change…" style="resize:vertical;"></textarea>
+        <textarea class="csp-style-d78c770048" id="status-notes" rows="2" placeholder="Reason for status change…"></textarea>
       </div>
       <div class="form-actions">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTransformers.saveStatus('${id}')">Update Stage</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTransformers.saveStatus('${id}')`}">Update Stage</button>
       </div>
     `);
   }
@@ -799,7 +860,7 @@ const ViewTransformers = (() => {
 
   function confirmDelete(id) {
     const t = Transformers.find(id);
-    if (!t) return;
+    if (!t || Auth.refuseDelete(t)) return;
     const woCount = WorkOrders.byTransformer(id).length;
     if (woCount) {
       toast(`Reassign or delete ${woCount} work order(s) first`, 'danger');
@@ -817,6 +878,8 @@ const ViewTransformers = (() => {
   /* ── Form HTML ────────────────────────────────────────────────────── */
   function _formHtml(t, presetProjectId, projects) {
     const v = t || {};
+    const COUNTRIES = FspCountries.names.concat('Other');
+    const countryOptions = selected => [''].concat(COUNTRIES, selected && !COUNTRIES.includes(selected) ? [selected] : []).filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}" ${selected === x ? 'selected' : ''}>${x || 'Select country…'}</option>`).join('');
     const DESIGN_STANDARDS = ['','IEC 60076','IEEE C57','IS 2026','AS 60076','Other'];
     const TAP_CHANGER_TYPES = ['OLTC','DETC','NONE'];
     const INSULATION_CLASSES = ['','Oil Immersed Self-Cooled','Oil Immersed Water-Cooled','Dry Type','Gas Insulated','Other'];
@@ -833,25 +896,53 @@ const ViewTransformers = (() => {
       <div class="form-row">
         <div class="form-group">
           <label for="transformers-serialNumber-2">Serial Number *</label>
-          <input name="serialNumber" required value="${v.serialNumber || ''}" placeholder="ABB-2025-TRF-001" style="font-family:monospace;" id="transformers-serialNumber-2">
+          <input class="csp-style-8ff9961267" name="serialNumber" required value="${v.serialNumber || ''}" placeholder="ABB-2025-TRF-001" id="transformers-serialNumber-2">
         </div>
         <div class="form-group">
           <label for="transformers-tagNumber-3">Tag Number *</label>
-          <input name="tagNumber" required value="${v.tagNumber || ''}" placeholder="T1-PNQ-001" style="font-family:monospace;" id="transformers-tagNumber-3">
+          <input class="csp-style-8ff9961267" name="tagNumber" required value="${v.tagNumber || ''}" placeholder="T1-PNQ-001" id="transformers-tagNumber-3">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-manufacturer-4">Manufacturer</label>
           <input name="manufacturer" value="${v.manufacturer || ''}" placeholder="e.g. ABB, Siemens, BHEL" id="transformers-manufacturer-4">
         </div>
         <div class="form-group">
           <label for="transformers-countryOfOrigin-5">Country of Origin</label>
-          <input name="countryOfOrigin" value="${v.countryOfOrigin || ''}" placeholder="e.g. India, Germany" id="transformers-countryOfOrigin-5">
+          <select name="countryOfOrigin" id="transformers-countryOfOrigin-5">${countryOptions(v.countryOfOrigin)}</select>
         </div>
         <div class="form-group">
           <label for="transformers-manufactureYear-6">Year of Manufacture</label>
           <input name="manufactureYear" type="number" min="1950" max="2099" value="${v.manufactureYear || ''}" placeholder="2025" id="transformers-manufactureYear-6">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="transformers-operatingCountry">Operating Country / Grid</label>
+          <select name="operatingCountry" id="transformers-operatingCountry">${countryOptions(v.operatingCountry)}</select>
+          <small>Used for grid rules; manufacture origin does not determine grid frequency.</small>
+        </div>
+      </div>
+      <div class="form-row csp-style-6b99de8b69" id="transformers-japan-region-row" hidden>
+        <div class="form-group">
+          <label for="transformers-japanGridRegion">Location in Japan</label>
+          <select name="japanGridRegion" id="transformers-japanGridRegion">
+            <option value="">Select region or city…</option>
+            ${FspCountries.japanLocations.map(x => `<option value="${x.value}" ${v.japanGridRegion === x.value ? 'selected' : ''}>${x.label}</option>`).join('')}
+            ${['east', 'west'].includes(v.japanGridRegion) ? `<option value="${v.japanGridRegion}" selected>${v.japanGridRegion === 'east' ? 'Eastern' : 'Western'} Japan (saved selection)</option>` : ''}
+          </select>
+          <small>Choose the location to set and lock the grid frequency.</small>
+        </div>
+      </div>
+      <div class="form-row csp-style-cb7c5c70a2">
+        <div class="form-group">
+          <label for="transformers-governingProfile-12c">Governing Grid Profile</label>
+          <input name="governingProfile" value="${v.governingProfile || ''}" placeholder="e.g. India / CEA" id="transformers-governingProfile-12c">
+        </div>
+        <div class="form-group">
+          <label for="transformers-governingStandard-12d">Governing Standard</label>
+          <input name="governingStandard" value="${v.governingStandard || ''}" placeholder="e.g. CEA, IEC 60076" id="transformers-governingStandard-12d">
         </div>
       </div>
       <div class="form-row">
@@ -870,11 +961,11 @@ const ViewTransformers = (() => {
       </div>
 
       <div class="form-section-title">Electrical Ratings</div>
-      <div class="info-banner" style="margin-bottom:.75rem;font-size:.78rem">
+      <div class="info-banner csp-style-077bdc2537">
         All rating data is entered manually from the factory end (nameplate / GTP). Large auto transformers may carry
         multiple MVA ratings, a tertiary voltage level and multiple impedance values — use the fields below.
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-mvaRating-9">MVA Rating *</label>
           <input name="mvaRating" type="number" step="any" min="0.001" required value="${v.mvaRating || ''}" id="transformers-mvaRating-9">
@@ -888,7 +979,7 @@ const ViewTransformers = (() => {
           <input name="kvSecondary" type="number" step="any" min="0.001" required value="${v.kvSecondary || ''}" id="transformers-kvSecondary-11">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-applicationType-12">Application Type</label>
           <select name="applicationType" id="transformers-applicationType-12">
@@ -904,6 +995,24 @@ const ViewTransformers = (() => {
           <input name="tertiaryCurrentA" type="number" step="any" min="0" value="${v.tertiaryCurrentA || ''}" placeholder="Load-bearing capacity" id="transformers-tertiaryCurrentA-14">
         </div>
       </div>
+      <div class="form-row csp-style-cb7c5c70a2">
+        <div class="form-group">
+          <label for="transformers-frequencyHz-12a">System Frequency (Hz)</label>
+          <input name="frequencyHz" type="number" step="any" min="50" max="60" value="${v.frequencyHz || ''}" placeholder="50 or 60" id="transformers-frequencyHz-12a">
+          <small id="transformers-frequency-hint">Select an operating country to apply a grid profile.</small>
+        </div>
+        <div class="form-group">
+          <label for="transformers-phase-12b">Phase</label>
+          <select name="phase" id="transformers-phase-12b">
+            <option value="">Select…</option>
+            <option value="single-phase" ${v.phase === 'single-phase' ? 'selected' : ''}>Single-phase</option>
+            <option value="three-phase" ${v.phase === 'three-phase' ? 'selected' : ''}>Three-phase</option>
+          </select>
+        </div>
+        <div class="form-group csp-style-16df4fe33e">
+          Frequency and phase are checked against the country and voltage profile before saving.
+        </div>
+      </div>
       <div class="form-row">
         <div class="form-group">
           <label for="transformers-mvaRatingsMulti-15">Multiple MVA Ratings</label>
@@ -914,7 +1023,7 @@ const ViewTransformers = (() => {
           <input name="impedancesMulti" value="${v.impedancesMulti || ''}" placeholder="e.g. 12.5 / 45 / 28 (HV-IV/HV-LV/IV-LV)" id="transformers-impedancesMulti-16">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-vectorGroup-17">Vector Group</label>
           <select name="vectorGroup" id="transformers-vectorGroup-17">
@@ -933,7 +1042,7 @@ const ViewTransformers = (() => {
           <input name="impedancePercent" type="number" step="any" min="0" value="${v.impedancePercent || ''}" placeholder="e.g. 12.5" id="transformers-impedancePercent-19">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-noLoadLossesKw-20">No-Load Losses (kW)</label>
           <input name="noLoadLossesKw" type="number" step="any" min="0" value="${v.noLoadLossesKw || ''}" placeholder="e.g. 45" id="transformers-noLoadLossesKw-20">
@@ -959,7 +1068,7 @@ const ViewTransformers = (() => {
       </div>
 
       <div class="form-section-title">Tap Changer</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr 1fr 1fr">
+      <div class="form-row csp-style-4c5a2d7a1d">
         <div class="form-group">
           <label for="transformers-tapChangerType-25">Tap Changer Type</label>
           <select name="tapChangerType" id="transformers-tapChangerType-25">
@@ -985,7 +1094,7 @@ const ViewTransformers = (() => {
       </div>
 
       <div class="form-section-title">Physical &amp; Oil</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-oilVolumeLitres-30">Oil Volume (Litres)</label>
           <input name="oilVolumeLitres" type="number" min="0" value="${v.oilVolumeLitres || ''}" id="transformers-oilVolumeLitres-30">
@@ -1009,7 +1118,7 @@ const ViewTransformers = (() => {
       </div>
 
       <div class="form-section-title">Lifecycle Dates</div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-factoryTestDate-35">Factory Test Date</label>
           <input name="factoryTestDate" type="date" value="${(v.factoryTestDate || '').slice(0,10)}" id="transformers-factoryTestDate-35">
@@ -1023,7 +1132,7 @@ const ViewTransformers = (() => {
           <input name="arrivalDate" type="date" value="${(v.arrivalDate || '').slice(0,10)}" id="transformers-arrivalDate-37">
         </div>
       </div>
-      <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+      <div class="form-row csp-style-cb7c5c70a2">
         <div class="form-group">
           <label for="transformers-transitDurationDays-38">Transit Duration (days)</label>
           <input name="transitDurationDays" type="number" min="0" value="${(() => { const a = (v.dispatchDate && v.arrivalDate) ? Math.round((new Date(v.arrivalDate) - new Date(v.dispatchDate)) / 86400000) : null; return (v.transitDurationDays && v.transitDurationDays !== a) ? v.transitDurationDays : ''; })()}" placeholder="Auto from dispatch → arrival" id="transformers-transitDurationDays-38">
@@ -1060,11 +1169,11 @@ const ViewTransformers = (() => {
 
       <div class="form-group">
         <label for="transformers-notes-45">Notes</label>
-        <textarea name="notes" rows="2" placeholder="Special remarks, transport notes, defects noted on arrival…" id="transformers-notes-45">${v.notes || ''}</textarea>
+        <textarea name="notes" rows="2" placeholder="Special remarks, transport notes, defects noted on arrival…" id="transformers-notes-45">${esc(v.notes || '')}</textarea>
       </div>
 
       <div class="form-actions">
-        <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+        <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">${t ? 'Save Changes' : 'Add Transformer'}</button>
       </div>
     </form>`;
@@ -1082,6 +1191,17 @@ const ViewTransformers = (() => {
     if (data.dispatchDate && data.arrivalDate && new Date(data.arrivalDate) < new Date(data.dispatchDate)) {
       toast('Arrival date cannot be before dispatch date', 'error'); return false;
     }
+    const guard = FspIntelligence.validate(data);
+    data.validationRuleSet = '2026.12.23-provisional-1';
+    data.validationState = { findings: guard.findings, outcome: guard.allowed ? (guard.warnings.length ? 'ACCEPTED_WITH_OVERRIDE' : 'ACCEPTED') : (guard.errors.length ? 'BLOCKED' : 'REVIEW_REQUIRED') };
+    if (guard.errors.length) {
+      toast(guard.errors.map(x => `${x.field}: ${x.message}`).join(' '), 'danger', 9000);
+      return false;
+    }
+    if (guard.warnings.length) {
+      toast(guard.warnings.map(x => `${x.field}: ${x.message}`).join(' '), 'warning', 9000);
+      if (!window.confirm('Engineering review is required for this exceptional data. Continue?')) return false;
+    }
     return true;
   }
 
@@ -1096,6 +1216,8 @@ const ViewTransformers = (() => {
       tagNumber:           fd.get('tagNumber').trim(),
       manufacturer:        fd.get('manufacturer').trim() || null,
       countryOfOrigin:     fd.get('countryOfOrigin').trim() || null,
+      operatingCountry:    fd.get('operatingCountry').trim() || null,
+      japanGridRegion:    fd.get('japanGridRegion') || null,
       manufactureYear:     parseInt(fd.get('manufactureYear')) || null,
       designStandard:      fd.get('designStandard') || null,
       insulationClass:     fd.get('insulationClass') || null,
@@ -1104,6 +1226,10 @@ const ViewTransformers = (() => {
       kvSecondary:         parseFloat(fd.get('kvSecondary')),
       /* R1 review (Section 01) */
       applicationType:     fd.get('applicationType') || null,
+      frequencyHz:         numOrNull('frequencyHz'),
+      phase:               fd.get('phase') || null,
+      governingProfile:    fd.get('governingProfile').trim() || null,
+      governingStandard:   fd.get('governingStandard').trim() || null,
       kvTertiary:          parseFloat(fd.get('kvTertiary')) || null,
       tertiaryCurrentA:    parseFloat(fd.get('tertiaryCurrentA')) || null,
       mvaRatingsMulti:     (fd.get('mvaRatingsMulti') || '').trim() || null,

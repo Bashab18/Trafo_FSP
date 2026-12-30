@@ -8,7 +8,21 @@ function toast(msg, type = 'default', duration = 3200) {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
   const icons = { success: '✓', error: '✕', danger: '✕', warning: '⚠', default: '●' };
-  el.innerHTML = `<em class="toast-icon-pill">${icons[type] || '●'}</em><span style="flex:1">${msg}</span><button type="button" aria-label="Dismiss" onclick="this.parentElement.remove()" style="background:none;border:none;cursor:pointer;opacity:.4;font-size:.875rem;padding:0;color:inherit;flex-shrink:0;transition:opacity .15s" onmouseenter="this.style.opacity='.8'" onmouseleave="this.style.opacity='.4'">✕</button>`;
+  const icon = document.createElement('em');
+  icon.className = 'toast-icon-pill';
+  icon.textContent = icons[type] || '●';
+  const text = document.createElement('span');
+  text.style.flex = '1';
+  text.textContent = String(msg ?? '');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Dismiss');
+  close.textContent = '✕';
+  close.style.cssText = "background:none;border:none;cursor:pointer;opacity:.4;font-size:.875rem;padding:0;color:inherit;flex-shrink:0;transition:opacity .15s";
+  close.addEventListener('mouseenter', () => { close.style.opacity = '.8'; });
+  close.addEventListener('mouseleave', () => { close.style.opacity = '.4'; });
+  close.addEventListener('click', () => el.remove());
+  el.append(icon, text, close);
   el.style.cursor = 'default';
   tc.appendChild(el);
   const timer = setTimeout(() => {
@@ -19,7 +33,7 @@ function toast(msg, type = 'default', duration = 3200) {
 }
 
 /* ── Modal ────────────────────────────────────────────────────────────── */
-const Modal = {
+const Modal = globalThis.Modal = {
   /** Set true by any input event inside the modal body (see wiring below). */
   _dirty: false,
 
@@ -39,6 +53,9 @@ const Modal = {
     document.getElementById('app-shell')?.setAttribute('aria-hidden', 'true');
     // UX: focus the first editable field so keyboard entry can start immediately
     setTimeout(() => {
+      // Somebody quick is already typing: moving the focus now would put the rest
+      // of their text into another field.
+      if (document.getElementById('modal-body').contains(document.activeElement)) return;
       const el = document.querySelector(
         '#modal-body input:not([type="hidden"]):not([disabled]):not([readonly]), #modal-body select:not([disabled]), #modal-body textarea:not([disabled])');
       // confirmDanger() renders no input at all — focus the box itself so focus
@@ -90,10 +107,10 @@ const Modal = {
   confirmDanger(title, message, onConfirm, confirmLabel = 'Delete') {
     Modal._cb = onConfirm;
     Modal.open(title, `
-      <p style="margin:0 0 1.5rem;color:var(--gray-700);line-height:1.55">${message}</p>
-      <div style="display:flex;gap:.75rem;justify-content:flex-end">
-        <button class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="Modal._runCb()">${confirmLabel}</button>
+      <p class="csp-style-96772088ef">${esc(message)}</p>
+      <div class="csp-style-1bbabd1ac3">
+        <button class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`Modal._runCb()`}">${esc(confirmLabel)}</button>
       </div>
     `);
   },
@@ -138,8 +155,8 @@ function setBreadcrumb(crumbs) {
     const last = i === crumbs.length - 1;
     const label = esc(c.label);
     if (last) return `<span class="bc-active">${label}</span>`;
-    const click = c.href ? `Router.navigate('${esc(c.href)}')` : '';
-    return `<span class="bc-link" onclick="${click}">${label}</span><span class="bc-sep">›</span>`;
+    const click = c.href ? `Router.navigate(${esc(JSON.stringify(c.href))})` : '';
+    return `<span class="bc-link" ${c.href ? `data-csp-onclick="${sealDelegatedAction`Router.navigate('${c.href}')`}"` : ''}>${label}</span><span class="bc-sep">›</span>`;
   }).join('');
 }
 
@@ -392,7 +409,7 @@ const AdminSettings = (() => {
 })();
 
 /* ── Screen toggling ──────────────────────────────────────────────────── */
-const App = {
+const App = globalThis.App = {
   showLogin() {
     document.getElementById('login-screen').classList.remove('hidden');
     document.getElementById('app-shell').classList.add('hidden');
@@ -415,7 +432,15 @@ const App = {
     App.renderUserChip();
     Notifications.seedFromState();
     Notifications.updateBadge();
+    _updateSyncBadge();
     App.showLoadFault();
+  },
+
+  /** Send what this account left unsent last time, and say what else is kept here. */
+  async afterSignIn() {
+    if (DB.filter('actionQueue', a => a.status === 'PENDING').length) ViewSync.syncNow().catch(() => {});
+    try { (await ParkedStores.notices()).forEach(text => toast(text, 'default', 10000)); }
+    catch (e) { console.warn('TFSP: parked data could not be checked', e); }
   },
 
   /** A database that failed to load renders as a normal *empty* app — every
@@ -453,33 +478,33 @@ const App = {
     const permLabels = Auth.allPerms().find(p => p.key === perm);
     const permLabel  = permLabels ? permLabels.label : perm;
     const roleChips  = allowed.map(r =>
-      `<span class="badge" style="background:var(--indigo-100);color:var(--indigo-700);font-size:.75rem;padding:.25rem .6rem;border-radius:.375rem;font-weight:600">${roleLabels[r] || r}</span>`
+      `<span class="badge csp-style-49c32aa398">${roleLabels[r] || r}</span>`
     ).join(' ');
 
     renderMain(`
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:55vh;text-align:center;padding:3rem 1rem">
-        <div style="width:72px;height:72px;background:var(--red-50);border-radius:50%;display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem">
+      <div class="csp-style-4e66830c3a">
+        <div class="csp-style-94eebaa0f4">
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--red-500)" stroke-width="1.8">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
           </svg>
         </div>
-        <h2 style="font-size:1.5rem;font-weight:700;color:var(--slate-800);margin:0 0 .5rem">Access Restricted</h2>
-        <p style="color:var(--slate-500);margin:0 0 1.5rem;max-width:420px">
+        <h2 class="csp-style-6b20053aac">Access Restricted</h2>
+        <p class="csp-style-d3016c663e">
           Your current role — <strong>${roleLabels[me?.role] || me?.role || 'Unknown'}</strong> — does not have permission to access
           <strong>${permLabel}</strong>.
         </p>
-        <div style="background:var(--slate-50);border:1px solid var(--slate-200);border-radius:.75rem;padding:1.25rem 1.75rem;margin-bottom:2rem;max-width:480px">
-          <p style="font-size:.8rem;font-weight:600;color:var(--slate-500);text-transform:uppercase;letter-spacing:.05em;margin:0 0 .75rem">Roles that can access this section</p>
-          <div style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center">${roleChips}</div>
+        <div class="csp-style-be099df8f2">
+          <p class="csp-style-1bf7159b38">Roles that can access this section</p>
+          <div class="csp-style-b5990eaa84">${roleChips}</div>
         </div>
-        <div style="display:flex;gap:.75rem">
-          <button class="btn btn-primary" onclick="Router.navigate('/dashboard',true);Router.dispatch()">
+        <div class="csp-style-958ce99303">
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/dashboard',true);Router.dispatch()`}">
             Go to Dashboard
           </button>
-          <button class="btn btn-secondary" onclick="history.back()">Go Back</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`history.back()`}">Go Back</button>
         </div>
-        <p style="margin-top:1.5rem;font-size:.8rem;color:var(--slate-500)">
+        <p class="csp-style-38af302c6a">
           Need access? Contact your system administrator to update your role.
         </p>
       </div>
@@ -564,8 +589,8 @@ const App = {
         <input type="text" class="nav-search" id="nav-search-input" placeholder="Search menu…" autocomplete="off" spellcheck="false">
       </div>
       <div class="nav-tools">
-        <button type="button" onclick="App.setAllNavSections(true)" title="Open every workflow section">Expand all</button>
-        <button type="button" onclick="App.setAllNavSections(false)" title="Close every workflow section">Collapse all</button>
+        <button type="button" data-csp-onclick="${sealDelegatedAction`App.setAllNavSections(true)`}" title="Open every workflow section">Expand all</button>
+        <button type="button" data-csp-onclick="${sealDelegatedAction`App.setAllNavSections(false)`}" title="Close every workflow section">Collapse all</button>
       </div>
       ${sections.map(s => {
         if (!s.items.length) return '';
@@ -575,9 +600,9 @@ const App = {
         // Themes re-declare --step-N (a light nav needs darker accents); the
         // literal stays as the fallback so the default theme is unaffected.
         const stepColor = meta ? `var(--step-${meta.step}, ${meta.color})` : '';
-        const colorAttr = meta ? ` style="--sec-color:${stepColor}"` : '';
+        const colorAttr = meta ? ` data-csp-style="--sec-color:${stepColor}"` : '';
         const badge = meta
-          ? `<span class="nav-step-badge" style="background:${stepColor}">${meta.step}</span>`
+          ? `<span class="nav-step-badge" data-csp-style="background:${stepColor}">${meta.step}</span>`
           : '';
         const divider = s.key === 'safety_permits' ? '<div class="nav-divider"></div>' : '';
         // Semantics: the toggle is a <button> and each destination a real
@@ -587,7 +612,7 @@ const App = {
         return `${divider}
           <button type="button" class="nav-section-toggle${stepClass}" data-sec="${s.key}"
                   aria-expanded="${isOpen}" aria-controls="${panelId}"
-                  onclick="App.toggleNavSection('${s.key}')"${colorAttr}>
+                  data-csp-onclick="${sealDelegatedAction`App.toggleNavSection('${s.key}')`}"${colorAttr}>
             <span class="nav-section-label">${badge}${s.label}</span>
             ${chevron(isOpen)}
           </button>
@@ -608,7 +633,7 @@ const App = {
                         aria-pressed="${isPinned}"
                         aria-label="${isPinned ? 'Unpin' : 'Pin'} ${lbl}"
                         title="${isPinned ? 'Unpin from top' : 'Pin to top'}"
-                        onclick="App.toggleNavPin('${item.href}')">
+                        data-csp-onclick="${sealDelegatedAction`App.toggleNavPin('${item.href}')`}">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="${isPinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 </button>
               </div>`;
@@ -757,7 +782,11 @@ const App = {
     const isOpen = body ? !body.classList.contains('nav-section-closed') : false;
     collapsed[key] = isOpen;
     localStorage.setItem(App.NAV_COLLAPSE_KEY, JSON.stringify(collapsed));
-    App.renderSidebar();
+    if (!body) return;
+    body.classList.toggle('nav-section-closed', isOpen);
+    const toggle = body.previousElementSibling;
+    toggle?.setAttribute('aria-expanded', String(!isOpen));
+    toggle?.querySelector('.nav-chevron')?.classList.toggle('open', !isOpen);
   },
 
   filterNav(q) {
@@ -903,7 +932,7 @@ const Undo = (() => {
     el.className = 'toast toast-default toast-undo';
     el.innerHTML = `
       <em class="toast-icon-pill">↶</em>
-      <span style="flex:1">${msg}</span>
+      <span class="csp-style-97445a8d93">${msg}</span>
       <button class="undo-btn" type="button">Undo</button>
       <button class="undo-close" type="button" aria-label="Dismiss">✕</button>`;
     tc.appendChild(el);
@@ -941,16 +970,16 @@ function renderMain(html) {
 /* ── Loading skeleton helper ───────────────────────────────────────────── */
 function renderSkeleton(rows = 5, cols = 4) {
   const headerCols = Array.from({ length: cols }, () =>
-    `<th><div class="skeleton skeleton-text" style="width:${50 + Math.random()*40}%"></div></th>`
+    `<th><div class="skeleton skeleton-text" data-csp-style="width:${50 + Math.random()*40}%"></div></th>`
   ).join('');
   const bodyRows = Array.from({ length: rows }, () => {
     const cells = Array.from({ length: cols }, () =>
-      `<td><div class="skeleton skeleton-text" style="width:${40 + Math.random()*50}%"></div></td>`
+      `<td><div class="skeleton skeleton-text" data-csp-style="width:${40 + Math.random()*50}%"></div></td>`
     ).join('');
     return `<tr>${cells}</tr>`;
   }).join('');
   return `
-    <div class="page-header" style="margin-bottom:1.25rem">
+    <div class="page-header csp-style-3ffdc92604">
       <div><div class="skeleton skeleton-title"></div></div>
       <div class="skeleton skeleton-btn"></div>
     </div>
@@ -986,7 +1015,7 @@ Router.register('loadingguide',                   ()          => ViewLoadingGuid
 Router.register('users',                          ()          => ViewUsers.render(),                        'manageUsers');
 Router.register('settings',                       ()          => ViewSettings.render(),                     'manageSettings');
 Router.register('templates',                      ()          => ViewTemplates.render(),                    'manageTemplates');
-Router.register('sync',                           ()          => ViewSync.render(),                         'manageSync');
+Router.register('sync',                           ()          => ViewSync.render(),                         'viewSync');
 Router.register('audit',                          ()          => ViewAudit.render(),                        'viewAudit');
 Router.register('adminpanel',                     ()          => ViewAdminPanel.render(),                   'manageSettings');
 Router.register('datatools',                      ()          => ViewDataTools.render(),                    'manageSync');
@@ -1145,18 +1174,37 @@ document.getElementById('login-form').addEventListener('submit', async e => {
   const pass     = document.getElementById('login-password').value;
   const remember = document.getElementById('login-remember')?.checked ?? false;
   const err      = document.getElementById('login-error');
+  const otpGroup = document.getElementById('login-otp-group');
+  const otp      = document.getElementById('login-otp');
   const btn      = e.target.querySelector('button[type="submit"]');
   btn.disabled = true; btn.textContent = 'Signing in…';
-  const result = await Auth.login(email, pass, remember);   // v3: async (PBKDF2 verify)
+  const result = await Auth.login(email, pass, remember, otp.value.trim());   // v3: async (PBKDF2 verify)
   btn.disabled = false; btn.textContent = 'Sign In';
   if (result.ok) {
     err.classList.add('hidden');
+    otp.value = ''; otp.required = false; otpGroup.classList.add('hidden');
+    if (result.reload) {
+      try { sessionStorage.setItem('tfsp_just_signed_in', '1'); } catch (e) {}
+      history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
+      location.reload();
+      return;
+    }
+    let syncError = null;
+    try { await ViewSync.pullFromServer(); }
+    catch (error) { syncError = error.message || 'Server records could not be loaded.'; }
     Router.navigate('/dashboard', true);
     Router.dispatch();
+    if (syncError) toast(`Server records could not be loaded: ${syncError}`, 'danger', 7000);
+    _scheduleSync(0);
+    App.afterSignIn();
   } else {
     err.textContent = result.error;
     err.classList.remove('hidden');
-    document.getElementById('login-password').focus();
+    // Two-step login: the server asks for the code only once the password is right.
+    const needsCode = result.code === 'MFA_REQUIRED';
+    if (needsCode && otpGroup.classList.contains('hidden')) err.textContent = 'Enter the 6-digit code from your authenticator app.';
+    otp.value = ''; otp.required = needsCode; otpGroup.classList.toggle('hidden', !needsCode);
+    (needsCode ? otp : document.getElementById('login-password')).focus();
   }
 });
 
@@ -1172,12 +1220,13 @@ document.querySelectorAll('.demo-btn').forEach(btn => {
 });
 
 // Logout
-document.getElementById('logout-btn').addEventListener('click', () => {
+document.getElementById('logout-btn').addEventListener('click', async () => {
   // Order matters. Clear the session first, then wipe what is on screen, then
   // reload. Hiding #app-shell is not enough on its own: it only sets
   // display:none, so the previous user's rendered records — and their name in
   // the footer — stay in the DOM for whoever picks the tablet up next.
-  try { Auth.logout(); } catch (e) { console.error('TFSP: logout failed', e); }
+  let ended;
+  try { ended = Auth.logout(); } catch (e) { console.error('TFSP: logout failed', e); }
   try {
     ['main-content', 'user-chip', 'breadcrumb', 'sidebar-nav'].forEach(id => {
       const el = document.getElementById(id);
@@ -1185,8 +1234,11 @@ document.getElementById('logout-btn').addEventListener('click', () => {
     });
     document.getElementById('db-fault-bar')?.remove();
     Modal.close();
+    // The reload below would wipe whatever the next person has typed by then.
+    document.getElementById('login-form').classList.add('hidden');
     App.showLogin();
   } catch (e) { console.error('TFSP: logout cleanup failed', e); }
+  await ended;
   // Full reload drops any in-memory state a view still holds. Data lives in
   // storage, so nothing is lost by it.
   try {
@@ -1414,19 +1466,27 @@ function _syncQueueCount() {
 function _syncFailedCount() {
   try { return DB.filter('actionQueue', a => a.status === 'FAILED').length; } catch(e) { return 0; }
 }
+function _syncProcessingCount() {
+  try { return DB.filter('actionQueue', a => a.status === 'PROCESSING').length; } catch(e) { return 0; }
+}
 function _updateSyncBadge() {
   const ind = document.getElementById('sync-indicator');
   if (!ind) return;
   const q = _syncQueueCount();
   const failed = _syncFailedCount();
+  const processing = _syncProcessingCount();
   // Failed actions used to be invisible here: the badge counted only PENDING,
   // so an action moving to FAILED made the number go *down* and a failure was
   // indistinguishable from a successful sync.
-  const total = q + failed;
+  const total = q + failed + processing;
   ind.title = failed > 0
     ? `${failed} change${failed > 1 ? 's' : ''} failed to sync — open Sync Queue`
-    : (q > 0 ? `${q} change${q > 1 ? 's' : ''} waiting to sync` : 'All changes saved locally');
+    : (processing > 0 ? `${processing} change${processing > 1 ? 's' : ''} syncing`
+      : q > 0 ? `${q} change${q > 1 ? 's' : ''} waiting to sync` : 'All changes saved locally');
   ind.classList.toggle('has-failed', failed > 0);
+  const label = ind.querySelector('span');
+  if (label) label.textContent = failed ? 'Sync failed' : processing ? 'Syncing' : q ? 'Pending sync' : 'Saved';
+  ind.setAttribute('aria-label', 'Open Sync Queue. ' + ind.title);
   let sr = ind.querySelector('.sr-only');
   if (!sr) { sr = document.createElement('span'); sr.className = 'sr-only'; ind.appendChild(sr); }
   sr.textContent = ind.title;   // title alone is never announced
@@ -1444,11 +1504,10 @@ function _setNetwork(online) {
   clearTimeout(bar._hideTimer);
   clearInterval(bar._offlineInterval);
   if (online) {
-    const q = _syncQueueCount();
-    // Nothing syncs automatically — the queue is drained only by the button on
-    // the Sync page. Claiming "syncing…" here left engineers believing field
-    // data had uploaded when it was still only on the tablet. Say what is true
-    // and give them the way to act on it.
+    const q = _syncQueueCount() + _syncFailedCount() + _syncProcessingCount();
+    // A sync starts by itself when the connection returns and this bar is drawn
+    // again when it ends. Until then the data is only on the tablet, so say how
+    // much is still waiting and link to it.
     bar.innerHTML = q > 0
       ? `<span>✓ Back online — ${q} change${q > 1 ? 's' : ''} waiting to sync. <a href="#/sync">Open Sync Queue</a></span>`
       : `<span>✓ Back online — all changes synced.</span>`;
@@ -1515,13 +1574,30 @@ App.showShortcuts = function() {
 };
 
 /* ── Wire sync queue to DB mutations ──────────────────────────────────── */
+function _scheduleSync(delay = 500) {
+  clearTimeout(window._tfspAutoSync);
+  window._tfspAutoSync = setTimeout(async () => {
+    try { await ViewSync.syncNow(); }        // plans its own retry when it could not finish
+    catch (e) { console.warn('Automatic sync failed', e); }
+  }, delay);
+}
+/* Send waiting changes and fetch other people's. Only for a live, signed-in user. */
+async function _backgroundSync() {
+  if (!navigator.onLine || !Auth.isAuthenticated() || !Auth.currentUser()?.tenantId) return;
+  try { await ViewSync.refresh(); } catch (e) { console.warn('Background sync failed', e); }
+}
+window.addEventListener('online', async () => { await _backgroundSync(); if (navigator.onLine) _setNetwork(true); });
+setInterval(() => { if (document.visibilityState === 'visible') _backgroundSync(); }, 5 * 60 * 1000);
+
 onMutation((op, table, id, data) => {
+  if (RecordLocalOnly.includes(table)) return;      // stays on this device
   try {
     ViewSync.enqueue(table, op, data ? { id, ...data } : { id });
-  } catch(e) {}
+  } catch(e) { console.error('TFSP: change could not be queued for sync', e); }
   // The badge previously refreshed only on a network change, so saving a record
   // never updated the pending count the user was looking at.
   try { _updateSyncBadge(); } catch(e) {}
+  if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) _scheduleSync();
 });
 
 /* ── v5: standards-driven alerting ────────────────────────────────────────
@@ -1634,11 +1710,22 @@ document.addEventListener('click', e => {
 (async function init() {
   await DB.ready();   // v4: on the IndexedDB backend the store loads async
   if (Auth.isAuthenticated()) {
+    let pullError = null;
+    ViewSync.prepareQueue();
+    if (Auth.currentUser()?.tenantId) {
+      try { await ViewSync.pullFromServer(); }
+      catch (error) { pullError = error.message || 'Server records could not be loaded.'; }
+    }
     App.showShell();
     if (!location.hash || location.hash === '#') {
       Router.navigate('/dashboard', true);
     }
     Router.dispatch();
+    if (pullError) toast(`Server records could not be loaded: ${pullError}`, 'danger', 7000);
+    if (Auth.currentUser()?.tenantId) _scheduleSync(0);   // changes left from the last visit
+    let justSignedIn = false;
+    try { justSignedIn = !!sessionStorage.getItem('tfsp_just_signed_in'); sessionStorage.removeItem('tfsp_just_signed_in'); } catch (e) {}
+    if (justSignedIn) App.afterSignIn();
   } else {
     App.showLogin();
   }

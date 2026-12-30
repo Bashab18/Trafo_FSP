@@ -12,7 +12,7 @@
  *         omManualChecklist (JSON), remarks
  */
 
-const ViewHandoverReport = (() => {
+const ViewHandoverReport = globalThis.ViewHandoverReport = (() => {
 
   const REVISIONS  = ['A', 'B', 'C', 'D', 'E', 'F'];
   const STATUSES   = ['DRAFT', 'FINAL', 'SIGNED'];
@@ -113,21 +113,21 @@ const ViewHandoverReport = (() => {
       const latest  = reports[0];
       return `<tr>
         <td>
-          <div style="font-weight:600;cursor:pointer;color:var(--color-primary)"
-               onclick="ViewHandoverReport.render('${p.id}')">${p.projectCode}</div>
-          <div style="font-size:.8rem;color:var(--color-text-muted)">${p.title || ''}</div>
+          <div class="csp-style-0b749b951e"
+               data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render('${p.id}')`}">${p.projectCode}</div>
+          <div class="csp-style-1f055d24db">${esc(p.title || '')}</div>
         </td>
-        <td style="font-size:.85rem">${p.clientName || '—'}</td>
-        <td style="font-size:.85rem">${p.substationName || '—'}</td>
+        <td class="csp-style-9bcd21d223">${esc(p.clientName || '—')}</td>
+        <td class="csp-style-9bcd21d223">${esc(p.substationName || '—')}</td>
         <td>${statusBadge(p.status)}</td>
-        <td style="text-align:center;font-weight:600">${reports.length}</td>
+        <td class="csp-style-505f0aafd1">${reports.length}</td>
         <td>${latest ? `Rev ${latest.revision}` : '—'}</td>
         <td>${latest ? statusBadge(latest.status) : '—'}</td>
-        <td style="font-size:.85rem">${latest ? _fmtDate(latest.generatedDate) : '—'}</td>
+        <td class="csp-style-9bcd21d223">${latest ? _fmtDate(latest.generatedDate) : '—'}</td>
         <td>
-          <div style="display:flex;gap:.4rem">
-            <button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.render('${p.id}')">Open →</button>
-            ${canEditReports() ? `<button class="btn btn-sm btn-primary" onclick="ViewHandoverReport.openCreateModal('${p.id}')">+ Report</button>` : ''}
+          <div class="csp-style-966656f704">
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render('${p.id}')`}">Open →</button>
+            ${canEditReports() ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openCreateModal('${p.id}')`}">+ Report</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -143,11 +143,11 @@ const ViewHandoverReport = (() => {
 
       ${!rows
         ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-        : `<div class="card" style="padding:0;overflow-x:auto">
+        : `<div class="card csp-style-b9e7e46305">
             <table class="data-table">
               <thead><tr>
                 <th>Project</th><th>Client</th><th>Substation</th><th>Status</th>
-                <th style="text-align:center">Reports</th>
+                <th class="csp-style-91a87015f4">Reports</th>
                 <th>Latest Rev</th><th>Rev Status</th><th>Generated</th><th>Actions</th>
               </tr></thead>
               <tbody>${rows}</tbody>
@@ -174,26 +174,26 @@ const ViewHandoverReport = (() => {
     const reportCards = reports.map(r => {
       const next = STATUS_FSM[r.status];
       const nextLabel = { FINAL: 'Mark as Final', SIGNED: 'Mark as Signed' }[next];
-      return `<div class="card" style="padding:1rem;border-left:4px solid ${r.status === 'SIGNED' ? '#22c55e' : r.status === 'FINAL' ? '#f59e0b' : '#94a3b8'}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:.5rem">
+      return `<div class="card" data-csp-style="padding:1rem;border-left:4px solid ${r.status === 'SIGNED' ? '#22c55e' : r.status === 'FINAL' ? '#f59e0b' : '#94a3b8'}">
+        <div class="csp-style-715abf4cef">
           <div>
-            <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.4rem">
-              <span style="font-weight:700">${r.reportNo}</span>
-              <span style="font-size:.8rem;color:var(--color-text-muted)">Rev ${r.revision}</span>
+            <div class="csp-style-64e920ac5e">
+              <span class="csp-style-e3ec02ace9">${r.reportNo}</span>
+              <span class="csp-style-1f055d24db">Rev ${r.revision}</span>
               ${statusBadge(r.status)}
             </div>
-            <div style="font-size:.9rem;font-weight:600;margin-bottom:.25rem">${r.reportTitle || '—'}</div>
-            <div style="font-size:.8rem;color:var(--color-text-muted)">
+            <div class="csp-style-ed10286f53">${r.reportTitle || '—'}</div>
+            <div class="csp-style-1f055d24db">
               Generated: ${_fmtDate(r.generatedDate)} by ${userName(r.generatedById)}
             </div>
-            ${r.customerRepName ? `<div style="font-size:.8rem;color:var(--color-text-muted)">Customer Rep: ${r.customerRepName}${r.customerSignDate ? ' · Signed ' + _fmtDate(r.customerSignDate) : ''}</div>` : ''}
-            ${r.remarks ? `<div style="font-size:.8rem;margin-top:.35rem;color:#374151">${r.remarks}</div>` : ''}
+            ${r.customerRepName ? `<div class="csp-style-1f055d24db">Customer Rep: ${r.customerRepName}${r.customerSignDate ? ' · Signed ' + _fmtDate(r.customerSignDate) : ''}</div>` : ''}
+            ${r.remarks ? `<div class="csp-style-27597eea1d">${esc(r.remarks)}</div>` : ''}
           </div>
-          <div style="display:flex;flex-direction:column;gap:.4rem;align-items:flex-end">
-            <button class="btn btn-sm btn-primary" onclick="ViewHandoverReport.generatePreview('${r.id}','${projectId}')">Generate Preview</button>
-            ${canEdit && next ? `<button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')">${nextLabel}</button>` : ''}
-            ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" onclick="ViewHandoverReport.openEditModal('${r.id}','${projectId}')">Edit</button>` : ''}
-            ${canEdit && r.status === 'DRAFT' ? `<button class="btn btn-sm btn-outline" style="color:#ef4444;border-color:#ef4444" onclick="ViewHandoverReport.deleteReport('${r.id}','${projectId}')">Delete</button>` : ''}
+          <div class="csp-style-34b47c77dd">
+            <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.generatePreview('${r.id}','${projectId}')`}">Generate Preview</button>
+            ${canEdit && next ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.updateStatus('${r.id}','${next}','${projectId}')`}">${nextLabel}</button>` : ''}
+            ${canEdit && r.status !== 'SIGNED' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openEditModal('${r.id}','${projectId}')`}">Edit</button>` : ''}
+            ${canEdit && r.status === 'DRAFT' && Auth.canDelete(r) ? `<button class="btn btn-sm btn-outline csp-style-212b3f8360" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.deleteReport('${r.id}','${projectId}')`}">Delete</button>` : ''}
           </div>
         </div>
       </div>`;
@@ -208,16 +208,16 @@ const ViewHandoverReport = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Handover Reports — ${project.projectCode}</div>
-          <div class="page-sub">${project.title || ''} · ${project.clientName || ''}</div>
+          <div class="page-sub">${esc(project.title || '')} · ${esc(project.clientName || '')}</div>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewHandoverReport.render()">← All Projects</button>
-          ${canEdit ? `<button class="btn btn-primary" onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ New Report</button>` : ''}
+        <div class="csp-style-48591d9c7d">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.render()`}">← All Projects</button>
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openCreateModal('${projectId}')`}">+ New Report</button>` : ''}
         </div>
       </div>
 
       <!-- Live data snapshot -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.75rem;margin-bottom:1.25rem">
+      <div class="csp-style-c6ffdc4366">
         ${[
           ['Transformers', txCount, '#6366f1'],
           ['Work Orders',  woCount, '#f59e0b'],
@@ -228,9 +228,9 @@ const ViewHandoverReport = (() => {
           ['Open Defects', openPunch, openPunch > 0 ? '#ef4444' : '#22c55e'],
           ['Training Recs', d.training.length, '#8b5cf6'],
         ].map(([label, val, col]) => `
-          <div class="card" style="padding:.75rem;text-align:center">
-            <div style="font-size:1.6rem;font-weight:800;color:${col}">${val}</div>
-            <div style="font-size:.75rem;color:var(--color-text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em">${label}</div>
+          <div class="card csp-style-e584ed7894">
+            <div data-csp-style="font-size:1.6rem;font-weight:800;color:${col}">${val}</div>
+            <div class="csp-style-20a9f6e383">${label}</div>
           </div>`).join('')}
       </div>
 
@@ -238,9 +238,9 @@ const ViewHandoverReport = (() => {
       ${!reports.length
         ? `<div class="empty-state">
              <p>No handover reports yet for this project.</p>
-             ${canEdit ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewHandoverReport.openCreateModal('${projectId}')">+ Create First Report</button>` : ''}
+             ${canEdit ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.openCreateModal('${projectId}')`}">+ Create First Report</button>` : ''}
            </div>`
-        : `<div style="display:flex;flex-direction:column;gap:.75rem">${reportCards}</div>`}
+        : `<div class="csp-style-1a492fbefe">${reportCards}</div>`}
     `);
   }
 
@@ -250,8 +250,8 @@ const ViewHandoverReport = (() => {
     if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
     const project = Projects.find(projectId);
     Modal.open('Create Handover Report', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="csp-style-068a8ddc17">
           <label for="hdr-title" class="form-label">Report Title *</label>
           <input type="text" id="hdr-title" class="form-input" placeholder="e.g. Project Completion Handover Report"
                  value="${project ? 'Handover Report — ' + project.projectCode : ''}">
@@ -282,14 +282,14 @@ const ViewHandoverReport = (() => {
           <label for="hdr-tpirep" class="form-label">3rd Party Inspector Name</label>
           <input type="text" id="hdr-tpirep" class="form-input">
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="hdr-remarks" class="form-label">Remarks / Notes</label>
           <textarea id="hdr-remarks" class="form-input" rows="3"></textarea>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHandoverReport.createReport('${projectId}')">Create Report</button>
+      <div class="csp-style-10b611db3c">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.createReport('${projectId}')`}">Create Report</button>
       </div>
     `, 'lg');
   }
@@ -303,8 +303,8 @@ const ViewHandoverReport = (() => {
     if (r.status === 'SIGNED') { toast('Signed reports cannot be edited', 'danger'); return; }
 
     Modal.open('Edit Handover Report', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="csp-style-068a8ddc17">
           <label for="hdr-title" class="form-label">Report Title *</label>
           <input type="text" id="hdr-title" class="form-input" value="${r.reportTitle || ''}">
         </div>
@@ -346,27 +346,27 @@ const ViewHandoverReport = (() => {
           <label for="hdr-tpisign" class="form-label">3rd Party Sign Date</label>
           <input type="date" id="hdr-tpisign" class="form-input" value="${r.tpiSignDate || ''}">
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label for="hdr-remarks" class="form-label">Remarks / Notes</label>
-          <textarea id="hdr-remarks" class="form-input" rows="3">${r.remarks || ''}</textarea>
+          <textarea id="hdr-remarks" class="form-input" rows="3">${esc(r.remarks || '')}</textarea>
         </div>
-        <div style="grid-column:1/-1">
+        <div class="csp-style-068a8ddc17">
           <label class="form-label">O&amp;M Manual Checklist</label>
-          <div id="hdr-om-list" style="display:flex;flex-direction:column;gap:.4rem;margin-bottom:.4rem">
+          <div class="csp-style-1c142b2a9c" id="hdr-om-list">
             ${(r.omManualChecklist || []).map((item, idx) => `
-              <label style="display:flex;align-items:center;gap:.5rem;font-size:.88rem">
-                <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${item.item}
+              <label class="csp-style-c7cdec2faf">
+                <input type="checkbox" ${item.checked ? 'checked' : ''} data-csp-onchange="${sealDelegatedAction`ViewHandoverReport._toggleOmItem(${idx})`}"> ${item.item}
               </label>`).join('')}
           </div>
-          <div style="display:flex;gap:.5rem">
-            <input type="text" id="hdr-om-new" class="form-input" placeholder="Add checklist item..." style="flex:1">
-            <button class="btn btn-sm btn-outline" onclick="ViewHandoverReport._addOmItem('${reportId}','${projectId}')">Add</button>
+          <div class="csp-style-80cb878caf">
+            <input type="text" id="hdr-om-new" class="form-input csp-style-97445a8d93" placeholder="Add checklist item...">
+            <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport._addOmItem('${reportId}','${projectId}')`}">Add</button>
           </div>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewHandoverReport.updateReport('${reportId}','${projectId}')">Save Changes</button>
+      <div class="csp-style-10b611db3c">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewHandoverReport.updateReport('${reportId}','${projectId}')`}">Save Changes</button>
       </div>
     `, 'lg');
     // stash checklist in module state for editing
@@ -392,7 +392,7 @@ const ViewHandoverReport = (() => {
       const idx = _omChecklist.length - 1;
       const div = document.createElement('label');
       div.style.cssText = 'display:flex;align-items:center;gap:.5rem;font-size:.88rem';
-      div.innerHTML = `<input type="checkbox" onchange="ViewHandoverReport._toggleOmItem(${idx})"> ${val}`;
+      div.innerHTML = `<input type="checkbox" data-csp-onchange="${sealDelegatedAction`ViewHandoverReport._toggleOmItem(${idx})`}"> ${esc(val)}`;
       list.appendChild(div);
     }
   }
@@ -496,6 +496,7 @@ const ViewHandoverReport = (() => {
 
   function deleteReport(reportId, projectId) {
     if (!canEditReports()) { toast('You do not have permission to change handover reports', 'danger'); return; }
+    if (Auth.refuseDelete(DB.find('handoverReports', reportId))) return;
     Modal.confirmDanger('Delete Handover Report', 'Delete this handover report? This cannot be undone.', () => {
       const actor = Auth.currentUser();
       const prev  = DB.find('handoverReports', reportId);
@@ -543,9 +544,9 @@ const ViewHandoverReport = (() => {
       const fail  = steps.filter(s => s.status === 'FAILED').length;
       const pend  = steps.length - pass - fail;
       return `<tr><td>${w.workOrderCode}</td><td>${steps.length}</td>
-        <td style="color:#22c55e;font-weight:600">${pass}</td>
-        <td style="color:#ef4444;font-weight:600">${fail}</td>
-        <td style="color:#f59e0b;font-weight:600">${pend}</td></tr>`;
+        <td class="csp-style-4b81a88cdc">${pass}</td>
+        <td class="csp-style-7ed4c86e05">${fail}</td>
+        <td class="csp-style-71b98aa505">${pend}</td></tr>`;
     }).join('') || '<tr><td colspan="5">No work orders</td></tr>';
 
     /* Section 5 — Test records */
@@ -556,17 +557,17 @@ const ViewHandoverReport = (() => {
       ['All Other Tests', d.allTests.length - d.bdvCount - d.irCount - d.dgaCount,
         d.allTests.filter(t => !['BDV','IR','DGA'].includes(t.testType) && t.resultStatus === 'PASS').length],
     ].map(([type, total, pass]) => `<tr><td>${type}</td><td>${total}</td>
-      <td style="color:#22c55e;font-weight:600">${pass}</td>
-      <td style="color:#ef4444;font-weight:600">${total - pass}</td></tr>`).join('');
+      <td class="csp-style-4b81a88cdc">${pass}</td>
+      <td class="csp-style-7ed4c86e05">${total - pass}</td></tr>`).join('');
 
     /* Section 6 — Punch items */
     const punchRows = d.punch.map(p => `<tr>
       <td>${p.punchCode || p.id}</td>
-      <td>${p.description || '—'}</td>
+      <td>${esc(p.description || '—')}</td>
       <td>${p.priority || p.severity || '—'}</td>
       <td>${p.raisedByName || userName(p.raisedById) || '—'}</td>
       <td>${_fmtDate(p.targetDate)}</td>
-    </tr>`).join('') || '<tr><td colspan="5" style="color:#22c55e">No open defects / punch items</td></tr>';
+    </tr>`).join('') || '<tr><td class="csp-style-f918b2a5f3" colspan="5">No open defects / punch items</td></tr>';
 
     /* Section 7 — Warranty */
     const dlpByTx = {};
@@ -591,13 +592,13 @@ const ViewHandoverReport = (() => {
       <td>${s.partCode || '—'}</td>
       <td>${s.partName || s.description || '—'}</td>
       <td>${s.category || '—'}</td>
-      <td style="text-align:right">${s.stockQty ?? s.currentStock ?? s.quantity ?? 0}</td>
-      <td>${s.unit || 'nos'}</td>
+      <td class="csp-style-54c2afb7ba">${s.stockQty ?? s.currentStock ?? s.quantity ?? 0}</td>
+      <td>${esc(s.unit || 'nos')}</td>
     </tr>`).join('') || '<tr><td colspan="5">No spare parts recorded for this project</td></tr>';
 
     /* Section 9 — O&M manuals */
     const omRows = (r.omManualChecklist || []).map(item => `<tr>
-      <td style="text-align:center">${item.checked ? '&#10003;' : '&#9633;'}</td>
+      <td class="csp-style-91a87015f4">${item.checked ? '&#10003;' : '&#9633;'}</td>
       <td>${item.item}</td>
       <td>${item.checked ? 'Handed Over' : 'Pending'}</td>
     </tr>`).join('') || '<tr><td colspan="3">No checklist items defined</td></tr>';
@@ -616,11 +617,11 @@ const ViewHandoverReport = (() => {
 
     /* Signature block */
     const sigBlock = (label, name, date) => `
-      <td style="padding:16px;text-align:center;border:1px solid #d1d5db;width:33.3%">
-        <div style="font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-bottom:32px">${label}</div>
-        <div style="border-top:1px solid #374151;margin:0 16px;padding-top:6px">
-          <div style="font-size:11px;font-weight:600">${name || '___________________________'}</div>
-          <div style="font-size:10px;color:#6b7280;margin-top:4px">Date: ${date ? _fmtDate(date) : '_______________'}</div>
+      <td class="csp-style-0eea1af0c3">
+        <div class="csp-style-ea213e096a">${label}</div>
+        <div class="csp-style-b034307b9b">
+          <div class="csp-style-0907ca87b4">${name || '___________________________'}</div>
+          <div class="csp-style-2f24d24837">Date: ${date ? _fmtDate(date) : '_______________'}</div>
         </div>
       </td>`;
 
@@ -668,8 +669,8 @@ const ViewHandoverReport = (() => {
       <!-- Letterhead -->
       <div class="header-bar">
         <div class="header-left">
-          <div style="font-size:22px;font-weight:900;letter-spacing:-.5px;color:#1a1a1a">TRANSFORMER FSP</div>
-          <div style="font-size:10px;color:#6b7280;margin-top:2px">Field Service Platform · Engineering Handover Document</div>
+          <div class="csp-style-14d4681731">TRANSFORMER FSP</div>
+          <div class="csp-style-7f2584f012">Field Service Platform · Engineering Handover Document</div>
         </div>
         <div class="header-right">
           <div><strong>${r.reportNo}</strong> &nbsp;Rev ${r.revision}</div>
@@ -684,9 +685,9 @@ const ViewHandoverReport = (() => {
       <h1>${r.reportTitle || 'Project Handover Report'}</h1>
       <div class="cover-meta">
         <div class="cover-meta-item"><div>Project Code</div><strong>${project.projectCode}</strong></div>
-        <div class="cover-meta-item"><div>Project Title</div><strong>${project.title || '—'}</strong></div>
+        <div class="cover-meta-item"><div>Project Title</div><strong>${esc(project.title || '—')}</strong></div>
         <div class="cover-meta-item"><div>Client / Customer</div><strong>${r.customerName || project.clientName || '—'}</strong></div>
-        <div class="cover-meta-item"><div>Substation</div><strong>${project.substationName || '—'}</strong></div>
+        <div class="cover-meta-item"><div>Substation</div><strong>${esc(project.substationName || '—')}</strong></div>
         <div class="cover-meta-item"><div>Voltage Level</div><strong>${project.voltageClass || project.voltageLevel || '—'}</strong></div>
         <div class="cover-meta-item"><div>Contract Ref</div><strong>${project.contractRef || project.contractNumber || '—'}</strong></div>
       </div>
@@ -695,13 +696,13 @@ const ViewHandoverReport = (() => {
       <h2><span class="section-num">1</span> Project Summary</h2>
       <table>
         <tbody>
-          <tr><td style="font-weight:600;width:200px">Project Status</td><td>${project.status || '—'}</td>
-              <td style="font-weight:600;width:200px">Start Date</td><td>${_fmtDate(project.mobilisationDate || project.contractedDate || project.startDate)}</td></tr>
-          <tr><td style="font-weight:600">Planned End Date</td><td>${_fmtDate(project.targetDate || project.plannedEndDate || project.endDate)}</td>
-              <td style="font-weight:600">Actual End Date</td><td>${_fmtDate(project.completionDate || project.actualEndDate)}</td></tr>
-          <tr><td style="font-weight:600">Project Manager</td><td>${userName(project.managerId || project.projectManagerId)}</td>
-              <td style="font-weight:600">Safety Officer</td><td>${userName(project.safetyOfficerId)}</td></tr>
-          <tr><td style="font-weight:600" colspan="1">Description</td><td colspan="3">${project.description || '—'}</td></tr>
+          <tr><td class="csp-style-b0eb52c104">Project Status</td><td>${project.status || '—'}</td>
+              <td class="csp-style-b0eb52c104">Start Date</td><td>${_fmtDate(project.mobilisationDate || project.contractedDate || project.startDate)}</td></tr>
+          <tr><td class="csp-style-eed0f8fb89">Planned End Date</td><td>${_fmtDate(project.targetDate || project.plannedEndDate || project.endDate)}</td>
+              <td class="csp-style-eed0f8fb89">Actual End Date</td><td>${_fmtDate(project.completionDate || project.actualEndDate)}</td></tr>
+          <tr><td class="csp-style-eed0f8fb89">Project Manager</td><td>${userName(project.managerId || project.projectManagerId)}</td>
+              <td class="csp-style-eed0f8fb89">Safety Officer</td><td>${userName(project.safetyOfficerId)}</td></tr>
+          <tr><td class="csp-style-eed0f8fb89" colspan="1">Description</td><td colspan="3">${esc(project.description || '—')}</td></tr>
         </tbody>
       </table>
 
@@ -739,7 +740,7 @@ const ViewHandoverReport = (() => {
       <!-- Section 6 -->
       <h2><span class="section-num">6</span> Open Defects / Punch Items</h2>
       ${d.punch.length === 0
-        ? `<p class="no-issues" style="font-size:11px;margin-bottom:10px">&#10003; No open defects or punch items — all items closed.</p>`
+        ? `<p class="no-issues csp-style-02fa6f7129">&#10003; No open defects or punch items — all items closed.</p>`
         : `<table>
             <thead><tr><th>Punch Code</th><th>Description</th><th>Severity</th><th>Raised By</th><th>Target Date</th></tr></thead>
             <tbody>${punchRows}</tbody>
@@ -761,14 +762,14 @@ const ViewHandoverReport = (() => {
       <!-- Section 8 -->
       <h2><span class="section-num">8</span> Spare Parts Handed Over</h2>
       <table>
-        <thead><tr><th>Part Code</th><th>Part Name</th><th>Category</th><th style="text-align:right">Qty</th><th>Unit</th></tr></thead>
+        <thead><tr><th>Part Code</th><th>Part Name</th><th>Category</th><th class="csp-style-54c2afb7ba">Qty</th><th>Unit</th></tr></thead>
         <tbody>${spareRows}</tbody>
       </table>
 
       <!-- Section 9 -->
       <h2><span class="section-num">9</span> O&amp;M Manuals Checklist</h2>
       <table>
-        <thead><tr><th style="width:40px;text-align:center">&#10003;</th><th>Document / Manual</th><th>Status</th></tr></thead>
+        <thead><tr><th class="csp-style-9d9216feae">&#10003;</th><th>Document / Manual</th><th>Status</th></tr></thead>
         <tbody>${omRows}</tbody>
       </table>
 
@@ -781,7 +782,7 @@ const ViewHandoverReport = (() => {
 
       <!-- Section 11 — Signatories -->
       <h2><span class="section-num">11</span> Signatories &amp; Acceptance</h2>
-      <p style="font-size:10px;color:#4b5563;margin-bottom:12px">
+      <p class="csp-style-418c08c29e">
         By signing below, the parties confirm that the project has been completed to the agreed scope and specification,
         all outstanding items have been resolved or formally documented, and the asset is hereby handed over for operation.
       </p>
@@ -793,23 +794,23 @@ const ViewHandoverReport = (() => {
         </tr></tbody>
       </table>
 
-      ${r.remarks ? `<div style="margin-top:16px;padding:10px;border:1px solid #e2e8f0;border-radius:4px;font-size:10px;color:#374151">
-        <strong>Remarks:</strong> ${r.remarks}
+      ${r.remarks ? `<div class="csp-style-ff6cdc15ac">
+        <strong>Remarks:</strong> ${esc(r.remarks)}
       </div>` : ''}
 
-      <div style="margin-top:24px;border-top:1px solid #e2e8f0;padding-top:8px;font-size:9px;color:#9ca3af;display:flex;justify-content:space-between">
+      <div class="csp-style-c31679942c">
         <span>${r.reportNo} Rev ${r.revision} — ${r.reportTitle}</span>
         <span>Generated by Transformer FSP · ${_fmtDate(r.generatedDate)}</span>
       </div>
     </div>
 
-    <div class="no-print" style="text-align:center;padding:16px;background:#f8fafc">
-      <button onclick="window.print()"
-        style="padding:10px 24px;background:#1a1a1a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;margin-right:8px">
+    <div class="no-print csp-style-8b0a91f8ba">
+      <button class="csp-style-e4d93bebb4" data-csp-onclick="${sealDelegatedAction`window.print()`}"
+       >
         Print / Save as PDF
       </button>
-      <button onclick="window.close()"
-        style="padding:10px 24px;background:#e2e8f0;color:#374151;border:none;border-radius:6px;cursor:pointer;font-size:13px">
+      <button class="csp-style-a17f3f78aa" data-csp-onclick="${sealDelegatedAction`window.close()`}"
+       >
         Close
       </button>
     </div>

@@ -9,7 +9,7 @@
  * Table: oilTreatmentLogs
  */
 
-const ViewOilTreatment = (() => {
+const ViewOilTreatment = globalThis.ViewOilTreatment = (() => {
 
   /* ── Constants ───────────────────────────────────────────────────────── */
 
@@ -164,37 +164,37 @@ const ViewOilTreatment = (() => {
                   const thresh   = _bdvAcceptance(tr.kvPrimary);
                   const bdvSt    = latest ? _bdvStatus(latest.finalBDV_kV, thresh) : null;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewOilTreatment.render('${tr.id}')">${tr.tagNumber}</td>
+                    <td class="font-medium csp-style-d760798ee1"
+                        data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.render('${tr.id}')`}">${tr.tagNumber}</td>
                     <td class="text-sm">${tr.serialNumber}</td>
                     <td>${kvClass || '—'}</td>
                     <td>${tr.mvaRating} MVA</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${logs.length > 0
                         ? `<span class="font-medium">${logs.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
                     <td class="font-medium">
                       ${latest && latest.finalBDV_kV != null
                         ? `${latest.finalBDV_kV} kV`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
                     <td>
                       ${latestMo
                         ? `${latestMo.finalMoisture_ppm} ppm`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
                     <td>
                       ${bdvSt === 'PASS'
                         ? `<span class="badge badge-success">ACCEPTED</span>`
                         : bdvSt === 'FAIL'
                         ? `<span class="badge badge-danger">BELOW MIN</span>`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" onclick="ViewOilTreatment.render('${tr.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm" onclick="ViewOilTreatment.openAddModal('${tr.id}')">${iconPlus()} Log</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.render('${tr.id}')`}">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.openAddModal('${tr.id}')`}">${iconPlus()} Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -233,13 +233,13 @@ const ViewOilTreatment = (() => {
           <div class="page-sub">${tr.serialNumber} · ${tr.mvaRating} MVA · BDV threshold ≥${thresh} kV for this voltage class</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewOilTreatment.openAddModal('${tr.id}')">${iconPlus()} Log Session</button>
-          ${done.length > 0 ? `<button class="btn btn-secondary" onclick="ViewOilTreatment.printReport('${tr.id}')">Print Report</button>` : ''}
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.openAddModal('${tr.id}')`}">${iconPlus()} Log Session</button>
+          ${done.length > 0 ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.printReport('${tr.id}')`}">Print Report</button>` : ''}
         </div>
       </div>
 
       <!-- KPI cards -->
-      <div class="stats-row" style="margin-bottom:1.25rem">
+      <div class="stats-row csp-style-3ffdc92604">
         <div class="stat-card">
           <div class="stat-value">${logs.length}</div>
           <div class="stat-label">Total Sessions</div>
@@ -249,13 +249,13 @@ const ViewOilTreatment = (() => {
           <div class="stat-label">Cumulative Hours</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="${latest && latest.finalBDV_kV != null ? (_bdvStatus(latest.finalBDV_kV, thresh) === 'PASS' ? 'color:var(--color-success)' : 'color:var(--color-danger)') : ''}">
+          <div class="stat-value" data-csp-style="${latest && latest.finalBDV_kV != null ? (_bdvStatus(latest.finalBDV_kV, thresh) === 'PASS' ? 'color:var(--color-success)' : 'color:var(--color-danger)') : ''}">
             ${latest && latest.finalBDV_kV != null ? latest.finalBDV_kV + ' kV' : '—'}
           </div>
           <div class="stat-label">Latest BDV</div>
         </div>
         <div class="stat-card">
-          <div class="stat-value" style="${latestMo ? (parseFloat(latestMo.finalMoisture_ppm) <= 10 ? 'color:var(--color-success)' : 'color:var(--color-danger)') : ''}">
+          <div class="stat-value" data-csp-style="${latestMo ? (parseFloat(latestMo.finalMoisture_ppm) <= 10 ? 'color:var(--color-success)' : 'color:var(--color-danger)') : ''}">
             ${latestMo ? latestMo.finalMoisture_ppm + ' ppm' : '—'}
           </div>
           <div class="stat-label">Latest Moisture</div>
@@ -277,7 +277,7 @@ const ViewOilTreatment = (() => {
         <div class="card-header"><h3>Treatment Sessions (${logs.length})</h3></div>
         ${logs.length === 0
           ? `<div class="card-body"><div class="empty-state"><p>No oil treatment sessions recorded yet</p>
-               <button class="btn btn-primary mt-3" onclick="ViewOilTreatment.openAddModal('${tr.id}')">${iconPlus()} Log First Session</button>
+               <button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.openAddModal('${tr.id}')`}">${iconPlus()} Log First Session</button>
              </div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
@@ -306,25 +306,25 @@ const ViewOilTreatment = (() => {
       <td class="text-sm">${fmtDate(l.startTime)}</td>
       <td><span class="badge badge-purple">${_typeLabel(l.treatment_type || l.treatmentType)}</span></td>
       <td>${l.duration_hrs != null ? l.duration_hrs : '—'}</td>
-      <td>${l.initialBDV_kV != null ? l.initialBDV_kV + ' kV' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-      <td class="font-medium">${l.finalBDV_kV != null ? l.finalBDV_kV + ' kV' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+      <td>${l.initialBDV_kV != null ? l.initialBDV_kV + ' kV' : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+      <td class="font-medium">${l.finalBDV_kV != null ? l.finalBDV_kV + ' kV' : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
       <td class="text-sm">
         ${bdvDelta != null
-          ? `<span style="color:${bdvDelta >= 0 ? 'var(--color-success)' : 'var(--color-danger)'}">${bdvDelta >= 0 ? '+' : ''}${bdvDelta}%</span>`
-          : '<span style="color:var(--color-text-muted)">—</span>'}
+          ? `<span data-csp-style="color:${bdvDelta >= 0 ? 'var(--color-success)' : 'var(--color-danger)'}">${bdvDelta >= 0 ? '+' : ''}${bdvDelta}%</span>`
+          : '<span class="csp-style-e5242a0e2c">—</span>'}
       </td>
-      <td>${l.initialMoisture_ppm != null ? l.initialMoisture_ppm + ' ppm' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-      <td class="font-medium">${l.finalMoisture_ppm != null ? l.finalMoisture_ppm + ' ppm' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+      <td>${l.initialMoisture_ppm != null ? l.initialMoisture_ppm + ' ppm' : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+      <td class="font-medium">${l.finalMoisture_ppm != null ? l.finalMoisture_ppm + ' ppm' : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
       <td class="text-sm">
         ${moisDelta != null
-          ? `<span style="color:${moisDelta >= 0 ? 'var(--color-success)' : 'var(--color-danger)'}">${moisDelta >= 0 ? '↓' : '↑'}${Math.abs(moisDelta)}%</span>`
-          : '<span style="color:var(--color-text-muted)">—</span>'}
+          ? `<span data-csp-style="color:${moisDelta >= 0 ? 'var(--color-success)' : 'var(--color-danger)'}">${moisDelta >= 0 ? '↓' : '↑'}${Math.abs(moisDelta)}%</span>`
+          : '<span class="csp-style-e5242a0e2c">—</span>'}
       </td>
       <td>${STATUS_BADGE[l.status] || l.status}</td>
       <td>
         <div class="table-action-cell">
-          ${nextSt ? `<button class="btn btn-secondary btn-sm" onclick="ViewOilTreatment.updateStatus('${l.id}','${l.transformerId}')">${nextSt === 'IN_PROGRESS' ? 'Start' : 'Complete'}</button>` : ''}
-          ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="ViewOilTreatment.deleteLog('${l.id}','${l.transformerId}')">${iconTrash()}</button>` : ''}
+          ${nextSt ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.updateStatus('${l.id}','${l.transformerId}')`}">${nextSt === 'IN_PROGRESS' ? 'Start' : 'Complete'}</button>` : ''}
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewOilTreatment.deleteLog('${l.id}','${l.transformerId}')`}">${iconTrash()}</button>` : ''}
         </div>
       </td>
     </tr>`;
@@ -337,7 +337,7 @@ const ViewOilTreatment = (() => {
     const moisData = data.filter(l => l.finalMoisture_ppm != null);
 
     if (bdvData.length < 2 && moisData.length < 2) {
-      return `<div style="display:flex;align-items:center;justify-content:center;height:90px;color:var(--color-text-muted);font-size:.88rem">
+      return `<div class="csp-style-66d99acf64">
         Fewer than 2 completed sessions with BDV or moisture data — chart will appear after more sessions are logged.
       </div>`;
     }
@@ -424,8 +424,8 @@ const ViewOilTreatment = (() => {
       </circle>`;
     }).join('');
 
-    return `<div style="overflow-x:auto">
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:inherit;display:block">
+    return `<div class="csp-style-0ddf068bfb">
+      <svg class="csp-style-5970bc636a" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 
         <!-- Chart area background -->
         <rect x="${padL}" y="${padT}" width="${chartW}" height="${chartH}"
@@ -497,7 +497,7 @@ const ViewOilTreatment = (() => {
                          .toISOString().slice(0, 16);
 
     Modal.open('Log Oil Treatment Session', `
-      <form id="otl-add-form" onsubmit="ViewOilTreatment.createLog(event,'${transformerId}')">
+      <form id="otl-add-form" data-csp-onsubmit="${sealDelegatedAction`ViewOilTreatment.createLog(event,'${transformerId}')`}">
 
         <div class="form-row">
           <div class="form-group">
@@ -528,7 +528,7 @@ const ViewOilTreatment = (() => {
         </div>
 
         <!-- BDV acceptance hint -->
-        <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:6px;padding:.6rem .85rem;font-size:.8rem;color:var(--color-text-muted);margin-bottom:.9rem">
+        <div class="csp-style-87b09c953a">
           BDV acceptance: ≥${thresh} kV for ${kvClass ? kvClass + ' class' : 'this transformer'} &nbsp;|&nbsp;
           Moisture limit: &lt;10 ppm (sealed system), &lt;15 ppm (breathing system)
         </div>
@@ -594,7 +594,7 @@ const ViewOilTreatment = (() => {
             <label for="oiltreatment-operatorId-16">Operator *</label>
             <select name="operatorId" required id="oiltreatment-operatorId-16">
               <option value="">— Select —</option>
-              ${users.map(u => `<option value="${u.id}">${u.fullName}</option>`).join('')}
+              ${users.map(u => `<option value="${u.id}">${esc(u.fullName)}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
@@ -612,7 +612,7 @@ const ViewOilTreatment = (() => {
         </div>
 
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Log</button>
         </div>
       </form>
@@ -743,8 +743,8 @@ const ViewOilTreatment = (() => {
 
     const acceptance = latest && latest.finalBDV_kV != null
       ? (_bdvStatus(latest.finalBDV_kV, thresh) === 'PASS'
-          ? `<span style="color:#16a34a;font-weight:bold">ACCEPTED — ${latest.finalBDV_kV} kV ≥ ${thresh} kV</span>`
-          : `<span style="color:#dc2626;font-weight:bold">NOT ACCEPTED — ${latest.finalBDV_kV} kV &lt; ${thresh} kV required</span>`)
+          ? `<span class="csp-style-a6ca92935a">ACCEPTED — ${latest.finalBDV_kV} kV ≥ ${thresh} kV</span>`
+          : `<span class="csp-style-42f8ef6805">NOT ACCEPTED — ${latest.finalBDV_kV} kV &lt; ${thresh} kV required</span>`)
       : '—';
 
     const html = `<!DOCTYPE html>
@@ -801,21 +801,21 @@ const ViewOilTreatment = (() => {
       <th>Init. Moisture (ppm)</th><th>Final Moisture (ppm)</th>
       <th>BDV Improvement</th><th>Operator</th>
     </tr></thead>
-    <tbody>${rows || '<tr><td colspan="10" style="text-align:center;color:#888">No completed sessions</td></tr>'}</tbody>
+    <tbody>${rows || '<tr><td class="csp-style-2a60f4d510" colspan="10">No completed sessions</td></tr>'}</tbody>
   </table>
 
   <div class="sig-row">
     <div class="sig-block">
       <div class="sig-name">Oil Treatment Supervisor</div>
-      <div style="margin-top:20px;color:#aaa">Signature / Date</div>
+      <div class="csp-style-ef58e70dda">Signature / Date</div>
     </div>
     <div class="sig-block">
       <div class="sig-name">Test &amp; Commissioning Engineer</div>
-      <div style="margin-top:20px;color:#aaa">Signature / Date</div>
+      <div class="csp-style-ef58e70dda">Signature / Date</div>
     </div>
     <div class="sig-block">
       <div class="sig-name">Client Representative</div>
-      <div style="margin-top:20px;color:#aaa">Signature / Date</div>
+      <div class="csp-style-ef58e70dda">Signature / Date</div>
     </div>
   </div>
 </body></html>`;

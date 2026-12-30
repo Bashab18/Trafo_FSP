@@ -39,7 +39,7 @@ const Auth = (() => {
 
   /** Hash a plaintext password into the v3 storage format. */
   async function hashPassword(password) {
-    if (!cryptoAvailable()) return password; // insecure context fallback (file://)
+    if (!cryptoAvailable()) throw new Error('A secure browser context is required to store passwords');
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const hash = await _derive(password, salt, PBKDF2_ITERS);
     return `pbkdf2$${PBKDF2_ITERS}$${_hex(salt.buffer)}$${hash}`;
@@ -91,7 +91,7 @@ const Auth = (() => {
 
   /* ── All defined roles ──────────────────────────────────────────────── */
   const ALL_ROLES = [
-    'ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER',
+    'ADMIN', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER',
     'QA_INSPECTOR', 'CUSTOMER_REP', 'THIRD_PARTY_INSPECTOR',
     'SAFETY_OFFICER', 'VIEWER',
   ];
@@ -107,11 +107,12 @@ const Auth = (() => {
     manageSettings:   ['ADMIN'],
     manageTemplates:  ['ADMIN'],
     manageSync:       ['ADMIN'],
+    viewSync:         [...ALL_ROLES],
     viewAudit:        ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
 
     // ── Project & Work Execution ──────────────────────────────────────
-    manageProjects:     ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
-    manageTransformers: ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
+    manageProjects:     ['ADMIN', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'PLANT_HEAD'],
+    manageTransformers: ['ADMIN', 'PROJECT_MANAGER', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
     createWorkOrder:    ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER'],
     approveWorkOrder:   ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD'],
     updateStep:         ['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR'],
@@ -178,6 +179,7 @@ const Auth = (() => {
     manageSettings:   'System Settings',
     manageTemplates:  'Form Templates',
     manageSync:       'Data Sync',
+    viewSync:         'View Sync Queue',
     viewAudit:        'View Audit Trail',
     manageProjects:   'Create / Edit Projects',
     manageTransformers:'Register / Edit Transformers',
@@ -212,8 +214,37 @@ const Auth = (() => {
   };
 
   /* ── Session helpers ─────────────────────────────────────────────────── */
-  async function login(email, password, remember = false) {
+  async function login(email, password, remember = false, otp = '') {
+    if (!cryptoAvailable()) return { ok: false, error: 'Open the app over HTTPS or localhost to sign in.' };
     const normEmail = email.trim().toLowerCase();
+    if (typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
+      // From the moment the server answers, its cookie is the new person's while
+      // the store may still be the previous one's: nothing may sync in between.
+      const release = DB._holdSync();
+      const before = DB.accountToken();
+      let signedIn = false, reload = false;
+      try {
+        const remote = await TFSPApi.login(normEmail, password, otp);
+        signedIn = true;
+        DB._setServerAccount(remote);
+        const user = await DB._useLiveUser(remote);
+        const session = { userId: user.id, tenantId: user.tenantId, loginAt: now(), lastActiveAt: now(), remember, live: true };
+        (remember ? localStorage : sessionStorage).setItem(remember ? PERM_KEY : KEY, JSON.stringify(session));
+        if (remember) sessionStorage.removeItem(KEY); else localStorage.removeItem(PERM_KEY);
+        // Somebody worked in this page before: start it afresh, so no timer,
+        // request or half-filled view of theirs lives on. Sync stays on hold.
+        reload = _pageUsed && DB.accountToken() !== before;
+        return { ok: true, user, reload };
+      } catch (error) {
+        if (signedIn) {
+          try { await TFSPApi.logout(); } catch (e) { console.error('TFSP: server session could not be ended', e); }
+          DB._setServerAccount(null);
+        }
+        return { ok: false, code: error.code || null, error: error.message || 'Live sign-in failed.' };
+      } finally {
+        if (!reload) release();
+      }
+    }
     const lockSecs = _guardCheck(normEmail);
     if (lockSecs) return { ok: false, error: `Too many failed attempts. Try again in ${lockSecs}s.` };
 
@@ -254,7 +285,22 @@ const Auth = (() => {
     return { ok: true, user };
   }
 
+  /* The local session ends at once. The promise settles when the server session
+     has ended too, or after 3s: reloading earlier would cut that request off. */
   function logout() {
+    let ended = Promise.resolve();
+    // If another tab has signed somebody else in, the server session is theirs.
+    let ours = true;
+    try { ours = DB.accountReady(); } catch (e) {}
+    if (ours && typeof TFSPApi !== 'undefined' && TFSPApi.enabled()) {
+      ended = Promise.race([TFSPApi.logout().catch(() => {}), new Promise(done => setTimeout(done, 3000))]);
+      try { DB._setServerAccount(null); } catch (e) {}
+    }
+    _endLocalSession();
+    return ended;
+  }
+
+  function _endLocalSession() {
     // Must never throw: the click handler's remaining steps (clearing the
     // screen, returning to login) used to be skipped entirely if storage was
     // unavailable, leaving the user apparently still signed in.
@@ -299,11 +345,16 @@ const Auth = (() => {
     } catch(e) { return null; }
   }
 
+  let _pageUsed = false;   // somebody was signed in at some point since this page loaded
   function _validSession() {
     const s = getSession();
     if (!s) return null;
     const user = Users.find(s.userId);
-    if (!user || user.isActive === false) { logout(); return null; }
+    // The store belongs to another account now (signed in from another tab, or
+    // reset). Only this tab's session ends; the server session is not ours to end.
+    if (!user || (s.tenantId && s.tenantId !== user.tenantId)) { _endLocalSession(); return null; }
+    if (user.isActive === false) { logout(); return null; }
+    _pageUsed = true;
     return { session: s, user };
   }
 
@@ -319,12 +370,51 @@ const Auth = (() => {
     const u = currentUser();
     if (!u) return false;
     if (!roles || roles.length === 0) return true;
-    return roles.includes(u.role);
+    return roles.includes(u.role) || (u.extraRoles || []).some(role => role !== 'ADMIN' && roles.includes(role));
   }
 
   function canDo(perm) {
     if (!perm) return true;           // null = public to all authenticated users
     return can(PERMS[perm] || []);
+  }
+
+  /* ── Whose record is it ─────────────────────────────────────────────── */
+  /* The server lets only the creator or an administrator delete a record, and
+     never lets an author approve their own. Screens ask here first: a refused
+     change would stay on the device as a failed item. A creator this device
+     cannot recognise counts as somebody else. */
+  function _did(rec, test) {
+    const u = currentUser();
+    return !!(u && rec) && DB.filter('auditTrail', a => a.entityId === rec.id && a.actorId === u.id).some(test);
+  }
+
+  function created(rec) {
+    const u = currentUser();
+    if (!u || !rec) return false;
+    return !rec.serverVersion || [rec.createdById, rec.createdBy, rec.created_by].includes(u.id)
+      || _did(rec, a => a.action === 'CREATE');
+  }
+
+  /** Created the record or changed its content; a plain status step does not count. */
+  function wrote(rec) {
+    return created(rec) || _did(rec, a => a.previousState && a.newState
+      && (a.newState.status ?? a.previousState.status) === a.previousState.status);
+  }
+
+  function canDelete(rec) { return can(['ADMIN']) || created(rec); }
+
+  /** True, with a message, when the server would refuse the delete. */
+  function refuseDelete(rec) {
+    if (!rec || canDelete(rec)) return false;
+    toast('Only the person who created this record or an administrator can delete it', 'error');
+    return true;
+  }
+
+  /** True, with a message, when a colleague's log would move to another transformer. */
+  function refuseMove(rec, transformerId) {
+    if (!rec || (rec.transformerId || null) === (transformerId || null) || canDelete(rec)) return false;
+    toast('Only the person who created this record or an administrator can move it to another transformer', 'error');
+    return true;
   }
 
   /* ── Public helpers for other modules ───────────────────────────────── */
@@ -345,12 +435,12 @@ const Auth = (() => {
   function myPerms() {
     const u = currentUser();
     if (!u) return [];
-    return Object.keys(PERMS).filter(k => (PERMS[k] || []).includes(u.role));
+    return Object.keys(PERMS).filter(k => can(PERMS[k] || []));
   }
 
   return {
     login, logout, isAuthenticated, currentUser, getSession,
-    can, canDo,
+    can, canDo, created, wrote, canDelete, refuseDelete, refuseMove,
     roles, allPerms, allRoles, myPerms,
     hashPassword, verifyPassword, setPassword, isHashed,
   };

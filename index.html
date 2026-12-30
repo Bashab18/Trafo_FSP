@@ -1,39 +1,20 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="js/head-bootstrap.js?v=1"></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Transformer FSP — Field Service Platform</title>
-  <!-- v5: content-security policy — blocks any external script injection beyond
-       the app itself and the pinned chart.js CDN ('unsafe-inline' is required
-       by the app's inline event handlers). -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'">
+  <!-- v5: content-security policy — blocks external script injection beyond
+       the app itself and the pinned chart.js CDN. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; style-src-attr 'none'; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://transformer-fsp-api.onrender.com http://127.0.0.1:8001 http://localhost:8001; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'">
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#4f46e5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="styles.css?v=39" />
+  <link rel="stylesheet" href="styles.css?v=42" />
   <link rel="stylesheet" href="styles.enterprise.css?v=39" />
-  <script>
-    // Template + dark mode — applied before first paint so the shell never
-    // flashes the wrong skin. Dark mode MUST be set here: it is driven by the
-    // html.dark class alone (no CSS media query), so deferring it to the end of
-    // <body> would show a white flash to every dark-mode user on every load.
-    // Kept tiny and dependency-free for that reason.
-    (function () {
-      var el = document.documentElement;
-      try {
-        if ((localStorage.getItem('tfsp_template') || 'classic') === 'enterprise') {
-          el.classList.add('theme-enterprise');
-        }
-        var v = localStorage.getItem('tfsp_dark_mode');
-        var dark = v === null
-          ? matchMedia('(prefers-color-scheme: dark)').matches
-          : v === 'true';
-        if (dark) el.classList.add('dark');
-      } catch (e) {}
-    })();
-  </script>
+  <link rel="stylesheet" href="styles.csp.css?v=1" />
 </head>
 <body>
 
@@ -41,9 +22,9 @@
 <div id="login-screen" class="login-screen hidden">
   <!-- The switch used to exist only inside the app, so a visitor whose OS is dark
        could not change the theme until after signing in. -->
-  <button type="button" class="login-theme-toggle" data-theme-toggle title="Switch to dark theme" aria-label="Switch to dark theme" onclick="DarkMode.toggle()">
+  <button type="button" class="login-theme-toggle" data-theme-toggle data-shell-action="toggle-theme" title="Switch to dark theme" aria-label="Switch to dark theme">
     <svg class="theme-icon-moon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-    <svg class="theme-icon-sun" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg class="theme-icon-sun csp-style-6b99de8b69" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
   </button>
   <div class="login-card">
     <div class="login-logo">
@@ -67,33 +48,34 @@
         <label for="login-password">Password</label>
         <input type="password" id="login-password" placeholder="••••••••" required />
       </div>
-      <div class="form-group" style="flex-direction:row;align-items:center;gap:.5rem;margin-bottom:.75rem">
-        <input type="checkbox" id="login-remember" style="width:auto;margin:0;cursor:pointer;accent-color:var(--brand-600)" />
-        <label for="login-remember" style="font-size:.84375rem;font-weight:400;color:var(--gray-600);cursor:pointer;margin:0">Remember me for this device</label>
+      <div class="form-group hidden" id="login-otp-group">
+        <label for="login-otp">Authenticator code</label>
+        <input type="text" id="login-otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit code" />
+      </div>
+      <div class="form-group csp-style-31200da52e">
+        <input class="csp-style-fb2566b41c" type="checkbox" id="login-remember" />
+        <label class="csp-style-79e6bd9f33" for="login-remember">Remember me for this device</label>
       </div>
       <div id="login-error" class="alert alert-danger hidden"></div>
       <button type="submit" class="btn btn-primary btn-full">Sign In</button>
     </form>
-    <div class="login-demo">
-      <p>Demo accounts:</p>
-      <div class="demo-accounts">
-        <button class="demo-btn" data-email="admin@tfsp.com" data-pass="admin123">Admin</button>
-        <button class="demo-btn" data-email="hq@tfsp.com" data-pass="hq1234">HQ Manager</button>
-        <button class="demo-btn" data-email="eng@tfsp.com" data-pass="eng123">Engineer</button>
-        <button class="demo-btn" data-email="qa@tfsp.com" data-pass="qa1234">QA Inspector</button>
-        <button class="demo-btn" data-email="safety@tfsp.com" data-pass="safe123">Safety Officer</button>
-      </div>
-    </div>
+    <p class="login-live-link"><a href="https://transformer-fsp-api.onrender.com/portal">Sign in with a live tester account</a></p>
+    <p class="login-live-link">Live organization accounts are managed by the administrator. Use the live sign-in page above.</p>
   </div>
 </div>
 
 <!-- ── Main App Shell ─────────────────────────────────────────────────────── -->
 <div id="app-shell" class="app-shell hidden">
   <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="snowfall" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
 
   <!-- Sidebar -->
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-header">
+      <a class="sidebar-home" href="#/dashboard" aria-label="Transformer FSP home">
       <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
         <rect width="48" height="48" rx="12" fill="#4f46e5"/>
         <rect width="48" height="48" rx="12" fill="url(#sg)"/>
@@ -102,7 +84,8 @@
         <circle cx="35" cy="30" r="7" fill="#312e81" stroke="white" stroke-width="1.8"/>
         <path d="M32.5 30l2 2 3.5-3.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <span>Transformer FSP <span style="font-size:.6rem;font-weight:600;background:rgba(255,255,255,.15);border-radius:4px;padding:1px 5px;vertical-align:middle;letter-spacing:.05em">v5</span></span>
+      <span>Transformer FSP</span>
+      </a>
     </div>
     <nav id="sidebar-nav" class="sidebar-nav"></nav>
     <div class="sidebar-footer">
@@ -126,7 +109,7 @@
       <div id="breadcrumb" class="breadcrumb"></div>
       <div class="topbar-right">
         <!-- Search shortcut -->
-        <button class="topbar-search-btn" onclick="GlobalSearch.openSearch()" title="Search everything (Ctrl+K)">
+        <button class="topbar-search-btn" data-shell-action="search" title="Search everything (Ctrl+K)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
@@ -134,46 +117,46 @@
           <kbd>⌘K</kbd>
         </button>
         <!-- Command palette -->
-        <button class="btn-icon" onclick="CommandPalette.openPalette()" title="Command palette (Ctrl+Shift+P)" aria-label="Open command palette">
+        <button class="btn-icon" data-shell-action="command-palette" title="Command palette (Ctrl+Shift+P)" aria-label="Open command palette">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>
           </svg>
         </button>
         <!-- Sync indicator -->
-        <div id="sync-indicator" class="sync-indicator" title="All changes saved locally">
+          <a id="sync-indicator" class="sync-indicator" href="#/sync" title="Open Sync Queue" aria-label="Open Sync Queue">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
             <polyline points="20 6 9 17 4 12"/>
           </svg>
           <span>Saved</span>
-        </div>
+          </a>
         <!-- Notification bell -->
-        <div class="topbar-notif-wrap" style="position:relative;">
-          <button class="btn-icon topbar-notif-btn" onclick="Router.navigate('/notifications')" aria-label="Notifications" title="Notifications">
+        <div class="topbar-notif-wrap csp-style-87db227580">
+          <button class="btn-icon topbar-notif-btn" data-shell-action="notifications" aria-label="Notifications" title="Notifications">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
               <path d="M13.73 21a2 2 0 01-3.46 0"/>
             </svg>
-            <span id="notif-badge" aria-hidden="true" style="display:none"></span>
+            <span class="csp-style-6b99de8b69" id="notif-badge" aria-hidden="true"></span>
           </button>
         </div>
         <!-- Print current page (print stylesheet strips chrome) -->
-        <button class="btn-icon" title="Print this page" onclick="window.print()">
+        <button class="btn-icon" data-shell-action="print" title="Print this page">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
           </svg>
         </button>
         <!-- Template switcher (prototype) — compare Classic vs Enterprise -->
-        <button id="template-toggle" class="btn-icon" title="Switch UI template" onclick="Template.toggle()">
+        <button id="template-toggle" class="btn-icon" data-shell-action="template" title="Switch UI template">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>
           </svg>
         </button>
         <!-- Dark mode toggle -->
-        <button id="dark-toggle" class="dark-toggle" data-theme-toggle title="Switch to dark theme" aria-label="Switch to dark theme" onclick="DarkMode.toggle()">
+        <button id="dark-toggle" class="dark-toggle" data-theme-toggle data-shell-action="toggle-theme" title="Switch to dark theme" aria-label="Switch to dark theme">
           <svg id="dark-icon-moon" class="theme-icon-moon" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
           </svg>
-          <svg id="dark-icon-sun" class="theme-icon-sun" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <svg id="dark-icon-sun" class="theme-icon-sun csp-style-6b99de8b69" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
           </svg>
         </button>
@@ -206,13 +189,13 @@
 <div id="toast-container" class="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
 
 <!-- ── Network Status Bar ───────────────────────────────────────────────── -->
-<div id="network-bar" class="network-bar" role="status" aria-live="polite" style="display:none"></div>
+<div id="network-bar" class="network-bar csp-style-6b99de8b69" role="status" aria-live="polite"></div>
 
 <!-- ── PWA Install Banner ───────────────────────────────────────────────── -->
-<div id="pwa-install-bar" class="pwa-install-bar" style="display:none">
+<div id="pwa-install-bar" class="pwa-install-bar csp-style-6b99de8b69">
   <span>Install Transformer FSP as an app for offline access.</span>
-  <button class="btn btn-primary btn-sm" onclick="App.installPWA()">Install</button>
-  <button class="btn btn-secondary btn-sm" onclick="document.getElementById('pwa-install-bar').style.display='none'">Dismiss</button>
+  <button class="btn btn-primary btn-sm" data-shell-action="install">Install</button>
+  <button class="btn btn-secondary btn-sm" data-shell-action="dismiss-install">Dismiss</button>
 </div>
 
 <!-- ── Page Progress Bar ─────────────────────────────────────────────────── -->
@@ -222,136 +205,32 @@
 <!-- v4: only the core boots eagerly. View modules are lazy-loaded per route
      by js/lazyload.js (with background preload after first paint). -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<!-- ?v=39 — version-busts browser/SW caches deterministically on upgrade -->
-<script src="js/db.js?v=39"></script>
-<script src="js/auth.js?v=39"></script>
-<script src="js/router.js?v=39"></script>
-<script src="js/utils.js?v=39"></script>
-<script src="js/standards.js?v=39"></script>
-<script src="js/commandpalette.js?v=39"></script>
-<script src="js/lazyload.js?v=39"></script>
+<script src="js/xss-sanitizer.js?v=2"></script>
+<script src="js/csp-event-delegation.js?v=2"></script>
+<!-- ?v=40 — version-busts browser/SW caches deterministically on upgrade -->
+<script src="js/db.js?v=42"></script>
+<script src="js/auth.js?v=44"></script>
+<script src="js/router.js?v=41"></script>
+<script src="js/utils.js?v=42"></script>
+<script src="js/standards.js?v=40"></script>
+<script src="js/intelligence.js?v=2"></script>
+<script src="js/country-profiles.js?v=2"></script>
+<script src="js/commandpalette.js?v=42"></script>
+<script src="js/lazyload.js?v=46"></script>
 <!-- Infrastructure "views" needed by the shell itself — stay eager -->
-<script src="js/views/sync.js?v=39"></script>
-<script src="js/views/notifications.js?v=39"></script>
-<script src="js/views/search.js?v=39"></script>
-<script src="js/app.js?v=39"></script>
-<script>
-  // Register service worker.
-  // sw.js calls skipWaiting() + clients.claim(), so a new worker takes over a
-  // page that is already running the previous release. Without the reload
-  // below, the running page keeps executing old JS while being served new
-  // files — which looks like a fix "not working" until a manual hard refresh.
-  if ('serviceWorker' in navigator) {
-    var _swReloading = false;
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
-      if (_swReloading) return;          // reload exactly once
-      _swReloading = true;
-      location.reload();
-    });
-    navigator.serviceWorker.register('/sw.js').catch(function () {});
-  }
-</script>
-<script>
-  // Dark mode. The <head> bootstrap has already set html.dark before first paint;
-  // this module owns switching and keeps every control and the browser chrome in sync.
-  const DarkMode = (() => {
-    const KEY = 'tfsp_dark_mode';
-    let _session = null;          // holds the choice when storage is unavailable
-    const sysDark = () => {
-      try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; }
-    };
-    const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-    // Order: an explicit choice (stored, else this session's) beats the OS setting.
-    function isDark() {
-      const v = stored();
-      if (v !== null) return v === 'true';
-      if (_session !== null) return _session;
-      return sysDark();
-    }
-    function apply(dark) {
-      const root = document.documentElement;
-      root.classList.toggle('dark', dark);
-      // Any number of switches: the topbar one and the one on the login screen.
-      document.querySelectorAll('.theme-icon-moon').forEach(el => { el.style.display = dark ? 'none' : ''; });
-      document.querySelectorAll('.theme-icon-sun').forEach(el => { el.style.display = dark ? '' : 'none'; });
-      const label = dark ? 'Switch to light theme' : 'Switch to dark theme';
-      document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
-        btn.setAttribute('aria-label', label);
-        btn.title = label;
-      });
-      // Browser UI (mobile address bar, installed-PWA title bar) follows the theme.
-      const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) {
-        let light = '#4f46e5';
-        try { light = getComputedStyle(root).getPropertyValue('--brand-600').trim() || light; } catch (e) {}
-        meta.setAttribute('content', dark ? '#0f172a' : light);
-      }
-    }
-    function toggle() {
-      const n = !isDark();
-      _session = n;
-      // setItem throws in private mode / when storage is blocked. It used to run
-      // unguarded BEFORE apply(), so there the switch did nothing at all.
-      try { localStorage.setItem(KEY, String(n)); } catch (e) {}
-      const el = document.documentElement;
-      el.classList.add('theme-transitioning');
-      apply(n);
-      setTimeout(() => el.classList.remove('theme-transitioning'), 320);
-    }
-    // Follow the OS live, but only while the user has made no explicit choice.
-    try {
-      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-        if (stored() === null && _session === null) apply(sysDark());
-      });
-    } catch (e) {}
+<script src="js/api.js?v=7"></script>
+<script src="js/record-registry.js?v=2"></script>
+<script src="js/attachment-sync.js?v=1"></script>
+<script src="js/views/sync.js?v=44"></script>
+<script src="js/views/notifications.js?v=41"></script>
+<script src="js/views/search.js?v=41"></script>
+<script src="js/app.js?v=44"></script>
+<script src="js/service-worker-bootstrap.js?v=1"></script>
+<script src="js/dark-mode.js?v=1"></script>
+<script src="js/template-switcher.js?v=1"></script>
+<script src="js/shell-bootstrap.js?v=1"></script>
+<script src="js/shell-events.js?v=1"></script>
 
-    apply(isDark());
-    return { toggle, isDark, apply };
-  })();
-</script>
-<script>
-  // Template switcher — mirrors DarkMode. The <head> bootstrap above applies
-  // the class; this only handles switching and re-rendering the nav (whose
-  // step accents are inlined at render time).
-  const Template = (() => {
-    const KEY = 'tfsp_template';
-    function current() {
-      try { return localStorage.getItem(KEY) || 'classic'; } catch (e) { return 'classic'; }
-    }
-    function apply(name) {
-      document.documentElement.classList.toggle('theme-enterprise', name === 'enterprise');
-      const btn = document.getElementById('template-toggle');
-      if (btn) btn.title = name === 'enterprise'
-        ? 'UI template: Enterprise — click for Classic'
-        : 'UI template: Classic — click for Enterprise';
-    }
-    function set(name) {
-      try { localStorage.setItem(KEY, name); } catch (e) {}
-      const el = document.documentElement;
-      el.classList.add('theme-transitioning');
-      apply(name);
-      if (typeof DarkMode !== 'undefined') DarkMode.apply(DarkMode.isDark());   // refresh <meta theme-color>
-      // Step accents are inlined per render, so the nav must be rebuilt.
-      // App is a top-level `const`, so it is not on `window` — check the
-      // binding itself rather than a window property that never exists.
-      if (typeof App !== 'undefined' && App.renderSidebar && document.getElementById('sidebar-nav')) {
-        App.renderSidebar();
-      }
-      setTimeout(() => el.classList.remove('theme-transitioning'), 320);
-    }
-    function toggle() { set(current() === 'enterprise' ? 'classic' : 'enterprise'); }
-    return { current, apply, set, toggle };
-  })();
-</script>
-<script>
-  // Initialize global search (Ctrl+K) and command palette (Ctrl+Shift+P)
-  document.addEventListener('DOMContentLoaded', () => {
-    GlobalSearch.init();
-    CommandPalette.init();
-    DarkMode.apply(DarkMode.isDark()); // re-sync icons after DOM ready
-    Template.apply(Template.current()); // re-sync toggle tooltip after DOM ready
-  });
-</script>
 
 </body>
 </html>

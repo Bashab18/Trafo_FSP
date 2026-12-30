@@ -4,7 +4,7 @@
  * Router registry for navigable destinations.
  */
 
-const CommandPalette = (() => {
+const CommandPalette = globalThis.CommandPalette = (() => {
   let open = false;
   let cursor = 0;
   let lastList = [];
@@ -134,8 +134,8 @@ const CommandPalette = (() => {
       <div class="cmdp-group">${g}</div>
       ${items.map(({ c, i }) => `
         <div class="cmdp-item ${i === cursor ? 'cmdp-active' : ''}" data-i="${i}"
-             onmousemove="CommandPalette._setCursor(${i})"
-             onclick="CommandPalette._runIdx(${i})">
+             data-csp-onmousemove="${sealDelegatedAction`CommandPalette._setCursor(${i})`}"
+             data-csp-onclick="${sealDelegatedAction`CommandPalette._runIdx(${i})`}">
           <span class="cmdp-label">${c.label}</span>
           ${c.hint ? `<kbd class="cmdp-hint">${c.hint}</kbd>` : ''}
         </div>`).join('')}
@@ -174,8 +174,8 @@ const CommandPalette = (() => {
     FormDraft.clearAll();
     toast('All form drafts cleared', 'success');
   }
-  function signOut() {
-    if (typeof Auth !== 'undefined' && Auth.logout) Auth.logout();
+  async function signOut() {
+    if (typeof Auth !== 'undefined' && Auth.logout) await Auth.logout();
     location.reload();
   }
   function showShortcuts() {

@@ -1,0 +1,61 @@
+{
+  "generated_at": "2026-12-28T12:58:35.646866+00:00",
+  "sources": [
+    {
+      "file": "coverage-workbook.xlsx",
+      "sha256": "70d3502cd0362622a3f7ccd575a1568ca650f288380f9268eb98f1bcc6eafea9",
+      "bytes": 22265
+    },
+    {
+      "file": "exhaustive-qa-report-v2.pdf",
+      "sha256": "39a434eb56f222d1d0df901e40bdcc4868d9a1f8d5259b57e3f8da6e1672ef77",
+      "bytes": 82486
+    },
+    {
+      "file": "field-by-field-report.pdf",
+      "sha256": "b313d7add65748f0ce11760f09ef9eed8fe5edbce0e9ee08026fa2617a3185de",
+      "bytes": 2717604
+    },
+    {
+      "file": "field-by-field-report.xlsx",
+      "sha256": "fe2bab753feb2933e22119f5e4ffea918b0dded3eeee21d589a1080c264b4ba3",
+      "bytes": 118469
+    },
+    {
+      "file": "field-validation-spec.docx",
+      "sha256": "24c7399c4f4f840749067e8794b6eb800634f8f38690a0ed919b4456b11a239a",
+      "bytes": 101235
+    },
+    {
+      "file": "field-validation-spec.xlsx",
+      "sha256": "0d4081c742eb47f0544cb393d8a5ff56010b2d54a25fa52adef61a097e7451e4",
+      "bytes": 197995
+    },
+    {
+      "file": "field-validation-specification.pdf",
+      "sha256": "f990cfc4d12d01845e4f0537f63dcab8888b22f590290dc0733f8a476b1fb7fa",
+      "bytes": 2455147
+    },
+    {
+      "file": "gap-register.xlsx",
+      "sha256": "ebafa617447b8453c1e6fcdae6c077185341102e0b0b8fb772285b32bf0afc53",
+      "bytes": 29651
+    },
+    {
+      "file": "qa-report-v2.docx",
+      "sha256": "0e91466539634f3fdd96cc75a18007114d22e4dd7b90931a72eb2d601cd97086",
+      "bytes": 43017
+    },
+    {
+      "file": "system-analysis.docx",
+      "sha256": "8eddbd94b7297b910f564f75247c107766cf28bd1380a17ca0fa135b60781083",
+      "bytes": 60214
+    },
+    {
+      "file": "system-analysis.pdf",
+      "sha256": "b168731ea8e551161eae3561419d25d1a6c33d6375f916bde8c9941f33dcbbad",
+      "bytes": 391627
+    }
+  ],
+  "authority_note": "The attached documents are evidence inputs. Repository instructions come from PHASE_0_HANDOFF.md and project CI."
+}

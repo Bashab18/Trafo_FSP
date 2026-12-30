@@ -7,7 +7,7 @@
  *             Any state except RECEIVED → CANCELLED
  */
 
-const ViewProcurement = (() => {
+const ViewProcurement = globalThis.ViewProcurement = (() => {
 
   const CATEGORIES = [
     'TRANSFORMER_OIL', 'SPARE_PARTS', 'CONSUMABLES',
@@ -137,7 +137,7 @@ const ViewProcurement = (() => {
         : [{ label: 'Procurement' }]
     );
 
-    const canManage  = Auth.can(['ADMIN', 'SERVICE_MANAGER', 'MANUFACTURER_ENGINEER']);
+    const canManage  = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
     const canApprove = Auth.can(['ADMIN', 'SERVICE_MANAGER']);
 
     let orders = allOrders();
@@ -151,7 +151,7 @@ const ViewProcurement = (() => {
 
     const projects   = Projects.all();
     const projFilter = `
-      <select class="form-control" style="max-width:220px" onchange="ViewProcurement.setProjectFilter(this.value)">
+      <select class="form-control csp-style-27af8985f8" data-csp-onchange="${sealDelegatedAction`ViewProcurement.setProjectFilter(this.value)`}">
         <option value="">All Projects</option>
         ${projects.map(p => `<option value="${p.id}" ${_activeProject === p.id ? 'selected' : ''}>${esc(p.title || p.projectCode || "Project")}</option>`).join('')}
       </select>`;
@@ -164,53 +164,53 @@ const ViewProcurement = (() => {
             ${_activeProject ? `Project: <strong>${projectName(_activeProject)}</strong>` : 'All procurement orders across projects'}
           </div>
         </div>
-        <div style="display:flex;gap:.5rem">
-          ${canManage ? `<button class="btn btn-primary" onclick="ViewProcurement.openAddModal()">+ Raise PO</button>` : ''}
+        <div class="csp-style-80cb878caf">
+          ${canManage ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewProcurement.openAddModal()`}">+ Raise PO</button>` : ''}
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Total POs</div>
-          <div style="font-size:1.5rem;font-weight:700">${orders.length}</div>
+      <div class="csp-style-cc608c0a23">
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Total POs</div>
+          <div class="csp-style-d520173452">${orders.length}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Total Value</div>
-          <div style="font-size:1.2rem;font-weight:700;color:var(--color-primary)">${formatINR(totalValue)}</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">Total Value</div>
+          <div class="csp-style-1f495bfe04">${formatINR(totalValue)}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem;${pending > 0 ? 'border-color:#f59e0b' : ''}">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">Pending Delivery</div>
-          <div style="font-size:1.5rem;font-weight:700;color:${pending > 0 ? '#f59e0b' : 'inherit'}">${pending}</div>
+        <div class="card" data-csp-style="padding:.75rem 1rem;${pending > 0 ? 'border-color:#f59e0b' : ''}">
+          <div class="csp-style-2e62f17f77">Pending Delivery</div>
+          <div data-csp-style="font-size:1.5rem;font-weight:700;color:${pending > 0 ? '#f59e0b' : 'inherit'}">${pending}</div>
         </div>
-        <div class="card" style="padding:.75rem 1rem">
-          <div style="font-size:.75rem;color:var(--color-text-muted)">This Month</div>
-          <div style="font-size:1.5rem;font-weight:700">${thisMonth}</div>
+        <div class="card csp-style-8bb7a6d340">
+          <div class="csp-style-2e62f17f77">This Month</div>
+          <div class="csp-style-d520173452">${thisMonth}</div>
         </div>
       </div>
 
-      <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap">
+      <div class="csp-style-e3f2a0c5a3">
         ${projFilter}
-        <select class="form-control" style="max-width:180px" onchange="ViewProcurement.setStatusFilter(this.value)">
+        <select class="form-control csp-style-532b403970" data-csp-onchange="${sealDelegatedAction`ViewProcurement.setStatusFilter(this.value)`}">
           <option value="">All Statuses</option>
           ${STATUSES.map(s => `<option value="${s}" ${_filterStatus === s ? 'selected' : ''}>${s}</option>`).join('')}
         </select>
-        <select class="form-control" style="max-width:200px" onchange="ViewProcurement.setCategoryFilter(this.value)">
+        <select class="form-control csp-style-a828909e66" data-csp-onchange="${sealDelegatedAction`ViewProcurement.setCategoryFilter(this.value)`}">
           <option value="">All Categories</option>
           ${CATEGORIES.map(c => `<option value="${c}" ${_filterCat === c ? 'selected' : ''}>${CATEGORY_LABELS[c] || c}</option>`).join('')}
         </select>
         ${(_filterStatus || _filterCat || _activeProject)
-          ? `<button class="btn btn-sm btn-outline" onclick="ViewProcurement.clearFilters()">Clear Filters</button>`
+          ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewProcurement.clearFilters()`}">Clear Filters</button>`
           : ''}
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-0ddf068bfb">
           <table class="data-table">
             <thead><tr>
               <th>PO Number</th><th>Description</th><th>Project</th>
               <th>Category</th><th>Vendor</th>
-              <th style="text-align:right">Qty</th>
-              <th style="text-align:right">Amount</th>
+              <th class="csp-style-54c2afb7ba">Qty</th>
+              <th class="csp-style-54c2afb7ba">Amount</th>
               <th>Status</th><th>Expected</th><th>Actions</th>
             </tr></thead>
             <tbody id="po-tbody">
@@ -227,7 +227,7 @@ const ViewProcurement = (() => {
     if (orders.length === 0) {
       return `<tr><td colspan="10"><div class="empty-state">
         <p>No procurement orders found.</p>
-        ${canManage ? `<button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewProcurement.openAddModal()">+ Raise First PO</button>` : ''}
+        ${canManage ? `<button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewProcurement.openAddModal()`}">+ Raise First PO</button>` : ''}
       </div></td></tr>`;
     }
 
@@ -238,36 +238,36 @@ const ViewProcurement = (() => {
       const isOverdue    = po.status === 'ORDERED' && po.requiredDate && new Date(po.requiredDate) < new Date();
 
       return `<tr ${isOverdue ? 'style="background:rgba(239,68,68,0.05)"' : ''}>
-        <td class="font-mono" style="font-size:.8rem;white-space:nowrap">${po.poNumber}</td>
+        <td class="font-mono csp-style-c85ef718a8">${po.poNumber}</td>
         <td>
-          <strong>${po.title}</strong>
-          ${po.invoiceRef ? `<div style="font-size:.75rem;color:var(--color-text-muted)">Inv: ${po.invoiceRef}</div>` : ''}
+          <strong>${esc(po.title)}</strong>
+          ${po.invoiceRef ? `<div class="csp-style-2e62f17f77">Inv: ${po.invoiceRef}</div>` : ''}
         </td>
-        <td style="font-size:.8rem">${projectName(po.projectId)}</td>
-        <td style="font-size:.8rem">${CATEGORY_LABELS[po.category] || po.category}</td>
-        <td style="font-size:.8rem">${po.supplierName || '—'}</td>
-        <td style="text-align:right;font-size:.8rem">${(po.qty || po.items?.[0]?.qty) ? `${Number(po.qty || po.items[0].qty).toLocaleString('en-IN')} ${po.unit || po.items?.[0]?.unit || ''}` : '—'}</td>
-        <td style="text-align:right;font-weight:600;white-space:nowrap">${po.totalAmount ? formatINR(po.totalAmount) : '—'}</td>
+        <td class="csp-style-a726b01e4d">${projectName(po.projectId)}</td>
+        <td class="csp-style-a726b01e4d">${CATEGORY_LABELS[po.category] || po.category}</td>
+        <td class="csp-style-a726b01e4d">${po.supplierName || '—'}</td>
+        <td class="csp-style-f152aa97d5">${(po.qty || po.items?.[0]?.qty) ? `${Number(po.qty || po.items[0].qty).toLocaleString('en-IN')} ${po.unit || po.items?.[0]?.unit || ''}` : '—'}</td>
+        <td class="csp-style-7b287df0b1">${po.totalAmount ? formatINR(po.totalAmount) : '—'}</td>
         <td>
-          <span class="badge ${STATUS_BADGE[po.status] || 'badge-secondary'}" style="font-size:.7rem">
+          <span class="badge ${STATUS_BADGE[po.status] || 'badge-secondary'} csp-style-652db75ef3">
             ${po.status}
           </span>
         </td>
-        <td style="font-size:.8rem;white-space:nowrap${isOverdue ? ';color:#ef4444;font-weight:600' : ''}">
+        <td data-csp-style="font-size:.8rem;white-space:nowrap${isOverdue ? ';color:#ef4444;font-weight:600' : ''}">
           ${localFmtDate(po.requiredDate)}
           ${isOverdue ? ' <span title="Overdue">&#9888;</span>' : ''}
         </td>
         <td>
-          <div style="display:flex;gap:.3rem;flex-wrap:wrap">
-            ${canManage ? `<button class="btn btn-sm btn-outline" onclick="ViewProcurement.openEditModal('${po.id}')" title="Edit">Edit</button>` : ''}
-            ${progressNext && (progressNext === 'RAISED' ? canManage : canApprove || canManage)
-              ? `<button class="btn btn-sm btn-primary" onclick="ViewProcurement.advance('${po.id}','${progressNext}')"
+          <div class="csp-style-7555b7c290">
+            ${canManage && po.status !== 'CANCELLED' ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewProcurement.openEditModal('${po.id}')`}" title="Edit">Edit</button>` : ''}
+            ${progressNext && (progressNext === 'RAISED' ? canManage : canApprove || canManage) && !(progressNext === 'APPROVED' && Auth.wrote(po))
+              ? `<button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewProcurement.advance('${po.id}','${progressNext}')`}"
                    title="${STATUS_NEXT_LABEL[progressNext] || progressNext}">
                    ${STATUS_NEXT_LABEL[progressNext] || progressNext}
                  </button>`
               : ''}
             ${canCancel
-              ? `<button class="btn btn-sm btn-danger" onclick="ViewProcurement.advance('${po.id}','CANCELLED')" title="Cancel PO">Cancel</button>`
+              ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewProcurement.advance('${po.id}','CANCELLED')`}" title="Cancel PO">Cancel</button>`
               : ''}
           </div>
         </td>
@@ -309,6 +309,7 @@ const ViewProcurement = (() => {
       toast('Invalid status transition', 'error');
       return;
     }
+    if (newStatus === 'APPROVED' && Auth.wrote(po)) { toast('Someone other than the author must approve this', 'error'); return; }
 
     const patch = { status: newStatus };
 
@@ -332,7 +333,10 @@ const ViewProcurement = (() => {
   function openEditModal(poId) {
     const po = DB.find('procurementOrders', poId);
     if (!po) return;
+    if (po.status === 'CANCELLED') { toast('A cancelled PO cannot be changed', 'error'); return; }
     _renderPOModal(po);
+    // An approved order is fixed: only delivery date, invoice and notes stay open.
+    if (_isFixed(po)) FIXED_FIELD_IDS.forEach(id => { document.getElementById(id).disabled = true; });
   }
 
   function _renderPOModal(po) {
@@ -349,8 +353,8 @@ const ViewProcurement = (() => {
     ).join('');
 
     Modal.open(isEdit ? `Edit PO — ${po.poNumber}` : 'Raise New Purchase Order', `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
-        <div class="form-group" style="grid-column:1/-1">
+      <div class="csp-style-a0e5339fa7">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="po-desc" class="form-label">Description *</label>
           <input id="po-desc" class="form-control" value="${esc(po?.title || po?.description || '')}" placeholder="e.g. Transformer Oil — Diala S4 ZX-I">
         </div>
@@ -365,14 +369,14 @@ const ViewProcurement = (() => {
           <label for="po-category" class="form-label">Category *</label>
           <select id="po-category" class="form-control">${catOptions}</select>
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="po-supplierName" class="form-label">Vendor</label>
           <input id="po-supplierName" class="form-control" value="${esc(po?.supplierName || '')}" placeholder="Vendor / supplier name">
         </div>
         <div class="form-group">
           <label for="po-qty" class="form-label">Quantity</label>
           <input id="po-qty" type="number" min="0" step="any" class="form-control" value="${po?.qty || ''}"
-            oninput="ViewProcurement.updateTotal()">
+            data-csp-oninput="${sealDelegatedAction`ViewProcurement.updateTotal()`}">
         </div>
         <div class="form-group">
           <label for="po-unit" class="form-label">Unit</label>
@@ -382,7 +386,7 @@ const ViewProcurement = (() => {
           <label for="po-unit-rate" class="form-label">Unit Rate (₹)</label>
           <input id="po-unit-rate" type="number" min="0" step="any" class="form-control"
             value="${po?.unitRate || ''}"
-            oninput="ViewProcurement.updateTotal()">
+            data-csp-oninput="${sealDelegatedAction`ViewProcurement.updateTotal()`}">
         </div>
         <div class="form-group">
           <label for="po-total" class="form-label">Total Amount (₹)</label>
@@ -400,14 +404,14 @@ const ViewProcurement = (() => {
           <label for="po-invoice" class="form-label">Invoice Ref</label>
           <input id="po-invoice" class="form-control" value="${esc(po?.invoiceRef || '')}" placeholder="Invoice number">
         </div>
-        <div class="form-group" style="grid-column:1/-1">
+        <div class="form-group csp-style-068a8ddc17">
           <label for="po-notes" class="form-label">Notes</label>
           <textarea id="po-notes" class="form-control" rows="2">${esc(po?.notes || '')}</textarea>
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;gap:.5rem;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewProcurement.savePO('${po?.id || ''}')">
+      <div class="csp-style-10b611db3c">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewProcurement.savePO('${po?.id || ''}')`}">
           ${isEdit ? 'Save Changes' : 'Raise PO'}
         </button>
       </div>
@@ -420,6 +424,10 @@ const ViewProcurement = (() => {
     const totalEl = document.getElementById('po-total');
     if (totalEl && qty && rate) totalEl.value = (qty * rate).toFixed(2);
   }
+
+  const FIXED_FIELD_IDS = ['po-desc', 'po-project', 'po-category', 'po-supplierName', 'po-qty', 'po-unit',
+    'po-unit-rate', 'po-total', 'po-raised-date'];
+  function _isFixed(po) { return !['DRAFT', 'RAISED'].includes(po.status || 'DRAFT'); }
 
   function savePO(poId) {
     const desc = document.getElementById('po-desc')?.value.trim();
@@ -452,6 +460,9 @@ const ViewProcurement = (() => {
 
     if (isEdit) {
       const prev = DB.find('procurementOrders', poId);
+      if (_isFixed(prev)) {
+        Object.keys(data).filter(k => !['requiredDate', 'invoiceRef', 'notes'].includes(k)).forEach(k => delete data[k]);
+      }
       DB.update('procurementOrders', poId, data);
       DB.audit(user?.id, 'procurementOrders', poId, 'UPDATE', prev, data);
       Modal.close();

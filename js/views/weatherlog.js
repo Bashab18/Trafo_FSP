@@ -10,7 +10,7 @@
  *         suitableForWork, suitableForEnergization, notes, createdAt, updatedAt
  */
 
-const ViewWeatherLog = (() => {
+const ViewWeatherLog = globalThis.ViewWeatherLog = (() => {
 
   const CONDITIONS = [
     'CLEAR', 'PARTLY_CLOUDY', 'OVERCAST', 'FOG',
@@ -144,7 +144,7 @@ const ViewWeatherLog = (() => {
             <th>Project</th><th>Site</th><th>Latest Conditions</th>
             <th>Temp (°C)</th><th>Humidity (%)</th>
             <th>Work</th><th>Energisation</th>
-            <th style="text-align:center">Readings</th><th>Actions</th>
+            <th class="csp-style-91a87015f4">Readings</th><th>Actions</th>
           </tr></thead>
           <tbody>
             ${projects.length === 0
@@ -153,27 +153,27 @@ const ViewWeatherLog = (() => {
                   const logs   = byProject(p.id);
                   const latest = logs[0] || null;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewWeatherLog.render('${p.id}')">${p.projectCode}</td>
+                    <td class="font-medium csp-style-d760798ee1"
+                        data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.render('${p.id}')`}">${p.projectCode}</td>
                     <td class="text-sm">${p.substationName || p.title || '—'}</td>
                     <td>
                       ${latest
                         ? condBadge(latest.conditions)
-                        : `<span style="color:var(--color-text-muted)">No data</span>`}
+                        : `<span class="csp-style-e5242a0e2c">No data</span>`}
                     </td>
-                    <td>${latest ? `${latest.tempC} °C` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                    <td>${latest ? `${latest.humidity}%` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                    <td>${latest ? suitBadge(latest.suitableForWork) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                    <td>${latest ? suitBadge(latest.suitableForEnergization) : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-                    <td style="text-align:center">
+                    <td>${latest ? `${latest.tempC} °C` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                    <td>${latest ? `${latest.humidity}%` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                    <td>${latest ? suitBadge(latest.suitableForWork) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                    <td>${latest ? suitBadge(latest.suitableForEnergization) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+                    <td class="csp-style-91a87015f4">
                       ${logs.length > 0
                         ? `<span class="font-medium">${logs.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
                     <td>
                       <div class="table-action-cell">
-                        <button class="btn btn-secondary btn-sm" onclick="ViewWeatherLog.render('${p.id}')">${iconEye()} View</button>
-                        <button class="btn btn-primary btn-sm"   onclick="ViewWeatherLog.openAddModal('${p.id}')">${iconPlus()} Log</button>
+                        <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.render('${p.id}')`}">${iconEye()} View</button>
+                        <button class="btn btn-primary btn-sm"   data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.openAddModal('${p.id}')`}">${iconPlus()} Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -209,7 +209,7 @@ const ViewWeatherLog = (() => {
           <div class="page-sub">${p.substationName || p.title || ''} · Site weather observations &amp; commissioning readiness</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewWeatherLog.openAddModal('${p.id}')">${iconPlus()} Log Reading</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.openAddModal('${p.id}')`}">${iconPlus()} Log Reading</button>
         </div>
       </div>
 
@@ -217,7 +217,7 @@ const ViewWeatherLog = (() => {
       ${latest ? commissionBanner(latest) : ''}
 
       <!-- KPI row -->
-      <div class="stats-row" style="margin-bottom:1.25rem">
+      <div class="stats-row csp-style-3ffdc92604">
         <div class="stat-card">
           <div class="stat-value">${latest ? `${latest.tempC} °C` : '—'}</div>
           <div class="stat-label">Latest Temp</div>
@@ -248,7 +248,7 @@ const ViewWeatherLog = (() => {
             <div class="info-item"><div class="info-label">Avg Temperature</div><div class="info-value">${monthlyStats.avgTemp !== null ? `${monthlyStats.avgTemp} °C` : '—'}</div></div>
             <div class="info-item"><div class="info-label">Avg Humidity</div><div class="info-value">${monthlyStats.avgHumidity !== null ? `${monthlyStats.avgHumidity}%` : '—'}</div></div>
             <div class="info-item"><div class="info-label">Rain Days</div><div class="info-value">${monthlyStats.rainDays}</div></div>
-            <div class="info-item"><div class="info-label">Unsuitable Days (Energisation)</div><div class="info-value" style="color:${monthlyStats.unsuitableDays > 0 ? 'var(--color-danger)' : 'inherit'}">${monthlyStats.unsuitableDays}</div></div>
+            <div class="info-item"><div class="info-label">Unsuitable Days (Energisation)</div><div class="info-value" data-csp-style="color:${monthlyStats.unsuitableDays > 0 ? 'var(--color-danger)' : 'inherit'}">${monthlyStats.unsuitableDays}</div></div>
             <div class="info-item"><div class="info-label">Total Rainfall</div><div class="info-value">${monthlyStats.totalRainfall} mm</div></div>
             <div class="info-item"><div class="info-label">Readings This Period</div><div class="info-value">${monthlyStats.count}</div></div>
           </div>
@@ -276,7 +276,7 @@ const ViewWeatherLog = (() => {
       <div class="card">
         <div class="card-header"><h3>Log Entries (${logs.length})</h3></div>
         ${logs.length === 0
-          ? `<div class="card-body"><div class="empty-state"><p>No weather readings yet for this site</p><button class="btn btn-primary mt-3" onclick="ViewWeatherLog.openAddModal('${p.id}')">${iconPlus()} Log First Reading</button></div></div>`
+          ? `<div class="card-body"><div class="empty-state"><p>No weather readings yet for this site</p><button class="btn btn-primary mt-3" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.openAddModal('${p.id}')`}">${iconPlus()} Log First Reading</button></div></div>`
           : `<div class="table-wrap"><table>
                <thead><tr>
                  <th>Code</th><th>Date / Time</th><th>Conditions</th>
@@ -288,7 +288,7 @@ const ViewWeatherLog = (() => {
                <tbody>
                  ${logs.map(l => {
                    const recorder = l.recordedById ? Users.find(l.recordedById) : null;
-                   return `<tr style="${rowStyle(l.conditions)}">
+                   return `<tr data-csp-style="${rowStyle(l.conditions)}">
                      <td class="font-mono text-sm font-medium">${l.logCode}</td>
                      <td class="text-sm">${fmtDateTime(l.recordedAt)}</td>
                      <td>${condBadge(l.conditions)}</td>
@@ -296,12 +296,12 @@ const ViewWeatherLog = (() => {
                      <td>${l.humidity}%</td>
                      <td>${l.windSpeedKmh}</td>
                      <td class="text-sm">${l.windDirection || '—'}</td>
-                     <td>${l.rainfall != null ? l.rainfall : '<span style="color:var(--color-text-muted)">0</span>'}</td>
-                     <td>${l.visibility != null ? l.visibility : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+                     <td>${l.rainfall != null ? l.rainfall : '<span class="csp-style-e5242a0e2c">0</span>'}</td>
+                     <td>${l.visibility != null ? l.visibility : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
                      <td>${suitBadge(l.suitableForWork)}</td>
                      <td>${suitBadge(l.suitableForEnergization)}</td>
                      <td class="text-sm">${recorder ? recorder.fullName : '—'}</td>
-                     ${isAdmin ? `<td><button class="btn btn-danger btn-sm" onclick="ViewWeatherLog.deleteLog('${l.id}','${p.id}')">${iconTrash()}</button></td>` : ''}
+                     ${isAdmin ? `<td><button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewWeatherLog.deleteLog('${l.id}','${p.id}')`}">${iconTrash()}</button></td>` : ''}
                    </tr>`;
                  }).join('')}
                </tbody>
@@ -313,20 +313,16 @@ const ViewWeatherLog = (() => {
   /* ── Commission readiness banner ─────────────────────────────────────── */
   function commissionBanner(log) {
     if (log.suitableForEnergization) {
-      return `<div style="margin-bottom:1.25rem;padding:.85rem 1.1rem;border-radius:8px;
-                           background:rgba(34,197,94,.12);border:1.5px solid rgba(34,197,94,.4);
-                           color:var(--color-success);font-weight:600;font-size:.95rem;display:flex;align-items:center;gap:.6rem">
+      return `<div class="csp-style-d1f3e6553d">
         ✓ Site conditions suitable for commissioning
-        <span style="font-weight:400;font-size:.82rem;margin-left:auto;color:var(--color-text-muted)">
+        <span class="csp-style-9b2aa32362">
           Last reading: ${fmtDateTime(log.recordedAt)}
         </span>
       </div>`;
     }
-    return `<div style="margin-bottom:1.25rem;padding:.85rem 1.1rem;border-radius:8px;
-                         background:rgba(239,68,68,.1);border:1.5px solid rgba(239,68,68,.4);
-                         color:var(--color-danger);font-weight:600;font-size:.95rem;display:flex;align-items:center;gap:.6rem">
+    return `<div class="csp-style-6056086e18">
       ✗ Do not energise — weather conditions hazardous
-      <span style="font-weight:400;font-size:.82rem;margin-left:auto;color:var(--color-text-muted)">
+      <span class="csp-style-9b2aa32362">
         ${CONDITION_ICONS[log.conditions] || ''} ${CONDITION_LABEL[log.conditions] || log.conditions} ·
         Humidity ${log.humidity}% · Wind ${log.windSpeedKmh} km/h ·
         Last reading: ${fmtDateTime(log.recordedAt)}
@@ -374,7 +370,7 @@ const ViewWeatherLog = (() => {
     const data   = logs.filter(l => l.recordedAt >= cutoff).reverse(); // oldest first
 
     if (data.length < 2) {
-      return `<div style="color:var(--color-text-muted);font-size:.88rem;text-align:center;padding:1rem">
+      return `<div class="csp-style-ebe9bb43e4">
         Not enough data — fewer than 2 readings in the last 7 days
       </div>`;
     }
@@ -403,8 +399,8 @@ const ViewWeatherLog = (() => {
 
     const yLabels = [minVal, Math.round((minVal + maxVal) / 2), maxVal];
 
-    return `<div style="overflow-x:auto">
-      <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:inherit;display:block">
+    return `<div class="csp-style-0ddf068bfb">
+      <svg class="csp-style-5970bc636a" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
         <rect x="${padL}" y="${padT}" width="${chartW}" height="${chartH}" fill="rgba(59,130,246,.04)" rx="2"/>
         ${yLabels.map(v => {
           const y = yPt(v).toFixed(1);
@@ -430,26 +426,26 @@ const ViewWeatherLog = (() => {
 
   /* ── Condition badge timeline ─────────────────────────────────────────── */
   function buildConditionTimeline(logs) {
-    if (logs.length === 0) return `<p style="color:var(--color-text-muted);font-size:.88rem">No recent readings</p>`;
-    return `<div style="display:flex;flex-wrap:wrap;gap:.45rem;align-items:center">
+    if (logs.length === 0) return `<p class="csp-style-3528775ef8">No recent readings</p>`;
+    return `<div class="csp-style-26e8a58998">
       ${logs.map(l => `
-        <div title="${fmtDateTime(l.recordedAt)}\n${CONDITION_LABEL[l.conditions]}\nTemp: ${l.tempC}°C · Humidity: ${l.humidity}%"
-             style="display:flex;flex-direction:column;align-items:center;gap:.15rem;cursor:default">
-          <span style="font-size:1.2rem">${CONDITION_ICONS[l.conditions] || '?'}</span>
-          <span style="font-size:.68rem;color:var(--color-text-muted)">
+        <div class="csp-style-9cfeafd160" title="${fmtDateTime(l.recordedAt)}\n${CONDITION_LABEL[l.conditions]}\nTemp: ${l.tempC}°C · Humidity: ${l.humidity}%"
+            >
+          <span class="csp-style-101860af8c">${CONDITION_ICONS[l.conditions] || '?'}</span>
+          <span class="csp-style-e00915bc11">
             ${new Date(l.recordedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}
           </span>
-          <span style="width:8px;height:8px;border-radius:50%;background:${l.suitableForEnergization ? 'var(--color-success)' : 'var(--color-danger)'}"
+          <span data-csp-style="width:8px;height:8px;border-radius:50%;background:${l.suitableForEnergization ? 'var(--color-success)' : 'var(--color-danger)'}"
                 title="${l.suitableForEnergization ? 'Energisation OK' : 'Energisation blocked'}"></span>
         </div>
       `).join('')}
-      <div style="font-size:.75rem;color:var(--color-text-muted);margin-left:.5rem">
-        <span style="display:inline-flex;align-items:center;gap:.3rem">
-          <span style="width:8px;height:8px;border-radius:50%;background:var(--color-success);display:inline-block"></span> Energisation OK
+      <div class="csp-style-f456ba050e">
+        <span class="csp-style-e4abf380fc">
+          <span class="csp-style-2d062ecc40"></span> Energisation OK
         </span>
         &nbsp;
-        <span style="display:inline-flex;align-items:center;gap:.3rem">
-          <span style="width:8px;height:8px;border-radius:50%;background:var(--color-danger);display:inline-block"></span> Blocked
+        <span class="csp-style-e4abf380fc">
+          <span class="csp-style-ec081e2493"></span> Blocked
         </span>
       </div>
     </div>`;
@@ -519,7 +515,7 @@ const ViewWeatherLog = (() => {
           <textarea name="notes" placeholder="Observations, remarks, site-specific conditions…" id="weatherlog-notes-9"></textarea>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Reading</button>
         </div>
       </form>

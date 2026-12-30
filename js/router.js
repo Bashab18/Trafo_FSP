@@ -2,7 +2,7 @@
  * router.js — Hash-based SPA router with per-route permission guards
  */
 
-const Router = (() => {
+const Router = globalThis.Router = (() => {
   const routes = {};
   let currentRoute = null;
 
@@ -105,7 +105,7 @@ const Router = (() => {
                   <div class="empty-state" role="alert">
                     <h3>This page could not be displayed</h3>
                     <p>Something went wrong while opening this record. Go back and try again.</p>
-                    <button type="button" class="btn btn-primary" onclick="Router.dispatch()">Retry</button>
+                    <button type="button" class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Router.dispatch()`}">Retry</button>
                   </div>`);
               }
             }
@@ -121,7 +121,7 @@ const Router = (() => {
                 <div class="empty-state" role="alert">
                   <h3>This module could not be loaded</h3>
                   <p>Check your connection, then try again. Any work already saved on this device is safe.</p>
-                  <button type="button" class="btn btn-primary" onclick="Router.dispatch()">Retry</button>
+                  <button type="button" class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`Router.dispatch()`}">Retry</button>
                 </div>`);
             } else if (typeof toast === 'function') {
               toast('Failed to load this module. Check your connection and retry.', 'danger');

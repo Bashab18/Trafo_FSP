@@ -13,7 +13,7 @@
  * Read:  All other authenticated roles
  */
 
-const ViewDispatchData = (() => {
+const ViewDispatchData = globalThis.ViewDispatchData = (() => {
 
   /* ─────────────────────────────────────────────────────────────────────
    * Domain helpers
@@ -67,7 +67,7 @@ const ViewDispatchData = (() => {
     const records = selTid ? FDD.forTx(selTid) : FDD.all();
 
     const rows = records.length === 0
-      ? `<tr><td colspan="8" style="text-align:center;padding:2rem;color:var(--gray-500)">No dispatch records yet${selTid ? ' for this transformer' : ''}</td></tr>`
+      ? `<tr><td class="csp-style-1e0cbbedb5" colspan="8">No dispatch records yet${selTid ? ' for this transformer' : ''}</td></tr>`
       : records.map(r => {
           const shockOk = _assessShock(r);
           const irOk    = _assessIR(r);
@@ -76,34 +76,34 @@ const ViewDispatchData = (() => {
           return `
           <tr>
             <td>${Transformers.find(r.transformerId)?.tagNumber || '—'}</td>
-            <td><span class="badge badge-outline" style="font-size:.7rem">${r.dispatchRefNo || '—'}</span></td>
+            <td><span class="badge badge-outline csp-style-652db75ef3">${r.dispatchRefNo || '—'}</span></td>
             <td>${fmtDate(r.dispatchDate)}</td>
             <td>
               ${r.shockRecorderSerial || '—'}
               ${r.shockRecorderSerial ? `
-                <div style="font-size:.7rem;color:var(--gray-500);margin-top:.1rem">
+                <div class="csp-style-4596ca69e8">
                   X:${r.shockMaxGX??'—'}g Y:${r.shockMaxGY??'—'}g Z:${r.shockMaxGZ??'—'}g
-                  <span class="badge ${shockOk ? 'badge-success' : 'badge-danger'}" style="margin-left:.25rem">${shockOk ? 'OK' : 'EXCEEDED'}</span>
+                  <span class="badge ${shockOk ? 'badge-success' : 'badge-danger'} csp-style-33b583b65a">${shockOk ? 'OK' : 'EXCEEDED'}</span>
                 </div>` : ''}
             </td>
-            <td style="font-size:.75rem">
+            <td class="csp-style-0da13144de">
               HV-E: <strong>${r.cftIrHvE ?? '—'}</strong> GΩ&nbsp;
               LV-E: <strong>${r.cftIrLvE ?? '—'}</strong> GΩ&nbsp;
               HV-LV: <strong>${r.cftIrHvLv ?? '—'}</strong> GΩ
-              <span class="badge ${irOk ? 'badge-success' : 'badge-danger'}" style="margin-left:.25rem">${irOk ? 'OK' : 'CHECK'}</span>
+              <span class="badge ${irOk ? 'badge-success' : 'badge-danger'} csp-style-33b583b65a">${irOk ? 'OK' : 'CHECK'}</span>
             </td>
-            <td style="font-size:.75rem">
+            <td class="csp-style-0da13144de">
               DP: <strong>${r.dryAirDewPointC ?? '—'}°C</strong>&nbsp;
-              <span class="badge ${dptOk ? 'badge-success' : 'badge-warning'}" style="font-size:.65rem">${dptOk ? '≤−25°C' : 'CHECK'}</span><br>
+              <span class="badge ${dptOk ? 'badge-success' : 'badge-warning'} csp-style-7171988908">${dptOk ? '≤−25°C' : 'CHECK'}</span><br>
               Press: <strong>${r.dryAirPressureKpa ?? '—'} kPa</strong>
-              <span class="badge ${presOk ? 'badge-success' : 'badge-warning'}" style="font-size:.65rem">${presOk ? '+ve' : 'CHECK'}</span>
+              <span class="badge ${presOk ? 'badge-success' : 'badge-warning'} csp-style-7171988908">${presOk ? '+ve' : 'CHECK'}</span>
             </td>
             <td>${fmtDateTime(r.loadingDatetime)}</td>
             <td>
-              <button class="btn btn-xs btn-outline" onclick="ViewDispatchData.openView('${r.id}')">👁 View</button>
+              <button class="btn btn-xs btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openView('${r.id}')`}">👁 View</button>
               ${_canWrite() ? `
-              <button class="btn btn-xs btn-outline" style="margin-left:.25rem" onclick="ViewDispatchData.openEdit('${r.id}')">✏️ Edit</button>
-              <button class="btn btn-xs btn-danger" style="margin-left:.25rem" onclick="ViewDispatchData.confirmDelete('${r.id}')">🗑</button>` : ''}
+              <button class="btn btn-xs btn-outline csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openEdit('${r.id}')`}">✏️ Edit</button>
+              ${Auth.canDelete(r) ? `<button class="btn btn-xs btn-danger csp-style-33b583b65a" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.confirmDelete('${r.id}')`}">🗑</button>` : ''}` : ''}
             </td>
           </tr>`;
         }).join('');
@@ -116,13 +116,13 @@ const ViewDispatchData = (() => {
           <h2 class="page-title">Factory Dispatch Data</h2>
           <p class="page-sub">Pre-dispatch factory condition record — shock recorder, CFT IR, dry-air pressure</p>
         </div>
-        ${_canWrite() ? `<button class="btn btn-primary" onclick="ViewDispatchData.openAdd()">+ Add Record</button>` : ''}
+        ${_canWrite() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.openAdd()`}">+ Add Record</button>` : ''}
       </div>
 
       <!-- Transformer selector -->
-      <div class="card" style="margin-bottom:1rem;padding:.75rem 1rem">
-        <label style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-right:.5rem">Transformer</label>
-        <select onchange="Router.navigate('/dispatchdata/' + this.value)" style="min-width:300px" aria-label="Transformer">
+      <div class="card csp-style-e2514b8160">
+        <label class="csp-style-10bea40749">Transformer</label>
+        <select class="csp-style-de4134619c" data-csp-onchange="${sealDelegatedAction`Router.navigate('/dispatchdata/' + this.value)`}" aria-label="Transformer">
           <option value="" ${!selTid ? 'selected' : ''}>— All Transformers —</option>
           ${txOptions}
         </select>
@@ -130,22 +130,22 @@ const ViewDispatchData = (() => {
 
       <!-- Summary stats (if transformer selected) -->
       ${selTid && records.length > 0 ? `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;margin-bottom:1.25rem">
+      <div class="csp-style-d7739b277a">
         <div class="card kpi-card">
           <div class="kpi-label">Dispatch Records</div>
           <div class="kpi-value">${records.length}</div>
         </div>
         <div class="card kpi-card">
           <div class="kpi-label">Shock Status</div>
-          <div class="kpi-value" style="color:${stats.shockFail > 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${stats.shockFail > 0 ? stats.shockFail + ' EXCEEDED' : 'ALL OK'}</div>
+          <div class="kpi-value" data-csp-style="color:${stats.shockFail > 0 ? 'var(--color-danger)' : 'var(--color-success)'}">${stats.shockFail > 0 ? stats.shockFail + ' EXCEEDED' : 'ALL OK'}</div>
         </div>
         <div class="card kpi-card">
           <div class="kpi-label">Latest Dew Point</div>
-          <div class="kpi-value" style="color:${stats.latestDPOk ? 'var(--color-success)' : 'var(--color-warning)'}">${stats.latestDP !== null ? stats.latestDP + '°C' : '—'}</div>
+          <div class="kpi-value" data-csp-style="color:${stats.latestDPOk ? 'var(--color-success)' : 'var(--color-warning)'}">${stats.latestDP !== null ? stats.latestDP + '°C' : '—'}</div>
         </div>
         <div class="card kpi-card">
           <div class="kpi-label">Latest Pressure</div>
-          <div class="kpi-value" style="color:${stats.latestPresOk ? 'var(--color-success)' : 'var(--color-warning)'}">${stats.latestPres !== null ? stats.latestPres + ' kPa' : '—'}</div>
+          <div class="kpi-value" data-csp-style="color:${stats.latestPresOk ? 'var(--color-success)' : 'var(--color-warning)'}">${stats.latestPres !== null ? stats.latestPres + ' kPa' : '—'}</div>
         </div>
       </div>` : ''}
 
@@ -224,14 +224,14 @@ const ViewDispatchData = (() => {
     const shockOk = _assessShock(r);
     const irOk    = _assessIR(r);
     const field = (label, value, highlight) =>
-      `<div style="display:flex;gap:.5rem;padding:.4rem 0;border-bottom:1px solid var(--gray-100)">
-        <span style="font-size:.78rem;color:var(--gray-500);min-width:180px;flex-shrink:0">${label}</span>
-        <span style="font-size:.78rem;font-weight:500;color:${highlight || 'var(--gray-800)'}">${value || '—'}</span>
+      `<div class="csp-style-6d0f650d2b">
+        <span class="csp-style-d8a858d94f">${label}</span>
+        <span data-csp-style="font-size:.78rem;font-weight:500;color:${highlight || 'var(--gray-800)'}">${value || '—'}</span>
       </div>`;
     return `
-      <div style="max-height:70vh;overflow-y:auto">
-        <div class="card" style="margin-bottom:.75rem;padding:1rem">
-          <div style="font-weight:600;margin-bottom:.5rem">Dispatch Details</div>
+      <div class="csp-style-a7ef6ffcc7">
+        <div class="card csp-style-b6471a1c41">
+          <div class="csp-style-6f0b64b9da">Dispatch Details</div>
           ${field('Transformer', tx ? `${tx.tagNumber} — ${tx.serialNumber}` : 'Unknown')}
           ${field('Dispatch Ref No.', r.dispatchRefNo)}
           ${field('Dispatch Date', fmtDate(r.dispatchDate))}
@@ -240,8 +240,8 @@ const ViewDispatchData = (() => {
           ${field('Notes', r.notes)}
         </div>
 
-        <div class="card" style="margin-bottom:.75rem;padding:1rem">
-          <div style="font-weight:600;margin-bottom:.5rem">Shock Recorder</div>
+        <div class="card csp-style-b6471a1c41">
+          <div class="csp-style-6f0b64b9da">Shock Recorder</div>
           ${field('Serial Number', r.shockRecorderSerial)}
           ${field('Max G — X-axis', r.shockMaxGX !== null ? r.shockMaxGX + ' g' : null)}
           ${field('Max G — Y-axis', r.shockMaxGY !== null ? r.shockMaxGY + ' g' : null)}
@@ -251,8 +251,8 @@ const ViewDispatchData = (() => {
             shockOk ? 'var(--color-success)' : 'var(--color-danger)')}
         </div>
 
-        <div class="card" style="margin-bottom:.75rem;padding:1rem">
-          <div style="font-weight:600;margin-bottom:.5rem">CFT Insulation Resistance (Factory Cold)</div>
+        <div class="card csp-style-b6471a1c41">
+          <div class="csp-style-6f0b64b9da">CFT Insulation Resistance (Factory Cold)</div>
           ${field('HV to Earth (GΩ)', r.cftIrHvE !== null ? r.cftIrHvE + ' GΩ' : null)}
           ${field('LV to Earth (GΩ)', r.cftIrLvE !== null ? r.cftIrLvE + ' GΩ' : null)}
           ${field('HV to LV (GΩ)', r.cftIrHvLv !== null ? r.cftIrHvLv + ' GΩ' : null)}
@@ -263,8 +263,8 @@ const ViewDispatchData = (() => {
             irOk ? 'var(--color-success)' : 'var(--color-danger)')}
         </div>
 
-        <div class="card" style="padding:1rem">
-          <div style="font-weight:600;margin-bottom:.5rem">Dry Air / Nitrogen Blanket at Dispatch</div>
+        <div class="card csp-style-ea111ff5eb">
+          <div class="csp-style-6f0b64b9da">Dry Air / Nitrogen Blanket at Dispatch</div>
           ${field('Dew Point (°C)', r.dryAirDewPointC !== null ? r.dryAirDewPointC + ' °C' : null,
             r.dryAirDewPointC !== null ? (r.dryAirDewPointC <= -25 ? 'var(--color-success)' : 'var(--color-warning)') : null)}
           ${field('Acceptance Criterion', '≤ −25 °C')}
@@ -273,18 +273,18 @@ const ViewDispatchData = (() => {
           ${field('Medium', r.dryAirMedium || 'Dry Air')}
         </div>
       </div>
-      <div style="display:flex;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-ghost" onclick="Modal.close()">Close</button>
+      <div class="csp-style-9739fc5457">
+        <button class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Close</button>
       </div>`;
   }
 
   function _buildForm(r, transformers) {
     const isEdit = !!r;
     return `
-      <form id="fdd-form" onsubmit="event.preventDefault(); ViewDispatchData.save()">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <form id="fdd-form" data-csp-onsubmit="${sealDelegatedAction`event.preventDefault(); ViewDispatchData.save()`}">
+        <div class="csp-style-a0e5339fa7">
           <!-- Transformer & Dispatch Info -->
-          <div class="form-group" style="grid-column:1/-1">
+          <div class="form-group csp-style-068a8ddc17">
             <label for="fdd-tx" class="form-label">Transformer *</label>
             <select id="fdd-tx" class="form-control" required>
               <option value="">— Select Transformer —</option>
@@ -316,17 +316,17 @@ const ViewDispatchData = (() => {
         </div>
 
         <!-- Transportation (R1 review, Section 02) -->
-        <div class="card" style="padding:1rem;margin:.75rem 0">
-          <div style="font-weight:600;margin-bottom:.75rem;font-size:.85rem">🚚 Transportation</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+        <div class="card csp-style-e0e4d994e7">
+          <div class="csp-style-4dbd1137f9">🚚 Transportation</div>
+          <div class="csp-style-a0e5339fa7">
             <div class="form-group">
               <label for="fdd-transport-type" class="form-label">Type of Transportation</label>
-              <select id="fdd-transport-type" class="form-control" onchange="ViewDispatchData.toggleMultimodal()">
+              <select id="fdd-transport-type" class="form-control" data-csp-onchange="${sealDelegatedAction`ViewDispatchData.toggleMultimodal()`}">
                 <option value="SINGLE_MODE" ${(r?.transportType||'SINGLE_MODE')==='SINGLE_MODE'?'selected':''}>Single Mode (Road Direct)</option>
                 <option value="MULTI_MODAL" ${r?.transportType==='MULTI_MODAL'?'selected':''}>Multi Modal</option>
               </select>
             </div>
-            <div class="form-group" data-multimodal style="${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
+            <div class="form-group" data-multimodal data-csp-style="${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
               <label for="fdd-mode-chain" class="form-label">Mode Chain</label>
               <select id="fdd-mode-chain" class="form-control">
                 <option value="">— Select —</option>
@@ -336,30 +336,30 @@ const ViewDispatchData = (() => {
                 <option ${r?.modeChain==='Other'?'selected':''}>Other</option>
               </select>
             </div>
-            <div class="form-group" data-multimodal style="${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
+            <div class="form-group" data-multimodal data-csp-style="${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
               <label for="fdd-sr-locs" class="form-label">No. of Shock Recorder Reading Locations</label>
               <input id="fdd-sr-locs" class="form-control" type="number" min="1" value="${r?.shockReadingLocations??''}">
             </div>
-            <div class="form-group" data-multimodal style="${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
+            <div class="form-group" data-multimodal data-csp-style="${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
               <label for="fdd-sfra-locs" class="form-label">No. of SFRA Reading Locations</label>
               <input id="fdd-sfra-locs" class="form-control" type="number" min="1" value="${r?.sfraReadingLocations??''}">
             </div>
           </div>
-          <p data-multimodal style="font-size:.72rem;color:var(--gray-500);margin:.25rem 0 0;${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
+          <p data-multimodal data-csp-style="font-size:.72rem;color:var(--gray-500);margin:.25rem 0 0;${(r?.transportType==='MULTI_MODAL')?'':'display:none'}">
             Multi-modal handling requires shock recorder readings and an SFRA test at every mode-shift location —
             record pressure, dew point and humidity with date &amp; time at each.
           </p>
         </div>
 
         <!-- Shock Recorder -->
-        <div class="card" style="padding:1rem;margin:.75rem 0">
-          <div style="font-weight:600;margin-bottom:.75rem;font-size:.85rem">📦 Shock Recorder</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:.75rem">
-            <div class="form-group" style="grid-column:1/3">
+        <div class="card csp-style-e0e4d994e7">
+          <div class="csp-style-4dbd1137f9">📦 Shock Recorder</div>
+          <div class="csp-style-bcf68710ad">
+            <div class="form-group csp-style-5b966c1555">
               <label for="fdd-sr-serial" class="form-label">Serial Number</label>
               <input id="fdd-sr-serial" class="form-control" type="text" placeholder="e.g. SR-2025-0041" value="${r?.shockRecorderSerial||''}">
             </div>
-            <div class="form-group" style="grid-column:3/-1">
+            <div class="form-group csp-style-17e016f04a">
               <label for="fdd-sr-start" class="form-label">Recorder Start Date &amp; Time</label>
               <input id="fdd-sr-start" class="form-control" type="datetime-local" value="${_toLocalInput(r?.shockRecorderStart)}">
             </div>
@@ -380,13 +380,13 @@ const ViewDispatchData = (() => {
               <input id="fdd-sr-limit" class="form-control" type="number" step="0.1" value="${r?.shockAlarmLimitG ?? 3.0}">
             </div>
           </div>
-          <p style="font-size:.72rem;color:var(--gray-500);margin:.25rem 0 0">CIGRE TB 722 recommended limit: 3.0 g. Values above limit require engineering review.</p>
+          <p class="csp-style-e5f5900bfd">CIGRE TB 722 recommended limit: 3.0 g. Values above limit require engineering review.</p>
         </div>
 
         <!-- CFT IR Values -->
-        <div class="card" style="padding:1rem;margin:.75rem 0">
-          <div style="font-weight:600;margin-bottom:.75rem;font-size:.85rem">⚡ CFT Insulation Resistance (Factory Cold)</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
+        <div class="card csp-style-e0e4d994e7">
+          <div class="csp-style-4dbd1137f9">⚡ CFT Insulation Resistance (Factory Cold)</div>
+          <div class="csp-style-d151051492">
             <div class="form-group">
               <label for="fdd-ir-hve" class="form-label">HV to Earth (GΩ)</label>
               <input id="fdd-ir-hve" class="form-control" type="number" step="0.01" placeholder="GΩ" value="${r?.cftIrHvE??''}">
@@ -415,18 +415,18 @@ const ViewDispatchData = (() => {
         </div>
 
         <!-- Dry Air -->
-        <div class="card" style="padding:1rem;margin:.75rem 0">
-          <div style="font-weight:600;margin-bottom:.75rem;font-size:.85rem">💨 Dry Air / N₂ Condition at Dispatch</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
+        <div class="card csp-style-e0e4d994e7">
+          <div class="csp-style-4dbd1137f9">💨 Dry Air / N₂ Condition at Dispatch</div>
+          <div class="csp-style-d151051492">
             <div class="form-group">
               <label for="fdd-dp" class="form-label">Dew Point (°C)</label>
               <input id="fdd-dp" class="form-control" type="number" step="0.1" placeholder="e.g. -35" value="${r?.dryAirDewPointC??''}">
-              <span style="font-size:.7rem;color:var(--gray-500)">Criterion: ≤ −25 °C</span>
+              <span class="csp-style-f905b54c54">Criterion: ≤ −25 °C</span>
             </div>
             <div class="form-group">
               <label for="fdd-pres" class="form-label">Positive Pressure (kPa)</label>
               <input id="fdd-pres" class="form-control" type="number" step="0.1" placeholder="e.g. 5" value="${r?.dryAirPressureKpa??''}">
-              <span style="font-size:.7rem;color:var(--gray-500)">Criterion: > 0 kPa (positive)</span>
+              <span class="csp-style-f905b54c54">Criterion: > 0 kPa (positive)</span>
             </div>
             <div class="form-group">
               <label for="fdd-medium" class="form-label">Medium</label>
@@ -440,12 +440,12 @@ const ViewDispatchData = (() => {
         </div>
 
         <!-- Enroute pressure readings (R1 review, Section 02) -->
-        <div class="card" style="padding:1rem;margin:.75rem 0">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
-            <div style="font-weight:600;font-size:.85rem">🛣️ En-route Pressure Readings (Transporter Inputs)</div>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="ViewDispatchData.addEnrouteRow()">+ Add Reading</button>
+        <div class="card csp-style-e0e4d994e7">
+          <div class="csp-style-ae8face00b">
+            <div class="csp-style-9ad44ab960">🛣️ En-route Pressure Readings (Transporter Inputs)</div>
+            <button type="button" class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDispatchData.addEnrouteRow()`}">+ Add Reading</button>
           </div>
-          <p style="font-size:.72rem;color:var(--gray-500);margin:0 0 .5rem">
+          <p class="csp-style-c5a00a3dc3">
             During transit the transporter records distance travelled per day, cumulative distance and the pressure
             gauge value as a photographic record. The photo is taken with the valve open — the valve must be closed
             again immediately after.
@@ -461,8 +461,8 @@ const ViewDispatchData = (() => {
         </div>
 
         <input type="hidden" id="fdd-edit-id" value="${r?.id||''}">
-        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-ghost" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-762966ae72">
+          <button type="button" class="btn btn-ghost" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Save Record'}</button>
         </div>
       </form>`;
@@ -471,13 +471,13 @@ const ViewDispatchData = (() => {
   /* R1 review: one editable en-route reading row */
   function _enrouteRowHtml(er = {}) {
     return `
-      <div class="fdd-er-row" style="display:grid;grid-template-columns:1.4fr .8fr .8fr .8fr 1fr auto;gap:.4rem;margin-bottom:.35rem;align-items:center">
+      <div class="fdd-er-row csp-style-1e51b21ef8">
         <input class="form-control er-dt"    type="datetime-local" title="Date & time" value="${_toLocalInput(er.datetime)}">
         <input class="form-control er-day"   type="number" step="any" min="0" placeholder="km today"      title="Distance travelled this day (km)" value="${er.distanceDayKm ?? ''}">
         <input class="form-control er-cum"   type="number" step="any" min="0" placeholder="km cumulative" title="Cumulative distance (km)"          value="${er.distanceCumKm ?? ''}">
         <input class="form-control er-press" type="number" step="any"          placeholder="kPa"          title="Pressure value (kPa)"              value="${er.pressureKpa ?? ''}">
         <input class="form-control er-photo" type="text"                       placeholder="Photo ref."   title="Photographic record reference"     value="${er.photoRef || ''}">
-        <button type="button" class="btn btn-ghost btn-sm" title="Remove" onclick="this.closest('.fdd-er-row').remove()">✕</button>
+        <button type="button" class="btn btn-ghost btn-sm" title="Remove" data-csp-onclick="${sealDelegatedAction`this.closest('.fdd-er-row').remove()`}">✕</button>
       </div>`;
   }
 
@@ -561,7 +561,7 @@ const ViewDispatchData = (() => {
 
   function confirmDelete(id) {
     const r = FDD.find(id);
-    if (!r) return;
+    if (!r || Auth.refuseDelete(r)) return;
     Modal.confirmDanger(
       'Delete Dispatch Record',
       `Delete dispatch record "${r.dispatchRefNo}"? This cannot be undone.`,

@@ -2,7 +2,7 @@
  * settings.js — App settings, profile, data management, system info
  */
 
-const ViewSettings = (() => {
+const ViewSettings = globalThis.ViewSettings = (() => {
 
   /* ── Main render ──────────────────────────────────────────────────── */
   function render() {
@@ -76,9 +76,9 @@ const ViewSettings = (() => {
               <span class="text-muted">Last Login</span>
               <span>${u?.lastLoginAt ? fmtDateTime(u.lastLoginAt) : '—'}</span>
             </div>
-            <div style="margin-top:.75rem">
-              <button class="btn btn-outline btn-sm" onclick="ViewSettings.openEditProfile()">Edit Profile</button>
-              <button class="btn btn-outline btn-sm" style="margin-left:.5rem" onclick="ViewSettings.openChangePassword()">Change Password</button>
+            <div class="csp-style-8c40c9a553">
+              <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewSettings.openEditProfile()`}">Edit Profile</button>
+              <button class="btn btn-outline btn-sm csp-style-10664d47b1" data-csp-onclick="${sealDelegatedAction`ViewSettings.openChangePassword()`}">Change Password</button>
             </div>
           </div>
         </div>
@@ -89,9 +89,9 @@ const ViewSettings = (() => {
           <div class="settings-info-list">
             <div class="settings-row">
               <span class="text-muted">Theme</span>
-              <div style="display:flex;align-items:center;gap:.5rem">
-                <span style="font-size:.84375rem">${typeof DarkMode !== 'undefined' && DarkMode.isDark() ? '🌙 Dark' : '☀️ Light'}</span>
-                <button class="btn btn-sm btn-outline" onclick="DarkMode.toggle(); ViewSettings.render()">Toggle</button>
+              <div class="csp-style-615b9ada2b">
+                <span class="csp-style-78a8c9e4d4">${typeof DarkMode !== 'undefined' && DarkMode.isDark() ? '🌙 Dark' : '☀️ Light'}</span>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`DarkMode.toggle(); ViewSettings.render()`}">Toggle</button>
               </div>
             </div>
             <div class="settings-row">
@@ -108,11 +108,11 @@ const ViewSettings = (() => {
         <!-- ── System Health ──────────────────────────────────── -->
         <div class="card">
           <h3 class="card-title">🩺 System Health</h3>
-          <div style="display:flex;flex-direction:column;gap:.45rem">
+          <div class="csp-style-a7ea44bebe">
             ${healthItems.map(h => `
-              <div style="display:flex;align-items:center;justify-content:space-between;padding:.35rem .6rem;border-radius:6px;background:var(--gray-50);border:1px solid var(--gray-100)">
-                <span style="font-size:.84375rem">${h.icon} ${h.label}</span>
-                <span style="font-weight:700;color:${h.color};font-size:1rem">${h.val}</span>
+              <div class="csp-style-0b23b89c15">
+                <span class="csp-style-78a8c9e4d4">${h.icon} ${h.label}</span>
+                <span data-csp-style="font-weight:700;color:${h.color};font-size:1rem">${h.val}</span>
               </div>`).join('')}
           </div>
         </div>
@@ -124,15 +124,15 @@ const ViewSettings = (() => {
             <div class="settings-row"><span class="text-muted">Engine</span><span>${onIDB ? 'IndexedDB (auto-migrated, high capacity)' : 'localStorage (5 MB quota, auto-fails over to IndexedDB)'}</span></div>
             <div class="settings-row"><span class="text-muted">Used</span><span><strong>${used} MB</strong> of ~${capMb} MB</span></div>
             <div class="settings-row"><span class="text-muted">Total Records</span><span><strong>${totalRecs.toLocaleString()}</strong> across ${tableKeys.length} tables</span></div>
-            <div style="margin:.75rem 0 .35rem;height:8px;background:var(--gray-200);border-radius:99px;overflow:hidden">
-              <div style="height:100%;border-radius:99px;background:${usedPct>80?'var(--color-danger)':usedPct>60?'var(--color-warning)':'var(--color-primary)'};width:${usedPct}%;transition:width .4s"></div>
+            <div class="csp-style-ee92b3f85b">
+              <div data-csp-style="height:100%;border-radius:99px;background:${usedPct>80?'var(--color-danger)':usedPct>60?'var(--color-warning)':'var(--color-primary)'};width:${usedPct}%;transition:width .4s"></div>
             </div>
-            <div style="font-size:.75rem;color:var(--gray-500)">${usedPct}% used</div>
+            <div class="csp-style-bc4e39aebc">${usedPct}% used</div>
           </div>
-          <div style="margin-top:.85rem">
-            <div style="font-size:.78rem;font-weight:600;color:var(--gray-600);margin-bottom:.4rem">Top Tables</div>
+          <div class="csp-style-872e1f2dc1">
+            <div class="csp-style-01b5627214">Top Tables</div>
             ${topTables.map(t => `
-              <div style="display:flex;align-items:center;justify-content:space-between;font-size:.78rem;padding:.15rem 0;border-bottom:1px solid var(--gray-100)">
+              <div class="csp-style-093a7d33e5">
                 <span class="text-muted font-mono">${t.key}</span>
                 <span class="font-medium">${t.count}</span>
               </div>`).join('')}
@@ -157,34 +157,34 @@ const ViewSettings = (() => {
         <!-- ── Export / Import ───────────────────────────────── -->
         <div class="card">
           <h3 class="card-title">📤 Export & Import</h3>
-          <div style="display:flex; flex-direction:column; gap:.75rem">
-            <button class="btn btn-outline" onclick="ViewSettings.exportData()">⬇ Export All Data (JSON)</button>
-            <label class="btn btn-outline" style="cursor:pointer; margin:0">
+          <div class="csp-style-bfcb629130">
+            <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSettings.exportData()`}">⬇ Export All Data (JSON)</button>
+            <label class="btn btn-outline csp-style-a633c1594d">
               ⬆ Import Data (JSON)
-              <input type="file" accept=".json" style="display:none" onchange="ViewSettings.importData(event)">
+              <input class="csp-style-6b99de8b69" type="file" accept=".json" data-csp-onchange="${sealDelegatedAction`ViewSettings.importData(event)`}">
             </label>
-            <div style="border-top:1px solid var(--gray-200);padding-top:.75rem">
-              <div style="font-size:.8rem;font-weight:600;color:var(--gray-600);margin-bottom:.5rem">Quick CSV Exports</div>
-              <div style="display:flex;flex-wrap:wrap;gap:.5rem">
-                <button class="btn btn-sm btn-outline" onclick="ViewReports.exportProjectsCSV()">Projects</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewReports.exportWorkOrdersCSV()">Work Orders</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewReports.exportTransformersCSV()">Transformers</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewSettings.exportUsersCSV()">Users</button>
-                <button class="btn btn-sm btn-outline" onclick="ViewSettings.exportDefectsCSV()">Defects</button>
+            <div class="csp-style-5ea7f5996a">
+              <div class="csp-style-f45fed891a">Quick CSV Exports</div>
+              <div class="csp-style-40e9468d96">
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewReports.exportProjectsCSV()`}">Projects</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewReports.exportWorkOrdersCSV()`}">Work Orders</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewReports.exportTransformersCSV()`}">Transformers</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSettings.exportUsersCSV()`}">Users</button>
+                <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewSettings.exportDefectsCSV()`}">Defects</button>
               </div>
             </div>
-            <p class="text-muted" style="font-size:.8125rem; margin:0">Import merges records — existing IDs are skipped.</p>
+            <p class="text-muted csp-style-509684237b">Import merges records — existing IDs are skipped.</p>
           </div>
         </div>
 
         <!-- ── Keyboard Shortcuts ─────────────────────────────── -->
         <div class="card">
           <h3 class="card-title">⌨️ Keyboard Shortcuts</h3>
-          <table class="data-table" style="margin:0">
+          <table class="data-table csp-style-1169661891">
             <thead><tr><th>Keys</th><th>Action</th></tr></thead>
             <tbody>
               ${SHORTCUTS.map(s => `<tr>
-                <td><span style="display:inline-flex;gap:.25rem">${s.keys.split(' ').map(k => `<kbd style="background:var(--gray-100);border:1px solid var(--gray-300);border-radius:4px;padding:.15rem .4rem;font-size:.78rem;font-family:monospace">${k}</kbd>`).join(' ')}</span></td>
+                <td><span class="csp-style-72eaf62a5c">${s.keys.split(' ').map(k => `<kbd class="csp-style-782ec1ab73">${k}</kbd>`).join(' ')}</span></td>
                 <td class="text-sm">${s.desc}</td>
               </tr>`).join('')}
             </tbody>
@@ -192,10 +192,10 @@ const ViewSettings = (() => {
         </div>
 
         <!-- ── Role Permissions Reference ────────────────────── -->
-        <div class="card" style="grid-column: 1 / -1">
+        <div class="card csp-style-a66f410a61">
           <h3 class="card-title">🔐 Role Permissions Reference</h3>
-          <div style="overflow-x:auto">
-            <table class="data-table" style="margin:0;min-width:700px">
+          <div class="csp-style-0ddf068bfb">
+            <table class="data-table csp-style-ebe6a81d74">
               <thead><tr><th>Role</th><th>Projects</th><th>Steps</th><th>Test Records</th><th>PTW</th><th>DGA</th><th>Safety</th><th>Users</th><th>Audit</th></tr></thead>
               <tbody>
                 <tr><td><strong>ADMIN</strong></td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td><td>Full</td></tr>
@@ -213,15 +213,15 @@ const ViewSettings = (() => {
         </div>
 
         <!-- ── Danger Zone ────────────────────────────────────── -->
-        <div class="card" style="border-color: var(--color-danger)">
-          <h3 class="card-title" style="color: var(--color-danger)">⚠ Danger Zone</h3>
-          <div style="display:flex; flex-direction:column; gap:.75rem">
-            <button class="btn btn-outline" style="border-color:var(--color-danger); color:var(--color-danger)"
-              onclick="ViewSettings.confirmReset()">🔄 Reset to Seed Data</button>
-            <button class="btn btn-outline" style="border-color:var(--color-danger); color:var(--color-danger)"
-              onclick="ViewSettings.confirmWipe()">💥 Wipe All Data</button>
-            <button class="btn btn-outline" style="border-color:var(--color-warning); color:var(--color-warning)"
-              onclick="ViewSettings.clearServiceWorkerCache()">🗑 Clear SW Cache</button>
+        <div class="card csp-style-b169337809">
+          <h3 class="card-title csp-style-a0b923ece0">⚠ Danger Zone</h3>
+          <div class="csp-style-bfcb629130">
+            <button class="btn btn-outline csp-style-691018bb1d"
+              data-csp-onclick="${sealDelegatedAction`ViewSettings.confirmReset()`}">🔄 Reset to Seed Data</button>
+            <button class="btn btn-outline csp-style-691018bb1d"
+              data-csp-onclick="${sealDelegatedAction`ViewSettings.confirmWipe()`}">💥 Wipe All Data</button>
+            <button class="btn btn-outline csp-style-a9693317b5"
+              data-csp-onclick="${sealDelegatedAction`ViewSettings.clearServiceWorkerCache()`}">🗑 Clear SW Cache</button>
           </div>
         </div>
 
@@ -252,9 +252,9 @@ const ViewSettings = (() => {
         <label for="profile-email" class="form-label">Email *</label>
         <input id="profile-email" class="form-control" type="email" value="${u?.email || ''}" placeholder="your@email.com">
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSettings.saveProfile()">Save</button>
+      <div class="csp-style-762966ae72">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSettings.saveProfile()`}">Save</button>
       </div>
     `, 'sm');
   }
@@ -298,9 +298,9 @@ const ViewSettings = (() => {
         <label for="pw-confirm" class="form-label">Confirm New Password</label>
         <input id="pw-confirm" class="form-control" type="password" placeholder="Repeat new password">
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewSettings.savePassword()">Change Password</button>
+      <div class="csp-style-762966ae72">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewSettings.savePassword()`}">Change Password</button>
       </div>
     `, 'sm');
   }
@@ -333,9 +333,9 @@ const ViewSettings = (() => {
   function clearServiceWorkerCache() {
     Modal.open('Clear Service Worker Cache', `
       <p>This will clear the offline cache and reload the page. All app files will be re-fetched from the server.</p>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" onclick="ViewSettings.doClrSwCache()">Clear Cache &amp; Reload</button>
+      <div class="csp-style-762966ae72">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewSettings.doClrSwCache()`}">Clear Cache &amp; Reload</button>
       </div>
     `, 'sm');
   }
@@ -390,6 +390,8 @@ const ViewSettings = (() => {
         let added = 0;
         Object.entries(incoming).forEach(([table, rows]) => {
           if (!Array.isArray(rows)) return;
+          // Accounts and queued uploads belong to whoever exported the file.
+          if (Auth.getSession()?.live && ['users', 'actionQueue'].includes(table)) return;
           if (!current[table]) current[table] = [];
           const existingIds = new Set(current[table].map(r => r.id));
           rows.forEach(row => { if (!existingIds.has(row.id)) { current[table].push(row); added++; } });
@@ -407,38 +409,44 @@ const ViewSettings = (() => {
   /* ── Danger zone ───────────────────────────────────────────────────── */
   function confirmReset() {
     Modal.open('Reset to Seed Data', `
-      <p>This will <strong>delete all current data</strong> and restore the built-in demo dataset.</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewSettings.doReset()">Reset</button>
+      <p>This will <strong>delete your account's data on this device</strong>, including changes that were not sent yet, and sign you out. Records on the server and data kept for other accounts are not deleted.</p>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewSettings.doReset()`}">Reset</button>
       </div>
     `, 'sm');
   }
 
   async function doReset() {
+    const ended = Auth.logout();
     await DB._wipe();   // v4: clears both localStorage and IndexedDB backends
     Modal.close();
     toast('Data reset to seed', 'success');
-    Auth.logout();
+    await ended;
     window.location.reload();
   }
 
   function confirmWipe() {
     Modal.open('Wipe All Data', `
-      <p style="color:var(--color-danger)"><strong>WARNING:</strong> This will permanently delete ALL data including users, projects, audit trail, and work orders. The built-in demo data and demo users will be restored on the next load.</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewSettings.doWipe()">Wipe Everything</button>
+      <p class="csp-style-2cb6eb9ba8"><strong>WARNING:</strong> This will permanently delete your account's data, settings and backups on this device, including changes that were not sent yet, and sign you out. Records on the server and data kept for other accounts are not deleted.</p>
+      <div class="csp-style-93cad0d4e3">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewSettings.doWipe()`}">Wipe Everything</button>
       </div>
     `, 'sm');
   }
 
   async function doWipe() {
+    // Backups first: whose they are is read from the store that is about to go.
+    try { await Backup.removeOwn(); } catch (e) {}
+    const ended = Auth.logout();
     try { await DB._wipe(); } catch (e) {}
-    try { indexedDB.deleteDatabase('tfsp_backups'); } catch (e) {}
-    try { localStorage.clear(); } catch (e) {}
-    Auth.logout();
+    // The device id and the marker for parked data must outlive the wipe:
+    // other accounts' unsent changes still depend on them.
+    const keep = ['tfsp_device_id', 'tfsp_has_parked'].map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null);
+    try { localStorage.clear(); keep.forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) {}
     Modal.close();
+    await ended;
     window.location.reload();
   }
 

@@ -12,7 +12,7 @@
  *         powerFactor, frequency, recordedById, notes, createdAt, updatedAt
  */
 
-const ViewEnergyMeter = (() => {
+const ViewEnergyMeter = globalThis.ViewEnergyMeter = (() => {
 
   /* ── Reading type meta ───────────────────────────────────────────────── */
   const READING_TYPES = ['PRE_COMMISSIONING', 'POST_COMMISSIONING', 'PERIODIC', 'FINAL'];
@@ -72,7 +72,7 @@ const ViewEnergyMeter = (() => {
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow-x:auto">
+      <div class="card csp-style-b9e7e46305">
         <table class="data-table">
           <thead>
             <tr>
@@ -92,27 +92,27 @@ const ViewEnergyMeter = (() => {
                   const readings = readingsByTransformer(t.id);
                   const latest   = readings[0] || null;
                   return `<tr>
-                    <td class="font-medium" style="cursor:pointer;color:var(--color-primary)"
-                        onclick="ViewEnergyMeter.render('${t.id}')">${t.tagNumber}</td>
-                    <td class="font-mono" style="font-size:.82rem">${t.serialNumber}</td>
+                    <td class="font-medium csp-style-d760798ee1"
+                        data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.render('${t.id}')`}">${t.tagNumber}</td>
+                    <td class="font-mono csp-style-1fe8667280">${t.serialNumber}</td>
                     <td>${t.mvaRating} MVA</td>
-                    <td style="text-align:center">
+                    <td class="csp-style-91a87015f4">
                       ${readings.length > 0
                         ? `<span class="font-medium">${readings.length}</span>`
-                        : `<span style="color:var(--color-text-muted)">0</span>`}
+                        : `<span class="csp-style-e5242a0e2c">0</span>`}
                     </td>
                     <td class="font-medium">
                       ${latest && latest.activeEnergyKwh != null
                         ? `${Number(latest.activeEnergyKwh).toLocaleString()} kWh`
-                        : `<span style="color:var(--color-text-muted)">—</span>`}
+                        : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
-                    <td style="font-size:.85rem">
-                      ${latest ? fmtD(latest.readingDate) : `<span style="color:var(--color-text-muted)">—</span>`}
+                    <td class="csp-style-9bcd21d223">
+                      ${latest ? fmtD(latest.readingDate) : `<span class="csp-style-e5242a0e2c">—</span>`}
                     </td>
                     <td>
-                      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                        <button class="btn btn-sm btn-outline" onclick="ViewEnergyMeter.render('${t.id}')">View</button>
-                        <button class="btn btn-sm btn-primary" onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log</button>
+                      <div class="csp-style-5600189ee1">
+                        <button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.render('${t.id}')`}">View</button>
+                        <button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.openAddModal('${t.id}')`}">+ Log</button>
                       </div>
                     </td>
                   </tr>`;
@@ -146,33 +146,33 @@ const ViewEnergyMeter = (() => {
           <div class="page-sub">${t.serialNumber} · ${t.mvaRating} MVA · ${t.kvPrimary}/${t.kvSecondary} kV</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-primary" onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log Reading</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.openAddModal('${t.id}')`}">+ Log Reading</button>
         </div>
       </div>
 
       <!-- KPI row -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.6rem;font-weight:700;color:var(--color-primary)">${readings.length}</div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Total Readings</div>
+      <div class="csp-style-0a26ae64f3">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-b9e8532f5d">${readings.length}</div>
+          <div class="csp-style-8afb2c84c8">Total Readings</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.2rem;font-weight:700">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-1c87bc44a3">
             ${latest && latest.activeEnergyKwh != null ? `${Number(latest.activeEnergyKwh).toLocaleString()}` : '—'}
           </div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Latest Active Energy (kWh)</div>
+          <div class="csp-style-8afb2c84c8">Latest Active Energy (kWh)</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.2rem;font-weight:700">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-1c87bc44a3">
             ${latest && latest.powerFactor != null ? Number(latest.powerFactor).toFixed(3) : '—'}
           </div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Latest Power Factor</div>
+          <div class="csp-style-8afb2c84c8">Latest Power Factor</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.2rem;font-weight:700">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-1c87bc44a3">
             ${latest && latest.maxDemandKw != null ? `${Number(latest.maxDemandKw).toLocaleString()}` : '—'}
           </div>
-          <div style="font-size:.78rem;color:var(--color-text-muted);margin-top:.2rem">Latest Max Demand (kW)</div>
+          <div class="csp-style-8afb2c84c8">Latest Max Demand (kW)</div>
         </div>
       </div>
 
@@ -180,13 +180,13 @@ const ViewEnergyMeter = (() => {
       ${buildPrePostCard(pre, post)}
 
       <!-- Full readings table -->
-      <div class="card" style="padding:0;overflow-x:auto">
-        <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
-          <h3 style="font-size:.9rem;margin:0;font-weight:600">All Readings (${readings.length})</h3>
+      <div class="card csp-style-b9e7e46305">
+        <div class="csp-style-e0e600b591">
+          <h3 class="csp-style-619252ecad">All Readings (${readings.length})</h3>
         </div>
         ${readings.length === 0
-          ? `<div style="padding:2rem"><div class="empty-state"><p>No meter readings logged yet for this transformer</p><button class="btn btn-primary" style="margin-top:.75rem" onclick="ViewEnergyMeter.openAddModal('${t.id}')">+ Log First Reading</button></div></div>`
-          : `<div style="overflow-x:auto">
+          ? `<div class="csp-style-42aa6d9c6f"><div class="empty-state"><p>No meter readings logged yet for this transformer</p><button class="btn btn-primary csp-style-8c40c9a553" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.openAddModal('${t.id}')`}">+ Log First Reading</button></div></div>`
+          : `<div class="csp-style-0ddf068bfb">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -207,28 +207,28 @@ const ViewEnergyMeter = (() => {
                 <tbody>
                   ${readings.map(r => `
                     <tr>
-                      <td style="white-space:nowrap">${typeBadge(r.readingType)}</td>
-                      <td style="font-size:.85rem">${fmtD(r.readingDate)}</td>
-                      <td class="font-mono" style="font-size:.82rem">${r.meterNumber || `<span style="color:var(--color-text-muted)">—</span>`}</td>
-                      <td class="font-medium">${r.activeEnergyKwh != null ? Number(r.activeEnergyKwh).toLocaleString() : `<span style="color:var(--color-text-muted)">—</span>`}</td>
-                      <td>${r.reactiveEnergyKvar != null ? Number(r.reactiveEnergyKvar).toLocaleString() : `<span style="color:var(--color-text-muted)">—</span>`}</td>
-                      <td>${r.maxDemandKw != null ? Number(r.maxDemandKw).toLocaleString() : `<span style="color:var(--color-text-muted)">—</span>`}</td>
-                      <td>${r.powerFactor != null ? Number(r.powerFactor).toFixed(3) : `<span style="color:var(--color-text-muted)">—</span>`}</td>
-                      <td>${r.frequency != null ? r.frequency : `<span style="color:var(--color-text-muted)">—</span>`}</td>
-                      <td style="font-size:.82rem;white-space:nowrap">
+                      <td class="csp-style-86abdab991">${typeBadge(r.readingType)}</td>
+                      <td class="csp-style-9bcd21d223">${fmtD(r.readingDate)}</td>
+                      <td class="font-mono csp-style-1fe8667280">${r.meterNumber ? esc(r.meterNumber) : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
+                      <td class="font-medium">${r.activeEnergyKwh != null ? Number(r.activeEnergyKwh).toLocaleString() : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
+                      <td>${r.reactiveEnergyKvar != null ? Number(r.reactiveEnergyKvar).toLocaleString() : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
+                      <td>${r.maxDemandKw != null ? Number(r.maxDemandKw).toLocaleString() : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
+                      <td>${r.powerFactor != null ? Number(r.powerFactor).toFixed(3) : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
+                      <td>${r.frequency != null ? r.frequency : `<span class="csp-style-e5242a0e2c">—</span>`}</td>
+                      <td class="csp-style-4b2bdf1e13">
                         ${(r.voltageR != null || r.voltageY != null || r.voltageB != null)
                           ? `${r.voltageR ?? '—'} / ${r.voltageY ?? '—'} / ${r.voltageB ?? '—'}`
-                          : `<span style="color:var(--color-text-muted)">—</span>`}
+                          : `<span class="csp-style-e5242a0e2c">—</span>`}
                       </td>
-                      <td style="font-size:.82rem;white-space:nowrap">
+                      <td class="csp-style-4b2bdf1e13">
                         ${(r.currentR != null || r.currentY != null || r.currentB != null)
                           ? `${r.currentR ?? '—'} / ${r.currentY ?? '—'} / ${r.currentB ?? '—'}`
-                          : `<span style="color:var(--color-text-muted)">—</span>`}
+                          : `<span class="csp-style-e5242a0e2c">—</span>`}
                       </td>
-                      <td style="font-size:.82rem;max-width:160px;white-space:normal">
-                        ${r.notes || `<span style="color:var(--color-text-muted)">—</span>`}
+                      <td class="csp-style-b384c2a0a4">
+                        ${r.notes ? esc(r.notes) : `<span class="csp-style-e5242a0e2c">—</span>`}
                       </td>
-                      ${isAdmin ? `<td><button class="btn btn-sm btn-danger" onclick="ViewEnergyMeter.deleteReading('${r.id}','${t.id}')">Delete</button></td>` : ''}
+                      ${isAdmin ? `<td><button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewEnergyMeter.deleteReading('${r.id}','${t.id}')`}">Delete</button></td>` : ''}
                     </tr>`).join('')}
                 </tbody>
               </table>
@@ -245,7 +245,7 @@ const ViewEnergyMeter = (() => {
       const which = pre ? 'Pre-Commissioning' : 'Post-Commissioning';
       const missing = pre ? 'Post-Commissioning' : 'Pre-Commissioning';
       return `
-        <div class="alert alert-info" style="margin-bottom:1.25rem">
+        <div class="alert alert-info csp-style-3ffdc92604">
           <strong>${which}</strong> reading exists. Log a <strong>${missing}</strong> reading to enable comparison.
         </div>`;
     }
@@ -258,7 +258,7 @@ const ViewEnergyMeter = (() => {
       const improved = higherIsBetter ? (postVal > preVal) : (postVal < preVal);
       const worsened = higherIsBetter ? (postVal < preVal) : (postVal > preVal);
       const color    = improved ? 'var(--color-success)' : worsened ? 'var(--color-danger)' : 'inherit';
-      return [fmt(preVal), `<span style="color:${color};font-weight:600">${fmt(postVal)}</span>`, color];
+      return [fmt(preVal), `<span data-csp-style="color:${color};font-weight:600">${fmt(postVal)}</span>`, color];
     }
 
     const [preKwh,  postKwh  ] = cmpCell(pre.activeEnergyKwh,  post.activeEnergyKwh,  'kWh', true);
@@ -274,27 +274,27 @@ const ViewEnergyMeter = (() => {
     ];
 
     return `
-      <div class="card" style="margin-bottom:1.25rem">
-        <div style="padding:.85rem 1rem;border-bottom:1px solid var(--color-border)">
-          <h3 style="font-size:.9rem;margin:0;font-weight:600">Pre vs Post Commissioning Comparison</h3>
+      <div class="card csp-style-3ffdc92604">
+        <div class="csp-style-e0e600b591">
+          <h3 class="csp-style-619252ecad">Pre vs Post Commissioning Comparison</h3>
         </div>
-        <div style="padding:1rem;overflow-x:auto">
-          <table style="width:100%;border-collapse:collapse">
+        <div class="csp-style-3c409baa37">
+          <table class="csp-style-a55f31db10">
             <thead>
               <tr>
-                <th style="text-align:left;font-size:.78rem;color:var(--color-text-muted);font-weight:500;padding:.4rem .6rem;border-bottom:1px solid var(--color-border-light)">Parameter</th>
-                <th style="text-align:center;font-size:.78rem;color:var(--color-text-muted);font-weight:500;padding:.4rem .6rem;border-bottom:1px solid var(--color-border-light)">📋 Pre-Commissioning<br><span style="font-weight:400;color:var(--color-text-muted)">${fmtD(pre.readingDate)}</span></th>
-                <th style="text-align:center;font-size:.8rem;color:var(--color-text-muted);padding:.4rem;border-bottom:1px solid var(--color-border-light)">→</th>
-                <th style="text-align:center;font-size:.78rem;color:var(--color-text-muted);font-weight:500;padding:.4rem .6rem;border-bottom:1px solid var(--color-border-light)">✅ Post-Commissioning<br><span style="font-weight:400;color:var(--color-text-muted)">${fmtD(post.readingDate)}</span></th>
+                <th class="csp-style-4e6c546935">Parameter</th>
+                <th class="csp-style-7061948746">📋 Pre-Commissioning<br><span class="csp-style-4d30958a34">${fmtD(pre.readingDate)}</span></th>
+                <th class="csp-style-4fe22d8a30">→</th>
+                <th class="csp-style-7061948746">✅ Post-Commissioning<br><span class="csp-style-4d30958a34">${fmtD(post.readingDate)}</span></th>
               </tr>
             </thead>
             <tbody>
               ${rows.map(([label, preV, postV]) => `
                 <tr>
-                  <td style="font-size:.85rem;font-weight:500;padding:.5rem .6rem;border-bottom:1px solid var(--color-border-light)">${label}</td>
-                  <td style="text-align:center;font-size:.85rem;padding:.5rem .6rem;border-bottom:1px solid var(--color-border-light)">${preV}</td>
-                  <td style="text-align:center;color:var(--color-text-muted);padding:.5rem .4rem;border-bottom:1px solid var(--color-border-light)">→</td>
-                  <td style="text-align:center;font-size:.85rem;padding:.5rem .6rem;border-bottom:1px solid var(--color-border-light)">${postV}</td>
+                  <td class="csp-style-d236d1686e">${label}</td>
+                  <td class="csp-style-5378d3d6d3">${preV}</td>
+                  <td class="csp-style-5159c88b83">→</td>
+                  <td class="csp-style-5378d3d6d3">${postV}</td>
                 </tr>`).join('')}
             </tbody>
           </table>
@@ -313,7 +313,7 @@ const ViewEnergyMeter = (() => {
       <form id="em-add-form">
 
         <!-- Reading type + date -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="em-type" class="form-label">Reading Type *</label>
             <select id="em-type" name="readingType" class="form-control" required>
@@ -330,7 +330,7 @@ const ViewEnergyMeter = (() => {
         </div>
 
         <!-- Meter number + work order -->
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="em-meter" class="form-label">Meter Number</label>
             <input id="em-meter" name="meterNumber" class="form-control" type="text" placeholder="e.g. MTR-001">
@@ -345,9 +345,9 @@ const ViewEnergyMeter = (() => {
         </div>
 
         <!-- Energy fieldset -->
-        <fieldset style="border:1px solid var(--color-border);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem">
-          <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Energy</legend>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem">
+        <fieldset class="csp-style-54bec4b042">
+          <legend class="csp-style-100a111d93">Energy</legend>
+          <div class="csp-style-8228641991">
             <div class="form-group">
               <label for="em-kwh" class="form-label">Active Energy (kWh) *</label>
               <input id="em-kwh" name="activeEnergyKwh" class="form-control" type="number" step="any" min="0" required placeholder="e.g. 12540">
@@ -364,9 +364,9 @@ const ViewEnergyMeter = (() => {
         </fieldset>
 
         <!-- Voltage fieldset -->
-        <fieldset style="border:1px solid var(--color-border);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem">
-          <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Voltage (kV)</legend>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem">
+        <fieldset class="csp-style-54bec4b042">
+          <legend class="csp-style-100a111d93">Voltage (kV)</legend>
+          <div class="csp-style-8228641991">
             <div class="form-group">
               <label for="em-vr" class="form-label">Phase R</label>
               <input id="em-vr" name="voltageR" class="form-control" type="number" step="0.001" min="0" placeholder="e.g. 11.0">
@@ -383,9 +383,9 @@ const ViewEnergyMeter = (() => {
         </fieldset>
 
         <!-- Current fieldset -->
-        <fieldset style="border:1px solid var(--color-border);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem">
-          <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Current (A)</legend>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.85rem">
+        <fieldset class="csp-style-54bec4b042">
+          <legend class="csp-style-100a111d93">Current (A)</legend>
+          <div class="csp-style-8228641991">
             <div class="form-group">
               <label for="em-ir" class="form-label">Phase R</label>
               <input id="em-ir" name="currentR" class="form-control" type="number" step="0.1" min="0" placeholder="e.g. 420">
@@ -402,9 +402,9 @@ const ViewEnergyMeter = (() => {
         </fieldset>
 
         <!-- Power Quality fieldset -->
-        <fieldset style="border:1px solid var(--color-border);border-radius:8px;padding:.85rem 1rem;margin-bottom:1rem">
-          <legend style="font-size:.78rem;font-weight:600;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.04em;padding:0 .4rem">Power Quality</legend>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:.85rem">
+        <fieldset class="csp-style-54bec4b042">
+          <legend class="csp-style-100a111d93">Power Quality</legend>
+          <div class="csp-style-9c66c3bb87">
             <div class="form-group">
               <label for="em-pf" class="form-label">Power Factor (0–1)</label>
               <input id="em-pf" name="powerFactor" class="form-control" type="number" step="0.001" min="0" max="1" placeholder="e.g. 0.92">
@@ -421,8 +421,8 @@ const ViewEnergyMeter = (() => {
           <textarea id="em-notes" name="notes" class="form-control" rows="3" placeholder="Observations, conditions, remarks…"></textarea>
         </div>
 
-        <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-762966ae72">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Reading</button>
         </div>
       </form>

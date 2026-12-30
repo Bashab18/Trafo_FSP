@@ -11,7 +11,7 @@
  *  - Trend line vs the previous record of the same type in this work order
  */
 
-const ViewTestRecords = (() => {
+const ViewTestRecords = globalThis.ViewTestRecords = (() => {
 
   /* dir: HIGHER = measured must be ≥ limit · LOWER = measured must be ≤ limit */
   const TEST_META = {
@@ -145,8 +145,8 @@ const ViewTestRecords = (() => {
     if (box) {
       if (verdict) {
         const color = verdict === 'PASS' ? 'var(--green-600)' : verdict === 'FAIL' ? 'var(--red-600)' : '#b45309';
-        box.innerHTML = `Suggested result: <strong style="color:${color}">${verdict}</strong>` +
-          ` <span style="color:var(--gray-500)">(${meta.dir === 'HIGHER' ? '≥' : '≤'} limit, ±5 % marginal band${type === 'IR' ? ', 20 °C-corrected' : ''})</span>`;
+        box.innerHTML = `Suggested result: <strong data-csp-style="color:${color}">${verdict}</strong>` +
+          ` <span class="csp-style-eee182bf80">(${meta.dir === 'HIGHER' ? '≥' : '≤'} limit, ±5 % marginal band${type === 'IR' ? ', 20 °C-corrected' : ''})</span>`;
         box.style.display = '';
         if (sel && !sel.dataset.touched) sel.value = verdict;
       } else box.style.display = 'none';
@@ -181,7 +181,7 @@ const ViewTestRecords = (() => {
         <div class="form-row">
           <div class="form-group">
             <label for="testrecords-testType-1">Test Type *</label>
-            <select name="testType" required onchange="ViewTestRecords._onTypeChange()" id="testrecords-testType-1">
+            <select name="testType" required data-csp-onchange="${sealDelegatedAction`ViewTestRecords._onTypeChange()`}" id="testrecords-testType-1">
               ${Object.entries(TEST_META).map(([k, m]) => `<option value="${k}">${m.label}</option>`).join('')}
             </select>
             <div id="tr-type-hint" class="form-hint"></div>
@@ -189,53 +189,51 @@ const ViewTestRecords = (() => {
           <div class="form-group">
             <label for="testrecords-conductedAt-2">Date Conducted *</label>
             <input name="conductedAt" type="date" required value="${new Date().toISOString().slice(0,10)}"
-                   oninput="ViewTestRecords._recalc()" id="testrecords-conductedAt-2">
+                   data-csp-oninput="${sealDelegatedAction`ViewTestRecords._recalc()`}" id="testrecords-conductedAt-2">
           </div>
         </div>
 
-        <div id="tr-trend" style="display:none;font-size:.78rem;color:var(--gray-500);background:var(--gray-50);
-             border:1px solid var(--gray-200);border-radius:6px;padding:.45rem .6rem;margin-bottom:.75rem"></div>
+        <div class="csp-style-b83b4a451e" id="tr-trend"></div>
 
         <div class="form-row-3">
           <div class="form-group">
             <label for="testrecords-measuredValue-3">Measured Value</label>
             <input name="measuredValue" type="number" step="any" placeholder="e.g. 74"
-                   oninput="ViewTestRecords._recalc()" id="testrecords-measuredValue-3">
-            <div id="tr-corrected" class="form-hint" style="display:none;color:var(--brand-600);font-weight:600"></div>
+                   data-csp-oninput="${sealDelegatedAction`ViewTestRecords._recalc()`}" id="testrecords-measuredValue-3">
+            <div id="tr-corrected" class="form-hint csp-style-671b6f1300"></div>
           </div>
           <div class="form-group">
             <label for="testrecords-standardLimit-4">Acceptance Limit</label>
             <input name="standardLimit" type="number" step="any" placeholder="preset per type"
-                   oninput="this.dataset.touched=1;ViewTestRecords._recalc()" id="testrecords-standardLimit-4">
+                   data-csp-oninput="${sealDelegatedAction`this.dataset.touched=1;ViewTestRecords._recalc()`}" id="testrecords-standardLimit-4">
           </div>
           <div class="form-group">
             <label for="testrecords-unit-5">Unit</label>
-            <input name="unit" placeholder="kV, GΩ, %…" oninput="this.dataset.touched=1" id="testrecords-unit-5">
+            <input name="unit" placeholder="kV, GΩ, %…" data-csp-oninput="${sealDelegatedAction`this.dataset.touched=1`}" id="testrecords-unit-5">
           </div>
         </div>
 
-        <div id="tr-ir-helpers" style="display:none">
+        <div class="csp-style-6b99de8b69" id="tr-ir-helpers">
           <div class="form-row">
             <div class="form-group">
               <label for="testrecords-oilTempC-6">Oil / Winding Temp (°C)</label>
               <input name="oilTempC" type="number" step="any" placeholder="for 20 °C correction"
-                     oninput="ViewTestRecords._recalc()" id="testrecords-oilTempC-6">
+                     data-csp-oninput="${sealDelegatedAction`ViewTestRecords._recalc()`}" id="testrecords-oilTempC-6">
             </div>
             <div class="form-group">
               <label for="testrecords-ir10min-7">IR at 10 min (same unit)</label>
               <input name="ir10min" type="number" step="any" placeholder="for PI (measured value = 1-min IR)"
-                     oninput="ViewTestRecords._recalc()" id="testrecords-ir10min-7">
-              <div id="tr-pi" class="form-hint" style="display:none;color:var(--brand-600);font-weight:600"></div>
+                     data-csp-oninput="${sealDelegatedAction`ViewTestRecords._recalc()`}" id="testrecords-ir10min-7">
+              <div id="tr-pi" class="form-hint csp-style-671b6f1300"></div>
             </div>
           </div>
         </div>
 
-        <div id="tr-verdict" style="display:none;font-size:.82rem;background:var(--gray-50);border:1px solid var(--gray-200);
-             border-radius:6px;padding:.5rem .65rem;margin-bottom:.75rem"></div>
+        <div class="csp-style-c9b6f1148d" id="tr-verdict"></div>
 
         <div class="form-group">
           <label for="testrecords-resultStatus-8">Result *</label>
-          <select name="resultStatus" required onchange="this.dataset.touched=1" id="testrecords-resultStatus-8">
+          <select name="resultStatus" required data-csp-onchange="${sealDelegatedAction`this.dataset.touched=1`}" id="testrecords-resultStatus-8">
             <option>PASS</option><option>FAIL</option><option>MARGINAL</option>
           </select>
           <div class="form-hint">Auto-filled from the evaluation above — override only with justification in the notes.</div>
@@ -245,7 +243,7 @@ const ViewTestRecords = (() => {
           <textarea name="rawData" placeholder='{"readings":[74,72], "standard":"IEC 60156"}' id="testrecords-rawData-9"></textarea>
         </div>
 
-        <div class="form-section-title" style="font-size:.75rem;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em;font-weight:600;padding:.25rem 0">Instrument &amp; Conditions</div>
+        <div class="form-section-title csp-style-7adb8fbe54">Instrument &amp; Conditions</div>
         <div class="form-row">
           <div class="form-group">
             <label for="testrecords-testInstrument-10">Test Instrument</label>
@@ -253,14 +251,14 @@ const ViewTestRecords = (() => {
           </div>
           <div class="form-group">
             <label for="testrecords-instrumentSerial-11">Instrument Serial No.</label>
-            <input name="instrumentSerial" placeholder="e.g. UK/MIT/1025-001" style="font-family:monospace" id="testrecords-instrumentSerial-11">
+            <input class="csp-style-72126da263" name="instrumentSerial" placeholder="e.g. UK/MIT/1025-001" id="testrecords-instrumentSerial-11">
           </div>
         </div>
-        <div class="form-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div class="form-row csp-style-cb7c5c70a2">
           <div class="form-group">
             <label for="testrecords-calibrationDate-12">Calibration Date</label>
-            <input name="calibrationDate" type="date" oninput="ViewTestRecords._recalc()" id="testrecords-calibrationDate-12">
-            <div id="tr-calib-warn" class="form-hint" style="display:none;color:var(--red-600);font-weight:600">
+            <input name="calibrationDate" type="date" data-csp-oninput="${sealDelegatedAction`ViewTestRecords._recalc()`}" id="testrecords-calibrationDate-12">
+            <div id="tr-calib-warn" class="form-hint csp-style-c4546a36d2">
               ⚠ Calibration older than 12 months at test date — result may be challenged.
             </div>
           </div>
@@ -290,19 +288,19 @@ const ViewTestRecords = (() => {
           </div>
           <div class="form-group">
             <label for="testrecords-standardRef-18">Standard Reference</label>
-            <input name="standardRef" placeholder="preset per type" oninput="this.dataset.touched=1" id="testrecords-standardRef-18">
+            <input name="standardRef" placeholder="preset per type" data-csp-oninput="${sealDelegatedAction`this.dataset.touched=1`}" id="testrecords-standardRef-18">
           </div>
         </div>
-        <div class="form-group" style="display:flex;align-items:center;gap:.5rem">
-          <input type="checkbox" name="retestRequired" id="retest-cb" style="width:auto">
-          <label for="retest-cb" style="margin:0;cursor:pointer;font-weight:normal">Retest Required</label>
+        <div class="form-group csp-style-615b9ada2b">
+          <input class="csp-style-30e741d98e" type="checkbox" name="retestRequired" id="retest-cb">
+          <label class="csp-style-8569ecfdf4" for="retest-cb">Retest Required</label>
         </div>
         <div class="form-group">
           <label for="testrecords-testNotes-19">Additional Notes</label>
           <textarea name="testNotes" rows="2" placeholder="Observations, deviations, override justification…" id="testrecords-testNotes-19"></textarea>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
+          <button type="button" class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Test Record</button>
         </div>
       </form>

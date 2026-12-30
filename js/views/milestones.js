@@ -4,7 +4,7 @@
  * Table: milestones
  */
 
-const ViewMilestones = (() => {
+const ViewMilestones = globalThis.ViewMilestones = (() => {
 
   const CATEGORIES = [
     'DESIGN','PROCUREMENT','DELIVERY','ERECTION','TESTING',
@@ -93,26 +93,26 @@ const ViewMilestones = (() => {
     const amber     = milestones.filter(m => computeRag(m) === 'AMBER').length;
     const red       = milestones.filter(m => computeRag(m) === 'RED').length;
     return `
-      <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
-        <div class="card" style="flex:1; min-width:100px; padding:.75rem 1rem; text-align:center;">
-          <div style="font-size:1.5rem; font-weight:700;">${total}</div>
-          <div style="font-size:.8125rem; color:var(--color-text-muted);">Total</div>
+      <div class="csp-style-4b9495f53e">
+        <div class="card csp-style-96cb93597f">
+          <div class="csp-style-077bc2980d">${total}</div>
+          <div class="csp-style-728711384f">Total</div>
         </div>
-        <div class="card" style="flex:1; min-width:100px; padding:.75rem 1rem; text-align:center;">
-          <div style="font-size:1.5rem; font-weight:700; color:#22c55e;">${completed}</div>
-          <div style="font-size:.8125rem; color:var(--color-text-muted);">Completed</div>
+        <div class="card csp-style-96cb93597f">
+          <div class="csp-style-c8e14f3c3f">${completed}</div>
+          <div class="csp-style-728711384f">Completed</div>
         </div>
-        <div class="card" style="flex:1; min-width:100px; padding:.75rem 1rem; text-align:center;">
-          <div style="font-size:1.5rem; font-weight:700; color:#22c55e;">${green}</div>
-          <div style="font-size:.8125rem; color:var(--color-text-muted);">On Track</div>
+        <div class="card csp-style-96cb93597f">
+          <div class="csp-style-c8e14f3c3f">${green}</div>
+          <div class="csp-style-728711384f">On Track</div>
         </div>
-        <div class="card" style="flex:1; min-width:100px; padding:.75rem 1rem; text-align:center;">
-          <div style="font-size:1.5rem; font-weight:700; color:#f59e0b;">${amber}</div>
-          <div style="font-size:.8125rem; color:var(--color-text-muted);">At Risk</div>
+        <div class="card csp-style-96cb93597f">
+          <div class="csp-style-c75eca7093">${amber}</div>
+          <div class="csp-style-728711384f">At Risk</div>
         </div>
-        <div class="card" style="flex:1; min-width:100px; padding:.75rem 1rem; text-align:center;">
-          <div style="font-size:1.5rem; font-weight:700; color:#ef4444;">${red}</div>
-          <div style="font-size:.8125rem; color:var(--color-text-muted);">Overdue</div>
+        <div class="card csp-style-96cb93597f">
+          <div class="csp-style-711bd1289d">${red}</div>
+          <div class="csp-style-728711384f">Overdue</div>
         </div>
       </div>`;
   }
@@ -136,21 +136,21 @@ const ViewMilestones = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Milestones — ${project.projectCode}</div>
-          <div class="page-sub">${project.title} · ${project.clientName}</div>
+          <div class="page-sub">${esc(project.title)} · ${esc(project.clientName)}</div>
         </div>
-        <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
-          <button class="btn btn-outline btn-sm" onclick="ViewMilestones.exportMilestones('${projectId}')">Export</button>
-          ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add Milestone</button>` : ''}
+        <div class="csp-style-01d87f70c7">
+          <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewMilestones.exportMilestones('${projectId}')`}">Export</button>
+          ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMilestones.openAddModal('${projectId}')`}">+ Add Milestone</button>` : ''}
         </div>
       </div>
 
       ${kpiBar(milestones)}
 
-      <div style="display:flex; align-items:center; gap:.5rem; margin-bottom:1rem;">
+      <div class="csp-style-281c4ddea4">
         <button id="ms-btn-timeline" class="btn btn-sm ${_currentView === 'timeline' ? 'btn-primary' : 'btn-outline'}"
-          onclick="ViewMilestones.switchView('timeline')">Timeline</button>
+          data-csp-onclick="${sealDelegatedAction`ViewMilestones.switchView('timeline')`}">Timeline</button>
         <button id="ms-btn-table" class="btn btn-sm ${_currentView === 'table' ? 'btn-primary' : 'btn-outline'}"
-          onclick="ViewMilestones.switchView('table')">Table</button>
+          data-csp-onclick="${sealDelegatedAction`ViewMilestones.switchView('table')`}">Table</button>
       </div>
 
       <div id="ms-content" data-project="${projectId}">
@@ -179,23 +179,23 @@ const ViewMilestones = (() => {
       const redCount  = pMs.filter(m => computeRag(m) === 'RED').length;
       const pct       = total ? Math.round((completed / total) * 100) : 0;
       return `
-        <div class="card" style="cursor:pointer; padding:1.25rem;"
-          onclick="ViewMilestones.render('${p.id}')">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:.5rem;">
+        <div class="card csp-style-49f1baa76b"
+          data-csp-onclick="${sealDelegatedAction`ViewMilestones.render('${p.id}')`}">
+          <div class="csp-style-5c71efb0ec">
             <div>
-              <div class="font-mono" style="font-size:.8125rem; color:var(--color-text-muted);">${p.projectCode}</div>
-              <div style="font-weight:600; margin-top:.1rem;">${p.title}</div>
-              <div style="font-size:.8125rem; color:var(--color-text-muted);">${p.clientName}</div>
+              <div class="font-mono csp-style-728711384f">${p.projectCode}</div>
+              <div class="csp-style-51d4813cca">${esc(p.title)}</div>
+              <div class="csp-style-728711384f">${esc(p.clientName)}</div>
             </div>
             <span class="badge badge-outline">${p.status}</span>
           </div>
-          <div style="display:flex; gap:.75rem; margin-top:.75rem; font-size:.8125rem; flex-wrap:wrap;">
+          <div class="csp-style-fafac75e7e">
             <span>${total} milestone${total !== 1 ? 's' : ''}</span>
-            <span style="color:#22c55e;">${pct}% complete</span>
-            ${redCount > 0 ? `<span style="color:#ef4444; font-weight:600;">⚠ ${redCount} overdue</span>` : ''}
+            <span class="csp-style-6fe47583b2">${pct}% complete</span>
+            ${redCount > 0 ? `<span class="csp-style-3927dac3b1">⚠ ${redCount} overdue</span>` : ''}
           </div>
-          <div style="margin-top:.75rem; background:var(--color-border-light); border-radius:4px; height:6px; overflow:hidden;">
-            <div style="width:${pct}%; background:#22c55e; height:100%; border-radius:4px;"></div>
+          <div class="csp-style-9fa00c7ecc">
+            <div data-csp-style="width:${pct}%; background:#22c55e; height:100%; border-radius:4px;"></div>
           </div>
         </div>`;
     }).join('');
@@ -205,7 +205,7 @@ const ViewMilestones = (() => {
         <div class="page-title">Milestones</div>
         <div class="page-sub">Select a project to view its milestone tracker</div>
       </div>
-      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+      <div class="csp-style-fe8e56bf4e">
         ${cards}
       </div>
     `);
@@ -217,7 +217,7 @@ const ViewMilestones = (() => {
     if (milestones.length === 0) {
       return `<div class="empty-state">
         <p>No milestones yet.</p>
-        ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
+        ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMilestones.openAddModal('${projectId}')`}">+ Add First Milestone</button>` : ''}
       </div>`;
     }
 
@@ -229,40 +229,40 @@ const ViewMilestones = (() => {
       const wo = m.linkedWorkOrderId ? WorkOrders.find(m.linkedWorkOrderId) : null;
 
       return `
-        <div style="display:flex; gap:1rem; padding:.75rem 0;
+        <div data-csp-style="display:flex; gap:1rem; padding:.75rem 0;
           border-bottom:1px solid var(--color-border-light);
           ${isOverdue ? 'border-left:3px solid #ef4444; padding-left:.75rem;' : ''}">
-          <div style="display:flex; flex-direction:column; align-items:center; width:2rem; flex-shrink:0;">
-            <div style="width:14px; height:14px; border-radius:50%; background:${ragColor};
+          <div class="csp-style-3dde6e3a5d">
+            <div data-csp-style="width:14px; height:14px; border-radius:50%; background:${ragColor};
               margin-top:.25rem; flex-shrink:0;"></div>
-            <div style="width:2px; flex:1; background:var(--color-border-light); margin-top:.25rem;"></div>
+            <div class="csp-style-4e4713a4c6"></div>
           </div>
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:600;">${icon} ${m.title}</div>
-            <div style="font-size:.8125rem; color:var(--color-text-muted); margin-top:.2rem;">
+          <div class="csp-style-725297c13d">
+            <div class="csp-style-0b87e9e0af">${icon} ${esc(m.title)}</div>
+            <div class="csp-style-4eaa77e09c">
               Planned: ${fmtDate(m.plannedDate)}
               ${m.forecastDate ? ` · Forecast: ${fmtDate(m.forecastDate)}` : ''}
               ${m.actualDate   ? ` · Actual: ${fmtDate(m.actualDate)}`     : ''}
               ${m.owner        ? ` · Owner: ${m.owner}`                    : ''}
             </div>
-            <div style="display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.35rem;">
+            <div class="csp-style-a56daa5606">
               ${ragBadge(rag)}
               <span class="badge badge-outline">${icon} ${m.category}</span>
               ${m.milestoneCode ? `<span class="badge badge-outline font-mono">${m.milestoneCode}</span>` : ''}
               ${wo ? `<span class="badge badge-info">${wo.workOrderCode}</span>` : ''}
             </div>
-            ${m.notes ? `<div style="font-size:.8125rem; color:var(--color-text-muted); margin-top:.35rem;">${m.notes}</div>` : ''}
+            ${m.notes ? `<div class="csp-style-1a3fd15b9e">${esc(m.notes)}</div>` : ''}
           </div>
-          <div style="flex-shrink:0; display:flex; gap:.25rem; align-items:flex-start;">
-            ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
-              onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button>` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
-            ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
+          <div class="csp-style-4dcb09964b">
+            ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline csp-style-6fe47583b2"
+              data-csp-onclick="${sealDelegatedAction`ViewMilestones.completeMilestone('${m.id}')`}">✓</button>` : ''}
+            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewMilestones.openEditModal('${m.id}')`}">Edit</button>` : ''}
+            ${Auth.can(['ADMIN']) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewMilestones.deleteMilestone('${m.id}')`}">✕</button>` : ''}
           </div>
         </div>`;
     }).join('');
 
-    return `<div class="card" style="padding:1rem;">${nodes}</div>`;
+    return `<div class="card csp-style-c951e35a79">${nodes}</div>`;
   }
 
   /* ── table view ─────────────────────────────────────────────────────── */
@@ -271,7 +271,7 @@ const ViewMilestones = (() => {
     if (milestones.length === 0) {
       return `<div class="empty-state">
         <p>No milestones yet.</p>
-        ${canEdit ? `<button class="btn btn-primary" onclick="ViewMilestones.openAddModal('${projectId}')">+ Add First Milestone</button>` : ''}
+        ${canEdit ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMilestones.openAddModal('${projectId}')`}">+ Add First Milestone</button>` : ''}
       </div>`;
     }
 
@@ -281,26 +281,26 @@ const ViewMilestones = (() => {
       const wo   = m.linkedWorkOrderId ? WorkOrders.find(m.linkedWorkOrderId) : null;
       return `
         <tr>
-          <td><span class="font-mono" style="font-size:.8125rem;">${m.milestoneCode || '—'}</span></td>
-          <td><span style="font-weight:600;">${icon} ${m.title}</span></td>
+          <td><span class="font-mono csp-style-7962ce13f7">${m.milestoneCode || '—'}</span></td>
+          <td><span class="csp-style-0b87e9e0af">${icon} ${esc(m.title)}</span></td>
           <td><span class="badge badge-outline">${m.category}</span></td>
           <td>${fmtDate(m.plannedDate)}</td>
           <td>${fmtDate(m.forecastDate)}</td>
           <td>${fmtDate(m.actualDate)}</td>
           <td>${m.owner || '—'}</td>
-          <td>${wo ? `<span class="badge badge-info font-mono" style="font-size:.75rem;">${wo.workOrderCode}</span>` : '—'}</td>
+          <td>${wo ? `<span class="badge badge-info font-mono csp-style-a5982facce">${wo.workOrderCode}</span>` : '—'}</td>
           <td>${ragBadge(rag)}</td>
-          <td style="white-space:nowrap;">
-            ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline" style="color:#22c55e;"
-              onclick="ViewMilestones.completeMilestone('${m.id}')">✓</button> ` : ''}
-            ${canEdit ? `<button class="btn btn-sm btn-outline" onclick="ViewMilestones.openEditModal('${m.id}')">Edit</button>` : ''}
-            ${Auth.can(['ADMIN']) ? ` <button class="btn btn-sm btn-danger" onclick="ViewMilestones.deleteMilestone('${m.id}')">✕</button>` : ''}
+          <td class="csp-style-a9efa5449f">
+            ${canEdit && rag !== 'COMPLETED' ? `<button class="btn btn-sm btn-outline csp-style-6fe47583b2"
+              data-csp-onclick="${sealDelegatedAction`ViewMilestones.completeMilestone('${m.id}')`}">✓</button> ` : ''}
+            ${canEdit ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewMilestones.openEditModal('${m.id}')`}">Edit</button>` : ''}
+            ${Auth.can(['ADMIN']) ? ` <button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewMilestones.deleteMilestone('${m.id}')`}">✕</button>` : ''}
           </td>
         </tr>`;
     }).join('');
 
     return `
-      <div class="card" style="padding:0; overflow-x:auto;">
+      <div class="card csp-style-2163497481">
         <table class="data-table">
           <thead><tr>
             <th>Code</th><th>Title</th><th>Category</th><th>Planned</th><th>Forecast</th>
@@ -353,12 +353,12 @@ const ViewMilestones = (() => {
 
     Modal.open('Add Milestone', `
       <div class="form-group">
-        <label for="ms-title" class="form-label">Title <span style="color:#ef4444">*</span></label>
+        <label for="ms-title" class="form-label">Title <span class="csp-style-b0eb59c131">*</span></label>
         <input type="text" id="ms-title" class="form-control" placeholder="e.g. Equipment delivery to site" />
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
+      <div class="csp-style-4f96fd12b6">
         <div class="form-group">
-          <label for="ms-category" class="form-label">Category <span style="color:#ef4444">*</span></label>
+          <label for="ms-category" class="form-label">Category <span class="csp-style-b0eb59c131">*</span></label>
           <select id="ms-category" class="form-control">${catOptions}</select>
         </div>
         <div class="form-group">
@@ -370,9 +370,9 @@ const ViewMilestones = (() => {
         <label for="ms-description" class="form-label">Description</label>
         <textarea id="ms-description" class="form-control" rows="2" placeholder="Details..."></textarea>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
+      <div class="csp-style-4f96fd12b6">
         <div class="form-group">
-          <label for="ms-planned" class="form-label">Planned Date <span style="color:#ef4444">*</span></label>
+          <label for="ms-planned" class="form-label">Planned Date <span class="csp-style-b0eb59c131">*</span></label>
           <input type="date" id="ms-planned" class="form-control" />
         </div>
         <div class="form-group">
@@ -399,9 +399,9 @@ const ViewMilestones = (() => {
         <label for="ms-notes" class="form-label">Notes</label>
         <textarea id="ms-notes" class="form-control" rows="2" placeholder="Any additional notes..."></textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMilestones.createMilestone('${projectId}')">Create Milestone</button>
+      <div class="csp-style-a515b617fa">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMilestones.createMilestone('${projectId}')`}">Create Milestone</button>
       </div>
     `, 'md');
   }
@@ -470,10 +470,10 @@ const ViewMilestones = (() => {
 
     Modal.open(`Edit Milestone — ${m.milestoneCode}`, `
       <div class="form-group">
-        <label for="ms-title" class="form-label">Title <span style="color:#ef4444">*</span></label>
-        <input type="text" id="ms-title" class="form-control" value="${m.title}" />
+        <label for="ms-title" class="form-label">Title <span class="csp-style-b0eb59c131">*</span></label>
+        <input type="text" id="ms-title" class="form-control" value="${esc(m.title)}" />
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:.75rem;">
+      <div class="csp-style-4f96fd12b6">
         <div class="form-group">
           <label for="ms-category" class="form-label">Category</label>
           <select id="ms-category" class="form-control">${catOptions}</select>
@@ -485,11 +485,11 @@ const ViewMilestones = (() => {
       </div>
       <div class="form-group">
         <label for="ms-description" class="form-label">Description</label>
-        <textarea id="ms-description" class="form-control" rows="2">${m.description || ''}</textarea>
+        <textarea id="ms-description" class="form-control" rows="2">${esc(m.description || '')}</textarea>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:.75rem;">
+      <div class="csp-style-5c353624f1">
         <div class="form-group">
-          <label for="ms-planned" class="form-label">Planned Date <span style="color:#ef4444">*</span></label>
+          <label for="ms-planned" class="form-label">Planned Date <span class="csp-style-b0eb59c131">*</span></label>
           <input type="date" id="ms-planned" class="form-control" value="${m.plannedDate || ''}" />
         </div>
         <div class="form-group">
@@ -518,11 +518,11 @@ const ViewMilestones = (() => {
       </div>
       <div class="form-group">
         <label for="ms-notes" class="form-label">Notes</label>
-        <textarea id="ms-notes" class="form-control" rows="2">${m.notes || ''}</textarea>
+        <textarea id="ms-notes" class="form-control" rows="2">${esc(m.notes || '')}</textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewMilestones.updateMilestone('${id}')">Save Changes</button>
+      <div class="csp-style-a515b617fa">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewMilestones.updateMilestone('${id}')`}">Save Changes</button>
       </div>
     `, 'md');
   }
@@ -593,11 +593,11 @@ const ViewMilestones = (() => {
     if (!m) return;
 
     Modal.open('Delete Milestone', `
-      <p>Delete <strong>${m.milestoneCode} — ${m.title}</strong>?</p>
-      <p style="color:var(--color-text-muted); font-size:.875rem; margin-top:.5rem;">This action cannot be undone.</p>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewMilestones._confirmDelete('${id}')">Delete</button>
+      <p>Delete <strong>${m.milestoneCode} — ${esc(m.title)}</strong>?</p>
+      <p class="csp-style-fc2e96b6b7">This action cannot be undone.</p>
+      <div class="csp-style-a515b617fa">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewMilestones._confirmDelete('${id}')`}">Delete</button>
       </div>
     `, 'sm');
   }
@@ -625,19 +625,19 @@ const ViewMilestones = (() => {
       const icon     = CATEGORY_ICONS[m.category] || '';
       return `<tr>
         <td>${m.milestoneCode || '—'}</td>
-        <td>${icon} ${m.title}</td>
+        <td>${icon} ${esc(m.title)}</td>
         <td>${m.category}</td>
         <td>${fmtDate(m.plannedDate)}</td>
         <td>${fmtDate(m.forecastDate)}</td>
         <td>${fmtDate(m.actualDate)}</td>
         <td>${m.owner || '—'}</td>
-        <td style="text-align:center;">
-          <span style="display:inline-block; padding:.2rem .6rem; border-radius:4px;
+        <td class="csp-style-dac4fe6c9b">
+          <span data-csp-style="display:inline-block; padding:.2rem .6rem; border-radius:4px;
             background:${ragColor}22; color:${ragColor}; font-weight:700; font-size:.75rem; border:1px solid ${ragColor};">
             ${rag}
           </span>
         </td>
-        <td>${m.notes || '—'}</td>
+        <td>${esc(m.notes || '—')}</td>
       </tr>`;
     }).join('');
 
@@ -657,7 +657,7 @@ const ViewMilestones = (() => {
 </style>
 </head><body>
 <h1>Milestone Tracker — ${project.projectCode}</h1>
-<p>${project.title} · ${project.clientName} · Printed: ${new Date().toLocaleDateString('en-ZA')}</p>
+<p>${esc(project.title)} · ${esc(project.clientName)} · Printed: ${new Date().toLocaleDateString('en-ZA')}</p>
 <table>
   <thead><tr>
     <th>Code</th><th>Title</th><th>Category</th><th>Planned</th><th>Forecast</th>

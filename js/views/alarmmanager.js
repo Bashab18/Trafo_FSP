@@ -33,7 +33,7 @@
  *   seedDemoAlarms()                 — insert demo alarm events (idempotent)
  */
 
-const ViewAlarmManager = (() => {
+const ViewAlarmManager = globalThis.ViewAlarmManager = (() => {
 
   /* ── Alarm type metadata ─────────────────────────────────────────────── */
   const ALARM_META = {
@@ -203,43 +203,39 @@ const ViewAlarmManager = (() => {
     const hasCrit    = criticals.length > 0;
 
     return `
-      <div style="display:flex; gap:.75rem; flex-wrap:wrap; margin-bottom:1.25rem;">
-        <div class="card" style="flex:1; min-width:140px; padding:.875rem 1.125rem;
-                                  display:flex; align-items:center; gap:.75rem;">
+      <div class="csp-style-1570d78728">
+        <div class="card csp-style-40e54f21ed">
           <span class="${hasCrit ? 'alarm-bell-pulse' : 'alarm-bell-idle'}">&#x1F514;</span>
           <div>
-            <div style="font-size:1.625rem; font-weight:800; line-height:1;
+            <div data-csp-style="font-size:1.625rem; font-weight:800; line-height:1;
                         color:${hasCrit ? '#ef4444' : active.length ? '#f59e0b' : 'var(--color-text)'};">
               ${active.length}
             </div>
-            <div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.2rem;">Active Alarms</div>
+            <div class="csp-style-6958f7ebb6">Active Alarms</div>
           </div>
         </div>
-        <div class="card" style="flex:1; min-width:140px; padding:.875rem 1.125rem;
-                                  display:flex; align-items:center; gap:.75rem;">
-          <span style="font-size:1.4rem;">&#x26A0;</span>
+        <div class="card csp-style-40e54f21ed">
+          <span class="csp-style-362aad8a6f">&#x26A0;</span>
           <div>
-            <div style="font-size:1.625rem; font-weight:800; line-height:1;
+            <div data-csp-style="font-size:1.625rem; font-weight:800; line-height:1;
                         color:${criticals.length > 0 ? '#ef4444' : 'var(--color-text)'};">
               ${criticals.length}
             </div>
-            <div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.2rem;">Critical</div>
+            <div class="csp-style-6958f7ebb6">Critical</div>
           </div>
         </div>
-        <div class="card" style="flex:1; min-width:140px; padding:.875rem 1.125rem;
-                                  display:flex; align-items:center; gap:.75rem;">
-          <span style="font-size:1.4rem;">&#x2713;</span>
+        <div class="card csp-style-40e54f21ed">
+          <span class="csp-style-362aad8a6f">&#x2713;</span>
           <div>
-            <div style="font-size:1.625rem; font-weight:800; line-height:1;">${acked.length}</div>
-            <div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.2rem;">Acknowledged</div>
+            <div class="csp-style-eb14210c60">${acked.length}</div>
+            <div class="csp-style-6958f7ebb6">Acknowledged</div>
           </div>
         </div>
-        <div class="card" style="flex:1; min-width:140px; padding:.875rem 1.125rem;
-                                  display:flex; align-items:center; gap:.75rem;">
-          <span style="font-size:1.4rem;">&#x1F4CA;</span>
+        <div class="card csp-style-40e54f21ed">
+          <span class="csp-style-362aad8a6f">&#x1F4CA;</span>
           <div>
-            <div style="font-size:1.625rem; font-weight:800; line-height:1;">${all.length}</div>
-            <div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.2rem;">Total Events</div>
+            <div class="csp-style-eb14210c60">${all.length}</div>
+            <div class="csp-style-6958f7ebb6">Total Events</div>
           </div>
         </div>
       </div>`;
@@ -249,13 +245,13 @@ const ViewAlarmManager = (() => {
   function _tabBtn(tab, labelHtml, transformerId) {
     const active = _currentTab === tab;
     return `<button
-      style="padding:.5rem 1.125rem; font-size:.875rem;
+      data-csp-style="padding:.5rem 1.125rem; font-size:.875rem;
              font-weight:${active ? '600' : '500'};
              background: none; border: none; cursor: pointer;
              border-bottom: ${active ? '2px solid var(--color-primary)' : '2px solid transparent'};
              color: ${active ? 'var(--color-primary)' : 'var(--color-text-muted)'};
              margin-bottom: -2px;"
-      onclick="ViewAlarmManager.switchTab('${tab}','${transformerId}')"
+      data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.switchTab('${tab}','${transformerId}')`}"
     >${labelHtml}</button>`;
   }
 
@@ -299,7 +295,7 @@ const ViewAlarmManager = (() => {
     renderMain(`
       <div class="page-header">
         <div>
-          <h2 class="page-title" style="display:flex; align-items:center; gap:.4rem;">
+          <h2 class="page-title csp-style-cc3b1e5cc1">
             <span class="${hasCrit ? 'alarm-bell-pulse' : 'alarm-bell-idle'}">&#x1F514;</span>
             Alarm Manager
           </h2>
@@ -309,14 +305,14 @@ const ViewAlarmManager = (() => {
 
       ${_statsBar(null)}
 
-      <div class="card" style="padding:0; overflow-x:auto;">
+      <div class="card csp-style-2163497481">
         <table class="data-table">
           <thead>
             <tr>
               <th>Transformer</th>
               <th>Project / Substation</th>
-              <th style="text-align:center;">Active</th>
-              <th style="text-align:center;">Acked</th>
+              <th class="csp-style-dac4fe6c9b">Active</th>
+              <th class="csp-style-dac4fe6c9b">Acked</th>
               <th>Worst Severity</th>
               <th>Last Raised</th>
               <th>Actions</th>
@@ -335,37 +331,37 @@ const ViewAlarmManager = (() => {
 
               return `<tr>
                 <td>
-                  <div style="font-weight:600; color:var(--color-primary); cursor:pointer;"
-                       onclick="ViewAlarmManager.render('${t.id}')">
+                  <div class="csp-style-8ae9cd037f"
+                       data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.render('${t.id}')`}">
                     ${t.tagNumber}
                   </div>
-                  <div style="font-size:.78rem; color:var(--color-text-muted);"
-                       class="font-mono">${t.serialNumber}</div>
+                  <div
+                       class="font-mono csp-style-bb05161593">${t.serialNumber}</div>
                 </td>
-                <td style="font-size:.85rem;">
-                  ${sub}${proj ? ` <span style="opacity:.6;">· ${proj.projectCode}</span>` : ''}
+                <td class="csp-style-9d56aaf28c">
+                  ${sub}${proj ? ` <span class="csp-style-7330f2a294">· ${proj.projectCode}</span>` : ''}
                 </td>
-                <td style="text-align:center;">
+                <td class="csp-style-dac4fe6c9b">
                   ${active.length > 0
                     ? `<span class="badge badge-danger">${active.length}</span>`
-                    : `<span style="color:var(--color-text-muted)">0</span>`}
+                    : `<span class="csp-style-e5242a0e2c">0</span>`}
                 </td>
-                <td style="text-align:center;">
+                <td class="csp-style-dac4fe6c9b">
                   ${acked.length > 0
                     ? `<span class="badge badge-warning">${acked.length}</span>`
-                    : `<span style="color:var(--color-text-muted)">0</span>`}
+                    : `<span class="csp-style-e5242a0e2c">0</span>`}
                 </td>
                 <td>
                   ${worstSev
                     ? `<span class="badge ${SEV_BADGE[worstSev]}">${worstSev}</span>`
-                    : `<span style="color:var(--color-text-muted)">—</span>`}
+                    : `<span class="csp-style-e5242a0e2c">—</span>`}
                 </td>
-                <td style="font-size:.82rem;">
-                  ${recent ? fmtDateTime(recent.raisedAt) : `<span style="color:var(--color-text-muted)">—</span>`}
+                <td class="csp-style-f6909f80c2">
+                  ${recent ? fmtDateTime(recent.raisedAt) : `<span class="csp-style-e5242a0e2c">—</span>`}
                 </td>
                 <td>
                   <button class="btn btn-sm btn-outline"
-                          onclick="ViewAlarmManager.render('${t.id}')">View</button>
+                          data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.render('${t.id}')`}">View</button>
                 </td>
               </tr>`;
             }).join('')}
@@ -396,17 +392,17 @@ const ViewAlarmManager = (() => {
             ${t.serialNumber} · ${t.mvaRating} MVA${proj ? ` · ${proj.substationName}` : ''}
           </p>
         </div>
-        <div style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;">
-          <button class="btn btn-outline" onclick="ViewAlarmManager.render()">
+        <div class="csp-style-cd2bb5f98c">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.render()`}">
             &#8592; Fleet View
           </button>
           <button class="btn btn-outline"
-                  onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                  data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}')`}">
             + Add Config
           </button>
           ${active.length > 0 ? `
             <button class="btn btn-danger"
-                    onclick="ViewAlarmManager._promptAckAll('${transformerId}')">
+                    data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._promptAckAll('${transformerId}')`}">
               Acknowledge All (${active.length})
             </button>` : ''}
         </div>
@@ -415,10 +411,10 @@ const ViewAlarmManager = (() => {
       ${_statsBar(transformerId)}
 
       <!-- Tabs -->
-      <div style="display:flex; gap:0; border-bottom:2px solid var(--color-border); margin-bottom:1.25rem;">
+      <div class="csp-style-e8f4f0c352">
         ${_tabBtn('active',
           `Active Alarms${active.length > 0
-            ? ` <span class="badge badge-danger" style="margin-left:.25rem;">${active.length}</span>`
+            ? ` <span class="badge badge-danger csp-style-68967240ab">${active.length}</span>`
             : ''}`,
           transformerId)}
         ${_tabBtn('history', 'Alarm History', transformerId)}
@@ -456,7 +452,7 @@ const ViewAlarmManager = (() => {
     if (alarms.length === 0) {
       return `<div class="empty-state">
         <p>No active alarms for this transformer.</p>
-        <p style="font-size:.82rem; color:var(--color-text-muted); margin-top:.5rem;">
+        <p class="csp-style-0f2339615b">
           All alarms are acknowledged or resolved, or no thresholds have been breached.
         </p>
       </div>`;
@@ -469,46 +465,44 @@ const ViewAlarmManager = (() => {
       const unit     = e.unit !== undefined ? e.unit : (meta.unit || '');
 
       return `
-        <div style="border-left:4px solid ${border}; border-radius:6px;
+        <div data-csp-style="border-left:4px solid ${border}; border-radius:6px;
                     background:${bg}; padding:1rem; margin-bottom:.75rem;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:.5rem;">
-            <div style="display:flex; align-items:center; gap:.4rem; flex-wrap:wrap;">
-              <span style="font-size:1.2rem;">${meta.icon}</span>
+          <div class="csp-style-13ce9e87cc">
+            <div class="csp-style-f3053798ea">
+              <span class="csp-style-da71aab0cc">${meta.icon}</span>
               <strong>${meta.label}</strong>
-              <span class="badge ${SEV_BADGE[e.severity] || 'badge-outline'}" style="margin-left:.25rem;">
+              <span class="badge ${SEV_BADGE[e.severity] || 'badge-outline'} csp-style-68967240ab">
                 ${e.severity}
               </span>
               ${STATUS_BADGE.ACTIVE}
             </div>
-            <span style="font-size:.75rem; color:var(--color-text-muted); white-space:nowrap;">
+            <span class="csp-style-015d2ef4e1">
               ${fmtDateTime(e.raisedAt)}
             </span>
           </div>
 
           ${e.message ? `
-            <div style="margin-top:.5rem; font-size:.875rem; color:var(--color-text);">
+            <div class="csp-style-9befa72077">
               ${e.message}
             </div>` : ''}
 
           ${(e.value !== null && e.value !== undefined && e.threshold) ? `
-            <div style="margin-top:.35rem; font-size:.8125rem; color:var(--color-text-muted);">
-              Measured: <strong style="color:${border};">${e.value}${unit ? ' ' + unit : ''}</strong>
+            <div class="csp-style-1f61c8cdaf">
+              Measured: <strong data-csp-style="color:${border};">${e.value}${unit ? ' ' + unit : ''}</strong>
               — Threshold: <strong>${e.threshold}${unit ? ' ' + unit : ''}</strong>
             </div>` : ''}
 
-          <div style="margin-top:.875rem; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
-            <input type="text"
+          <div class="csp-style-31ccb66493">
+            <input class="csp-style-c95dfba992" type="text"
                    id="ack-note-${e.id}"
                    placeholder="Acknowledgement note (optional)"
-                   style="flex:1; min-width:160px; padding:.375rem .5rem;
-                          border:1px solid var(--color-border); border-radius:4px;
-                          font-size:.8125rem; background:var(--color-bg,#fff);"/>
+                  />
             <button class="btn btn-sm btn-primary"
-                    onclick="ViewAlarmManager.acknowledge('${e.id}')">
+                    data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.acknowledge('${e.id}')`}">
               &#10003; Acknowledge
             </button>
             <button class="btn btn-sm btn-outline"
-                    onclick="ViewAlarmManager.resolve('${e.id}')">
+                    data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.resolve('${e.id}')`}">
               &#10003;&#10003; Resolve
             </button>
           </div>
@@ -534,24 +528,24 @@ const ViewAlarmManager = (() => {
     const page       = closed.slice(offset, offset + PAGE_SIZE);
 
     const pager = totalPages > 1 ? `
-      <div style="display:flex; gap:.5rem; justify-content:center; margin-top:1rem; align-items:center;">
+      <div class="csp-style-fa1c3d5852">
         <button class="btn btn-sm btn-outline"
                 ${_historyPage <= 1 ? 'disabled' : ''}
-                onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage - 1})">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._histPage('${transformerId}', ${_historyPage - 1})`}">
           &larr; Prev
         </button>
-        <span style="font-size:.82rem; color:var(--color-text-muted);">
+        <span class="csp-style-0912494fd9">
           Page ${_historyPage} of ${totalPages}
         </span>
         <button class="btn btn-sm btn-outline"
                 ${_historyPage >= totalPages ? 'disabled' : ''}
-                onclick="ViewAlarmManager._histPage('${transformerId}', ${_historyPage + 1})">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._histPage('${transformerId}', ${_historyPage + 1})`}">
           Next &rarr;
         </button>
       </div>` : '';
 
     return `
-      <div class="card" style="padding:0; overflow-x:auto;">
+      <div class="card csp-style-2163497481">
         <table class="data-table">
           <thead>
             <tr>
@@ -573,32 +567,31 @@ const ViewAlarmManager = (() => {
 
               return `<tr>
                 <td>
-                  <span style="margin-right:.3rem;">${meta.icon}</span>
-                  <span style="font-size:.85rem; font-weight:500;">${meta.label}</span>
+                  <span class="csp-style-32ea9d3d42">${meta.icon}</span>
+                  <span class="csp-style-1374140f75">${meta.label}</span>
                 </td>
                 <td>
                   <span class="badge ${SEV_BADGE[e.severity] || 'badge-outline'}">${e.severity}</span>
                 </td>
                 <td>${STATUS_BADGE[e.status] || e.status}</td>
-                <td style="font-size:.82rem;">
+                <td class="csp-style-f6909f80c2">
                   ${e.value !== null && e.value !== undefined
                     ? `<strong>${e.value}</strong>${unit ? ' ' + unit : ''} / ${e.threshold}${unit ? ' ' + unit : ''}`
-                    : '<span style="color:var(--color-text-muted)">—</span>'}
+                    : '<span class="csp-style-e5242a0e2c">—</span>'}
                 </td>
-                <td style="font-size:.82rem;">${fmtDateTime(e.raisedAt)}</td>
-                <td style="font-size:.82rem;">
-                  ${e.acknowledgedAt ? fmtDateTime(e.acknowledgedAt) : '<span style="color:var(--color-text-muted)">—</span>'}
+                <td class="csp-style-f6909f80c2">${fmtDateTime(e.raisedAt)}</td>
+                <td class="csp-style-f6909f80c2">
+                  ${e.acknowledgedAt ? fmtDateTime(e.acknowledgedAt) : '<span class="csp-style-e5242a0e2c">—</span>'}
                 </td>
-                <td style="font-size:.82rem;">
-                  ${e.resolvedAt ? fmtDateTime(e.resolvedAt) : '<span style="color:var(--color-text-muted)">—</span>'}
+                <td class="csp-style-f6909f80c2">
+                  ${e.resolvedAt ? fmtDateTime(e.resolvedAt) : '<span class="csp-style-e5242a0e2c">—</span>'}
                 </td>
-                <td style="font-size:.78rem; max-width:160px; white-space:normal;
-                           color:var(--color-text-muted);">
-                  ${e.notes || '—'}
+                <td class="csp-style-8b3d542418">
+                  ${esc(e.notes || '—')}
                 </td>
                 <td>
                   ${e.status === 'ACKNOWLEDGED' ? `<button class="btn btn-sm btn-outline"
-                          onclick="ViewAlarmManager.resolve('${e.id}')">&#10003;&#10003; Resolve</button>` : ''}
+                          data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.resolve('${e.id}')`}">&#10003;&#10003; Resolve</button>` : ''}
                 </td>
               </tr>`;
             }).join('')}
@@ -624,9 +617,9 @@ const ViewAlarmManager = (() => {
     const canAdmin = Auth.can(['ADMIN']);
 
     return `
-      <div style="display:flex; justify-content:flex-end; margin-bottom:.75rem;">
+      <div class="csp-style-1069787e41">
         <button class="btn btn-sm btn-primary"
-                onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}')`}">
           + Add Config
         </button>
       </div>
@@ -634,12 +627,12 @@ const ViewAlarmManager = (() => {
       ${configs.length === 0
         ? `<div class="empty-state">
              <p>No alarm configurations for this transformer.</p>
-             <button class="btn btn-primary" style="margin-top:.75rem;"
-                     onclick="ViewAlarmManager.openConfigModal('${transformerId}')">
+             <button class="btn btn-primary csp-style-03e223056b"
+                     data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}')`}">
                + Add First Config
              </button>
            </div>`
-        : `<div class="card" style="padding:0; overflow-x:auto;">
+        : `<div class="card csp-style-2163497481">
              <table class="data-table">
                <thead>
                  <tr>
@@ -657,39 +650,39 @@ const ViewAlarmManager = (() => {
                    const meta = ALARM_META[c.alarmType] || { label: c.alarmType, icon: '&#x26A0;', severity: 'WARNING' };
                    return `<tr>
                      <td>
-                       <span style="margin-right:.3rem;">${meta.icon}</span>
-                       <span style="font-weight:500;">${meta.label}</span>
+                       <span class="csp-style-32ea9d3d42">${meta.icon}</span>
+                       <span class="csp-style-be39d6e21a">${meta.label}</span>
                      </td>
-                     <td style="font-weight:600;">${c.threshold}</td>
-                     <td style="font-size:.82rem;">${c.unit || '—'}</td>
+                     <td class="csp-style-0b87e9e0af">${c.threshold}</td>
+                     <td class="csp-style-f6909f80c2">${esc(c.unit || '—')}</td>
                      <td>
                        <span class="badge ${SEV_BADGE[meta.severity] || 'badge-outline'}">
                          ${meta.severity}
                        </span>
                      </td>
-                     <td style="font-size:.8rem;">
+                     <td class="csp-style-b8aeedb644">
                        ${(c.notifyRoles || []).length > 0
                          ? c.notifyRoles.join(', ')
-                         : '<span style="color:var(--color-text-muted)">—</span>'}
+                         : '<span class="csp-style-e5242a0e2c">—</span>'}
                      </td>
                      <td>
-                       <label style="display:flex; align-items:center; gap:.4rem; cursor:pointer;">
-                         <input type="checkbox"
+                       <label class="csp-style-8f3cc4dee8">
+                         <input class="csp-style-63d058f849" type="checkbox"
                                 ${c.isEnabled ? 'checked' : ''}
-                                onchange="ViewAlarmManager.toggleConfig('${c.id}')"
-                                style="cursor:pointer;"/>
-                         <span style="font-size:.82rem;">${c.isEnabled ? 'Active' : 'Paused'}</span>
+                                data-csp-onchange="${sealDelegatedAction`ViewAlarmManager.toggleConfig('${c.id}')`}"
+                               />
+                         <span class="csp-style-f6909f80c2">${c.isEnabled ? 'Active' : 'Paused'}</span>
                        </label>
                      </td>
                      <td>
-                       <div style="display:flex; gap:.375rem; flex-wrap:wrap;">
+                       <div class="csp-style-035123bf3e">
                          <button class="btn btn-sm btn-outline"
-                                 onclick="ViewAlarmManager.openConfigModal('${transformerId}','${c.id}')">
+                                 data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.openConfigModal('${transformerId}','${c.id}')`}">
                            Edit
                          </button>
                          ${canAdmin ? `
                            <button class="btn btn-sm btn-danger"
-                                   onclick="ViewAlarmManager.deleteConfig('${c.id}')">
+                                   data-csp-onclick="${sealDelegatedAction`ViewAlarmManager.deleteConfig('${c.id}')`}">
                              Delete
                            </button>` : ''}
                        </div>
@@ -724,26 +717,26 @@ const ViewAlarmManager = (() => {
     }).join('');
 
     const roleOptions = ['ADMIN', 'SERVICE_MANAGER', 'PLANT_HEAD', 'MANUFACTURER_ENGINEER', 'QA_INSPECTOR', 'SAFETY_OFFICER'].map(role => `
-      <label style="display:flex; align-items:center; gap:.35rem; cursor:pointer; font-size:.85rem;">
-        <input type="checkbox" value="${role}"
+      <label class="csp-style-352b3dd61b">
+        <input class="csp-style-63d058f849" type="checkbox" value="${role}"
                ${(v.notifyRoles || []).includes(role) ? 'checked' : ''}
-               name="notifyRole" style="cursor:pointer;"/>
+               name="notifyRole"/>
         ${role}
       </label>`).join('');
 
     Modal.open(
       `${isEdit ? 'Edit' : 'Add'} Alarm Config — ${t.tagNumber}`,
       `
-        <form id="alarm-config-form" onsubmit="ViewAlarmManager._saveConfig(event,'${transformerId}',${configId ? `'${configId}'` : 'null'})">
+        <form id="alarm-config-form" data-csp-onsubmit="${sealDelegatedAction`ViewAlarmManager._saveConfig(event,'${transformerId}',${configId || null})`}">
           <div class="form-group">
             <label for="ac-type" class="form-label">Alarm Type *</label>
             <select id="ac-type" name="alarmType" class="form-control" required
-                    onchange="ViewAlarmManager._fillConfigDefaults()">
+                    data-csp-onchange="${sealDelegatedAction`ViewAlarmManager._fillConfigDefaults()`}">
               ${typeOptions}
             </select>
           </div>
 
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+          <div class="csp-style-de52b21370">
             <div class="form-group">
               <label for="ac-threshold" class="form-label">Threshold *</label>
               <input id="ac-threshold" name="threshold" type="number" step="any"
@@ -761,21 +754,21 @@ const ViewAlarmManager = (() => {
 
           <div class="form-group">
             <label class="form-label">Notify Roles</label>
-            <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:.35rem;">
+            <div class="csp-style-aece62ae5d">
               ${roleOptions}
             </div>
           </div>
 
           <div class="form-group">
-            <label style="display:flex; align-items:center; gap:.5rem; cursor:pointer; font-size:.875rem;">
-              <input id="ac-enabled" type="checkbox"
-                     ${v.isEnabled !== false ? 'checked' : ''} style="cursor:pointer;"/>
+            <label class="csp-style-d8b5b8e4f8">
+              <input class="csp-style-63d058f849" id="ac-enabled" type="checkbox"
+                     ${v.isEnabled !== false ? 'checked' : ''}/>
               Enable this alarm config immediately
             </label>
           </div>
 
-          <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-            <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+          <div class="csp-style-a515b617fa">
+            <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
             <button type="submit" class="btn btn-primary">
               ${isEdit ? 'Save Changes' : 'Add Config'}
             </button>
@@ -919,7 +912,7 @@ const ViewAlarmManager = (() => {
     if (active.length === 0) { toast('No active alarms to acknowledge', 'danger'); return; }
 
     Modal.open('Acknowledge All Active Alarms', `
-      <p style="margin-bottom:.75rem; font-size:.875rem;">
+      <p class="csp-style-6a9f11570f">
         Acknowledging <strong>${active.length}</strong>
         active alarm${active.length !== 1 ? 's' : ''}.
         Add an optional note:
@@ -929,10 +922,10 @@ const ViewAlarmManager = (() => {
         <textarea id="ack-all-note" class="form-control" rows="3"
                   placeholder="Reason for bulk acknowledgement…"></textarea>
       </div>
-      <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+      <div class="csp-style-a515b617fa">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button class="btn btn-danger"
-                onclick="ViewAlarmManager._doAckAll('${transformerId}')">
+                data-csp-onclick="${sealDelegatedAction`ViewAlarmManager._doAckAll('${transformerId}')`}">
           Acknowledge All
         </button>
       </div>

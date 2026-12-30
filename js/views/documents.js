@@ -12,7 +12,7 @@
  *         createdAt, updatedAt
  */
 
-const ViewDocuments = (() => {
+const ViewDocuments = globalThis.ViewDocuments = (() => {
 
   /* ── Constants ────────────────────────────────────────────────────────── */
   const DOC_TYPES = [
@@ -63,6 +63,27 @@ const ViewDocuments = (() => {
   function canWrite()    { return Auth.can(WRITE_ROLES); }
   function isApprover()  { return Auth.can(APPROVER_ROLES); }
 
+  /* A document is written by its creator until it is approved; then only a new
+     revision changes it. Approval follows review, by somebody who did not write it. */
+  const OPEN_STATUSES = ['DRAFT', 'UNDER_REVIEW'];
+  const NEXT_STATUSES = {
+    DRAFT:        ['UNDER_REVIEW', 'SUPERSEDED', 'OBSOLETE'],
+    UNDER_REVIEW: ['DRAFT', 'APPROVED', 'SUPERSEDED', 'OBSOLETE'],
+    APPROVED:     ['SUPERSEDED', 'OBSOLETE'],
+    SUPERSEDED:   ['OBSOLETE'],
+    OBSOLETE:     [],
+  };
+  const STEP_FIELDS = { DRAFT: ['reviewedById'], UNDER_REVIEW: ['reviewedById'], APPROVED: ['reviewedById', 'issueDate'] };
+  let _opened = {};   // the form as it was opened, to tell what the user changed
+
+  function canApproveDoc(d) {
+    return isApprover() && d.preparedById !== Auth.currentUser()?.id && !Auth.wrote(d);
+  }
+  function statusChoices(d) {
+    if (!d) return OPEN_STATUSES;
+    return [d.status, ...(NEXT_STATUSES[d.status] || OPEN_STATUSES).filter(s => s !== 'APPROVED' || canApproveDoc(d))];
+  }
+
   function userName(id) {
     if (!id) return '—';
     const u = DB.find('users', id);
@@ -79,14 +100,14 @@ const ViewDocuments = (() => {
       OBSOLETE:     'badge-outline',
     };
     const cls   = map[status] || 'badge-outline';
-    const style = status === 'OBSOLETE' ? ' style="text-decoration:line-through;color:var(--color-text-muted)"' : '';
+    const style = status === 'OBSOLETE' ? ' data-csp-style="text-decoration:line-through;color:var(--color-text-muted)"' : '';
     return `<span class="badge ${cls}"${style}>${status.replace('_', ' ')}</span>`;
   }
 
   /* ── Type icon + label ────────────────────────────────────────────────── */
   function typeCell(docType) {
     const m = TYPE_META[docType] || TYPE_META.OTHER;
-    return `${m.icon} <span style="font-size:.8125rem">${m.label}</span>`;
+    return `${m.icon} <span class="csp-style-d04bb165c0">${m.label}</span>`;
   }
 
   /* ── KPI row ──────────────────────────────────────────────────────────── */
@@ -97,22 +118,22 @@ const ViewDocuments = (() => {
     const underReview = docs.filter(d => d.status === 'UNDER_REVIEW').length;
 
     return `
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.25rem">
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700">${total}</div>
-          <div style="font-size:.8125rem;color:var(--color-text-muted)">Total Documents</div>
+      <div class="csp-style-c30010f8ab">
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-62d7818fbd">${total}</div>
+          <div class="csp-style-5e7f229136">Total Documents</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-success)">${approved}</div>
-          <div style="font-size:.8125rem;color:var(--color-text-muted)">Approved</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-273ea42bb9">${approved}</div>
+          <div class="csp-style-5e7f229136">Approved</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-text-muted)">${draft}</div>
-          <div style="font-size:.8125rem;color:var(--color-text-muted)">Draft</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-684237862b">${draft}</div>
+          <div class="csp-style-5e7f229136">Draft</div>
         </div>
-        <div class="card" style="padding:1rem;text-align:center">
-          <div style="font-size:1.75rem;font-weight:700;color:var(--color-warning)">${underReview}</div>
-          <div style="font-size:.8125rem;color:var(--color-text-muted)">Under Review</div>
+        <div class="card csp-style-860db85bee">
+          <div class="csp-style-d64711b67c">${underReview}</div>
+          <div class="csp-style-5e7f229136">Under Review</div>
         </div>
       </div>`;
   }
@@ -127,25 +148,25 @@ const ViewDocuments = (() => {
     return docs.map(d => {
       const proj   = d.projectId   ? Projects.find(d.projectId)       : null;
       const fileRef = d.fileReference
-        ? `<span class="font-mono" style="font-size:.75rem;color:var(--color-text-muted)">${d.fileReference}</span>`
-        : '<span style="color:var(--color-text-muted)">—</span>';
+        ? `<span class="font-mono csp-style-2e62f17f77">${esc(d.fileReference)}</span>`
+        : '<span class="csp-style-e5242a0e2c">—</span>';
 
       return `<tr>
-        <td class="font-mono" style="white-space:nowrap;font-size:.8rem">${d.docCode}</td>
-        <td style="white-space:nowrap">${typeCell(d.docType)}</td>
+        <td class="font-mono csp-style-aedede40ce">${d.docCode}</td>
+        <td class="csp-style-86abdab991">${typeCell(d.docType)}</td>
         <td>
-          <div style="font-weight:600">${d.title}</div>
-          ${tagsText(d) ? `<div style="font-size:.75rem;color:var(--color-text-muted);margin-top:.15rem">${tagsText(d)}</div>` : ''}
+          <div class="csp-style-eed0f8fb89">${esc(d.title)}</div>
+          ${tagsText(d) ? `<div class="csp-style-3ceebecd37">${esc(tagsText(d))}</div>` : ''}
         </td>
-        <td style="text-align:center;font-weight:700">${d.revision || '—'}</td>
-        <td style="font-size:.8125rem">${proj ? proj.title : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+        <td class="csp-style-0a23f6601f">${esc(d.revision || '—')}</td>
+        <td class="csp-style-d04bb165c0">${proj ? esc(proj.title) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
         <td>${statusBadge(d.status)}</td>
-        <td style="font-size:.8125rem;white-space:nowrap">${fmtDate(d.issueDate)}</td>
+        <td class="csp-style-6faed9d053">${fmtDate(d.issueDate)}</td>
         <td>${fileRef}</td>
         <td>
-          ${canWrite() ? `<div style="display:flex;gap:.35rem;flex-wrap:nowrap">
-            <button class="btn btn-outline btn-sm" onclick="ViewDocuments.openEditModal('${d.id}')">${iconEdit()} Edit</button>
-            <button class="btn btn-danger btn-sm" onclick="ViewDocuments.deleteDocument('${d.id}')">${iconTrash()}</button>
+          ${canWrite() ? `<div class="csp-style-15e7356df2">
+            <button class="btn btn-outline btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDocuments.openEditModal('${d.id}')`}">${iconEdit()} Edit</button>
+            <button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewDocuments.deleteDocument('${d.id}')`}">${iconTrash()}</button>
           </div>` : ''}
         </td>
       </tr>`;
@@ -155,20 +176,20 @@ const ViewDocuments = (() => {
   /* ── Mini table for grouped views ────────────────────────────────────── */
   function miniTable(docs) {
     if (docs.length === 0) {
-      return `<div style="padding:.75rem 1rem;color:var(--color-text-muted);font-size:.8125rem">No documents</div>`;
+      return `<div class="csp-style-99a0ba8ea5">No documents</div>`;
     }
-    return `<table class="data-table" style="margin:0">
+    return `<table class="data-table csp-style-1169661891">
       <thead><tr>
         <th>Doc #</th><th>Type</th><th>Title</th><th>Rev</th><th>Status</th><th>Issue Date</th>
       </tr></thead>
       <tbody>
         ${docs.map(d => `<tr>
-          <td class="font-mono" style="font-size:.8rem">${d.docCode}</td>
-          <td style="white-space:nowrap">${typeCell(d.docType)}</td>
-          <td style="font-weight:600">${d.title}</td>
-          <td style="text-align:center;font-weight:700">${d.revision || '—'}</td>
+          <td class="font-mono csp-style-a726b01e4d">${d.docCode}</td>
+          <td class="csp-style-86abdab991">${typeCell(d.docType)}</td>
+          <td class="csp-style-eed0f8fb89">${esc(d.title)}</td>
+          <td class="csp-style-0a23f6601f">${esc(d.revision || '—')}</td>
           <td>${statusBadge(d.status)}</td>
-          <td style="font-size:.8125rem;white-space:nowrap">${fmtDate(d.issueDate)}</td>
+          <td class="csp-style-6faed9d053">${fmtDate(d.issueDate)}</td>
         </tr>`).join('')}
       </tbody>
     </table>`;
@@ -181,10 +202,10 @@ const ViewDocuments = (() => {
       { key: 'project', label: 'By Project' },
       { key: 'type',    label: 'By Type' },
     ];
-    return `<div class="tab-bar" style="margin-bottom:1.25rem">
+    return `<div class="tab-bar csp-style-3ffdc92604">
       ${tabs.map(t =>
         `<div class="tab-item${active === t.key ? ' active' : ''}"
-              onclick="ViewDocuments.switchTab('${t.key}')">${t.label}</div>`
+              data-tab="${t.key}" data-csp-onclick="${sealDelegatedAction`ViewDocuments.switchTab('${t.key}')`}">${t.label}</div>`
       ).join('')}
     </div>`;
   }
@@ -194,15 +215,15 @@ const ViewDocuments = (() => {
     const docs = allDocs();
     return `
       ${kpiRow(docs)}
-      <div style="margin-bottom:.75rem">
-        <input id="doc-search" class="form-control" style="max-width:360px"
+      <div class="csp-style-248fd4434b">
+        <input id="doc-search" class="form-control csp-style-4a724ce7ef"
                placeholder="Search title, number, tags…"
-               oninput="ViewDocuments.filterDocuments(this.value)">
+               data-csp-oninput="${sealDelegatedAction`ViewDocuments.filterDocuments(this.value)`}">
       </div>
       <div class="table-wrap">
         <table class="data-table" id="doc-table">
           <thead><tr>
-            <th>Doc #</th><th>Type</th><th>Title</th><th style="text-align:center">Rev</th>
+            <th>Doc #</th><th>Type</th><th>Title</th><th class="csp-style-91a87015f4">Rev</th>
             <th>Project</th><th>Status</th><th>Issue Date</th><th>File Reference</th><th>Actions</th>
           </tr></thead>
           <tbody id="doc-tbody">
@@ -228,8 +249,8 @@ const ViewDocuments = (() => {
 
     if (groups.every(g => g.docs.length === 0)) {
       return `<div class="empty-state"><p>No documents in the register yet.</p>
-        ${canWrite() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-          onclick="ViewDocuments.openAddModal()">+ Add First Document</button>` : ''}
+        ${canWrite() ? `<button class="btn btn-primary csp-style-8c40c9a553"
+          data-csp-onclick="${sealDelegatedAction`ViewDocuments.openAddModal()`}">+ Add First Document</button>` : ''}
       </div>`;
     }
 
@@ -237,11 +258,10 @@ const ViewDocuments = (() => {
       if (g.docs.length === 0) return '';
       const panelId = `doc-proj-panel-${i}`;
       return `
-        <div class="card" style="margin-bottom:.75rem;overflow:hidden">
-          <div style="display:flex;align-items:center;justify-content:space-between;
-                      padding:.85rem 1rem;cursor:pointer;user-select:none"
-               onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
-            <span style="font-weight:600">${g.label}</span>
+        <div class="card csp-style-301f6f1b58">
+          <div class="csp-style-8d816098d9"
+               data-csp-onclick="${sealDelegatedAction`(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))`}">
+            <span class="csp-style-eed0f8fb89">${g.label}</span>
             <span class="badge badge-info">${g.docs.length} doc${g.docs.length !== 1 ? 's' : ''}</span>
           </div>
           <div id="${panelId}">
@@ -264,11 +284,10 @@ const ViewDocuments = (() => {
       const m       = TYPE_META[type] || TYPE_META.OTHER;
       const panelId = `doc-type-panel-${i}`;
       return `
-        <div class="card" style="margin-bottom:.75rem;overflow:hidden">
-          <div style="display:flex;align-items:center;justify-content:space-between;
-                      padding:.85rem 1rem;cursor:pointer;user-select:none"
-               onclick="(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))">
-            <span style="font-weight:600">${m.icon} ${m.label}</span>
+        <div class="card csp-style-301f6f1b58">
+          <div class="csp-style-8d816098d9"
+               data-csp-onclick="${sealDelegatedAction`(function(el){el.classList.toggle('hidden');})(document.getElementById('${panelId}'))`}">
+            <span class="csp-style-eed0f8fb89">${m.icon} ${m.label}</span>
             <span class="badge badge-info">${tdocs.length} doc${tdocs.length !== 1 ? 's' : ''}</span>
           </div>
           <div id="${panelId}">
@@ -289,9 +308,9 @@ const ViewDocuments = (() => {
           <div class="page-title">Document Register</div>
           <div class="page-sub">Drawings, datasheets, certificates and all project documentation</div>
         </div>
-        <div style="display:flex;gap:.5rem">
-          <button class="btn btn-outline" onclick="ViewDocuments.exportRegister()">Export / Print</button>
-          ${canWrite() ? `<button class="btn btn-primary" onclick="ViewDocuments.openAddModal()">${iconPlus()} Add Document</button>` : ''}
+        <div class="csp-style-80cb878caf">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewDocuments.exportRegister()`}">Export / Print</button>
+          ${canWrite() ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewDocuments.openAddModal()`}">${iconPlus()} Add Document</button>` : ''}
         </div>
       </div>
 
@@ -313,8 +332,7 @@ const ViewDocuments = (() => {
     _activeTab = tab;
     // Update tab-bar active state
     document.querySelectorAll('.tab-item').forEach(el => {
-      const key = el.getAttribute('onclick').match(/'([^']+)'/)?.[1];
-      el.classList.toggle('active', key === tab);
+      el.classList.toggle('active', el.dataset.tab === tab);
     });
     const content = document.getElementById('doc-tab-content');
     if (content) content.innerHTML = _tabContent(tab);
@@ -342,20 +360,20 @@ const ViewDocuments = (() => {
     const projects = Projects.all();
     const workOrders = WorkOrders.all();
 
-    const userOpts = users.map(u =>
-      `<option value="${u.id}" ${(v.preparedById || v.uploadedById) === u.id ? 'selected' : ''}>${u.fullName} (${roleLabel(u.role)})</option>`
+    const userOpts = unlistedPerson(v.preparedById || v.uploadedById, users) + users.map(u =>
+      `<option value="${u.id}" ${(v.preparedById || v.uploadedById) === u.id ? 'selected' : ''}>${esc(u.fullName)} (${roleLabel(u.role)})</option>`
     ).join('');
 
-    const reviewerOpts = `<option value="">— None —</option>` + users.map(u =>
-      `<option value="${u.id}" ${v.reviewedById === u.id ? 'selected' : ''}>${u.fullName}</option>`
+    const reviewerOpts = `<option value="">— None —</option>` + unlistedPerson(v.reviewedById, users) + users.map(u =>
+      `<option value="${u.id}" ${v.reviewedById === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`
     ).join('');
 
-    const approverOpts = `<option value="">— None —</option>` + users.map(u =>
-      `<option value="${u.id}" ${v.approvedById === u.id ? 'selected' : ''}>${u.fullName}</option>`
+    const approverOpts = `<option value="">— None —</option>` + unlistedPerson(v.approvedById, users) + users.map(u =>
+      `<option value="${u.id}" ${v.approvedById === u.id ? 'selected' : ''}>${esc(u.fullName)}</option>`
     ).join('');
 
     const projOpts = `<option value="">— Not linked —</option>` + projects.map(p =>
-      `<option value="${p.id}" ${v.projectId === p.id ? 'selected' : ''}>${p.projectCode} — ${p.title}</option>`
+      `<option value="${p.id}" ${v.projectId === p.id ? 'selected' : ''}>${p.projectCode} — ${esc(p.title)}</option>`
     ).join('');
 
     const woOpts = `<option value="">— Not linked —</option>` + workOrders.map(w =>
@@ -368,17 +386,17 @@ const ViewDocuments = (() => {
       return `<option value="${t}" ${cur === t ? 'selected' : ''}>${m.icon} ${m.label}</option>`;
     }).join('');
 
-    const statusOpts = DOC_STATUSES.map(s =>
+    const statusOpts = statusChoices(d).map(s =>
       `<option value="${s}" ${v.status === s ? 'selected' : ''}>${s.replace('_', ' ')}</option>`
     ).join('');
 
     return `<form id="doc-form">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="csp-style-a0e5339fa7">
         <div class="form-group">
           <label for="doc-f-number" class="form-label">Document Number</label>
-          <input class="form-control" id="doc-f-number"
+          <input class="form-control csp-style-d09139983e" id="doc-f-number"
                  value="${v.docCode || nextDocNumber()}"
-                 ${d ? '' : 'readonly style="color:var(--color-text-muted);background:var(--color-bg-alt)"'}>
+                 ${d ? '' : 'readonly'}>
         </div>
         <div class="form-group">
           <label for="doc-f-revision" class="form-label">Revision *</label>
@@ -389,9 +407,9 @@ const ViewDocuments = (() => {
       <div class="form-group">
         <label for="doc-f-title" class="form-label">Title *</label>
         <input class="form-control" id="doc-f-title" required
-               value="${v.title || ''}" placeholder="Document title">
+               value="${esc(v.title || '')}" placeholder="Document title">
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="csp-style-a0e5339fa7">
         <div class="form-group">
           <label for="doc-f-type" class="form-label">Document Type *</label>
           <select class="form-control" id="doc-f-type" required>${typeOpts}</select>
@@ -401,7 +419,7 @@ const ViewDocuments = (() => {
           <select class="form-control" id="doc-f-status" required>${statusOpts}</select>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <div class="csp-style-a0e5339fa7">
         <div class="form-group">
           <label for="doc-f-project" class="form-label">Linked Project</label>
           <select class="form-control" id="doc-f-project">${projOpts}</select>
@@ -411,7 +429,7 @@ const ViewDocuments = (() => {
           <select class="form-control" id="doc-f-workorder">${woOpts}</select>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.75rem">
+      <div class="csp-style-d151051492">
         <div class="form-group">
           <label for="doc-f-preparer" class="form-label">Prepared By *</label>
           <select class="form-control" id="doc-f-preparer" required>${userOpts}</select>
@@ -445,10 +463,10 @@ const ViewDocuments = (() => {
       <div class="form-group">
         <label for="doc-f-desc" class="form-label">Description</label>
         <textarea class="form-control" id="doc-f-desc" rows="3"
-                  placeholder="Brief description of document content and purpose">${v.description || ''}</textarea>
+                  placeholder="Brief description of document content and purpose">${esc(v.description || '')}</textarea>
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem">
-        <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+      <div class="csp-style-762966ae72">
+        <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
         <button type="submit" class="btn btn-primary">${d ? 'Save Changes' : 'Register Document'}</button>
       </div>
     </form>`;
@@ -491,7 +509,8 @@ const ViewDocuments = (() => {
     const data = collectForm();
     if (!data.title)       { toast('Title is required', 'danger'); return; }
     if (!data.preparedById){ toast('Prepared By is required', 'danger'); return; }
-    if (!isApprover() && (data.status === 'APPROVED' || data.approvedById)) {
+    if (!OPEN_STATUSES.includes(data.status)) { toast('A new document starts as DRAFT or UNDER REVIEW', 'danger'); return; }
+    if (!isApprover() && data.approvedById) {
       toast('Only approvers can approve documents', 'danger'); return;
     }
 
@@ -510,6 +529,7 @@ const ViewDocuments = (() => {
     if (!d) { toast('Document not found', 'danger'); return; }
 
     Modal.open(`Edit — ${d.docCode}`, docFormHtml(d), 'lg');
+    _opened = collectForm();
     document.getElementById('doc-form').addEventListener('submit', e => {
       e.preventDefault();
       updateDocument(id);
@@ -523,15 +543,18 @@ const ViewDocuments = (() => {
     const prev = DB.find('documents', id);
     if (!prev) { toast('Document not found', 'danger'); return; }
 
-    const patch = collectForm();
+    let patch = collectForm();
     if (!patch.title) { toast('Title is required', 'danger'); return; }
-    if (!isApprover() && ((patch.status === 'APPROVED' && prev.status !== 'APPROVED') ||
-                          (patch.approvedById || null) !== (prev.approvedById || null))) {
+    if (!statusChoices(prev).includes(patch.status)) { toast('You cannot set this status', 'danger'); return; }
+    if (!isApprover() && (patch.approvedById || null) !== (_opened.approvedById || null)) {
       toast('Only approvers can approve documents', 'danger'); return;
     }
 
     // Supersede flow: if revision changed, mark old as SUPERSEDED and create new
-    if (patch.revision && patch.revision !== prev.revision) {
+    if (patch.revision && patch.revision !== (prev.revision || 'A')) {
+      if (!NEXT_STATUSES[prev.status]?.includes('SUPERSEDED')) {
+        toast('This revision was already replaced. Open the latest revision instead.', 'danger'); return;
+      }
       const prevData = { ...prev };
       DB.update('documents', id, { status: 'SUPERSEDED', updatedAt: now() });
       DB.audit(u.id, 'Document', id, 'UPDATE', prevData, { ...prevData, status: 'SUPERSEDED' });
@@ -539,12 +562,33 @@ const ViewDocuments = (() => {
       const newDoc = DB.insert('documents', {
         ...patch,
         docCode: prev.docCode,
-        status:    patch.status === 'SUPERSEDED' ? 'DRAFT' : patch.status,
+        // A revision is a new document: it needs its own review and approval.
+        status:       'DRAFT',
+        reviewedById: null,
+        approvedById: null,
       });
       DB.audit(u.id, 'Document', newDoc.id, 'CREATE', null, newDoc);
       Modal.close();
-      toast(`New revision ${patch.revision} registered; previous revision superseded ✓`, 'success');
+      toast(`New revision ${patch.revision} registered as DRAFT; previous revision superseded ✓`, 'success');
     } else {
+      const moved = patch.status !== prev.status;
+      if (!(Auth.canDelete(prev) && OPEN_STATUSES.includes(prev.status) && OPEN_STATUSES.includes(patch.status))) {
+        // Only the step itself may be recorded here; other changes would be refused.
+        const step    = (moved && STEP_FIELDS[patch.status]) || [];
+        const changed = Object.keys(patch).filter(k => k !== 'status' && patch[k] !== _opened[k]);
+        if (changed.some(k => !step.includes(k) && !(k === 'approvedById' && patch.status === 'APPROVED' && moved))) {
+          toast(OPEN_STATUSES.includes(prev.status)
+            ? 'Only the creator or an administrator can change the content, and not together with approval or closing'
+            : 'This document is locked. Enter a new revision to change it.', 'danger');
+          return;
+        }
+        patch = Object.fromEntries(['status', ...step.filter(k => changed.includes(k))].map(k => [k, patch[k]]));
+      }
+      if (moved && patch.status === 'APPROVED') {
+        const reviewer = 'reviewedById' in patch ? patch.reviewedById : prev.reviewedById;
+        if (!reviewer || reviewer === prev.preparedById) { toast('Select a reviewer other than the preparer before approving', 'danger'); return; }
+        patch.approvedById = u.id;
+      }
       DB.update('documents', id, patch);
       DB.audit(u.id, 'Document', id, 'UPDATE', prev, { ...prev, ...patch });
       Modal.close();
@@ -582,13 +626,13 @@ const ViewDocuments = (() => {
       return `<tr>
         <td>${d.docCode}</td>
         <td>${m.icon} ${m.label}</td>
-        <td>${d.title}</td>
-        <td style="text-align:center">${d.revision || '—'}</td>
-        <td>${proj ? proj.title : '—'}</td>
+        <td>${esc(d.title)}</td>
+        <td class="csp-style-91a87015f4">${esc(d.revision || '—')}</td>
+        <td>${esc(proj ? proj.title : '—')}</td>
         <td>${d.status.replace('_', ' ')}</td>
         <td>${d.issueDate ? new Date(d.issueDate).toLocaleDateString() : '—'}</td>
-        <td>${d.fileReference || '—'}</td>
-        <td>${userName(d.preparedById)}</td>
+        <td>${esc(d.fileReference || '—')}</td>
+        <td>${esc(userName(d.preparedById))}</td>
       </tr>`;
     }).join('');
 
@@ -605,7 +649,7 @@ const ViewDocuments = (() => {
       </style></head><body>
       <h1>Document Register</h1>
       <p>Exported ${new Date().toLocaleString()} · ${docs.length} document${docs.length !== 1 ? 's' : ''}</p>
-      <button onclick="window.print()" style="margin-bottom:1rem;padding:.4rem .9rem;cursor:pointer">Print</button>
+      <button class="csp-style-074254d15d" data-csp-onclick="${sealDelegatedAction`window.print()`}">Print</button>
       <table>
         <thead><tr>
           <th>Doc #</th><th>Type</th><th>Title</th><th>Rev</th>

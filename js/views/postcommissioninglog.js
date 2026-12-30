@@ -14,7 +14,7 @@
  * Table: postCommLogs
  */
 
-const ViewPostCommissioningLog = (() => {
+const ViewPostCommissioningLog = globalThis.ViewPostCommissioningLog = (() => {
 
   const LOG_TYPES = [
     { value: 'COMMISSIONING_EVENT', label: 'Commissioning Event',       icon: '⚡' },
@@ -47,7 +47,7 @@ const ViewPostCommissioningLog = (() => {
     all()       { return DB.all('postCommLogs').sort((a,b) => (b.logDateTime||b.createdAt||'').localeCompare(a.logDateTime||a.createdAt||'')); },
     find(id)    { return DB.find('postCommLogs', id); },
     forTx(tid)  { return PCL.all().filter(l => l.transformerId === tid); },
-    create(d)   { return DB.insert('postCommLogs', d); },
+    create(d)   { return DB.insert('postCommLogs', { createdById: Auth.currentUser()?.id, ...d }); },
     update(id,d){ return DB.update('postCommLogs', id, d); },
     remove(id)  { return DB.delete('postCommLogs', id); },
   };
@@ -103,17 +103,17 @@ const ViewPostCommissioningLog = (() => {
       const inWarranty = warrantyEnd && today <= warrantyEnd;
 
       return `
-        <div class="card card-hover" onclick="Router.navigate('/postcommissioninglog/${tx.id}')" style="cursor:pointer">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem">
+        <div class="card card-hover csp-style-3b6a3a65d8" data-csp-onclick="${sealDelegatedAction`Router.navigate('/postcommissioninglog/${tx.id}')`}">
+          <div class="csp-style-4c81210574">
             <div>
-              <div style="font-weight:600;color:var(--gray-900)">${tx.serialNumber||'(no SN)'}</div>
-              <div style="font-size:.8125rem;color:var(--gray-500);margin-top:.15rem">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
+              <div class="csp-style-3df874d3c0">${tx.serialNumber||'(no SN)'}</div>
+              <div class="csp-style-7d84d0698a">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')}</div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <div style="font-size:.78rem;color:var(--gray-500)">${logs.length} records</div>
+            <div class="csp-style-1d6bcfa923">
+              <div class="csp-style-eea74cebbe">${logs.length} records</div>
             </div>
           </div>
-          <div style="margin-top:.6rem;display:flex;flex-wrap:wrap;gap:.4rem">
+          <div class="csp-style-accd0daafc">
             ${commissioned ? `<span class="badge badge-success">Commissioned ${_fmtDT(commissioned).split(',')[0]}</span>` : '<span class="badge badge-default">Not commissioned</span>'}
             ${warrantyEnd ? `<span class="badge ${inWarranty?'badge-warning':'badge-default'}">${inWarranty?'In Warranty':'Warranty Expired'}: ${warrantyEnd}</span>` : ''}
             ${latestDGA ? `<span class="badge badge-info">DGA: ${_fmtDT(latestDGA.logDateTime).split(',')[0]}</span>` : ''}
@@ -128,7 +128,7 @@ const ViewPostCommissioningLog = (() => {
           <p class="page-subtitle">OTI/WTI readings · DGA samples · Loading events · Warranty tracking</p>
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem">
+      <div class="csp-style-f4a166b669">
         ${cards || '<div class="alert alert-info">No transformers found.</div>'}
       </div>`;
   }
@@ -156,14 +156,14 @@ const ViewPostCommissioningLog = (() => {
       const label = v === 'ALL' ? 'All' : (LOG_TYPES.find(t => t.value===v)?.label || v);
       const cnt = v === 'ALL' ? logs.length : logs.filter(l => l.logType === v).length;
       return `<button class="btn btn-sm ${activeFilter===v?'btn-primary':'btn-secondary'}"
-        onclick="window._pcl_filter='${v}';ViewPostCommissioningLog.render('${tx.id}')">${label} (${cnt})</button>`;
+        data-csp-onclick="${sealDelegatedAction`window._pcl_filter='${v}';ViewPostCommissioningLog.render('${tx.id}')`}">${label} (${cnt})</button>`;
     }).join('');
 
     const rows = filtered.map(l => `
       <tr>
         <td>${_fmtDT(l.logDateTime)}</td>
         <td>${_typeLabel(l.logType)}</td>
-        <td>${l.recordedBy || '—'}</td>
+        <td>${esc(l.recordedBy || '—')}</td>
         <td>
           ${l.oilTempC != null ? `Oil: ${l.oilTempC}°C` : ''}
           ${l.windingTempC != null ? ` Wdg: ${l.windingTempC}°C` : ''}
@@ -172,12 +172,12 @@ const ViewPostCommissioningLog = (() => {
           ${l.dgaBdv != null ? ` BDV: ${l.dgaBdv}kV` : ''}
           ${l.dgaPpm != null ? ` PPM: ${l.dgaPpm}` : ''}
           ${l.noiseStatus ? ` Noise: ${l.noiseStatus}` : ''}
-          ${(!l.oilTempC && !l.windingTempC && !l.loadMW && !l.dgaBdv) ? (l.notes||'—') : ''}
+          ${(!l.oilTempC && !l.windingTempC && !l.loadMW && !l.dgaBdv) ? esc(l.notes||'—') : ''}
         </td>
         <td><span class="badge ${STATUS_MAP[l.status]||'badge-default'}">${l.status||'PENDING'}</span></td>
         <td>
-          <button class="btn btn-sm btn-secondary" onclick="ViewPostCommissioningLog.openEdit('${l.id}')">Edit</button>
-          <button class="btn btn-sm btn-danger" onclick="ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')">Del</button>
+          <button class="btn btn-sm btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.openEdit('${l.id}')`}">Edit</button>
+          ${Auth.canDelete(l) ? `<button class="btn btn-sm btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${l.id}','${tx.id}')`}">Del</button>` : ''}
         </td>
       </tr>`).join('');
 
@@ -187,39 +187,39 @@ const ViewPostCommissioningLog = (() => {
           <h1 class="page-title">${tx.serialNumber||'Transformer'} — Post-Commissioning Log</h1>
           <p class="page-subtitle">${tx.tagNumber||''} · ${(tx.kvPrimary ? tx.kvPrimary + (tx.kvSecondary ? '/' + tx.kvSecondary : '') + ' kV' : '')} · ${tx.mvaRating||''} MVA</p>
         </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-          <button class="btn btn-secondary" onclick="Router.navigate('/postcommissioninglog')">← All</button>
-          <button class="btn btn-primary" onclick="ViewPostCommissioningLog.openAdd('${tx.id}')">+ Add Entry</button>
+        <div class="csp-style-48591d9c7d">
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/postcommissioninglog')`}">← All</button>
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.openAdd('${tx.id}')`}">+ Add Entry</button>
         </div>
       </div>
 
       <!-- Status strip -->
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.5rem">
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1rem;font-weight:700;color:${commissioned?'#10b981':'#94a3b8'}">${commissioned?_fmtDT(commissioned).split(',')[0]:'—'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Commissioning Date</div>
+      <div class="csp-style-dfa522ddf2">
+        <div class="card csp-style-e584ed7894">
+          <div data-csp-style="font-size:1rem;font-weight:700;color:${commissioned?'#10b981':'#94a3b8'}">${commissioned?_fmtDT(commissioned).split(',')[0]:'—'}</div>
+          <div class="csp-style-bc4e39aebc">Commissioning Date</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1rem;font-weight:700;color:${warrantyEnd?(inWarranty?'#f59e0b':'#94a3b8'):'#94a3b8'}">${warrantyEnd||'—'}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">${inWarranty&&daysToExpiry?`Warranty (${daysToExpiry}d left)`:'Warranty Expiry'}</div>
+        <div class="card csp-style-e584ed7894">
+          <div data-csp-style="font-size:1rem;font-weight:700;color:${warrantyEnd?(inWarranty?'#f59e0b':'#94a3b8'):'#94a3b8'}">${warrantyEnd||'—'}</div>
+          <div class="csp-style-bc4e39aebc">${inWarranty&&daysToExpiry?`Warranty (${daysToExpiry}d left)`:'Warranty Expiry'}</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1.4rem;font-weight:700;color:#6366f1">${logs.filter(l=>l.logType==='DGA_SAMPLE').length}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">DGA Samples</div>
+        <div class="card csp-style-e584ed7894">
+          <div class="csp-style-2025c12d7a">${logs.filter(l=>l.logType==='DGA_SAMPLE').length}</div>
+          <div class="csp-style-bc4e39aebc">DGA Samples</div>
         </div>
-        <div class="card" style="padding:.75rem;text-align:center">
-          <div style="font-size:1.4rem;font-weight:700;color:#6366f1">${logs.length}</div>
-          <div style="font-size:.75rem;color:var(--gray-500)">Total Entries</div>
+        <div class="card csp-style-e584ed7894">
+          <div class="csp-style-2025c12d7a">${logs.length}</div>
+          <div class="csp-style-bc4e39aebc">Total Entries</div>
         </div>
       </div>
 
       <!-- Filter buttons -->
-      <div style="display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1rem">${typeFilterBtns}</div>
+      <div class="csp-style-5b0aea7ec3">${typeFilterBtns}</div>
 
-      <div class="card" style="overflow:auto">
+      <div class="card csp-style-a632715a5f">
         <table class="data-table">
           <thead><tr><th>Date/Time</th><th>Type</th><th>Recorded By</th><th>Data</th><th>Status</th><th></th></tr></thead>
-          <tbody>${rows || '<tr><td colspan="6" style="text-align:center;color:var(--gray-500)">No entries yet — add your first entry</td></tr>'}</tbody>
+          <tbody>${rows || '<tr><td class="csp-style-4d9d7cc0a0" colspan="6">No entries yet — add your first entry</td></tr>'}</tbody>
         </table>
       </div>`;
   }
@@ -229,10 +229,10 @@ const ViewPostCommissioningLog = (() => {
    * ════════════════════════════════════════════════════════════════════ */
   function _formHtml(transformerId, rec) {
     const allTx = DB.all('transformers').sort((a,b) => (a.serialNumber||'').localeCompare(b.serialNumber||''));
-    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${t.name||''}</option>`).join('');
-    const typeOpts = LOG_TYPES.map(t => `<option value="${t.value}" ${rec?.logType===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('');
+    const txOpts = allTx.map(t => `<option value="${t.id}" ${t.id===transformerId?'selected':''}>${t.serialNumber} — ${esc(t.name||'')}</option>`).join('');
+    const typeOpts = `<option value="">Select log type</option>` + LOG_TYPES.map(t => `<option value="${t.value}" ${rec?.logType===t.value?'selected':''}>${t.icon} ${t.label}</option>`).join('');
     const dgaIntervalOpts = DGA_INTERVALS.map(d => `<option value="${d.value}" ${rec?.dgaInterval===d.value?'selected':''}>${d.label}</option>`).join('');
-    const statusOpts = ['NORMAL','ATTENTION','ABNORMAL','PENDING'].map(s => `<option value="${s}" ${rec?.status===s?'selected':''}>${s}</option>`).join('');
+    const statusOpts = ['PENDING','NORMAL','ATTENTION','ABNORMAL'].map(s => `<option value="${s}" ${rec?.status===s?'selected':''}>${s}</option>`).join('');
 
     const now = new Date();
     const nowDT = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}T${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -243,19 +243,19 @@ const ViewPostCommissioningLog = (() => {
       <div class="form-group"><label for="pcl-tx">Transformer *</label><select id="pcl-tx">${txOpts}</select></div>
       <div class="form-group">
         <label for="pcl-type">Log Type *</label>
-        <select id="pcl-type" onchange="ViewPostCommissioningLog._onTypeChange(this.value)">${typeOpts}</select>
+        <select id="pcl-type" data-csp-onchange="${sealDelegatedAction`ViewPostCommissioningLog._onTypeChange(this.value)`}">${typeOpts}</select>
       </div>
     </div>
     <div class="form-row">
       <div class="form-group"><label for="pcl-dt">Date & Time *</label><input type="datetime-local" id="pcl-dt" value="${rec?.logDateTime?.slice(0,16)||nowDT}" required /></div>
-      <div class="form-group"><label for="pcl-by">Recorded By</label><input type="text" id="pcl-by" value="${rec?.recordedBy||''}" placeholder="Name of person" /></div>
+      <div class="form-group"><label for="pcl-by">Recorded By</label><input type="text" id="pcl-by" value="${esc(rec?.recordedBy||'')}" placeholder="Name of person" /></div>
     </div>
     <div class="form-row">
       <div class="form-group"><label for="pcl-status">Status</label><select id="pcl-status">${statusOpts}</select></div>
     </div>
 
     <!-- Commissioning event section -->
-    <div id="pcl-sec-commissioning" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-commissioning">
       <div class="form-section-title">⚡ Commissioning Event</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-ce-voltage">Charging Voltage (kV)</label><input type="number" id="pcl-ce-voltage" value="${rec?.chargingVoltageKv??''}" step="0.1" /></div>
@@ -286,7 +286,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- OTI/WTI reading section -->
-    <div id="pcl-sec-temp" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-temp">
       <div class="form-section-title">🌡️ Temperature Readings</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-oil-temp">Oil Temp (OTI) °C</label><input type="number" id="pcl-oil-temp" value="${rec?.oilTempC??''}" step="0.1" /></div>
@@ -308,7 +308,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- DGA sample section -->
-    <div id="pcl-sec-dga" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-dga" data-csp-oninput="${sealDelegatedAction`ViewPostCommissioningLog._updateTdcg()`}">
       <div class="form-section-title">🧪 DGA Oil Sample</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-dga-interval">Sample Interval *</label><select id="pcl-dga-interval">${dgaIntervalOpts}</select></div>
@@ -337,7 +337,7 @@ const ViewPostCommissioningLog = (() => {
       </div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-dga-co2">CO2 (ppm)</label><input type="number" id="pcl-dga-co2" value="${rec?.dgaCO2??''}" step="0.1" /></div>
-        <div class="form-group"><label for="pcl-dga-tdcg">TDCG (ppm)</label><input type="number" id="pcl-dga-tdcg" value="${rec?.dgaTDCG??''}" step="0.1" placeholder="Total dissolved combustible gas" /></div>
+        <div class="form-group"><label for="pcl-dga-tdcg">TDCG (ppm, calculated)</label><input type="number" id="pcl-dga-tdcg" value="${rec?.dgaTDCG??''}" readonly /></div>
         <div class="form-group"><label for="pcl-dga-lab">Lab Name</label><input type="text" id="pcl-dga-lab" value="${rec?.dgaLabName||''}" /></div>
       </div>
       <div class="form-row">
@@ -353,7 +353,7 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- Loading event section -->
-    <div id="pcl-sec-loading" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-loading">
       <div class="form-section-title">⚙️ Loading Event</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-ld-mva">Load Applied (MVA)</label><input type="number" id="pcl-ld-mva" value="${rec?.loadMVA??''}" step="0.1" /></div>
@@ -371,16 +371,33 @@ const ViewPostCommissioningLog = (() => {
     </div>
 
     <!-- Warranty milestone section -->
-    <div id="pcl-sec-warranty" style="display:none">
+    <div class="csp-style-6b99de8b69" id="pcl-sec-warranty">
       <div class="form-section-title">📋 Warranty Milestone</div>
       <div class="form-row">
         <div class="form-group"><label for="pcl-wm-months">Warranty Duration (months)</label><input type="number" id="pcl-wm-months" value="${rec?.warrantyMonths??''}" min="1" /></div>
         <div class="form-group"><label for="pcl-wm-start">Warranty Start Date</label><input type="date" id="pcl-wm-start" value="${rec?.warrantyStartDate||''}" /></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label for="pcl-wm-expiry">Warranty Expiry Date (auto-computed)</label><input type="date" id="pcl-wm-expiry" value="${rec?.warrantyExpiryDate||''}" readonly style="background:var(--gray-50)" /></div>
+        <div class="form-group"><label for="pcl-wm-expiry">Warranty Expiry Date (auto-computed)</label><input class="csp-style-85caad1aac" type="date" id="pcl-wm-expiry" value="${rec?.warrantyExpiryDate||''}" readonly /></div>
         <div class="form-group"><label for="pcl-wm-next-insp">Next Inspection Due</label><input type="date" id="pcl-wm-next-insp" value="${rec?.nextInspectionDue||''}" /></div>
       </div>
+    </div>
+
+    <div class="csp-style-6b99de8b69" id="pcl-sec-noise">
+      <div class="form-section-title">🔊 Noise Check</div>
+      <div class="form-group"><label for="pcl-noise-check">Noise condition</label>
+        <select id="pcl-noise-check">
+          <option value="">Select</option>
+          <option value="UNIFORM_NORMAL" ${rec?.noiseStatus==='UNIFORM_NORMAL'?'selected':''}>Uniform — Normal</option>
+          <option value="NON_UNIFORM" ${rec?.noiseStatus==='NON_UNIFORM'?'selected':''}>Non-uniform — Investigate</option>
+          <option value="ABNORMAL" ${rec?.noiseStatus==='ABNORMAL'?'selected':''}>Abnormal</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="csp-style-6b99de8b69" id="pcl-sec-routine">
+      <div class="form-section-title">Routine Check</div>
+      <p>Record the observations and action taken in Notes below.</p>
     </div>
 
     <!-- General notes -->
@@ -388,13 +405,13 @@ const ViewPostCommissioningLog = (() => {
     <div class="form-row">
       <div class="form-group">
         <label for="pcl-notes">Notes / Observations</label>
-        <textarea id="pcl-notes" rows="3" placeholder="Any observations, deviations, actions taken…">${rec?.notes||''}</textarea>
+        <textarea id="pcl-notes" rows="3" placeholder="Any observations, deviations, actions taken…">${esc(rec?.notes||'')}</textarea>
       </div>
     </div>`;
   }
 
   function _onTypeChange(v) {
-    const secs = ['commissioning','temp','dga','loading','warranty'];
+    const secs = ['commissioning','temp','dga','loading','warranty','noise','routine'];
     secs.forEach(s => {
       const el = document.getElementById(`pcl-sec-${s}`);
       if (el) el.style.display = 'none';
@@ -405,7 +422,8 @@ const ViewPostCommissioningLog = (() => {
       DGA_SAMPLE:          'dga',
       LOADING_EVENT:       'loading',
       WARRANTY_MILESTONE:  'warranty',
-      NOISE_CHECK:         'commissioning',
+      NOISE_CHECK:         'noise',
+      ROUTINE_CHECK:       'routine',
     }[v];
     if (show) {
       const el = document.getElementById(`pcl-sec-${show}`);
@@ -431,18 +449,25 @@ const ViewPostCommissioningLog = (() => {
 
   function openAdd(transformerId) {
     Modal.open('New Post-Commissioning Entry', _formHtml(transformerId, null), 'lg');
-    _onTypeChange('OTI_WTI_READING');
-    document.getElementById('pcl-type').value = 'OTI_WTI_READING';
+    _onTypeChange('');
 
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-primary" onclick="ViewPostCommissioningLog._save()">Save Entry</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+      <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog._save()`}">Save Entry</button>`;
     body.appendChild(btn);
   }
 
+  /* The gas reading saved with a DGA sample belongs to whoever entered it. */
+  function _lockedDga(id) {
+    const locked = DB.filter('dgaReadings', r => r.postCommLogId === id).some(r => !Auth.canDelete(r));
+    if (locked) toast('Only the person who entered this gas sample or an administrator can change it', 'error');
+    return locked;
+  }
+
   function openEdit(id) {
+    if (_lockedDga(id)) return;
     const rec = PCL.find(id);
     if (!rec) return;
     Modal.open('Edit Post-Commissioning Entry', _formHtml(rec.transformerId, rec), 'lg');
@@ -451,17 +476,19 @@ const ViewPostCommissioningLog = (() => {
     const body = document.getElementById('modal-body');
     const btn = document.createElement('div');
     btn.style.cssText = 'margin-top:1.5rem;display:flex;gap:.75rem;justify-content:flex-end';
-    btn.innerHTML = `<button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-      <button class="btn btn-danger" onclick="ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')">Delete</button>
-      <button class="btn btn-primary" onclick="ViewPostCommissioningLog._save('${id}')">Update</button>`;
+    btn.innerHTML = `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+      ${Auth.canDelete(rec) ? `<button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog.confirmDelete('${id}','${rec.transformerId}')`}">Delete</button>` : ''}
+      <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewPostCommissioningLog._save('${id}')`}">Update</button>`;
     body.appendChild(btn);
   }
 
   function confirmDelete(id, tid) {
+    if (Auth.refuseDelete(PCL.find(id)) || _lockedDga(id)) return;
     Modal.confirmDanger('Delete Entry', 'Delete this log entry? This cannot be undone.', () => _doDelete(id, tid));
   }
 
   function _doDelete(id, tid) {
+    DB.filter('dgaReadings', r => r.postCommLogId === id).forEach(r => DB.delete('dgaReadings', r.id));
     PCL.remove(id);
     toast('Entry deleted', 'success');
     render(tid);
@@ -469,6 +496,11 @@ const ViewPostCommissioningLog = (() => {
 
   function _v(id) { const el = document.getElementById(id); return el ? el.value.trim() : ''; }
   function _n(id) { const v = _v(id); return v === '' ? null : Number(v); }
+  function _updateTdcg() {
+    const el = document.getElementById('pcl-dga-tdcg');
+    if (el) el.value = ['pcl-dga-h2','pcl-dga-ch4','pcl-dga-c2h6','pcl-dga-c2h4','pcl-dga-c2h2','pcl-dga-co']
+      .reduce((sum, id) => sum + (_n(id) || 0), 0);
+  }
 
   function _save(editId) {
     const tx   = _v('pcl-tx');
@@ -489,13 +521,13 @@ const ViewPostCommissioningLog = (() => {
       logType:                   type,
       logDateTime:               dt,
       recordedBy:                _v('pcl-by'),
-      status:                    _v('pcl-status') || 'NORMAL',
+      status:                    _v('pcl-status') || 'PENDING',
       // Commissioning event
       chargingVoltageKv:         _n('pcl-ce-voltage'),
       energizationMode:          _v('pcl-ce-mode') || null,
       customerWitness:           _v('pcl-ce-witness'),
       oemRepresentative:         _v('pcl-ce-oem'),
-      noiseStatus:               _v('pcl-noise') || null,
+      noiseStatus:               _v(type === 'NOISE_CHECK' ? 'pcl-noise-check' : 'pcl-noise') || null,
       minEnergizedHrsBeforeLoading: _n('pcl-ce-min-hrs'),
       // Temperature
       oilTempC:                  _n(isLd ? 'pcl-ld-oti' : 'pcl-oil-temp'),
@@ -520,7 +552,7 @@ const ViewPostCommissioningLog = (() => {
       dgaC2H2:                   _n('pcl-dga-c2h2'),
       dgaCO:                     _n('pcl-dga-co'),
       dgaCO2:                    _n('pcl-dga-co2'),
-      dgaTDCG:                   _n('pcl-dga-tdcg'),
+      dgaTDCG:                   ['pcl-dga-h2','pcl-dga-ch4','pcl-dga-c2h6','pcl-dga-c2h4','pcl-dga-c2h2','pcl-dga-co'].reduce((sum, id) => sum + (_n(id) || 0), 0),
       dgaLabName:                _v('pcl-dga-lab'),
       dgaLabReportNo:            _v('pcl-dga-report-no'),
       dgaOemReview:              _v('pcl-dga-review') || null,
@@ -533,13 +565,30 @@ const ViewPostCommissioningLog = (() => {
       notes:                     _v('pcl-notes'),
     };
 
+    if (type === 'DGA_SAMPLE') {
+      const gases = ['dgaH2','dgaCH4','dgaC2H6','dgaC2H4','dgaC2H2','dgaCO','dgaCO2'];
+      if (gases.some(key => data[key] == null || !Number.isFinite(data[key]) || data[key] < 0)) {
+        toast('Enter valid non-negative gas readings', 'error'); return;
+      }
+    }
+    if (editId && Auth.refuseMove(PCL.find(editId), tx)) return;
     if (editId) {
       PCL.update(editId, data);
       toast('Entry updated', 'success');
     } else {
-      PCL.create(data);
+      const saved = PCL.create(data);
+      editId = saved.id;
       toast('Entry saved', 'success');
     }
+    const linked = DB.filter('dgaReadings', r => r.postCommLogId === editId);
+    if (type === 'DGA_SAMPLE') {
+      const reading = { postCommLogId: editId, transformerId: tx, sampledAt: new Date(dt).toISOString(),
+        h2: data.dgaH2, ch4: data.dgaCH4, c2h6: data.dgaC2H6, c2h4: data.dgaC2H4,
+        c2h2: data.dgaC2H2, co: data.dgaCO, co2: data.dgaCO2, tdcg: data.dgaTDCG,
+        oilTempC: data.dgaOilTempC, lab: data.dgaLabName, labReportNo: data.dgaLabReportNo };
+      if (linked.length) DB.update('dgaReadings', linked[0].id, reading);
+      else DGAReadings.create(reading, Auth.currentUser().id);
+    } else linked.forEach(r => DB.delete('dgaReadings', r.id));
     Modal.close();
     render(tx);
   }
@@ -551,6 +600,7 @@ const ViewPostCommissioningLog = (() => {
     confirmDelete,
     _doDelete,
     _onTypeChange,
+    _updateTdcg,
     _save,
     _warrantyDate,
   };

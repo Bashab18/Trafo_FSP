@@ -3,7 +3,7 @@
  * Apply pre-defined step libraries to any Work Order in one click.
  */
 
-const ViewTemplates = (() => {
+const ViewTemplates = globalThis.ViewTemplates = (() => {
 
   /* ── Standard step templates per work order type ─────────────────── */
   const TEMPLATES = {
@@ -80,35 +80,35 @@ const ViewTemplates = (() => {
     const wos = WorkOrders.all().filter(w => !isLocked(w));
 
     const cards = Object.entries(TEMPLATES).map(([key, tpl]) => `
-      <div class="card" style="padding:1.25rem;">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.75rem;">
+      <div class="card csp-style-1e7e77ec1e">
+        <div class="csp-style-0ae2a02259">
           <div>
-            <div style="font-weight:700;font-size:1rem;color:var(--color-primary);">${tpl.label}</div>
-            <div style="color:var(--color-text-muted);font-size:.8125rem;margin-top:.25rem;">${tpl.description}</div>
+            <div class="csp-style-24519f4179">${tpl.label}</div>
+            <div class="csp-style-2d3a7ff971">${esc(tpl.description)}</div>
           </div>
-          <span class="badge badge-outline" style="white-space:nowrap;flex-shrink:0;">${tpl.steps.length} steps</span>
+          <span class="badge badge-outline csp-style-95f05a8b56">${tpl.steps.length} steps</span>
         </div>
-        <details style="margin-bottom:.75rem;">
-          <summary style="cursor:pointer;font-size:.8125rem;color:var(--color-text-muted);user-select:none;list-style:none;">
+        <details class="csp-style-d061b86e74">
+          <summary class="csp-style-ba02bba70a">
             ▾ &nbsp;View all ${tpl.steps.length} steps
           </summary>
-          <div style="margin-top:.625rem;border:1px solid var(--color-border);border-radius:6px;overflow:hidden;">
+          <div class="csp-style-d57f571056">
             ${tpl.steps.map((s, i) => `
-              <div style="display:flex;gap:.75rem;padding:.5rem .75rem;font-size:.8125rem;${i % 2 ? 'background:var(--color-bg-alt);' : ''}border-bottom:1px solid var(--color-border-light);">
-                <span class="font-mono" style="color:var(--color-primary);font-size:.75rem;width:3.5rem;flex-shrink:0;padding-top:.1rem;">${s.stepCode}</span>
+              <div data-csp-style="display:flex;gap:.75rem;padding:.5rem .75rem;font-size:.8125rem;${i % 2 ? 'background:var(--color-bg-alt);' : ''}border-bottom:1px solid var(--color-border-light);">
+                <span class="font-mono csp-style-f1a757e06d">${s.stepCode}</span>
                 <div>
-                  <div style="font-weight:600;margin-bottom:.125rem;">${s.title}</div>
-                  <div style="color:var(--color-text-muted);font-size:.75rem;line-height:1.4;">${s.description}</div>
-                  <div style="color:var(--color-text-muted);font-size:.7rem;margin-top:.125rem;opacity:.7;">Ref: ${s.standardRef}</div>
+                  <div class="csp-style-8bfa5b7aac">${esc(s.title)}</div>
+                  <div class="csp-style-e4eaba8d0a">${esc(s.description)}</div>
+                  <div class="csp-style-651d9e167c">Ref: ${s.standardRef}</div>
                 </div>
               </div>`).join('')}
           </div>
         </details>
-        <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding-top:.625rem;border-top:1px solid var(--color-border-light);">
-          <span style="font-size:.8125rem;color:var(--color-text-muted);flex-shrink:0;">Apply to work order →</span>
+        <div class="csp-style-8368e48c25">
+          <span class="csp-style-991ec8e8e2">Apply to work order →</span>
           ${wos.length === 0
-            ? `<span style="font-size:.8125rem;color:var(--color-text-muted);font-style:italic;">No open work orders</span>`
-            : wos.map(w => `<button class="btn btn-sm btn-outline" onclick="ViewTemplates.confirmApply('${key}','${w.id}')">${w.workOrderCode}</button>`).join('')}
+            ? `<span class="csp-style-f376dc4bed">No open work orders</span>`
+            : wos.map(w => `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewTemplates.confirmApply('${key}','${w.id}')`}">${w.workOrderCode}</button>`).join('')}
         </div>
       </div>`).join('');
 
@@ -119,11 +119,11 @@ const ViewTemplates = (() => {
           <p class="page-sub">IEC 60076 / IS 2026 standard checklists — one-click apply to any open work order</p>
         </div>
       </div>
-      <div class="alert alert-info" style="margin-bottom:1.5rem;font-size:.875rem;">
+      <div class="alert alert-info csp-style-aa2436a46a">
         ℹ️ &nbsp;Applying a template inserts standard steps. Existing steps are <strong>preserved</strong>.
         Duplicate step codes are automatically skipped.
       </div>
-      <div style="display:flex;flex-direction:column;gap:1rem;">${cards}</div>`);
+      <div class="csp-style-d4311d0023">${cards}</div>`);
   }
 
   /* ── Confirm-apply modal ──────────────────────────────────────────── */
@@ -139,23 +139,23 @@ const ViewTemplates = (() => {
     const skipCount = tpl.steps.length - newCount;
 
     Modal.open(`Apply "${tpl.label}" Template`, `
-      <p style="margin-bottom:1rem;color:var(--color-text-muted);font-size:.875rem;">
+      <p class="csp-style-adf37198e6">
         Adding <strong>${newCount} step(s)</strong> to <strong>${wo.workOrderCode}</strong>.
-        ${skipCount > 0 ? `<span style="color:var(--color-warning);">(${skipCount} duplicate(s) skipped)</span>` : ''}
+        ${skipCount > 0 ? `<span class="csp-style-f85cff2ecc">(${skipCount} duplicate(s) skipped)</span>` : ''}
       </p>
-      <div style="background:var(--color-bg-alt);border-radius:6px;padding:.75rem;font-size:.8125rem;max-height:220px;overflow-y:auto;margin-bottom:1rem;">
+      <div class="csp-style-9d06218a30">
         ${tpl.steps.map(s => {
           const skip = usedCodes.has(normCode(s.stepCode));
-          return `<div style="padding:.25rem 0;display:flex;gap:.5rem;align-items:center;">
-            <span class="font-mono" style="width:3.5rem;flex-shrink:0;color:var(--color-primary);font-size:.75rem;">${s.stepCode}</span>
-            <span style="${skip ? 'text-decoration:line-through;color:var(--color-text-muted);' : ''}">${s.title}</span>
-            ${skip ? '<span style="font-size:.7rem;color:var(--color-text-muted);">(exists)</span>' : ''}
+          return `<div class="csp-style-827c1406c7">
+            <span class="font-mono csp-style-f26affa1a5">${s.stepCode}</span>
+            <span data-csp-style="${skip ? 'text-decoration:line-through;color:var(--color-text-muted);' : ''}">${esc(s.title)}</span>
+            ${skip ? '<span class="csp-style-e048a6ae4b">(exists)</span>' : ''}
           </div>`;
         }).join('')}
       </div>
-      <div style="display:flex;gap:.5rem;justify-content:flex-end;">
-        <button class="btn btn-outline" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewTemplates.doApply('${templateKey}','${woId}')">
+      <div class="csp-style-6e9fc9df7b">
+        <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTemplates.doApply('${templateKey}','${woId}')`}">
           ✅ Apply ${newCount} Step(s)
         </button>
       </div>`, 'sm');
@@ -206,13 +206,13 @@ const ViewTemplates = (() => {
     if (isLocked(wo)) { toast('Templates cannot be applied to an approved or closed work order', 'warning'); return; }
     const rows = Object.entries(TEMPLATES).map(([key, tpl]) => `
       <tr>
-        <td style="font-weight:600">${tpl.label}</td>
-        <td style="color:var(--color-text-muted);font-size:.8125rem;">${tpl.description}</td>
-        <td style="text-align:center;"><span class="badge badge-outline">${tpl.steps.length}</span></td>
-        <td><button class="btn btn-sm btn-primary" onclick="ViewTemplates.confirmApply('${key}','${woId}')">Apply →</button></td>
+        <td class="csp-style-eed0f8fb89">${tpl.label}</td>
+        <td class="csp-style-22bc204c07">${esc(tpl.description)}</td>
+        <td class="csp-style-dac4fe6c9b"><span class="badge badge-outline">${tpl.steps.length}</span></td>
+        <td><button class="btn btn-sm btn-primary" data-csp-onclick="${sealDelegatedAction`ViewTemplates.confirmApply('${key}','${woId}')`}">Apply →</button></td>
       </tr>`).join('');
     Modal.open('Apply Step Template', `
-      <p style="color:var(--color-text-muted);font-size:.875rem;margin-bottom:1rem;">
+      <p class="csp-style-c5538993a4">
         Choose a standard template to add steps to <strong>${wo.workOrderCode}</strong>:
       </p>
       <table class="data-table">

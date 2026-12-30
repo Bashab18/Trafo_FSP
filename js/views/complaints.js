@@ -12,7 +12,7 @@
  *   CLOSED / REJECTED → REOPENED  (submitter or manager, ≤ 30 days after close)
  */
 
-const ViewComplaints = (() => {
+const ViewComplaints = globalThis.ViewComplaints = (() => {
 
   /* ── Constants ────────────────────────────────────────────────────────── */
   const CATEGORIES = {
@@ -182,16 +182,16 @@ const ViewComplaints = (() => {
   }
   function catBadge(cat) {
     const c = CATEGORIES[cat] || { label: cat, color: '#64748b', bg: '#f1f5f9', icon: '📌' };
-    return `<span style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .55rem;
+    return `<span data-csp-style="display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .55rem;
                          border-radius:9999px;background:${c.bg};color:${c.color};
                          font-size:.75rem;font-weight:600">${c.icon} ${c.label}</span>`;
   }
   function overduePill(c) {
     if (isOverdue(c))
-      return `<span class="badge badge-red" style="font-size:.65rem">OVERDUE</span>`;
+      return `<span class="badge badge-red csp-style-7171988908">OVERDUE</span>`;
     const d = daysLeft(c);
     if (d !== null && d <= 1 && !isTerminal(c))
-      return `<span class="badge badge-yellow" style="font-size:.65rem">DUE SOON</span>`;
+      return `<span class="badge badge-yellow csp-style-7171988908">DUE SOON</span>`;
     return '';
   }
   function userName(id) {
@@ -245,13 +245,13 @@ const ViewComplaints = (() => {
           <div class="page-sub">Hierarchy-based complaint routing, escalation, and resolution tracking</div>
         </div>
         <div class="page-actions">
-          ${canManage ? `<button class="btn btn-secondary" onclick="ViewComplaints.renderAnalytics()">📊 Analytics</button>` : ''}
-          <button class="btn btn-primary" onclick="ViewComplaints.openSubmit()">+ Submit Complaint</button>
+          ${canManage ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.renderAnalytics()`}">📊 Analytics</button>` : ''}
+          <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openSubmit()`}">+ Submit Complaint</button>
         </div>
       </div>
 
       <!-- Stats Row -->
-      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:.65rem;margin-bottom:1.5rem">
+      <div class="csp-style-b16b365864">
         ${[
           ['Total',     st.total,     'var(--indigo-600)', '📋', false],
           ['Open',      st.open,      'var(--amber-600)',  '🔓', false],
@@ -260,43 +260,41 @@ const ViewComplaints = (() => {
           ['Escalated', st.escalated, 'var(--orange-500, #f97316)', '⬆', st.escalated > 0],
           ['Resolved',  st.resolved,  'var(--green-600)', '✅', false],
         ].map(([lbl, val, col, ico, urgent]) => `
-          <div style="background:#fff;border:1px solid ${urgent ? col : 'var(--slate-200)'};
+          <div data-csp-style="background:#fff;border:1px solid ${urgent ? col : 'var(--slate-200)'};
                       border-radius:.5rem;padding:.875rem 1rem;border-left:4px solid ${col};
                       ${urgent ? `box-shadow:0 0 0 1px ${col}22` : ''}">
-            <div style="font-size:1.5rem;font-weight:800;color:${col};line-height:1">${val}</div>
-            <div style="font-size:.78rem;color:var(--slate-500);margin-top:.2rem">${ico} ${lbl}</div>
+            <div data-csp-style="font-size:1.5rem;font-weight:800;color:${col};line-height:1">${val}</div>
+            <div class="csp-style-5134d1fa3f">${ico} ${lbl}</div>
           </div>`).join('')}
       </div>
 
       <!-- Tabs with counts -->
-      <div style="display:flex;gap:0;border-bottom:2px solid var(--slate-200);margin-bottom:1.25rem">
+      <div class="csp-style-ffb4d2e53c">
         ${[
-          ['all',      `All Complaints <span style="font-size:.75rem;background:var(--slate-100);border-radius:9999px;padding:.05rem .4rem">${countAll}</span>`,      canViewAll],
-          ['mine',     `My Submissions <span style="font-size:.75rem;background:var(--slate-100);border-radius:9999px;padding:.05rem .4rem">${countMine}</span>`,     true],
-          ['assigned', `Assigned to Me <span style="font-size:.75rem;background:var(--slate-100);border-radius:9999px;padding:.05rem .4rem">${countAssigned}</span>`, canManage],
-          ['resolved', `Resolved / Closed <span style="font-size:.75rem;background:var(--slate-100);border-radius:9999px;padding:.05rem .4rem">${countResolved}</span>`, true],
+          ['all',      `All Complaints <span class="csp-style-740ab90caa">${countAll}</span>`,      canViewAll],
+          ['mine',     `My Submissions <span class="csp-style-740ab90caa">${countMine}</span>`,     true],
+          ['assigned', `Assigned to Me <span class="csp-style-740ab90caa">${countAssigned}</span>`, canManage],
+          ['resolved', `Resolved / Closed <span class="csp-style-740ab90caa">${countResolved}</span>`, true],
         ].filter(([,, show]) => show).map(([id, lbl]) => `
-          <button id="ctab-${id}" onclick="ViewComplaints.switchTab('${id}')"
-            style="padding:.55rem 1.1rem;border:none;background:none;cursor:pointer;font-size:.875rem;font-weight:600;
-                   border-bottom:2px solid transparent;color:var(--slate-500);margin-bottom:-2px;
-                   transition:color .15s;display:flex;align-items:center;gap:.4rem">
+          <button class="csp-style-ddf28bf24b" id="ctab-${id}" data-csp-onclick="${sealDelegatedAction`ViewComplaints.switchTab('${id}')`}"
+           >
             ${lbl}
           </button>`).join('')}
       </div>
 
       <!-- Filters -->
-      <div class="filter-bar" style="margin-bottom:1rem">
-        <input type="search" id="cmp-search" placeholder="Search ref, title, description…"
-               oninput="ViewComplaints.applyFilter()" style="min-width:210px">
-        <select id="cmp-cat" onchange="ViewComplaints.applyFilter()">
+      <div class="filter-bar csp-style-363cdaa22c">
+        <input class="csp-style-c98d624f6f" type="search" id="cmp-search" placeholder="Search ref, title, description…"
+               data-csp-oninput="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
+        <select id="cmp-cat" data-csp-onchange="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
           <option value="">All Categories</option>
           ${Object.entries(CATEGORIES).map(([k,v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
         </select>
-        <select id="cmp-sev" onchange="ViewComplaints.applyFilter()">
+        <select id="cmp-sev" data-csp-onchange="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
           <option value="">All Severities</option>
           ${Object.keys(SEVERITIES).map(k => `<option value="${k}">${SEVERITIES[k].label}</option>`).join('')}
         </select>
-        <select id="cmp-status" onchange="ViewComplaints.applyFilter()">
+        <select id="cmp-status" data-csp-onchange="${sealDelegatedAction`ViewComplaints.applyFilter()`}">
           <option value="">All Statuses</option>
           ${Object.keys(STATUSES).map(k => `<option value="${k}">${STATUSES[k].label}</option>`).join('')}
         </select>
@@ -364,7 +362,7 @@ const ViewComplaints = (() => {
     }
 
     // Filters
-    if (q)    list = list.filter(c => `${c.refCode} ${c.title} ${c.description}`.toLowerCase().includes(q));
+    if (q)    list = list.filter(c => `${esc(c.refCode)} ${esc(c.title)} ${c.description}`.toLowerCase().includes(q));
     if (cat)  list = list.filter(c => c.category === cat);
     if (sev)  list = list.filter(c => c.severity === sev);
     if (stat) list = list.filter(c => c.status   === stat);
@@ -388,7 +386,7 @@ const ViewComplaints = (() => {
       };
       tbody.innerHTML = `<tr><td colspan="9">
         <div class="empty-state">
-          <p style="font-size:1.1rem">📭</p>
+          <p class="csp-style-f15bdb61bd">📭</p>
           <p>${emptyMsgs[_activeTab] || 'No complaints found.'}</p>
         </div>
       </td></tr>`;
@@ -405,62 +403,62 @@ const ViewComplaints = (() => {
 
       const dueTxt = c.dueDate
         ? od
-          ? `<span style="color:var(--red-600);font-weight:700">${fmtDate(c.dueDate)}</span> ${overduePill(c)}`
+          ? `<span class="csp-style-8ca7fa4d0c">${fmtDate(c.dueDate)}</span> ${overduePill(c)}`
           : dl === 0
-            ? `<span style="color:var(--amber-600);font-weight:600">${fmtDate(c.dueDate)}</span> ${overduePill(c)}`
+            ? `<span class="csp-style-2613e2f510">${fmtDate(c.dueDate)}</span> ${overduePill(c)}`
             : fmtDate(c.dueDate)
         : '—';
 
-      const levelDot = `<span style="display:inline-flex;align-items:center;justify-content:center;
+      const levelDot = `<span data-csp-style="display:inline-flex;align-items:center;justify-content:center;
                           width:22px;height:22px;border-radius:50%;font-size:.72rem;font-weight:700;
                           background:${c.currentLevel===3?'var(--red-500)':c.currentLevel===2?'var(--amber-500)':'var(--indigo-500)'};
                           color:#fff">L${c.currentLevel}</span>`;
 
-      return `<tr style="${od ? 'background:#fff5f5' : ''}">
+      return `<tr data-csp-style="${od ? 'background:#fff5f5' : ''}">
         <td>
-          <a onclick="Router.navigate('/complaints/${c.id}')"
-             style="font-weight:700;color:var(--indigo-600);cursor:pointer;font-family:monospace;font-size:.875rem">
-            ${c.refCode}
+          <a class="csp-style-b65b76b91f" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints/${c.id}')`}"
+            >
+            ${esc(c.refCode)}
           </a>
-          ${isMine ? '<br><span class="badge badge-blue" style="font-size:.6rem">Mine</span>' : ''}
+          ${isMine ? '<br><span class="badge badge-blue csp-style-7624689853">Mine</span>' : ''}
         </td>
         <td>
-          <div style="display:flex;flex-direction:column;gap:.2rem">
+          <div class="csp-style-04b8065d8f">
             ${catBadge(c.category)}
-            <span style="font-size:.875rem;font-weight:600;color:var(--slate-800)">${c.title}</span>
+            <span class="csp-style-e64e0e088c">${esc(c.title)}</span>
           </div>
         </td>
         <td>${sevBadge(c.severity)}</td>
         <td>${statBadge(c.status)}</td>
         <td>
-          <div style="font-size:.8125rem">
-            <div style="font-weight:600;color:var(--slate-700)">${userName(c.assignedTo)}</div>
-            <div style="color:var(--slate-500);font-size:.75rem">${ROLE_LABELS[c.assignedRole] || c.assignedRole || '—'}</div>
+          <div class="csp-style-d04bb165c0">
+            <div class="csp-style-ad41c27975">${esc(userName(c.assignedTo))}</div>
+            <div class="csp-style-f81c029234">${ROLE_LABELS[c.assignedRole] || c.assignedRole || '—'}</div>
           </div>
         </td>
-        <td style="font-size:.8125rem;white-space:nowrap">${dueTxt}</td>
-        <td style="text-align:center">${levelDot}</td>
-        <td style="font-size:.8125rem;color:var(--slate-500)">
-          ${c.anonymous ? '<em style="color:var(--slate-500)">Anon.</em>' : userName(c.submittedBy)}<br>
-          <span style="color:var(--slate-500)">${fmtDate(c.createdAt)}</span>
+        <td class="csp-style-6faed9d053">${dueTxt}</td>
+        <td class="csp-style-91a87015f4">${levelDot}</td>
+        <td class="csp-style-90d2d0eb05">
+          ${c.anonymous ? '<em class="csp-style-3a31fa1dca">Anon.</em>' : userName(c.submittedBy)}<br>
+          <span class="csp-style-3a31fa1dca">${fmtDate(c.createdAt)}</span>
         </td>
         <td>
-          <div class="table-action-cell" style="flex-wrap:wrap;gap:.3rem">
-            <button class="btn btn-secondary btn-sm" onclick="Router.navigate('/complaints/${c.id}')">View</button>
+          <div class="table-action-cell csp-style-b25c3dc65e">
+            <button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints/${c.id}')`}">View</button>
             ${canAct && c.status === 'SUBMITTED'
-              ? `<button class="btn btn-primary btn-sm" onclick="ViewComplaints.acknowledge('${c.id}')">Acknowledge</button>`
+              ? `<button class="btn btn-primary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.acknowledge('${c.id}')`}">Acknowledge</button>`
               : ''}
             ${canAct && c.status === 'ACKNOWLEDGED'
-              ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openReview('${c.id}')">Review</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReview('${c.id}')`}">Review</button>`
               : ''}
             ${canAct && ['UNDER_REVIEW','ESCALATED'].includes(c.status)
-              ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openInResolution('${c.id}')">In Resolution</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openInResolution('${c.id}')`}">In Resolution</button>`
               : ''}
             ${canAct && active && !['SUBMITTED'].includes(c.status) && c.currentLevel < 3
-              ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openEscalate('${c.id}')">Escalate</button>`
+              ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openEscalate('${c.id}')`}">Escalate</button>`
               : ''}
             ${canResolve && ['UNDER_REVIEW','ESCALATED','IN_RESOLUTION'].includes(c.status)
-              ? `<button class="btn btn-success btn-sm" onclick="ViewComplaints.openResolve('${c.id}')">Resolve</button>`
+              ? `<button class="btn btn-success btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openResolve('${c.id}')`}">Resolve</button>`
               : ''}
           </div>
         </td>
@@ -500,129 +498,129 @@ const ViewComplaints = (() => {
       <!-- Header -->
       <div class="page-header">
         <div>
-          <div style="display:flex;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.35rem">
-            <span style="font-family:monospace;font-size:1.05rem;font-weight:800;color:var(--indigo-600)">${c.refCode}</span>
+          <div class="csp-style-665ff5d93f">
+            <span class="csp-style-b53e316e50">${esc(c.refCode)}</span>
             ${catBadge(c.category)}
             ${sevBadge(c.severity)}
             ${statBadge(c.status)}
             ${od ? `<span class="badge badge-red">OVERDUE</span>` : ''}
           </div>
-          <div class="page-title" style="margin-top:.25rem">${c.title}</div>
+          <div class="page-title csp-style-4b4bfd433b">${esc(c.title)}</div>
         </div>
-        <div class="page-actions" style="flex-wrap:wrap;gap:.4rem">
+        <div class="page-actions csp-style-326ad066e8">
           ${active && c.status === 'SUBMITTED' && canAct
-            ? `<button class="btn btn-primary" onclick="ViewComplaints.acknowledge('${c.id}')">✓ Acknowledge</button>` : ''}
+            ? `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.acknowledge('${c.id}')`}">✓ Acknowledge</button>` : ''}
           ${active && c.status === 'ACKNOWLEDGED' && canAct
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openReview('${c.id}')">🔍 Under Review</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReview('${c.id}')`}">🔍 Under Review</button>` : ''}
           ${active && ['UNDER_REVIEW','ESCALATED'].includes(c.status) && canAct
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openInResolution('${c.id}')">🛠 In Resolution</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openInResolution('${c.id}')`}">🛠 In Resolution</button>` : ''}
           ${active && !['SUBMITTED'].includes(c.status) && canAct && c.currentLevel < 3
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openEscalate('${c.id}')">⬆ Escalate</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openEscalate('${c.id}')`}">⬆ Escalate</button>` : ''}
           ${active && canResolve && ['UNDER_REVIEW','ESCALATED','IN_RESOLUTION'].includes(c.status)
-            ? `<button class="btn btn-success" onclick="ViewComplaints.openResolve('${c.id}')">✅ Resolve</button>` : ''}
+            ? `<button class="btn btn-success" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openResolve('${c.id}')`}">✅ Resolve</button>` : ''}
           ${active && canManage
-            ? `<button class="btn btn-danger btn-sm" onclick="ViewComplaints.openReject('${c.id}')">✖ Reject</button>` : ''}
+            ? `<button class="btn btn-danger btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReject('${c.id}')`}">✖ Reject</button>` : ''}
           ${c.status === 'RESOLVED' && canManage
-            ? `<button class="btn btn-secondary" onclick="ViewComplaints.openClose('${c.id}')">🔒 Close</button>` : ''}
+            ? `<button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openClose('${c.id}')`}">🔒 Close</button>` : ''}
           ${canReopen(c, user)
-            ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openReopen('${c.id}')">🔄 Reopen</button>` : ''}
+            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openReopen('${c.id}')`}">🔄 Reopen</button>` : ''}
           ${c.submittedBy === user?.id && c.status === 'SUBMITTED'
-            ? `<button class="btn btn-secondary btn-sm" onclick="ViewComplaints.openEdit('${c.id}')">✏ Edit</button>` : ''}
+            ? `<button class="btn btn-secondary btn-sm" data-csp-onclick="${sealDelegatedAction`ViewComplaints.openEdit('${c.id}')`}">✏ Edit</button>` : ''}
         </div>
       </div>
 
       <!-- Status Stepper -->
       ${statusStepper(c)}
 
-      <div style="display:grid;grid-template-columns:1fr 320px;gap:1.25rem;align-items:start;margin-top:1.25rem">
+      <div class="csp-style-d3cf425e3f">
 
         <!-- LEFT COLUMN -->
-        <div style="display:flex;flex-direction:column;gap:1.25rem">
+        <div class="csp-style-7690b22289">
 
           <!-- Details card -->
           <div class="card">
             <div class="card-header">Complaint Details</div>
-            <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
-              ${detailField('Reference', `<span style="font-family:monospace;font-weight:700;color:var(--indigo-600)">${c.refCode}</span>`)}
+            <div class="card-body csp-style-f1117a4a4f">
+              ${detailField('Reference', `<span class="csp-style-777e515ddc">${esc(c.refCode)}</span>`)}
               ${detailField('Category', catBadge(c.category))}
               ${detailField('Severity', sevBadge(c.severity))}
               ${detailField('Status', statBadge(c.status))}
               ${detailField('Submitted By', c.anonymous
-                ? `<em style="color:var(--slate-500)">Anonymous</em>`
-                : `<span style="font-weight:600">${userName(c.submittedBy)}</span>`)}
+                ? `<em class="csp-style-3a31fa1dca">Anonymous</em>`
+                : `<span class="csp-style-eed0f8fb89">${esc(userName(c.submittedBy))}</span>`)}
               ${detailField('Submitted At', fmtDateTime(c.createdAt))}
               ${detailField('Due Date (SLA)',
-                `<span style="${od ? 'color:var(--red-600);font-weight:700' : dl !== null && dl <= 2 ? 'color:var(--amber-600);font-weight:600' : ''}">
+                `<span data-csp-style="${od ? 'color:var(--red-600);font-weight:700' : dl !== null && dl <= 2 ? 'color:var(--amber-600);font-weight:600' : ''}">
                   ${c.dueDate ? fmtDate(c.dueDate) : '—'}
-                  ${od ? ' <span class="badge badge-red" style="font-size:.6rem">OVERDUE</span>' : ''}
-                  ${!od && dl !== null && dl <= 1 ? ' <span class="badge badge-yellow" style="font-size:.6rem">DUE SOON</span>' : ''}
+                  ${od ? ' <span class="badge badge-red csp-style-7624689853">OVERDUE</span>' : ''}
+                  ${!od && dl !== null && dl <= 1 ? ' <span class="badge badge-yellow csp-style-7624689853">DUE SOON</span>' : ''}
                 </span>`)}
               ${detailField('Escalation Level',
-                `<div style="display:flex;align-items:center;gap:.35rem">
+                `<div class="csp-style-a108786fe9">
                   ${[1,2,3].map(l =>
-                    `<div style="width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+                    `<div data-csp-style="width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
                                 font-size:.73rem;font-weight:700;
                                 background:${c.currentLevel >= l ? (l===3?'var(--red-500)':l===2?'var(--amber-500)':'var(--indigo-500)') : 'var(--slate-200)'};
                                 color:${c.currentLevel >= l ? '#fff' : 'var(--slate-400)'}">L${l}</div>
-                     ${l < 3 ? '<div style="width:10px;height:2px;background:var(--slate-200)"></div>' : ''}`
+                     ${l < 3 ? '<div class="csp-style-889e29a533"></div>' : ''}`
                   ).join('')}
                 </div>`)}
             </div>
 
-            <div style="padding:1rem;border-top:1px solid var(--slate-100)">
-              <div class="form-label" style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);margin-bottom:.5rem">Description</div>
-              <div style="font-size:.9rem;color:var(--slate-700);line-height:1.7;white-space:pre-wrap">${escHtml(c.description || '—')}</div>
+            <div class="csp-style-3ee1bf0435">
+              <div class="form-label csp-style-4ea99d6525">Description</div>
+              <div class="csp-style-25b660c60d">${escHtml(c.description || '—')}</div>
             </div>
 
             ${proj || trf || wo ? `
-            <div style="padding:.875rem 1rem;border-top:1px solid var(--slate-100);display:flex;gap:1.25rem;flex-wrap:wrap">
-              ${proj ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Project: </span>
-                <a onclick="Router.navigate('/projects/${c.projectId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
-              ${trf  ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Transformer: </span>
-                <span style="font-weight:600;color:var(--slate-700)">${esc(trf.tagNumber || trf.serialNumber)}</span></div>` : ''}
-              ${wo   ? `<div><span style="font-size:.75rem;color:var(--slate-500)">Work Order: </span>
-                <a onclick="Router.navigate('/workorders/${c.workOrderId}')" style="color:var(--indigo-600);cursor:pointer;font-weight:600">${esc(wo.workOrderCode || wo.id)}</a></div>` : ''}
+            <div class="csp-style-d095428916">
+              ${proj ? `<div><span class="csp-style-4d4e1cfdca">Project: </span>
+                <a class="csp-style-14cd0877da" data-csp-onclick="${sealDelegatedAction`Router.navigate('/projects/${c.projectId}')`}">${esc(proj.title || proj.projectCode || "Project")}</a></div>` : ''}
+              ${trf  ? `<div><span class="csp-style-4d4e1cfdca">Transformer: </span>
+                <span class="csp-style-ad41c27975">${esc(trf.tagNumber || trf.serialNumber)}</span></div>` : ''}
+              ${wo   ? `<div><span class="csp-style-4d4e1cfdca">Work Order: </span>
+                <a class="csp-style-14cd0877da" data-csp-onclick="${sealDelegatedAction`Router.navigate('/workorders/${c.workOrderId}')`}">${esc(wo.workOrderCode || wo.id)}</a></div>` : ''}
             </div>` : ''}
 
             ${c.resolution ? `
-            <div style="padding:1rem;border-top:1px solid var(--slate-100);background:${c.status === 'REJECTED' ? 'var(--red-50)' : 'var(--green-50)'}">
-              <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:${c.status === 'REJECTED' ? 'var(--red-700)' : 'var(--green-700)'};font-weight:700;margin-bottom:.5rem">
+            <div data-csp-style="padding:1rem;border-top:1px solid var(--slate-100);background:${c.status === 'REJECTED' ? 'var(--red-50)' : 'var(--green-50)'}">
+              <div data-csp-style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:${c.status === 'REJECTED' ? 'var(--red-700)' : 'var(--green-700)'};font-weight:700;margin-bottom:.5rem">
                 ${c.status === 'REJECTED' ? '✖ Rejection Reason' : '✅ Resolution'}
               </div>
-              <div style="font-size:.875rem;color:var(--slate-700);line-height:1.65;white-space:pre-wrap">${escHtml(c.resolution)}</div>
-              <div style="margin-top:.5rem;font-size:.8rem;color:var(--slate-500)">
-                ${c.status === 'REJECTED' ? 'Rejected' : 'Resolved'} by <strong>${userName(c.resolvedBy)}</strong> · ${fmtDateTime(c.resolvedAt)}
-                ${c.status !== 'REJECTED' && resolutionDays(c) !== null ? `· <span style="color:var(--green-600);font-weight:600">${resolutionDays(c)} day${resolutionDays(c)!==1?'s':''} from submission</span>` : ''}
+              <div class="csp-style-efb623cc33">${escHtml(c.resolution)}</div>
+              <div class="csp-style-92b5d7d98c">
+                ${c.status === 'REJECTED' ? 'Rejected' : 'Resolved'} by <strong>${esc(userName(c.resolvedBy))}</strong> · ${fmtDateTime(c.resolvedAt)}
+                ${c.status !== 'REJECTED' && resolutionDays(c) !== null ? `· <span class="csp-style-4c73bbec83">${resolutionDays(c)} day${resolutionDays(c)!==1?'s':''} from submission</span>` : ''}
               </div>
             </div>` : ''}
           </div>
 
           <!-- Activity Timeline -->
           <div class="card">
-            <div class="card-header" style="display:flex;align-items:center;justify-content:space-between">
+            <div class="card-header csp-style-69be375296">
               <span>Activity Timeline</span>
-              <span style="font-size:.75rem;color:var(--slate-500)">${(c.timeline||[]).length} event${(c.timeline||[]).length!==1?'s':''}</span>
+              <span class="csp-style-4d4e1cfdca">${(c.timeline||[]).length} event${(c.timeline||[]).length!==1?'s':''}</span>
             </div>
-            <div class="card-body" style="padding:0">
+            <div class="card-body csp-style-41d7d7e25b">
               ${timelineHtml(c)}
               ${canAct || c.submittedBy === user?.id ? `
-              <div style="padding:1rem;border-top:1px solid var(--slate-100)">
-                <textarea id="cmt-text" rows="2" class="form-control"
-                  placeholder="Add a comment or update…" style="resize:vertical;margin-bottom:.5rem"></textarea>
+              <div class="csp-style-3ee1bf0435">
+                <textarea id="cmt-text" rows="2" class="form-control csp-style-e898a3a0a9"
+                  placeholder="Add a comment or update…"></textarea>
                 <button class="btn btn-secondary btn-sm"
-                  onclick="ViewComplaints.addComment('${c.id}')">Post Comment</button>
+                  data-csp-onclick="${sealDelegatedAction`ViewComplaints.addComment('${c.id}')`}">Post Comment</button>
               </div>` : ''}
             </div>
           </div>
         </div>
 
         <!-- RIGHT SIDEBAR -->
-        <div style="display:flex;flex-direction:column;gap:1rem">
+        <div class="csp-style-2c54f9d868">
 
           <!-- Hierarchy -->
           <div class="card">
             <div class="card-header">Escalation Hierarchy</div>
-            <div class="card-body" style="padding:.75rem">
+            <div class="card-body csp-style-01e04aaf68">
               ${hierarchyCard(c)}
             </div>
           </div>
@@ -630,7 +628,7 @@ const ViewComplaints = (() => {
           <!-- SLA -->
           <div class="card">
             <div class="card-header">SLA &amp; Timing</div>
-            <div class="card-body" style="display:flex;flex-direction:column;gap:.6rem">
+            <div class="card-body csp-style-324965894c">
               ${slaCard(c)}
             </div>
           </div>
@@ -640,17 +638,17 @@ const ViewComplaints = (() => {
           <div class="card">
             <div class="card-header">Reassign Handler</div>
             <div class="card-body">
-              <div class="form-group" style="margin-bottom:.5rem">
-                <label for="reassign-user" class="form-label" style="font-size:.8rem">Assign To</label>
+              <div class="form-group csp-style-e9520ddd6e">
+                <label for="reassign-user" class="form-label csp-style-a726b01e4d">Assign To</label>
                 <select id="reassign-user" class="form-control form-select form-control-sm">
                   <option value="">— Select User —</option>
                   ${Users.all().filter(u => u.isActive && Auth.roles('manageComplaints').includes(u.role)).map(u =>
-                    `<option value="${u.id}" ${c.assignedTo === u.id ? 'selected' : ''}>${u.fullName} · ${ROLE_LABELS[u.role]||u.role}</option>`
+                    `<option value="${u.id}" ${c.assignedTo === u.id ? 'selected' : ''}>${esc(u.fullName)} · ${ROLE_LABELS[u.role]||u.role}</option>`
                   ).join('')}
                 </select>
               </div>
-              <button class="btn btn-secondary btn-sm" style="width:100%"
-                onclick="ViewComplaints.reassign('${c.id}')">Reassign</button>
+              <button class="btn btn-secondary btn-sm csp-style-0466783d98"
+                data-csp-onclick="${sealDelegatedAction`ViewComplaints.reassign('${c.id}')`}">Reassign</button>
             </div>
           </div>` : ''}
         </div>
@@ -660,7 +658,7 @@ const ViewComplaints = (() => {
 
   function detailField(label, valueHtml) {
     return `<div>
-      <div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.05em;color:var(--slate-500);margin-bottom:.25rem">${label}</div>
+      <div class="csp-style-8df157d25f">${label}</div>
       <div>${valueHtml}</div>
     </div>`;
   }
@@ -678,36 +676,35 @@ const ViewComplaints = (() => {
     const activeIdx  = isEscalated ? 3 : (curIdx >= 0 ? curIdx : 0);
 
     return `
-    <div style="background:#fff;border:1px solid var(--slate-200);border-radius:.5rem;padding:.875rem 1.25rem;overflow-x:auto">
-      <div style="display:flex;align-items:flex-start;min-width:520px">
+    <div class="csp-style-930e355c0a">
+      <div class="csp-style-148cc757bc">
         ${STEPPER_STEPS.map((step, i) => {
           const done   = isRejected ? false : activeIdx > i;
           const active = isRejected ? false : activeIdx === i;
           const dotCol = done ? 'var(--green-500)' : active ? 'var(--indigo-600)' : 'var(--slate-300)';
           const lblCol = done ? 'var(--green-600)' : active ? 'var(--indigo-700)' : 'var(--slate-400)';
           return `
-          <div style="display:flex;flex:1;align-items:flex-start">
-            <div style="display:flex;flex-direction:column;align-items:center;gap:.3rem;flex:1">
-              <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+          <div class="csp-style-9942a24953">
+            <div class="csp-style-140dd27864">
+              <div data-csp-style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
                           background:${dotCol};color:#fff;font-size:.75rem;font-weight:700;flex-shrink:0;
                           ${active ? 'box-shadow:0 0 0 3px var(--indigo-100)' : ''}">
                 ${done ? '✓' : i + 1}
               </div>
-              <span style="font-size:.72rem;font-weight:600;color:${lblCol};text-align:center;line-height:1.2">
+              <span data-csp-style="font-size:.72rem;font-weight:600;color:${lblCol};text-align:center;line-height:1.2">
                 ${step.label}
-                ${i === 3 && isEscalated ? '<br><span style="color:var(--orange-500,#f97316);font-size:.65rem">Escalated</span>' : ''}
+                ${i === 3 && isEscalated ? '<br><span class="csp-style-aacc87ed37">Escalated</span>' : ''}
               </span>
             </div>
             ${i < STEPPER_STEPS.length - 1 ? `
-            <div style="flex:1;height:2px;margin-top:13px;
+            <div data-csp-style="flex:1;height:2px;margin-top:13px;
                         background:${done ? 'var(--green-400)' : 'var(--slate-200)'}"></div>` : ''}
           </div>`;
         }).join('')}
         ${isRejected ? `
-        <div style="display:flex;flex-direction:column;align-items:center;gap:.3rem;margin-left:.5rem">
-          <div style="width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-                      background:var(--red-500);color:#fff;font-size:.8rem;font-weight:700">✖</div>
-          <span style="font-size:.72rem;font-weight:600;color:var(--red-600)">Rejected</span>
+        <div class="csp-style-7ae89b830f">
+          <div class="csp-style-f298a4a215">✖</div>
+          <span class="csp-style-90cad6f90f">Rejected</span>
         </div>` : ''}
       </div>
     </div>`;
@@ -717,29 +714,29 @@ const ViewComplaints = (() => {
   function timelineHtml(c) {
     const tl = [...(c.timeline || [])].reverse();
     if (!tl.length)
-      return `<div style="padding:1.5rem;text-align:center;color:var(--slate-500);font-size:.875rem">No activity yet.</div>`;
+      return `<div class="csp-style-53d7b9e7aa">No activity yet.</div>`;
 
-    return `<div style="padding:1rem;display:flex;flex-direction:column;gap:0">
+    return `<div class="csp-style-6c05241972">
       ${tl.map((ev, idx) => {
         const col  = TIMELINE_COLORS[ev.action] || '#94a3b8';
         const icon = TIMELINE_ICONS[ev.action]  || '●';
         return `
-        <div style="display:flex;gap:.75rem;padding-bottom:${idx < tl.length-1 ? '1rem' : '0'}">
-          <div style="display:flex;flex-direction:column;align-items:center">
-            <div style="width:24px;height:24px;border-radius:50%;background:${col}18;
+        <div data-csp-style="display:flex;gap:.75rem;padding-bottom:${idx < tl.length-1 ? '1rem' : '0'}">
+          <div class="csp-style-d13e0635f5">
+            <div data-csp-style="width:24px;height:24px;border-radius:50%;background:${col}18;
                         display:flex;align-items:center;justify-content:center;flex-shrink:0;
                         font-size:.8rem;border:1px solid ${col}44">${icon}</div>
-            ${idx < tl.length-1 ? `<div style="width:2px;flex:1;background:var(--slate-100);margin-top:.25rem"></div>` : ''}
+            ${idx < tl.length-1 ? `<div class="csp-style-bcd9f7ec54"></div>` : ''}
           </div>
-          <div style="flex:1;min-width:0;padding-top:.15rem;padding-bottom:.15rem">
-            <div style="display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap">
-              <span style="font-weight:700;font-size:.8rem;color:${col}">${ev.action.replace(/_/g,' ')}</span>
+          <div class="csp-style-d897c7f68c">
+            <div class="csp-style-76e8383245">
+              <span data-csp-style="font-weight:700;font-size:.8rem;color:${col}">${ev.action.replace(/_/g,' ')}</span>
               ${ev.toStatus && ev.fromStatus !== ev.toStatus
-                ? `<span style="font-size:.7rem;color:var(--slate-500)">${ev.fromStatus} → ${ev.toStatus}</span>` : ''}
-              ${ev.level ? `<span class="badge badge-gray" style="font-size:.6rem">L${ev.level}</span>` : ''}
+                ? `<span class="csp-style-7e66ed6993">${ev.fromStatus} → ${ev.toStatus}</span>` : ''}
+              ${ev.level ? `<span class="badge badge-gray csp-style-7624689853">L${ev.level}</span>` : ''}
             </div>
-            ${ev.note ? `<div style="font-size:.82rem;color:var(--slate-600);margin-top:.2rem;line-height:1.5">${escHtml(ev.note)}</div>` : ''}
-            <div style="font-size:.72rem;color:var(--slate-500);margin-top:.2rem">
+            ${ev.note ? `<div class="csp-style-0579c6ba0b">${escHtml(ev.note)}</div>` : ''}
+            <div class="csp-style-5913c1a7ff">
               ${c.anonymous && ev.by === c.submittedBy ? 'Anonymous submitter' : userName(ev.by)} · ${fmtDateTime(ev.at)}
             </div>
           </div>
@@ -760,25 +757,25 @@ const ViewComplaints = (() => {
       const passed  = c.currentLevel  > level;
       const dotCol  = active ? 'var(--indigo-600)' : passed ? 'var(--green-500)' : 'var(--slate-300)';
       return `
-      ${i > 0 ? `<div style="width:2px;height:10px;background:var(--slate-200);margin:0 auto 0 12px"></div>` : ''}
-      <div style="display:flex;align-items:flex-start;gap:.6rem;
+      ${i > 0 ? `<div class="csp-style-dfef27dd24"></div>` : ''}
+      <div data-csp-style="display:flex;align-items:flex-start;gap:.6rem;
                   padding:.55rem .75rem;border-radius:.375rem;
                   background:${active ? 'var(--indigo-50)' : 'var(--slate-50)'};
                   border:1px solid ${active ? 'var(--indigo-200)' : 'var(--slate-200)'}">
-        <div style="width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+        <div data-csp-style="width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
                     font-size:.72rem;font-weight:700;background:${dotCol};color:#fff">
           ${passed ? '✓' : level}
         </div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:.78rem;font-weight:700;color:${active ? 'var(--indigo-700)' : 'var(--slate-600)'}">${label}</div>
-          <div style="font-size:.74rem;color:var(--slate-500)">${ROLE_LABELS[role] || role}</div>
+        <div class="csp-style-59eddc679e">
+          <div data-csp-style="font-size:.78rem;font-weight:700;color:${active ? 'var(--indigo-700)' : 'var(--slate-600)'}">${label}</div>
+          <div class="csp-style-44597b85a5">${ROLE_LABELS[role] || role}</div>
           ${active && c.assignedTo
-            ? `<div style="font-size:.76rem;color:var(--indigo-600);font-weight:600;margin-top:.2rem">▶ ${userName(c.assignedTo)}</div>`
+            ? `<div class="csp-style-5ca28bda68">▶ ${esc(userName(c.assignedTo))}</div>`
             : active
-              ? `<div style="font-size:.74rem;color:var(--slate-500);margin-top:.2rem;font-style:italic">Awaiting assignment</div>`
+              ? `<div class="csp-style-b465e5dcd1">Awaiting assignment</div>`
               : ''}
         </div>
-        ${active ? `<span style="font-size:.65rem;background:var(--indigo-600);color:#fff;border-radius:9999px;padding:.1rem .45rem;align-self:center">ACTIVE</span>` : ''}
+        ${active ? `<span class="csp-style-436c35d89f">ACTIVE</span>` : ''}
       </div>`;
     }).join('');
   }
@@ -795,29 +792,29 @@ const ViewComplaints = (() => {
     return `
       ${!isTerminal(c) && pct !== null ? `
       <div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:.3rem">
-          <span style="font-size:.75rem;color:var(--slate-500)">SLA Usage</span>
-          <span style="font-size:.75rem;font-weight:700;color:${barCol}">${pct}%${od ? ' (exceeded)' : ''}</span>
+        <div class="csp-style-74574ec90b">
+          <span class="csp-style-4d4e1cfdca">SLA Usage</span>
+          <span data-csp-style="font-size:.75rem;font-weight:700;color:${barCol}">${pct}%${od ? ' (exceeded)' : ''}</span>
         </div>
-        <div style="height:6px;background:var(--slate-100);border-radius:3px;overflow:hidden">
-          <div style="height:6px;border-radius:3px;width:${Math.min(pct,100)}%;background:${barCol};
+        <div class="csp-style-1aef7cc848">
+          <div data-csp-style="height:6px;border-radius:3px;width:${Math.min(pct,100)}%;background:${barCol};
                       transition:width .3s"></div>
         </div>
       </div>` : ''}
       ${[
         ['SLA Target',      sla?.slaTxt || '—'],
-        ['Due Date',        c.dueDate ? `<span style="${od ? 'color:var(--red-600);font-weight:700' : ''}">${fmtDate(c.dueDate)}</span>` : '—'],
+        ['Due Date',        c.dueDate ? `<span data-csp-style="${od ? 'color:var(--red-600);font-weight:700' : ''}">${fmtDate(c.dueDate)}</span>` : '—'],
         ['Days Remaining',  dl === null ? '—' : od
-          ? `<span style="color:var(--red-600);font-weight:700">${Math.abs(dl)}d overdue</span>`
-          : dl === 0 ? `<span style="color:var(--amber-600);font-weight:700">Due today</span>`
-                     : `<span style="color:var(--green-600);font-weight:600">${dl}d left</span>`],
+          ? `<span class="csp-style-8ca7fa4d0c">${Math.abs(dl)}d overdue</span>`
+          : dl === 0 ? `<span class="csp-style-f85f7cbf96">Due today</span>`
+                     : `<span class="csp-style-4c73bbec83">${dl}d left</span>`],
         ['Submitted',       fmtDate(c.createdAt)],
-        resDays !== null ? ['Resolution Time', `<span style="color:var(--green-600);font-weight:600">${resDays} day${resDays!==1?'s':''}</span>`] : null,
-        c.resolvedAt ? ['Resolved At', `<span style="color:var(--green-600)">${fmtDate(c.resolvedAt)}</span>`] : null,
+        resDays !== null ? ['Resolution Time', `<span class="csp-style-4c73bbec83">${resDays} day${resDays!==1?'s':''}</span>`] : null,
+        c.resolvedAt ? ['Resolved At', `<span class="csp-style-a810f9a939">${fmtDate(c.resolvedAt)}</span>`] : null,
       ].filter(Boolean).map(([lbl, val]) => `
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="font-size:.8rem;color:var(--slate-500)">${lbl}</span>
-        <span style="font-size:.8rem;font-weight:600">${val}</span>
+      <div class="csp-style-13313b1a3a">
+        <span class="csp-style-937bbd8779">${lbl}</span>
+        <span class="csp-style-0d56c72f26">${val}</span>
       </div>`).join('')}`;
   }
 
@@ -853,19 +850,18 @@ const ViewComplaints = (() => {
   function openReview(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Mark Under Review — ${c.refCode}`, `
-      <div style="background:var(--yellow-50,#fefce8);border:1px solid var(--yellow-200,#fef08a);
-                  border-radius:.5rem;padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--amber-700)">
+    Modal.open(`Mark Under Review — ${esc(c.refCode)}`, `
+      <div class="csp-style-7baeddd1c3">
         🔍 This marks the complaint as actively under review. The submitter will be notified.
       </div>
       <div class="form-group">
-        <label for="rev-note" class="form-label">Review Note <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
+        <label for="rev-note" class="form-label">Review Note <span class="csp-style-937bbd8779">(optional)</span></label>
         <textarea id="rev-note" class="form-control" rows="3"
           placeholder="Describe the initial review findings or next steps…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doReview('${id}')">Mark Under Review</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doReview('${id}')`}">Mark Under Review</button>
       </div>
     `);
   }
@@ -885,9 +881,8 @@ const ViewComplaints = (() => {
   function openInResolution(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Mark In Resolution — ${c.refCode}`, `
-      <div style="background:var(--purple-50,#faf5ff);border:1px solid var(--purple-200,#e9d5ff);
-                  border-radius:.5rem;padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--purple-700,#6d28d9)">
+    Modal.open(`Mark In Resolution — ${esc(c.refCode)}`, `
+      <div class="csp-style-f33314595e">
         🛠 This confirms that active remediation work has begun on this complaint.
       </div>
       <div class="form-group">
@@ -896,9 +891,9 @@ const ViewComplaints = (() => {
           placeholder="Describe the corrective actions being taken…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" style="background:var(--purple-600,#7c3aed);border-color:var(--purple-600,#7c3aed)"
-          onclick="ViewComplaints._doInResolution('${id}')">Mark In Resolution</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary csp-style-7d74d96c5a"
+          data-csp-onclick="${sealDelegatedAction`ViewComplaints._doInResolution('${id}')`}">Mark In Resolution</button>
       </div>
     `);
   }
@@ -921,13 +916,12 @@ const ViewComplaints = (() => {
     if (!c) return;
     if (c.currentLevel >= 3) { toast('Already at maximum escalation level (Admin).', 'error'); return; }
     const next = escalatedRole(c.currentLevel);
-    Modal.open(`Escalate Complaint — ${c.refCode}`, `
-      <div style="background:var(--amber-50);border:1px solid var(--amber-200);
-                  border-radius:.5rem;padding:.875rem;margin-bottom:1rem">
-        <div style="font-weight:700;color:var(--amber-700);margin-bottom:.25rem">
+    Modal.open(`Escalate Complaint — ${esc(c.refCode)}`, `
+      <div class="csp-style-98923a020d">
+        <div class="csp-style-f8609327e7">
           ⬆ Escalating to Level ${next.level} — ${ROLE_LABELS[next.role]}
         </div>
-        <div style="font-size:.875rem;color:var(--amber-600)">
+        <div class="csp-style-8142cadef3">
           This complaint will be reassigned to the <strong>${ROLE_LABELS[next.role]}</strong>
           escalation chain for immediate senior attention.
         </div>
@@ -938,8 +932,8 @@ const ViewComplaints = (() => {
           placeholder="Describe why this complaint requires escalation — e.g., no response within SLA, safety risk, repeated occurrence…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-warning" onclick="ViewComplaints._doEscalate('${id}',${next.level},'${next.role}')">
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-warning" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doEscalate('${id}',${next.level},'${next.role}')`}">
           Escalate to Level ${next.level}
         </button>
       </div>
@@ -966,25 +960,25 @@ const ViewComplaints = (() => {
   function openResolve(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Resolve Complaint — ${c.refCode}`, `
+    Modal.open(`Resolve Complaint — ${esc(c.refCode)}`, `
       <div class="form-group">
         <label for="res-text" class="form-label">Resolution Description <span class="req">*</span></label>
         <textarea id="res-text" class="form-control" rows="4"
           placeholder="Describe the actions taken and how this complaint was resolved…"></textarea>
       </div>
       <div class="form-group">
-        <label for="res-cause" class="form-label">Root Cause <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
+        <label for="res-cause" class="form-label">Root Cause <span class="csp-style-937bbd8779">(optional)</span></label>
         <textarea id="res-cause" class="form-control" rows="2"
           placeholder="What caused this issue?"></textarea>
       </div>
       <div class="form-group">
-        <label for="res-prevent" class="form-label">Preventive Actions <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
+        <label for="res-prevent" class="form-label">Preventive Actions <span class="csp-style-937bbd8779">(optional)</span></label>
         <textarea id="res-prevent" class="form-control" rows="2"
           placeholder="What steps will prevent recurrence?"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-success" onclick="ViewComplaints._doResolve('${id}')">Mark as Resolved</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-success" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doResolve('${id}')`}">Mark as Resolved</button>
       </div>
     `);
   }
@@ -1012,9 +1006,8 @@ const ViewComplaints = (() => {
   function openReject(id) {
     const c = find(id);
     if (!c) return;
-    Modal.open(`Reject Complaint — ${c.refCode}`, `
-      <div style="background:var(--red-50);border:1px solid var(--red-200);border-radius:.5rem;
-                  padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--red-700)">
+    Modal.open(`Reject Complaint — ${esc(c.refCode)}`, `
+      <div class="csp-style-80b90ee8e9">
         ⚠ Rejecting closes this complaint without resolution. Use only for invalid, duplicate, or out-of-scope submissions.
       </div>
       <div class="form-group">
@@ -1023,8 +1016,8 @@ const ViewComplaints = (() => {
           placeholder="Explain why this complaint is being rejected…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-danger" onclick="ViewComplaints._doReject('${id}')">Reject Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-danger" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doReject('${id}')`}">Reject Complaint</button>
       </div>
     `);
   }
@@ -1047,19 +1040,18 @@ const ViewComplaints = (() => {
   function openClose(id) {
     const c = find(id);
     if (!c || c.status !== 'RESOLVED') return;
-    Modal.open(`Close Complaint — ${c.refCode}`, `
-      <div style="background:var(--slate-50);border:1px solid var(--slate-200);border-radius:.5rem;
-                  padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--slate-600)">
+    Modal.open(`Close Complaint — ${esc(c.refCode)}`, `
+      <div class="csp-style-0996c5dca6">
         🔒 Closing a resolved complaint is the final action. The submitter will be notified of the closure.
       </div>
       <div class="form-group">
-        <label for="close-note" class="form-label">Closing Note <span style="font-size:.8rem;color:var(--slate-500)">(optional)</span></label>
+        <label for="close-note" class="form-label">Closing Note <span class="csp-style-937bbd8779">(optional)</span></label>
         <textarea id="close-note" class="form-control" rows="2"
           placeholder="Any final notes or confirmation for the record…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doClose('${id}')">Close Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doClose('${id}')`}">Close Complaint</button>
       </div>
     `);
   }
@@ -1079,9 +1071,8 @@ const ViewComplaints = (() => {
   function openReopen(id) {
     const c = find(id);
     if (!c || !canReopen(c, me())) return;
-    Modal.open(`Reopen Complaint — ${c.refCode}`, `
-      <div style="background:var(--indigo-50);border:1px solid var(--indigo-200);border-radius:.5rem;
-                  padding:.875rem;margin-bottom:1rem;font-size:.875rem;color:var(--indigo-700)">
+    Modal.open(`Reopen Complaint — ${esc(c.refCode)}`, `
+      <div class="csp-style-5fd078017a">
         🔄 Reopening will reset the complaint to <strong>Submitted</strong> status and restart the SLA clock.
       </div>
       <div class="form-group">
@@ -1090,8 +1081,8 @@ const ViewComplaints = (() => {
           placeholder="Explain why this complaint needs to be reopened — e.g., issue recurred, resolution was inadequate…"></textarea>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doReopen('${id}')">Reopen Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doReopen('${id}')`}">Reopen Complaint</button>
       </div>
     `);
   }
@@ -1110,7 +1101,7 @@ const ViewComplaints = (() => {
     DB.update('complaints', id, patch);
     DB.audit(user?.id, 'Complaint', id, 'REOPEN', c, find(id));
     Modal.close();
-    toast(`Complaint ${c.refCode} reopened. New SLA: ${SEVERITIES[c.severity]?.slaTxt}.`, 'success');
+    toast(`Complaint ${esc(c.refCode)} reopened. New SLA: ${SEVERITIES[c.severity]?.slaTxt}.`, 'success');
     renderDetail(id);
   }
 
@@ -1151,28 +1142,28 @@ const ViewComplaints = (() => {
     const wos   = (typeof ViewWorkOrders !== 'undefined') ? DB.all('workOrders').filter(w => w.status !== 'CLOSED') : [];
 
     Modal.open('Submit a Complaint', `
-      <div style="max-height:66vh;overflow-y:auto;padding-right:.25rem">
+      <div class="csp-style-5e54ac875d">
         <div class="form-group">
           <label for="cmp-title" class="form-label">Title <span class="req">*</span></label>
           <input id="cmp-title" class="form-control" type="text"
             placeholder="Brief summary of the complaint" maxlength="120"
-            oninput="document.getElementById('cmp-title-count').textContent=this.value.length">
-          <div style="text-align:right;font-size:.75rem;color:var(--slate-500);margin-top:.2rem">
+            data-csp-oninput="${sealDelegatedAction`document.getElementById('cmp-title-count').textContent=this.value.length`}">
+          <div class="csp-style-96cc3c8f42">
             <span id="cmp-title-count">0</span>/120
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="cmp-cat-f" class="form-label">Category <span class="req">*</span></label>
-            <select id="cmp-cat-f" class="form-control form-select" onchange="ViewComplaints._updateRouting()">
+            <select id="cmp-cat-f" class="form-control form-select" data-csp-onchange="${sealDelegatedAction`ViewComplaints._updateRouting()`}">
               <option value="">— Select —</option>
               ${Object.entries(CATEGORIES).map(([k,v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
             <label for="cmp-sev-f" class="form-label">Severity <span class="req">*</span></label>
-            <select id="cmp-sev-f" class="form-control form-select" onchange="ViewComplaints._updateRouting()">
+            <select id="cmp-sev-f" class="form-control form-select" data-csp-onchange="${sealDelegatedAction`ViewComplaints._updateRouting()`}">
               <option value="">— Select —</option>
               ${Object.entries(SEVERITIES).map(([k,v]) =>
                 `<option value="${k}">${v.label} — SLA ${v.slaTxt}</option>`).join('')}
@@ -1181,9 +1172,7 @@ const ViewComplaints = (() => {
         </div>
 
         <!-- Routing preview -->
-        <div id="cmp-routing-preview" style="display:none;background:var(--indigo-50);
-             border:1px solid var(--indigo-200);border-radius:.5rem;padding:.75rem;
-             margin-bottom:1rem;font-size:.85rem;color:var(--indigo-700)">
+        <div class="csp-style-a9cc80af77" id="cmp-routing-preview">
         </div>
 
         <div class="form-group">
@@ -1192,7 +1181,7 @@ const ViewComplaints = (() => {
             placeholder="Provide full details — what happened, when, where, who was involved, impact…"></textarea>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="cmp-proj" class="form-label">Linked Project</label>
             <select id="cmp-proj" class="form-control form-select">
@@ -1218,16 +1207,16 @@ const ViewComplaints = (() => {
           </select>
         </div>` : ''}
 
-        <div class="form-group" style="margin-bottom:0">
-          <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer;font-size:.875rem">
-            <input id="cmp-anon" type="checkbox" style="width:16px;height:16px;cursor:pointer">
+        <div class="form-group csp-style-ef0b7a1148">
+          <label class="csp-style-96324a95de">
+            <input class="csp-style-097da83e06" id="cmp-anon" type="checkbox">
             Submit anonymously — your name will not be visible to handlers
           </label>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doSubmit()">Submit Complaint</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doSubmit()`}">Submit Complaint</button>
       </div>
     `, 'lg');
   }
@@ -1243,7 +1232,7 @@ const ViewComplaints = (() => {
     const catInfo = CATEGORIES[cat];
     preview.style.display = 'block';
     preview.innerHTML = `
-      <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem;font-weight:700">
+      <div class="csp-style-a47f13d7f8">
         🎯 Routing Preview
       </div>
       <div>
@@ -1251,8 +1240,8 @@ const ViewComplaints = (() => {
         at escalation <strong>Level ${routing.level}</strong>.
         SLA deadline: <strong>${slaInfo.slaTxt}</strong> from submission.
       </div>
-      ${sev === 'CRITICAL' ? '<div style="margin-top:.35rem;color:var(--red-600);font-weight:700">⚡ CRITICAL severity — escalated directly to HQ Manager.</div>' : ''}
-      ${cat === 'PERSONNEL' ? '<div style="margin-top:.35rem;color:var(--amber-600)">👤 Personnel complaints always route to HQ Manager (Level 2).</div>' : ''}
+      ${sev === 'CRITICAL' ? '<div class="csp-style-5b6a64aed2">⚡ CRITICAL severity — escalated directly to HQ Manager.</div>' : ''}
+      ${cat === 'PERSONNEL' ? '<div class="csp-style-4e5a4b85a2">👤 Personnel complaints always route to HQ Manager (Level 2).</div>' : ''}
     `;
   }
 
@@ -1304,8 +1293,8 @@ const ViewComplaints = (() => {
     const projs = (typeof Projects !== 'undefined' && Projects?.all) ? Projects.all().filter(p => p.status === 'ACTIVE') : [];
     const trfms = (typeof Transformers !== 'undefined' && Transformers?.all) ? Transformers.all() : [];
 
-    Modal.open(`Edit Complaint — ${c.refCode}`, `
-      <div style="max-height:60vh;overflow-y:auto">
+    Modal.open(`Edit Complaint — ${esc(c.refCode)}`, `
+      <div class="csp-style-a3f952388e">
         <div class="form-group">
           <label for="edit-title" class="form-label">Title <span class="req">*</span></label>
           <input id="edit-title" class="form-control" value="${escHtml(c.title)}" maxlength="120">
@@ -1314,7 +1303,7 @@ const ViewComplaints = (() => {
           <label for="edit-desc" class="form-label">Description <span class="req">*</span></label>
           <textarea id="edit-desc" class="form-control" rows="5">${escHtml(c.description || '')}</textarea>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+        <div class="csp-style-f1117a4a4f">
           <div class="form-group">
             <label for="edit-proj" class="form-label">Linked Project</label>
             <select id="edit-proj" class="form-control form-select">
@@ -1332,8 +1321,8 @@ const ViewComplaints = (() => {
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-secondary" onclick="Modal.close()">Cancel</button>
-        <button class="btn btn-primary" onclick="ViewComplaints._doEdit('${id}')">Save Changes</button>
+        <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
+        <button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewComplaints._doEdit('${id}')`}">Save Changes</button>
       </div>
     `, 'lg');
   }
@@ -1401,12 +1390,12 @@ const ViewComplaints = (() => {
           <div class="page-sub">Aggregated view of complaint trends, routing performance, and SLA compliance</div>
         </div>
         <div class="page-actions">
-          <button class="btn btn-secondary" onclick="Router.navigate('/complaints')">← Back to List</button>
+          <button class="btn btn-secondary" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints')`}">← Back to List</button>
         </div>
       </div>
 
       <!-- KPI Row -->
-      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;margin-bottom:1.5rem">
+      <div class="csp-style-9ecec059b3">
         ${[
           ['Total',       allC.length,                                     'var(--indigo-600)'],
           ['Open',        st.open,                                         'var(--amber-600)'],
@@ -1414,14 +1403,14 @@ const ViewComplaints = (() => {
           ['SLA Compliance',  slaComp !== null ? `${slaComp}%` : 'N/A',   slaComp !== null && slaComp < 70 ? 'var(--red-600)' : 'var(--green-600)'],
           ['Overdue',     st.overdue,  st.overdue > 0 ? 'var(--red-600)' : 'var(--slate-400)'],
         ].map(([l,v,col]) => `
-          <div style="background:#fff;border:1px solid var(--slate-200);border-radius:.5rem;
+          <div data-csp-style="background:#fff;border:1px solid var(--slate-200);border-radius:.5rem;
                       padding:1rem 1.25rem;border-left:4px solid ${col}">
-            <div style="font-size:1.8rem;font-weight:800;color:${col};line-height:1">${v}</div>
-            <div style="font-size:.8rem;color:var(--slate-500);margin-top:.25rem">${l}</div>
+            <div data-csp-style="font-size:1.8rem;font-weight:800;color:${col};line-height:1">${v}</div>
+            <div class="csp-style-5341a3c85a">${l}</div>
           </div>`).join('')}
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem">
+      <div class="csp-style-e5f88d26d4">
         <!-- By Category -->
         ${analyticsBar('By Category',
           Object.entries(byCat).sort((a,b)=>b[1]-a[1]),
@@ -1450,22 +1439,22 @@ const ViewComplaints = (() => {
       </div>
 
       <!-- Escalation Levels & Monthly Trend -->
-      <div style="display:grid;grid-template-columns:1fr 2fr;gap:1.25rem;margin-top:1.25rem">
+      <div class="csp-style-72b90200ea">
         <!-- By Level -->
         <div class="card">
           <div class="card-header">By Escalation Level</div>
-          <div class="card-body" style="display:flex;flex-direction:column;gap:.75rem">
+          <div class="card-body csp-style-1a492fbefe">
             ${[1,2,3].map(l => {
               const v   = byLevel[l] || 0;
               const pct = allC.length ? Math.round(v/allC.length*100) : 0;
               const col = l===3?'var(--red-500)':l===2?'var(--amber-500)':'var(--indigo-500)';
               return `<div>
-                <div style="display:flex;justify-content:space-between;margin-bottom:.3rem">
-                  <span style="font-size:.82rem;font-weight:600;color:var(--slate-700)">Level ${l}${l===3?' (Admin)':l===2?' (HQ Manager)':' (Initial)'}</span>
-                  <span style="font-size:.82rem;font-weight:700;color:${col}">${v}</span>
+                <div class="csp-style-74574ec90b">
+                  <span class="csp-style-5b2329f216">Level ${l}${l===3?' (Admin)':l===2?' (HQ Manager)':' (Initial)'}</span>
+                  <span data-csp-style="font-size:.82rem;font-weight:700;color:${col}">${v}</span>
                 </div>
-                <div style="height:7px;background:var(--slate-100);border-radius:3px">
-                  <div style="height:7px;border-radius:3px;width:${pct}%;background:${col}"></div>
+                <div class="csp-style-5203feafdd">
+                  <div data-csp-style="height:7px;border-radius:3px;width:${pct}%;background:${col}"></div>
                 </div>
               </div>`;
             }).join('')}
@@ -1476,18 +1465,18 @@ const ViewComplaints = (() => {
         <div class="card">
           <div class="card-header">Monthly Submissions — Last 6 Months</div>
           <div class="card-body">
-            <div style="display:flex;align-items:flex-end;gap:.75rem;height:120px;padding-top:.5rem">
+            <div class="csp-style-c8d59e01ae">
               ${Object.entries(monthly).map(([month, count]) => {
                 const max = Math.max(...Object.values(monthly), 1);
                 const h   = Math.round((count/max)*100);
                 const mon = new Date(month+'-01').toLocaleString('default',{month:'short'});
                 return `
-                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:.3rem">
-                  <span style="font-size:.75rem;font-weight:700;color:var(--indigo-600)">${count||''}</span>
-                  <div style="width:100%;height:${Math.max(h,4)}px;
+                <div class="csp-style-6728f0cabf">
+                  <span class="csp-style-48241a616f">${count||''}</span>
+                  <div data-csp-style="width:100%;height:${Math.max(h,4)}px;
                               background:${count>0?'var(--indigo-500)':'var(--slate-100)'};
                               border-radius:3px 3px 0 0;transition:height .3s"></div>
-                  <span style="font-size:.7rem;color:var(--slate-500)">${mon}</span>
+                  <span class="csp-style-7e66ed6993">${mon}</span>
                 </div>`;
               }).join('')}
             </div>
@@ -1497,32 +1486,32 @@ const ViewComplaints = (() => {
 
       <!-- Overdue table -->
       ${st.overdue > 0 ? `
-      <div class="card" style="margin-top:1.25rem">
-        <div class="card-header" style="color:var(--red-600)">⏰ Overdue Complaints (${st.overdue})</div>
-        <div class="card-body" style="padding:0">
-          <table style="width:100%;border-collapse:collapse">
-            <thead><tr style="background:var(--slate-50)">
-              <th style="padding:.5rem .875rem;text-align:left;font-size:.75rem">Reference</th>
-              <th style="padding:.5rem .875rem;text-align:left;font-size:.75rem">Title</th>
-              <th style="padding:.5rem .875rem;text-align:center;font-size:.75rem">Severity</th>
-              <th style="padding:.5rem .875rem;text-align:center;font-size:.75rem">Level</th>
-              <th style="padding:.5rem .875rem;text-align:center;font-size:.75rem">Due Date</th>
-              <th style="padding:.5rem .875rem;text-align:center;font-size:.75rem">Days Over</th>
+      <div class="card csp-style-b700c0fc47">
+        <div class="card-header csp-style-dbe4d2379e">⏰ Overdue Complaints (${st.overdue})</div>
+        <div class="card-body csp-style-41d7d7e25b">
+          <table class="csp-style-a55f31db10">
+            <thead><tr class="csp-style-a5ec1252bf">
+              <th class="csp-style-a6bdac570c">Reference</th>
+              <th class="csp-style-a6bdac570c">Title</th>
+              <th class="csp-style-723190f921">Severity</th>
+              <th class="csp-style-723190f921">Level</th>
+              <th class="csp-style-723190f921">Due Date</th>
+              <th class="csp-style-723190f921">Days Over</th>
             </tr></thead>
             <tbody>
               ${allC.filter(c => isOverdue(c)).map(c => `
-              <tr style="border-top:1px solid var(--slate-100);background:#fff5f5">
-                <td style="padding:.5rem .875rem">
-                  <a onclick="Router.navigate('/complaints/${c.id}')"
-                     style="color:var(--indigo-600);cursor:pointer;font-family:monospace;font-weight:700">${c.refCode}</a>
+              <tr class="csp-style-3686ab6677">
+                <td class="csp-style-5ad18e7f00">
+                  <a class="csp-style-b064ba45a0" data-csp-onclick="${sealDelegatedAction`Router.navigate('/complaints/${c.id}')`}"
+                    >${esc(c.refCode)}</a>
                 </td>
-                <td style="padding:.5rem .875rem;font-size:.875rem">${escHtml(c.title)}</td>
-                <td style="padding:.5rem .875rem;text-align:center">${sevBadge(c.severity)}</td>
-                <td style="padding:.5rem .875rem;text-align:center">
-                  <span style="font-weight:700;color:${c.currentLevel===3?'var(--red-600)':c.currentLevel===2?'var(--amber-600)':'var(--slate-600)'}">L${c.currentLevel}</span>
+                <td class="csp-style-8d65a1cffd">${escHtml(c.title)}</td>
+                <td class="csp-style-c2f5dedd05">${sevBadge(c.severity)}</td>
+                <td class="csp-style-c2f5dedd05">
+                  <span data-csp-style="font-weight:700;color:${c.currentLevel===3?'var(--red-600)':c.currentLevel===2?'var(--amber-600)':'var(--slate-600)'}">L${c.currentLevel}</span>
                 </td>
-                <td style="padding:.5rem .875rem;text-align:center;color:var(--red-600);font-weight:600">${fmtDate(c.dueDate)}</td>
-                <td style="padding:.5rem .875rem;text-align:center;color:var(--red-700);font-weight:700">${Math.abs(daysLeft(c))}d</td>
+                <td class="csp-style-1c555189c0">${fmtDate(c.dueDate)}</td>
+                <td class="csp-style-260de50040">${Math.abs(daysLeft(c))}d</td>
               </tr>`).join('')}
             </tbody>
           </table>
@@ -1535,21 +1524,21 @@ const ViewComplaints = (() => {
     return `
     <div class="card">
       <div class="card-header">${title}</div>
-      <div class="card-body" style="display:flex;flex-direction:column;gap:.55rem">
+      <div class="card-body csp-style-f7f98df014">
         ${entries.filter(([,v]) => v > 0).map(([k, v]) => {
           const meta = metaFn(k);
           const pct  = total ? Math.round(v/total*100) : 0;
           return `<div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.2rem">
-              <span style="font-size:.8rem;color:var(--slate-700)">${labelFn(k)}</span>
-              <span style="font-size:.8rem;font-weight:700;color:${meta.color}">${v} <span style="font-weight:400;color:var(--slate-500)">(${pct}%)</span></span>
+            <div class="csp-style-9699cf8214">
+              <span class="csp-style-9ec598b1fa">${labelFn(k)}</span>
+              <span data-csp-style="font-size:.8rem;font-weight:700;color:${meta.color}">${v} <span class="csp-style-cc9cb9c687">(${pct}%)</span></span>
             </div>
-            <div style="height:6px;background:var(--slate-100);border-radius:3px">
-              <div style="height:6px;border-radius:3px;width:${pct}%;background:${meta.color}"></div>
+            <div class="csp-style-4f162b48ff">
+              <div data-csp-style="height:6px;border-radius:3px;width:${pct}%;background:${meta.color}"></div>
             </div>
           </div>`;
         }).join('')}
-        ${entries.filter(([,v]) => v > 0).length === 0 ? '<div style="text-align:center;color:var(--slate-500);font-size:.875rem;padding:.5rem">No data</div>' : ''}
+        ${entries.filter(([,v]) => v > 0).length === 0 ? '<div class="csp-style-9bd0ff80e3">No data</div>' : ''}
       </div>
     </div>`;
   }

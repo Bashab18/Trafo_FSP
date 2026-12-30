@@ -12,7 +12,7 @@
  *         gpsCoords, tags, isKeyPhoto, linkedStepId, createdAt, updatedAt
  */
 
-const ViewPhotoLog = (() => {
+const ViewPhotoLog = globalThis.ViewPhotoLog = (() => {
 
   /* ── Constants ──────────────────────────────────────────────────────── */
 
@@ -120,7 +120,7 @@ const ViewPhotoLog = (() => {
   }
 
   function photoCategoryBadge(cat) {
-    return `<span class="badge badge-info" style="font-size:.72rem">${CATEGORY_ICONS[cat] || ''} ${CATEGORY_LABELS[cat] || cat}</span>`;
+    return `<span class="badge badge-info csp-style-dbd68c1058">${CATEGORY_ICONS[cat] || ''} ${CATEGORY_LABELS[cat] || cat}</span>`;
   }
 
   /* ── Simulated photo placeholder ────────────────────────────────────── */
@@ -131,21 +131,16 @@ const ViewPhotoLog = (() => {
     const grad = CATEGORY_GRADIENTS[photo.category] || CATEGORY_GRADIENTS.OTHER;
     const icon = CATEGORY_ICONS[photo.category] || '📷';
     return `
-      <div style="
+      <div data-csp-style="
         width:${w}px; height:${h}px;
         background:${grad};
         border-radius:6px;
         display:flex; align-items:center; justify-content:center;
         position:relative; overflow:hidden; flex-shrink:0;
       ">
-        <span style="font-size:${Math.round(w * 0.22)}px; opacity:.85">${icon}</span>
-        <span style="
-          position:absolute; top:5px; left:6px;
-          font-size:9px; font-family:monospace; font-weight:700;
-          background:rgba(0,0,0,.45); color:#fff;
-          padding:1px 5px; border-radius:3px; letter-spacing:.03em;
-        ">${photo.photoCode}</span>
-        ${photo.isKeyPhoto ? `<span style="position:absolute; top:5px; right:6px; font-size:13px" title="Key Photo">⭐</span>` : ''}
+        <span data-csp-style="font-size:${Math.round(w * 0.22)}px; opacity:.85">${icon}</span>
+        <span class="csp-style-278332a57e">${photo.photoCode}</span>
+        ${photo.isKeyPhoto ? `<span class="csp-style-654ee7be4b" title="Key Photo">⭐</span>` : ''}
       </div>`;
   }
 
@@ -172,30 +167,30 @@ const ViewPhotoLog = (() => {
 
     const cardsHtml = projects.length === 0
       ? `<div class="empty-state"><p>No projects found. Create a project first.</p></div>`
-      : `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:1rem">
+      : `<div class="csp-style-27d552f6d6">
            ${projects.map(proj => {
              const photos   = photosForProject(proj.id);
              const keyCount = photos.filter(p => p.isKeyPhoto).length;
              const latest   = photos[0];
              const cats     = [...new Set(photos.map(p => p.category))].slice(0, 4);
              return `
-               <div class="card" style="cursor:pointer; transition:box-shadow .15s"
-                    onmouseenter="this.style.boxShadow='0 4px 16px rgba(0,0,0,.1)'"
-                    onmouseleave="this.style.boxShadow=''"
-                    onclick="ViewPhotoLog.render('${proj.id}')">
-                 <div style="padding:1rem 1.1rem .75rem">
-                   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:.5rem; margin-bottom:.4rem">
-                     <div style="font-weight:700; font-size:.95rem">${proj.projectCode}</div>
-                     <span class="badge badge-info" style="font-size:.72rem; flex-shrink:0">${photos.length} photos</span>
+               <div class="card csp-style-acf6422a29"
+                    data-csp-onmouseenter="${sealDelegatedAction`this.style.boxShadow='0 4px 16px rgba(0,0,0,.1)'`}"
+                    data-csp-onmouseleave="${sealDelegatedAction`this.style.boxShadow=''`}"
+                    data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.render('${proj.id}')`}">
+                 <div class="csp-style-4e47a227b8">
+                   <div class="csp-style-4344f01b68">
+                     <div class="csp-style-436bc161f1">${proj.projectCode}</div>
+                     <span class="badge badge-info csp-style-902bf62f6d">${photos.length} photos</span>
                    </div>
-                   <div style="font-size:.83rem; color:var(--color-text-muted); margin-bottom:.6rem">${proj.title}</div>
-                   <div style="font-size:.8rem; color:var(--color-text-muted); margin-bottom:.5rem">${proj.clientName || ''}</div>
-                   <div style="display:flex; gap:.35rem; flex-wrap:wrap; margin-bottom:.6rem">
-                     ${cats.map(c => `<span style="font-size:12px" title="${CATEGORY_LABELS[c] || c}">${CATEGORY_ICONS[c]}</span>`).join('')}
-                     ${cats.length === 0 ? `<span style="font-size:.78rem; color:var(--color-text-muted)">No photos yet</span>` : ''}
+                   <div class="csp-style-472a72eae8">${esc(proj.title)}</div>
+                   <div class="csp-style-8aa2d00409">${esc(proj.clientName || '')}</div>
+                   <div class="csp-style-714dabd020">
+                     ${cats.map(c => `<span class="csp-style-6cb285c61d" title="${CATEGORY_LABELS[c] || c}">${CATEGORY_ICONS[c]}</span>`).join('')}
+                     ${cats.length === 0 ? `<span class="csp-style-34a7545a24">No photos yet</span>` : ''}
                    </div>
                  </div>
-                 <div style="border-top:1px solid var(--color-border-light); padding:.6rem 1.1rem; display:flex; justify-content:space-between; font-size:.78rem; color:var(--color-text-muted)">
+                 <div class="csp-style-9b4bf8b6d4">
                    <span>${keyCount > 0 ? `⭐ ${keyCount} key photo${keyCount > 1 ? 's' : ''}` : 'No key photos'}</span>
                    <span>${latest ? fmtDate(latest.takenAt) : 'No photos'}</span>
                  </div>
@@ -235,26 +230,26 @@ const ViewPhotoLog = (() => {
     ).join('');
 
     const tabBar = `
-      <div style="display:flex; align-items:center; gap:0; border-bottom:2px solid var(--color-border); margin-bottom:1.1rem">
-        <button onclick="ViewPhotoLog.switchTab('gallery')"
-          style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
+      <div class="csp-style-da0106e25b">
+        <button data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.switchTab('gallery')`}"
+          data-csp-style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
                  font-weight:${_currentTab === 'gallery' ? '700' : '400'};
                  color:${_currentTab === 'gallery' ? 'var(--color-primary)' : 'var(--color-text-muted)'};
                  border-bottom:${_currentTab === 'gallery' ? '2px solid var(--color-primary)' : '2px solid transparent'};
                  margin-bottom:-2px">
           📷 Gallery
         </button>
-        <button onclick="ViewPhotoLog.switchTab('list')"
-          style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
+        <button data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.switchTab('list')`}"
+          data-csp-style="padding:.5rem 1.1rem; border:none; background:none; cursor:pointer; font-size:.9rem;
                  font-weight:${_currentTab === 'list' ? '700' : '400'};
                  color:${_currentTab === 'list' ? 'var(--color-primary)' : 'var(--color-text-muted)'};
                  border-bottom:${_currentTab === 'list' ? '2px solid var(--color-primary)' : '2px solid transparent'};
                  margin-bottom:-2px">
           ☰ List
         </button>
-        <div style="flex:1"></div>
-        <select class="form-control" style="width:auto; padding:.3rem .7rem; font-size:.84rem; margin-bottom:4px"
-                onchange="ViewPhotoLog.filterByCategory(this.value)">
+        <div class="csp-style-97445a8d93"></div>
+        <select class="form-control csp-style-5c43036a53"
+                data-csp-onchange="${sealDelegatedAction`ViewPhotoLog.filterByCategory(this.value)`}">
           <option value="">All Categories</option>
           ${catFilterOptions}
         </select>
@@ -266,12 +261,12 @@ const ViewPhotoLog = (() => {
       <div class="page-header">
         <div>
           <div class="page-title">Photo Log — ${proj.projectCode}</div>
-          <div class="page-sub">${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''} · ${keyPhotos} key · ${proj.clientName || proj.title}</div>
+          <div class="page-sub">${allPhotos.length} photo${allPhotos.length !== 1 ? 's' : ''} · ${keyPhotos} key · ${esc(proj.clientName || proj.title)}</div>
         </div>
-        <div style="display:flex; gap:.5rem; flex-wrap:wrap">
-          <button class="btn btn-outline" onclick="ViewPhotoLog.render()">← All Projects</button>
-          <button class="btn btn-outline" onclick="ViewPhotoLog.exportPhotoRegister('${projectId}')">🖨 Export Register</button>
-          ${canLog() ? `<button class="btn btn-primary"  onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log Photo</button>` : ''}
+        <div class="csp-style-e3065d76ff">
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.render()`}">← All Projects</button>
+          <button class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.exportPhotoRegister('${projectId}')`}">🖨 Export Register</button>
+          ${canLog() ? `<button class="btn btn-primary"  data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openAddModal('${projectId}')`}">+ Log Photo</button>` : ''}
         </div>
       </div>
 
@@ -289,30 +284,30 @@ const ViewPhotoLog = (() => {
     if (photos.length === 0) {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
-        ${!_currentCategory && canLog() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-            onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
+        ${!_currentCategory && canLog() ? `<button class="btn btn-primary csp-style-8c40c9a553"
+            data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openAddModal('${projectId}')`}">+ Log First Photo</button>` : ''}
       </div>`;
     }
 
-    return `<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:1rem">
+    return `<div class="csp-style-ae59686b19">
       ${photos.map(photo => {
         const taker = userName(photo.takenById);
         return `
-          <div class="card" style="padding:0; overflow:hidden">
-            <div style="display:flex; justify-content:center; padding:.75rem .75rem .5rem">
+          <div class="card csp-style-e415539bb3">
+            <div class="csp-style-b23ed52c91">
               ${photoThumb(photo, 160)}
             </div>
-            <div style="padding:.25rem .85rem .85rem">
-              <div style="font-weight:600; font-size:.88rem; margin-bottom:.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis" title="${photo.title}">${photo.title}</div>
-              <div style="font-size:.78rem; color:var(--color-text-muted); margin-bottom:.4rem">${fmtDate(photo.takenAt)} · ${taker}</div>
-              <div style="margin-bottom:.5rem">${photoCategoryBadge(photo.category)}${photo.isKeyPhoto ? ' <span style="font-size:.8rem">⭐</span>' : ''}</div>
-              <div style="display:flex; gap:.3rem; flex-wrap:wrap">
-                ${canModify(photo) ? `<button class="btn btn-sm btn-outline" style="flex:1"
-                        onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>
-                <button class="btn btn-sm btn-outline" style="font-size:1rem; padding:.2rem .45rem"
-                        onclick="ViewPhotoLog.toggleKeyPhoto('${photo.id}')" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>` : ''}
-                <button class="btn btn-sm btn-danger" style="padding:.2rem .45rem"
-                        onclick="ViewPhotoLog.deletePhoto('${photo.id}')" title="Delete">✕</button>
+            <div class="csp-style-781df441ab">
+              <div class="csp-style-a31c4c2703" title="${esc(photo.title)}">${esc(photo.title)}</div>
+              <div class="csp-style-efb36b0030">${fmtDate(photo.takenAt)} · ${taker}</div>
+              <div class="csp-style-e9520ddd6e">${photoCategoryBadge(photo.category)}${photo.isKeyPhoto ? ' <span class="csp-style-a726b01e4d">⭐</span>' : ''}</div>
+              <div class="csp-style-5079165275">
+                ${canModify(photo) ? `<button class="btn btn-sm btn-outline csp-style-97445a8d93"
+                        data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openEditModal('${photo.id}')`}">Edit</button>
+                <button class="btn btn-sm btn-outline csp-style-ba4541f3d8"
+                        data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.toggleKeyPhoto('${photo.id}')`}" title="${photo.isKeyPhoto ? 'Remove from key photos' : 'Mark as key photo'}">⭐</button>` : ''}
+                <button class="btn btn-sm btn-danger csp-style-6aaddbb908"
+                        data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.deletePhoto('${photo.id}')`}" title="Delete">✕</button>
               </div>
             </div>
           </div>`;
@@ -326,38 +321,38 @@ const ViewPhotoLog = (() => {
     if (photos.length === 0) {
       return `<div class="empty-state">
         <p>${_currentCategory ? `No photos in category "${CATEGORY_LABELS[_currentCategory] || _currentCategory}"` : 'No photos logged for this project yet.'}</p>
-        ${!_currentCategory && canLog() ? `<button class="btn btn-primary" style="margin-top:.75rem"
-            onclick="ViewPhotoLog.openAddModal('${projectId}')">+ Log First Photo</button>` : ''}
+        ${!_currentCategory && canLog() ? `<button class="btn btn-primary csp-style-8c40c9a553"
+            data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openAddModal('${projectId}')`}">+ Log First Photo</button>` : ''}
       </div>`;
     }
 
     const rows = photos.map(photo => {
       const wo = photo.workOrderId ? WorkOrders.find(photo.workOrderId) : null;
       return `<tr>
-        <td class="font-mono" style="font-size:.82rem; white-space:nowrap">${photo.photoCode}</td>
-        <td style="padding:.5rem .75rem">${photoThumb(photo, 48)}</td>
+        <td class="font-mono csp-style-40d845e0ec">${photo.photoCode}</td>
+        <td class="csp-style-b5622e66f5">${photoThumb(photo, 48)}</td>
         <td>
-          <div style="font-weight:600; font-size:.87rem">${photo.title}</div>
-          ${photo.description ? `<div style="font-size:.78rem; color:var(--color-text-muted); margin-top:.1rem">${photo.description.slice(0, 60)}${photo.description.length > 60 ? '…' : ''}</div>` : ''}
+          <div class="csp-style-7ab503eb12">${esc(photo.title)}</div>
+          ${photo.description ? `<div class="csp-style-cb8554d396">${esc(photo.description.slice(0, 60))}${photo.description.length > 60 ? '…' : ''}</div>` : ''}
         </td>
         <td>${photoCategoryBadge(photo.category)}</td>
-        <td style="font-size:.82rem; white-space:nowrap">${fmtDateTime(photo.takenAt)}</td>
-        <td style="font-size:.82rem">${userName(photo.takenById)}</td>
-        <td style="font-size:.82rem">${photo.location || '<span style="color:var(--color-text-muted)">—</span>'}</td>
-        <td style="font-size:.78rem; color:var(--color-text-muted)">${photo.gpsCoords || '—'}</td>
-        <td style="font-size:.78rem">${wo ? `<span class="font-mono">${wo.workOrderCode}</span>` : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-        <td style="font-size:.78rem">${photo.tags ? photo.tags.split(',').map(t => t.trim()).filter(Boolean).map(t => `<span class="badge badge-outline" style="font-size:.7rem; margin:.1rem">${t}</span>`).join('') : '<span style="color:var(--color-text-muted)">—</span>'}</td>
-        <td style="text-align:center">${photo.isKeyPhoto ? '⭐' : '<span style="color:var(--color-text-muted)">—</span>'}</td>
+        <td class="csp-style-40d845e0ec">${fmtDateTime(photo.takenAt)}</td>
+        <td class="csp-style-1fe8667280">${userName(photo.takenById)}</td>
+        <td class="csp-style-1fe8667280">${photo.location ? esc(photo.location) : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+        <td class="csp-style-34a7545a24">${esc(photo.gpsCoords || '—')}</td>
+        <td class="csp-style-f63147b2ed">${wo ? `<span class="font-mono">${wo.workOrderCode}</span>` : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+        <td class="csp-style-f63147b2ed">${photo.tags ? photo.tags.split(',').map(t => t.trim()).filter(Boolean).map(t => `<span class="badge badge-outline csp-style-9f1ae31cf7">${esc(t)}</span>`).join('') : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
+        <td class="csp-style-91a87015f4">${photo.isKeyPhoto ? '⭐' : '<span class="csp-style-e5242a0e2c">—</span>'}</td>
         <td>
-          <div style="display:flex; gap:.3rem">
-            ${canModify(photo) ? `<button class="btn btn-sm btn-outline" onclick="ViewPhotoLog.openEditModal('${photo.id}')">Edit</button>` : ''}
-            <button class="btn btn-sm btn-danger"  onclick="ViewPhotoLog.deletePhoto('${photo.id}')">Delete</button>
+          <div class="csp-style-08ace1914f">
+            ${canModify(photo) ? `<button class="btn btn-sm btn-outline" data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.openEditModal('${photo.id}')`}">Edit</button>` : ''}
+            <button class="btn btn-sm btn-danger"  data-csp-onclick="${sealDelegatedAction`ViewPhotoLog.deletePhoto('${photo.id}')`}">Delete</button>
           </div>
         </td>
       </tr>`;
     }).join('');
 
-    return `<div class="card" style="padding:0; overflow-x:auto">
+    return `<div class="card csp-style-811b697b85">
       <table class="data-table">
         <thead><tr>
           <th>Code</th>
@@ -414,7 +409,7 @@ const ViewPhotoLog = (() => {
 
     Modal.open('Log Site Photo', `
       <form id="photolog-add-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="phl-category" class="form-label">Category *</label>
             <select id="phl-category" class="form-control" required>
@@ -438,9 +433,9 @@ const ViewPhotoLog = (() => {
                     placeholder="What does this photo show? Any relevant context…"></textarea>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
-            <label for="phl-filename" class="form-label">Filename <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">Enter the filename of your photo</span></label>
+            <label for="phl-filename" class="form-label">Filename <span class="csp-style-7442299eeb">Enter the filename of your photo</span></label>
             <input id="phl-filename" class="form-control" type="text" placeholder="e.g. IMG_20260328_142300.jpg">
           </div>
           <div class="form-group">
@@ -449,28 +444,28 @@ const ViewPhotoLog = (() => {
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
-            <label for="phl-gps" class="form-label">GPS Coordinates <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
+            <label for="phl-gps" class="form-label">GPS Coordinates <span class="csp-style-7442299eeb">(optional)</span></label>
             <input id="phl-gps" class="form-control" type="text" placeholder='e.g. 12.9716° N, 77.5946° E'>
           </div>
           <div class="form-group">
-            <label for="phl-tags" class="form-label">Tags <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(comma-separated)</span></label>
+            <label for="phl-tags" class="form-label">Tags <span class="csp-style-7442299eeb">(comma-separated)</span></label>
             <input id="phl-tags" class="form-control" type="text" placeholder="e.g. bushing, HV, pre-oil">
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
-            <label for="phl-wo-id" class="form-label">Work Order <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
+            <label for="phl-wo-id" class="form-label">Work Order <span class="csp-style-7442299eeb">(optional)</span></label>
             <select id="phl-wo-id" class="form-control"
-                    onchange="ViewPhotoLog._onWOChange()">
+                    data-csp-onchange="${sealDelegatedAction`ViewPhotoLog._onWOChange()`}">
               <option value="">— Not linked to a WO —</option>
               ${workOrders.map(wo => `<option value="${wo.id}">${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
             </select>
           </div>
           <div class="form-group">
-            <label for="phl-step-id" class="form-label">Linked Step <span style="color:var(--color-text-muted); font-weight:400; font-size:.8rem">(optional)</span></label>
+            <label for="phl-step-id" class="form-label">Linked Step <span class="csp-style-7442299eeb">(optional)</span></label>
             <select id="phl-step-id" class="form-control">
               <option value="">— Select a work order first —</option>
             </select>
@@ -478,14 +473,14 @@ const ViewPhotoLog = (() => {
         </div>
 
         <div class="form-group">
-          <label style="display:flex; align-items:center; gap:.5rem; cursor:pointer; font-weight:normal">
-            <input id="phl-key-photo" type="checkbox" style="width:15px; height:15px">
-            <span>⭐ Mark as Key Photo <span style="font-size:.8rem; color:var(--color-text-muted); font-weight:400">(important/milestone photo)</span></span>
+          <label class="csp-style-625641f327">
+            <input class="csp-style-cf55c53026" id="phl-key-photo" type="checkbox">
+            <span>⭐ Mark as Key Photo <span class="csp-style-fa2f079220">(important/milestone photo)</span></span>
           </label>
         </div>
 
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Log Photo</button>
         </div>
       </form>
@@ -517,7 +512,7 @@ const ViewPhotoLog = (() => {
       stepEl.innerHTML = '<option value="">No steps for this work order</option>';
     } else {
       stepEl.innerHTML = `<option value="">— Not linked to a step —</option>` +
-        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${s.title}</option>`).join('');
+        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${esc(s.title)}</option>`).join('');
     }
   }
 
@@ -575,7 +570,7 @@ const ViewPhotoLog = (() => {
       try {
         const steps = CommissioningSteps.byWorkOrder(photo.workOrderId) || [];
         stepsOptions = `<option value="">— Not linked to a step —</option>` +
-          steps.map(s => `<option value="${s.id || s.stepCode}" ${photo.linkedStepId === (s.id || s.stepCode) ? 'selected' : ''}>${s.stepCode} — ${s.title}</option>`).join('');
+          steps.map(s => `<option value="${s.id || s.stepCode}" ${photo.linkedStepId === (s.id || s.stepCode) ? 'selected' : ''}>${s.stepCode} — ${esc(s.title)}</option>`).join('');
       } catch (_) { /* no steps available */ }
     }
 
@@ -585,7 +580,7 @@ const ViewPhotoLog = (() => {
 
     Modal.open(`Edit Photo — ${photo.photoCode}`, `
       <form id="photolog-edit-form">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="phl-edit-category" class="form-label">Category *</label>
             <select id="phl-edit-category" class="form-control" required>
@@ -599,37 +594,37 @@ const ViewPhotoLog = (() => {
         </div>
         <div class="form-group">
           <label for="phl-edit-title" class="form-label">Title *</label>
-          <input id="phl-edit-title" class="form-control" type="text" required value="${photo.title || ''}">
+          <input id="phl-edit-title" class="form-control" type="text" required value="${esc(photo.title || '')}">
         </div>
         <div class="form-group">
           <label for="phl-edit-description" class="form-label">Description</label>
-          <textarea id="phl-edit-description" class="form-control" rows="2">${photo.description || ''}</textarea>
+          <textarea id="phl-edit-description" class="form-control" rows="2">${esc(photo.description || '')}</textarea>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="phl-edit-filename" class="form-label">Filename</label>
             <input id="phl-edit-filename" class="form-control" type="text" value="${photo.filename || ''}">
           </div>
           <div class="form-group">
             <label for="phl-edit-location" class="form-label">Location on Site</label>
-            <input id="phl-edit-location" class="form-control" type="text" value="${photo.location || ''}">
+            <input id="phl-edit-location" class="form-control" type="text" value="${esc(photo.location || '')}">
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="phl-edit-gps" class="form-label">GPS Coordinates</label>
-            <input id="phl-edit-gps" class="form-control" type="text" value="${photo.gpsCoords || ''}">
+            <input id="phl-edit-gps" class="form-control" type="text" value="${esc(photo.gpsCoords || '')}">
           </div>
           <div class="form-group">
             <label for="phl-edit-tags" class="form-label">Tags</label>
-            <input id="phl-edit-tags" class="form-control" type="text" value="${photo.tags || ''}">
+            <input id="phl-edit-tags" class="form-control" type="text" value="${esc(photo.tags || '')}">
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+        <div class="csp-style-cdbe4cf058">
           <div class="form-group">
             <label for="phl-edit-wo-id" class="form-label">Work Order</label>
             <select id="phl-edit-wo-id" class="form-control"
-                    onchange="ViewPhotoLog._onEditWOChange('${id}')">
+                    data-csp-onchange="${sealDelegatedAction`ViewPhotoLog._onEditWOChange('${id}')`}">
               <option value="">— Not linked —</option>
               ${workOrders.map(wo => `<option value="${wo.id}" ${photo.workOrderId === wo.id ? 'selected' : ''}>${wo.workOrderCode} (${wo.type.replace(/_/g, ' ')})</option>`).join('')}
             </select>
@@ -640,14 +635,14 @@ const ViewPhotoLog = (() => {
           </div>
         </div>
         <div class="form-group">
-          <label style="display:flex; align-items:center; gap:.5rem; cursor:pointer; font-weight:normal">
-            <input id="phl-edit-key-photo" type="checkbox" style="width:15px; height:15px"
+          <label class="csp-style-625641f327">
+            <input class="csp-style-cf55c53026" id="phl-edit-key-photo" type="checkbox"
                    ${photo.isKeyPhoto ? 'checked' : ''}>
             <span>⭐ Key Photo</span>
           </label>
         </div>
-        <div style="display:flex; gap:.5rem; justify-content:flex-end; margin-top:1rem">
-          <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancel</button>
+        <div class="csp-style-93cad0d4e3">
+          <button type="button" class="btn btn-outline" data-csp-onclick="${sealDelegatedAction`Modal.close()`}">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Changes</button>
         </div>
       </form>
@@ -679,7 +674,7 @@ const ViewPhotoLog = (() => {
       stepEl.innerHTML = '<option value="">No steps for this work order</option>';
     } else {
       stepEl.innerHTML = `<option value="">— Not linked to a step —</option>` +
-        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${s.title}</option>`).join('');
+        steps.map(s => `<option value="${s.id || s.stepCode}">${s.stepCode} — ${esc(s.title)}</option>`).join('');
     }
   }
 
@@ -740,7 +735,7 @@ const ViewPhotoLog = (() => {
       return;
     }
 
-    Modal.confirmDanger('Delete Photo', `Delete photo ${photo.photoCode} — "${photo.title}"? This cannot be undone.`, () => {
+    Modal.confirmDanger('Delete Photo', `Delete photo ${photo.photoCode} — "${esc(photo.title)}"? This cannot be undone.`, () => {
       DB.audit(u.id, 'PhotoLog', id, 'DELETE', photo, null);
       DB.delete('photoLog', id);
       toast('Photo deleted', 'success');
@@ -779,9 +774,9 @@ const ViewPhotoLog = (() => {
         ? photo.tags.split(',').map(t => t.trim()).filter(Boolean).join(', ')
         : '—';
       return `<tr>
-        <td style="font-family:monospace; font-size:11px; white-space:nowrap">${photo.photoCode}</td>
+        <td class="csp-style-3d71ff38a7">${photo.photoCode}</td>
         <td>
-          <div style="
+          <div data-csp-style="
             width:52px; height:39px; border-radius:4px;
             background:${grad};
             display:flex; align-items:center; justify-content:center;
@@ -789,16 +784,16 @@ const ViewPhotoLog = (() => {
           ">${icon}</div>
         </td>
         <td>
-          <div style="font-weight:600; font-size:12px">${photo.title}${photo.isKeyPhoto ? ' ⭐' : ''}</div>
-          ${photo.description ? `<div style="font-size:10px; color:#666; margin-top:2px">${photo.description.slice(0, 80)}${photo.description.length > 80 ? '…' : ''}</div>` : ''}
+          <div class="csp-style-64eafc9f22">${esc(photo.title)}${photo.isKeyPhoto ? ' ⭐' : ''}</div>
+          ${photo.description ? `<div class="csp-style-5aca2f1e6b">${esc(photo.description.slice(0, 80))}${photo.description.length > 80 ? '…' : ''}</div>` : ''}
         </td>
-        <td style="font-size:11px">${icon} ${CATEGORY_LABELS[photo.category] || photo.category}</td>
-        <td style="font-size:11px; white-space:nowrap">${fmtDateTime(photo.takenAt)}</td>
-        <td style="font-size:11px">${userName(photo.takenById)}</td>
-        <td style="font-size:11px">${photo.location || '—'}</td>
-        <td style="font-size:10px; color:#666; max-width:110px">${photo.gpsCoords || '—'}</td>
-        <td style="font-size:11px">${wo ? wo.workOrderCode : '—'}</td>
-        <td style="font-size:10px; max-width:120px">${tags}</td>
+        <td class="csp-style-11a508128d">${icon} ${CATEGORY_LABELS[photo.category] || photo.category}</td>
+        <td class="csp-style-73e1c92652">${fmtDateTime(photo.takenAt)}</td>
+        <td class="csp-style-11a508128d">${userName(photo.takenById)}</td>
+        <td class="csp-style-11a508128d">${esc(photo.location || '—')}</td>
+        <td class="csp-style-fd7aa849b6">${esc(photo.gpsCoords || '—')}</td>
+        <td class="csp-style-11a508128d">${wo ? wo.workOrderCode : '—'}</td>
+        <td class="csp-style-339fac6c37">${tags}</td>
       </tr>`;
     }).join('');
 
@@ -835,7 +830,7 @@ const ViewPhotoLog = (() => {
 <body>
   <div class="header">
     <h1>Site Photo Register — ${proj.projectCode}</h1>
-    <div class="sub">${proj.title} · ${proj.clientName || ''} · ${photos.length} total photos · Key photos: ${photos.filter(p => p.isKeyPhoto).length} · Generated: ${new Date().toLocaleString('en-IN')}</div>
+    <div class="sub">${esc(proj.title)} · ${esc(proj.clientName || '')} · ${photos.length} total photos · Key photos: ${photos.filter(p => p.isKeyPhoto).length} · Generated: ${new Date().toLocaleString('en-IN')}</div>
   </div>
 
   <div class="summary">
@@ -851,7 +846,7 @@ const ViewPhotoLog = (() => {
   </div>
 
   ${photos.length === 0
-    ? `<p style="color:#888; text-align:center; padding:24px">No photos recorded for this project.</p>`
+    ? `<p class="csp-style-c23241c291">No photos recorded for this project.</p>`
     : `<table>
         <thead><tr>
           <th>Code</th>
@@ -869,7 +864,7 @@ const ViewPhotoLog = (() => {
       </table>`}
 
   <div class="footer">
-    <span>Project: ${proj.projectCode} · ${proj.title}</span>
+    <span>Project: ${proj.projectCode} · ${esc(proj.title)}</span>
     <span>Transformer Field Service Platform · IEC 60076 / IS 2026</span>
     <span>Printed: ${new Date().toLocaleString('en-IN')}</span>
   </div>
