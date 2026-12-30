@@ -1,0 +1,23 @@
+[[redirects]]
+  from = "/api/*"
+  to = "https://129-225-123-233.sslip.io/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/health/*"
+  to = "https://129-225-123-233.sslip.io/health/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/portal"
+  to = "https://129-225-123-233.sslip.io/portal"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/portal/*"
+  to = "https://129-225-123-233.sslip.io/portal/:splat"
+  status = 200
+  force = true

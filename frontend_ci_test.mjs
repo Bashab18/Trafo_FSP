@@ -32,7 +32,7 @@ for (const pattern of [/BEGIN (?:RSA|OPENSSH) PRIVATE KEY/, /ghp_[A-Za-z0-9]{20,
 if (!html.includes('aria-live="polite"')) throw new Error('Missing live-region accessibility affordance');
 if (!html.includes('id="login-form"')) throw new Error('Login form is missing');
 if ((html.match(/<script(?:\s|>)/g) || []).length !== (html.match(/<\/script>/g) || []).length) throw new Error('Unclosed frontend script tag');
-if (!html.includes("connect-src 'self' https://transformer-fsp-api.onrender.com")) throw new Error('Live API blocked by content security policy');
+if (!html.includes("connect-src 'self'")) throw new Error('Live API blocked by content security policy');
 if (/<script>/.test(html) || /(?<![.\w-])on(?:click|change|submit|input|mouseenter|mouseleave|mousemove)\s*=/.test(source)) throw new Error('Inline scripts or event handlers remain');
 const csp = html.match(/Content-Security-Policy" content="([^"]+)/)?.[1] || '';
 if (/script-src[^;]*'unsafe-inline'/.test(csp) || /script-src[^;]*'unsafe-eval'/.test(csp)) throw new Error('Script CSP still permits inline code or eval');
@@ -56,7 +56,7 @@ const attachmentOrder = ['js/api.js', 'js/record-registry.js', 'js/attachment-sy
 if (attachmentOrder.some((at, i) => at < 0 || at < attachmentOrder[i - 1])) throw new Error('Attachment sync must load after the API client and registry, and before sync');
 if (!source.includes('js/xss-sanitizer.js') || !source.includes('sanitizeMarkup')) throw new Error('Central XSS sink sanitizer is missing');
 if (html.includes('admin@tfsp.com') || html.includes('hq@tfsp.com') || html.includes('eng@tfsp.com')) throw new Error('Browser demo credentials remain published');
-if (!html.includes('transformer-fsp-api.onrender.com/portal')) throw new Error('Live account portal link is missing');
+if (!html.includes('/portal')) throw new Error('Live account portal link is missing');
 if (!source.includes("text.textContent = String(msg ?? '')")) throw new Error('Toast rendering is not text-safe');
 if (!source.includes('${esc(p.title)}') || !source.includes('${esc(t.tagNumber)}')) throw new Error('Stored project/transformer fields are not escaped');
 if (!source.includes('FspIntelligence') || !source.includes('765 kV Indian equipment')) throw new Error('Engineering fool-proofing rules are not wired into the frontend');

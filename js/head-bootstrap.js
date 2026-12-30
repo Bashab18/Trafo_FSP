@@ -2,10 +2,6 @@
 (function () {
   var root = document.documentElement;
   try {
-    if (location.hostname === 'trafo-frp.pages.dev') {
-      localStorage.setItem('tfsp_api_url', 'https://transformer-fsp-api.onrender.com');
-      localStorage.setItem('tfsp_api_enabled', 'true');
-    }
     if ((localStorage.getItem('tfsp_template') || 'classic') === 'enterprise') {
       root.classList.add('theme-enterprise');
     }
