@@ -1,0 +1,15 @@
+*
+!backend/
+backend/*
+!backend/Containerfile
+!backend/pyproject.toml
+!backend/app/
+!backend/app/**
+!backend/alembic/
+!backend/alembic/**
+!backend/alembic.ini
+!requirements/
+requirements/*
+!requirements/validation_catalogue.json
+**/__pycache__
+**/*.pyc

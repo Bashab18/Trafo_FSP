@@ -15,7 +15,7 @@ runpass=$(openssl rand -hex 32)
 printf 'POSTGRES_PASSWORD=%s\nPOSTGRES_DB=transformer_fsp\n' "$dbpass" > "$state/db.env"
 printf 'DATABASE_URL=postgresql+psycopg://postgres:%s@tfsp-oci-db:5432/transformer_fsp\n' "$dbpass" > "$state/migrate.env"
 printf 'DATABASE_URL=postgresql+psycopg://transformer_runtime:%s@tfsp-oci-db:5432/transformer_fsp\nAPP_ENV=production\nFRONTEND_ORIGINS=https://trans-fsp.netlify.app\nUPLOAD_DIR=/app/data/attachments\n' "$runpass" > "$state/api.env"
-podman build -t localhost/tfsp-oci-api backend
+podman build -f backend/Containerfile -t localhost/tfsp-oci-api .
 podman pull docker.io/library/postgres:16-alpine
 podman pull docker.io/library/caddy:2
 podman network create tfsp-oci
