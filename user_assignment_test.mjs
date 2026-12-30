@@ -21,7 +21,7 @@ const context = vm.createContext({
   Transformers: { all: () => [{ id: 't-2', tagNumber: 'T-2' }, { id: 't-1', tagNumber: '<b>T-1' }] },
   Modal: { close() {}, open(_title, html) {
     modal = html;
-    for (const id of ['live-user-role', 'live-assigned-transformer', 'live-assignment', 'live-assignment-note', 'live-role-preview', 'save-live-role']) nodes[id] = element();
+    for (const id of ['live-user-role', 'live-assigned-transformer', 'live-assignment', 'live-assignment-note', 'live-role-preview', 'save-live-role', 'reset-live-password', 'deactivate-live-user']) nodes[id] = element();
     nodes['live-user-role'].value = html.match(/<option value="([A-Z_]+)" selected/)?.[1] ?? '';
     nodes['live-assigned-transformer'].value = html.match(/<option value="([^"]*)" selected>/g)?.map(m => m.match(/value="([^"]*)"/)[1]).find(v => !/^[A-Z_]+$/.test(v)) ?? '';
   } },
@@ -60,7 +60,7 @@ manage[2].listeners.click();
 assert.equal(nodes['live-assignment'].hidden, true);
 
 const requests = [];
-const api = vm.createContext({ location: { hostname: 'localhost' }, localStorage: { getItem: () => null }, console, DB: { accountToken: () => 1 },
+const api = vm.createContext({ location: { hostname: 'localhost' }, localStorage: { getItem: () => null }, console, DB: { accountToken: () => 1, assertAccount() {} },
   fetch: async (url, options) => { requests.push([url, options]); return { ok: true, json: async () => ({ csrf_token: 'c' }) }; } });
 vm.runInContext(readFileSync('js/api.js', 'utf8') + ';globalThis.api = TFSPApi;', api);
 await api.api.updateUserAssignedTransformer('a/b', 't-1');
@@ -68,5 +68,13 @@ await api.api.updateUserAssignedTransformer('a/b', '');
 assert.match(requests.at(-1)[0], /\/api\/v1\/admin\/users\/a%2Fb\/assigned-transformer$/);
 assert.equal(requests.at(-1)[1].method, 'PUT');
 assert.deepEqual(requests.slice(-2).map(r => r[1].body), ['{"transformer_id":"t-1"}', '{"transformer_id":null}']);
+await api.api.createUser({ display_name: 'Test', email: 'test@example.com', role: 'VIEWER' });
+assert.match(requests.at(-1)[0], /\/api\/v1\/admin\/users$/);
+assert.equal(requests.at(-1)[1].method, 'POST');
+assert.equal(JSON.parse(requests.at(-1)[1].body).role, 'VIEWER');
+await api.api.deactivateUser('a/b');
+assert.match(requests.at(-1)[0], /\/a%2Fb\/deactivate$/);
+await api.api.resetUserPassword('a/b');
+assert.match(requests.at(-1)[0], /\/a%2Fb\/reset-password$/);
 assert.equal(toasts.filter(t => t[1] !== 'success').length, 0);
 console.log('User transformer assignment tests passed');
