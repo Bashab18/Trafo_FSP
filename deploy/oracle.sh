@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ $EUID == 0 ]] || { echo "Run as root"; exit 1; }
 cd "$(dirname "$0")/.."
-command -v podman >/dev/null || dnf install -y podman
+command -v podman >/dev/null || dnf --disablerepo="*" --enablerepo=ol9_baseos_latest --enablerepo=ol9_appstream --setopt=install_weak_deps=False install -y podman openssl
 state=/var/lib/trafo-fsp
 [[ ! -e "$state" ]] || { echo "Deployment state already exists; inspect it before upgrading"; exit 1; }
 for name in tfsp-oci-db tfsp-oci-api tfsp-oci-caddy; do
