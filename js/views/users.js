@@ -88,7 +88,7 @@ const ViewUsers = globalThis.ViewUsers = (() => {
           <div class="page-sub">Manage accounts, roles, and view the permission matrix</div>
         </div>
         <div class="page-actions">
-          ${canAdmin ? (Auth.getSession()?.live ? `<a class="btn btn-primary" href="https://transformer-fsp-api.onrender.com/portal">Manage live accounts</a>` : `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewUsers.openCreate()`}">${iconPlus()} Add User</button>`) : ''}
+          ${canAdmin ? (Auth.getSession()?.live ? `<a class="btn btn-primary" href="/portal">Manage live accounts</a>` : `<button class="btn btn-primary" data-csp-onclick="${sealDelegatedAction`ViewUsers.openCreate()`}">${iconPlus()} Add User</button>`) : ''}
         </div>
       </div>
 

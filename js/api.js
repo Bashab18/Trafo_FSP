@@ -1,4 +1,4 @@
-/* Live backend bridge. The Cloudflare UI authenticates against Render. */
+/* Netlify proxies API requests to the Oracle backend. */
 const TFSPApi = (() => {
   const base = () => {
     // Never let a deployed Pages build inherit an old localhost override from
@@ -6,7 +6,7 @@ const TFSPApi = (() => {
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
       try { return localStorage.getItem('tfsp_api_url') || 'http://127.0.0.1:8001'; } catch (_) { return 'http://127.0.0.1:8001'; }
     }
-    return 'https://transformer-fsp-api.onrender.com';
+    return location.origin;
   };
   const enabled = () => true;
   let csrf = null;

@@ -1,0 +1,3 @@
+68-233-108-96.sslip.io {
+    reverse_proxy tfsp-oci-api:8000
+}
